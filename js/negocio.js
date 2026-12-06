@@ -392,7 +392,8 @@ function atualizarAndantes(dtJogo) {
         a.estado = 'atendido'; a.espera = a.tipo === 'indeciso' ? 2.4 : 1.8;
         a.humor = a.resultado.humor || 'neutro';
         if (a.resultado.fala) falarAndante(a, a.resultado.fala, a.espera + 0.8);
-        if (o) bolhas.push({ x: a.x, y: a.y, z: 1.9, texto: `${o.venda} +${fmt(a.total || ticketAtual())}`, vida: 0 });
+        // loja cheia: no máximo 5 balões de venda ao mesmo tempo, para não poluir a tela
+        if (o && bolhas.filter(b => b.moedas).length < 5) bolhas.push({ x: a.x, y: a.y, z: 1.9, texto: `${o.venda} +${fmt(a.total || ticketAtual())}`, vida: 0, moedas: true });
       } else if (a.estado === 'indoSentar') {
         a.estado = 'sentado'; a.assento = a.lugar; a.espera = 4 + Math.random() * 4;
         if (Math.random() < 0.4) falarAndante(a, sorteia(a.lugar.tipo === 'cafe'
@@ -407,9 +408,9 @@ function atualizarAndantes(dtJogo) {
 function bolhaEmMovel(texto) {
   const o = op();
   const servem = estado.moveis.filter(m => o.servico[m.tipo]);
-  if (!servem.length) return;
+  if (!servem.length || bolhas.filter(b => b.moedas).length >= 5) return;
   const m = sorteia(servem), [w, d] = tamanhoMovel(defMovel(m.tipo), m.rot);
-  bolhas.push({ x: m.x + w / 2, y: m.y + d / 2, z: 1.5, texto, vida: 0 });
+  bolhas.push({ x: m.x + w / 2, y: m.y + d / 2, z: 1.5, texto, vida: 0, moedas: true });
 }
 
 function atualizarBolhas(dt) {

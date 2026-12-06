@@ -16,6 +16,7 @@ function estadoInicial() {
   return {
     etapa: 'historia',          // historia | nome | jogo
     dificuldade: 'normal',      // tranquilo | normal | desafiador
+    bonusDiario: { ultimo: '', seq: 0 },   // bônus por voltar todo dia (data local AAAA-MM-DD)
     nome: '',
     perfil: perfilPadrao(),
     dinheiro: CONFIG.dinheiroInicial,
@@ -83,7 +84,7 @@ function salvar() {
 let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
-  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoMarketing();
+  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoMarketing();
   garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
 }
 garantirTudo();
@@ -226,9 +227,14 @@ function renderHud() {
     <button class="hud-menu" id="btn-menu" aria-label="Menu">☰</button>`;
   $('btn-menu').onclick = abrirMenu;
   const bEnergia = $('hud-energia').closest('.bolha');
-  bEnergia.classList.add('bolha-toque');
+  bEnergia.classList.add('bolha-toque', 'bolha-energia');
   bEnergia.title = 'Energia: toque para ver como recuperar';
   bEnergia.onclick = abrirEnergia;
+  // 🧹 Sala leva direto para a limpeza e os reparos
+  const bSala = $('hud-sala').closest('.bolha');
+  bSala.classList.add('bolha-toque', 'bolha-sala');
+  bSala.title = 'Sala: toque para limpar e reformar';
+  bSala.onclick = () => { if (!estado.segmento) return toast('Escolha o negócio no notebook primeiro', '💻'); abaObra = 'reparos'; if (obraAberta) renderObra(); else abrirObra(); };
 }
 
 // Atualiza só os números (chamado várias vezes por segundo com o tempo correndo)

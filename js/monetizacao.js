@@ -154,7 +154,7 @@ function botaoPremio(idCaixa, nome, rotulo, aoGanhar) {
 }
 
 // ---------- recarga de energia ----------
-const hojeTexto = () => new Date().toISOString().slice(0, 10);
+const hojeTexto = () => new Date().toLocaleDateString('sv');   // AAAA-MM-DD no fuso do aparelho
 function recargasHoje() {
   if (!cfg.premios || cfg.premios.dia !== hojeTexto()) cfg.premios = { dia: hojeTexto(), energia: 0 };
   return cfg.premios.energia;

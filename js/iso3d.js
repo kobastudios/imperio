@@ -657,13 +657,22 @@ const Iso3D = (() => {
       C(0.45, 0.45, 0.74, 0.08, 0.008, '#ffffff', { rough: 0.3 });
       B(0.58, 0.52, 0.74, 0.14, 0.1, 0.03, '#e8b07a');
     },
-    cafeteira({ B, C }) {
+    cafeteira({ B, C, S }) {
       B(0.1, 0.15, 0, 0.8, 0.7, 0.9, '#7a5a43', { map: texMadeira() });
       B(0.2, 0.25, 0.9, 0.6, 0.45, 0.6, '#c0c4cc', { metal: 0.8, rough: 0.25 });
       B(0.35, 0.69, 1.0, 0.3, 0.02, 0.3, '#2a2a2a', { rough: 0.3 });
       B(0.3, 0.3, 1.5, 0.4, 0.3, 0.05, '#9aa1ad', { metal: 0.7 });
       C(0.5, 0.6, 0.9, 0.05, 0.08, '#ffffff');
       B(0.65, 0.7, 1.32, 0.06, 0.03, 0.06, '#e84a5f', { emis: 0xe84a5f, emisI: 0.8 });
+      // vapor subindo e sumindo, em ciclo
+      const vapor = [0, 1, 2].map(() => S(0.5, 0.42, 1.58, 0.07, '#ffffff', { opac: 0, rough: 1, sombra: false, depthWrite: false }));
+      const baseV = vapor.map(p => p.position.clone()), faseV = Math.random();
+      animar.push(() => vapor.forEach((p, i) => {
+        const k = (t * 0.45 + faseV + i / 3) % 1;
+        p.position.set(baseV[i].x + Math.sin(k * 6 + i) * 0.04, baseV[i].y + k * 0.55, baseV[i].z);
+        p.scale.setScalar(0.05 + k * 0.09);
+        p.material.opacity = Math.sin(k * Math.PI) * 0.38;
+      }));
     },
     geladeira({ B }) {
       B(0.1, 0.1, 0, 0.8, 0.75, 1.9, '#e9edf2', { rough: 0.35, metal: 0.15 });
@@ -1216,6 +1225,19 @@ const Iso3D = (() => {
     ctx.fillText(icone, x + 4, y - 11);
     ctx.restore();
   }
+  // moedinhas douradas pulando de cada venda (k: 0 → 1 ao longo da animação)
+  function moedinhas([x, y], k, semente) {
+    ctx.save();
+    ctx.globalAlpha = 1 - k * k;
+    for (let i = 0; i < 4; i++) {
+      const ang = Math.PI * (0.2 + 0.6 * ((i + (semente % 1)) / 3.5));
+      const r = 10 + k * 34, cx = x + Math.cos(ang) * r, cy = y - Math.sin(ang) * r * 1.2 + k * k * 42;
+      const giro = Math.abs(Math.cos(k * 9 + i));   // a moeda "gira" ficando fina
+      ctx.fillStyle = '#f6c544'; ctx.strokeStyle = '#c98f12'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 5 * Math.max(0.25, giro), 5, 0, 0, 7); ctx.fill(); ctx.stroke();
+    }
+    ctx.restore();
+  }
   function desenharCamada2D() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
@@ -1237,6 +1259,7 @@ const Iso3D = (() => {
     });
     st.bolhas.forEach(b => {
       const [x, y] = tela(b.x, b.y, b.z + b.vida * 0.9);
+      if (b.moedas && b.vida < 0.75) moedinhas(tela(b.x, b.y, b.z - 0.3), b.vida / 0.75, b.x * 7 + b.y * 3);
       ctx.save();
       ctx.globalAlpha = Math.max(0, 1 - Math.max(0, b.vida - 0.8) / 0.8);
       const [w, h] = pilula(x, y, b.texto, '#2fb36d', '#fff', 13);
@@ -1291,6 +1314,35 @@ const Iso3D = (() => {
   ];
   const cicloTmp = { ceu: new T3.Color(), corSol: new T3.Color(), corJanela: new T3.Color() };
   let horaSuave = 0.35, ultimaHoraSol = -1;
+  // ---------- poeira flutuando na luz do dia (mais quando a sala está suja) ----------
+  const N_POEIRA = 70;
+  let poeira = null;
+  function criarPoeira() {
+    const geo = new T3.BufferGeometry();
+    geo.setAttribute('position', new T3.BufferAttribute(new Float32Array(N_POEIRA * 3), 3));
+    const mat = new T3.PointsMaterial({ color: 0xfff1c9, size: 2.2, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
+    poeira = new T3.Points(geo, mat);
+    poeira.frustumCulled = false; poeira.renderOrder = 2;
+    poeira.userData.seeds = Array.from({ length: N_POEIRA }, () => [Math.random(), Math.random(), Math.random(), Math.random() * 6.28, 0.3 + Math.random() * 0.7]);
+    scene.add(poeira);
+  }
+  function animarPoeira(ciclo) {
+    if (!poeira) return;
+    const suja = Math.min(1, ((st.sujeira || 0) + (100 - st.conservacao) / 12) / 5);
+    const alvo = st.construcao || st.escuro > 0.3 ? 0 : (1 - ciclo.noite) * (0.22 + suja * 0.5) * (rep('janelas') ? 1 : 0.55);
+    poeira.material.opacity += (alvo - poeira.material.opacity) * 0.05;
+    poeira.visible = poeira.material.opacity > 0.01;
+    if (!poeira.visible) return;
+    const p = poeira.geometry.attributes.position.array;
+    poeira.userData.seeds.forEach(([u, v, w, fase, vel], i) => {
+      const a = t * 0.12 * vel + fase;
+      p[i * 3] = 0.6 + u * (W - 1.2) + Math.sin(a) * 0.35;              // x
+      p[i * 3 + 1] = 0.4 + ((w + t * 0.015 * vel) % 1) * 2.4;            // altura
+      p[i * 3 + 2] = 0.6 + v * (D - 1.2) + Math.cos(a * 0.8) * 0.35;      // profundidade
+    });
+    poeira.geometry.attributes.position.needsUpdate = true;
+  }
+
   function cicloDoDia() {
     const alvo = st.hora == null ? 0.35 : st.hora;
     horaSuave += (alvo - horaSuave) * (Math.abs(alvo - horaSuave) > 0.5 ? 0.04 : 0.2);   // a virada do dia escurece/clareia aos poucos
@@ -1354,9 +1406,11 @@ const Iso3D = (() => {
     sol.intensity = (1.1 + c * 0.5) * ciclo.sol; sol.color.copy(ciclo.corSol);
     janelaLuz.intensity = (rep('janelas') ? 0.55 : 0.18) * ciclo.janela; janelaLuz.color.copy(ciclo.corJanela);
     posicionarSol(ciclo.h);
+    animarPoeira(ciclo);
 
     renderer.render(scene, camera);
     desenharCamada2D();
+    medirDesempenho(ts);
     requestAnimationFrame(quadro);
   }
 
@@ -1429,6 +1483,7 @@ const Iso3D = (() => {
     scene.add(janelaLuz, janelaLuz.target);
     grupoSala = new T3.Group(); grupoEquipe = new T3.Group(); grupoClientes = new T3.Group(); grupoFantasma = new T3.Group(); grupoGrade = new T3.Group();
     scene.add(grupoSala, grupoEquipe, grupoClientes, grupoFantasma, grupoGrade);
+    criarPoeira();
 
     new ResizeObserver(ajustar).observe(cv.parentElement);
     ajustar();
@@ -1504,6 +1559,7 @@ const Iso3D = (() => {
   function set(valores) {
     for (const k in valores) {
       if (k === 'escuro') st.escuroAlvo = valores[k];
+      else if (k === 'escuroJa') st.escuro = st.escuroAlvo = valores[k];   // sem transição (capturas de tela)
       else if (k === 'tamanho') {
         const [w, d] = valores[k];
         if (w !== W || d !== D) { W = w; D = d; sujo = true; if (renderer) ajustar(); }
@@ -1524,10 +1580,26 @@ const Iso3D = (() => {
     camSuja = true;
   }
 
+  // ---------- desempenho: avisa o jogo quando o aparelho não está dando conta ----------
+  // mede janelas de 5 s com o jogo visível e em movimento; FPS médio baixo duas vezes seguidas = lento
+  const DESEMP = { janela: 5000, minimo: 38 };
+  let desempIni = 0, desempQuadros = 0, desempRuins = 0;
+  function medirDesempenho(ts) {
+    if (document.hidden || st.orbita) { desempIni = 0; return; }
+    if (!desempIni) { desempIni = ts; desempQuadros = 0; return; }
+    desempQuadros++;
+    const passou = ts - desempIni;
+    if (passou < DESEMP.janela) return;
+    const fps = desempQuadros * 1000 / passou;
+    desempIni = ts; desempQuadros = 0;
+    desempRuins = fps < DESEMP.minimo ? desempRuins + 1 : 0;
+    if (desempRuins >= 2) { desempRuins = 0; window.dispatchEvent(new CustomEvent('dzi-lento', { detail: { fps: Math.round(fps), qualidade } })); }
+  }
+
   // ---------- qualidade gráfica ----------
   let qualidade = 'alta';
   const QUALIDADES = {
-    alta: { sombra: 4096, dpr: 2, sombras: true },
+    alta: { sombra: window.matchMedia('(pointer: coarse)').matches ? 2048 : 4096, dpr: 2, sombras: true },   // celular: sombra mais leve, quase igual na tela pequena
     media: { sombra: 2048, dpr: 1.25, sombras: true },
     baixa: { sombra: 1024, dpr: 1, sombras: false },
   };

@@ -160,7 +160,10 @@ function htmlReparos() {
 function htmlMoveis() {
   const seg = estado.segmento;
   const ordenados = [...MOVEIS].sort((a, b) => (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
-  return `<p class="obra-dica">Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.</p>
+  const dicaObra = toqueNaTela
+    ? 'Compre e toque no chão para posicionar. Toque num móvel já colocado para mover ou vender.'
+    : 'Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.';
+  return `<p class="obra-dica">${dicaObra}</p>
     <div class="catalogo">${ordenados.map(m => {
       const bloqueado = m.fundador && !Fundador.ativo();
       const semCaixa = !bloqueado && m.preco > estado.dinheiro;
@@ -212,9 +215,9 @@ function iniciarColocacao(tipo, original = null) {
   ui.menuMovel.classList.add('oculto');
   Iso.set({ fantasma: { tipo, rot: colocando.rot } });
   ui.dicaObra.innerHTML = `${def.icone} <b>${def.nome}</b>${original ? '' : ' · ' + fmt(def.preco)}
-    <span>Clique no chão para posicionar</span>
-    <button class="btn-mini" id="girar">↻ Girar (R)</button>
-    <button class="btn-mini" id="cancelar-col">Cancelar (Esc)</button>`;
+    <span>${toqueNaTela ? 'Toque' : 'Clique'} no chão para posicionar</span>
+    <button class="btn-mini" id="girar">↻ Girar${toqueNaTela ? '' : ' (R)'}</button>
+    <button class="btn-mini" id="cancelar-col">Cancelar${toqueNaTela ? '' : ' (Esc)'}</button>`;
   ui.dicaObra.classList.remove('oculto');
   $('girar').onclick = girarColocacao;
   $('cancelar-col').onclick = cancelarColocacao;

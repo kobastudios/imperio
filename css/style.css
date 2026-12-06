@@ -839,3 +839,16 @@ button { touch-action: manipulation; }
 .anuncio-teste span { font-size: 2.6rem; font-weight: 700; }
 /* janelas mais altas que a tela (celular): o cartão rola por dentro em vez de cortar o topo */
 .overlay > .card { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }
+
+/* ---------- v1.9: bônus diário ---------- */
+.card-bonus { max-width: 440px; }
+.bd-trilha { display: grid; grid-template-columns: repeat(7, 1fr); gap: .3rem; margin: .8rem 0 .5rem; }
+.bd-dia { display: flex; flex-direction: column; align-items: center; gap: .1rem; background: var(--creme); border: 2px solid var(--borda); border-radius: 12px; padding: .35rem .1rem; min-width: 0; }
+.bd-dia small { font-size: .62rem; color: var(--tinta-2); white-space: nowrap; }
+.bd-dia span { font-size: 1.05rem; line-height: 1.2; }
+.bd-dia b { font-size: .58rem; white-space: nowrap; min-height: .8em; }
+.bd-dia.feito { background: #e6f6ec; border-color: #9fd9b5; }
+.bd-dia.feito span { color: var(--verde); font-weight: 700; }
+.bd-dia.hoje { background: #fff3dc; border-color: var(--laranja); transform: scale(1.08); box-shadow: 0 3px 0 #e0870c; }
+.bd-valor { text-align: center; font-size: 1.05rem; margin: .3rem 0; }
+.bd-valor span { display: block; font-size: .82rem; color: var(--roxo); }

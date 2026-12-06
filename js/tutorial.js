@@ -23,11 +23,18 @@ const PASSOS_TUTORIAL = [
     quando: () => estado.segmento && reformaCompleta() && !estado.negocio.aberto, feito: () => estado.negocio.aberto, alvo: '#b-abertura' },
   { id: 'tempo', icone: '⏱️', texto: () => 'A loja abriu e o tempo está correndo! Use ⏸ ▶ ▶▶ no relógio para pausar ou acelerar os dias.',
     quando: () => estado.negocio.aberto, alvo: '.relogio-vel' },
+  { id: 'limpeza', icone: '🧹', texto: () => `O movimento está sujando a sala, e fiscal e clientes reparam! ${toqueNaTela ? 'Toque' : 'Clique'} no 🧹 Sala lá em cima para limpar ou chamar a diarista.`,
+    quando: () => estado.negocio.aberto && estado.sala.sujeira >= LIMPEZA.aviso, feito: () => estado.sala.sujeira < LIMPEZA.aviso, alvo: '.bolha-sala' },
+  { id: 'energia', icone: '⚡', texto: () => `Sua energia está acabando. ${toqueNaTela ? 'Toque' : 'Clique'} na ⚡ lá em cima para ver como recuperar.`,
+    quando: () => estado.negocio.aberto && estado.energia < 35, feito: () => estado.energia >= 60, alvo: '.bolha-energia' },
   { id: 'equipe', icone: '👥', texto: () => 'Clientes indo embora sem atendimento? Contrate alguém em 👥 Equipe para atender mais gente.',
     quando: () => estado.negocio.aberto && estado.negocio.avisouPerdidos && !equipe().length && estado.empresa.cnpj,
     feito: () => equipe().length > 0, alvo: '#b-equipe' },
   { id: 'metas', icone: '🏆', texto: () => 'Primeiro mês fechado! Em 🏆 Metas você acompanha os níveis da carreira até o Império.',
     quando: () => estado.negocio.historico.length >= 1, alvo: '#b-metas' },
+  { id: 'marketing', icone: '📣', texto: () => 'Quer mais clientes? Em 📣 Marketing dá para lançar panfletos, posts e anúncios. Escolha os que combinam com o seu público.',
+    quando: () => estado.negocio.historico.length >= 1 && !mkt().ativas.length && estado.dinheiro > 1500,
+    feito: () => mkt().ativas.length > 0, alvo: '#b-marketing' },
 ];
 
 const elTutorial = (() => {

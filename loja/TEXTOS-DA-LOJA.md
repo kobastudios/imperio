@@ -51,6 +51,9 @@ Mude para pontos maiores, abra filiais pela cidade e suba de nível: de Sonhador
 🏆 METAS E CONQUISTAS
 Metas semanais com prêmios, conquistas para desbloquear e um gráfico com toda a sua trajetória.
 
+☀️ VOLTE TODO DIA
+Bônus diário que cresce a cada dia seguido. No sétimo dia tem prêmio especial!
+
 🎚️ TRÊS NÍVEIS DE DIFICULDADE
 Tranquilo para relaxar e decorar, Normal para o desafio equilibrado ou Desafiador para quem gosta de cada centavo contado.
 
@@ -89,4 +92,4 @@ Comece do zero hoje. Seu império está esperando!
 |---|---|
 | Ícone 512 × 512 | `loja/icone-512.png` |
 | Recurso gráfico 1024 × 500 | `loja/arte-destaque-1024x500.png` |
-| Capturas de tela do celular (2 a 8) | `loja/capturas/01` a `07` (1080 × 1920) |
+| Capturas de tela do celular (2 a 8) | `loja/capturas/01` a `08` (1080 × 1920), refeitas na v1.9 |

@@ -16,7 +16,7 @@ const DIFICULDADES = {
     detalhes: ['Mais clientes e reputação mais rápida', 'Metade dos impostos, aluguel mais barato', 'Sala suja devagar', 'Menos imprevistos'],
     procura: 1.25, rep: 1.3, imposto: 0.5, juros: 0.03, sujeira: 0.6, eventos: 0.7, falencia: -8000, contas: 0.8, filiais: 1.2 },
   normal: { nome: 'Normal', icone: '💼', ordem: 1,
-    desc: 'O equilíbrio pensado para o jogo: desafiador, mas justo.',
+    desc: 'O jogo como ele foi pensado: exige atenção, mas é justo.',
     detalhes: ['Impostos do MEI ao Simples', 'Sala suja com o movimento', 'Imprevistos de vez em quando'],
     procura: 1, rep: 1, imposto: 1, juros: 0.04, sujeira: 1, eventos: 1, falencia: -3000, contas: 1, filiais: 1 },
   desafiador: { nome: 'Desafiador', icone: '🔥', ordem: 2,
