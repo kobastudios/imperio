@@ -4,7 +4,7 @@
 //  jogadores receberem a atualização.
 // =============================================================
 
-const VERSAO = 'dzi-v1.2.0';
+const VERSAO = 'dzi-v1.2.1';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'js/data.js', 'js/data-reforma.js', 'js/data-negocio.js', 'js/data-equipe.js', 'js/data-marketing.js',
@@ -20,7 +20,9 @@ const EXTERNOS = ['https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(VERSAO);
-    await cache.addAll(ARQUIVOS);
+    // cache: 'reload' pula o cache HTTP do navegador (o GitHub Pages guarda arquivos por 10 min),
+    // senão a versão nova poderia ser montada com arquivos antigos
+    await cache.addAll(ARQUIVOS.map(url => new Request(url, { cache: 'reload' })));
     await Promise.all(EXTERNOS.map(url => cache.add(new Request(url, { mode: 'cors' })).catch(() => {})));
   })());
 });
