@@ -64,7 +64,7 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal') {
     fechaUI(); if (log.falencia) break;
 
     const nv = nivelAlcancado();
-    while (estado.metas.nivel < nv) { estado.metas.nivel++; log.niveis[estado.metas.nivel] = estado.dia; }
+    while (estado.metas.nivel < nv) { estado.metas.nivel++; pagarPremioNivel(estado.metas.nivel); log.niveis[estado.metas.nivel] = estado.dia; }
     if (estado.metas.nivel >= NIVEIS.length - 1) break;
 
     const n = estado.negocio, ontem = n.ontem || {};

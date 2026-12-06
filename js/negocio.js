@@ -47,7 +47,7 @@ function ambiente() {
   return Math.min(0.3, v);
 }
 function demandaEsperada() {
-  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multComercial() * multMarketing() * multEventoProcura() * multExpansao();
+  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao();
 }
 const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
 const prontoParaInaugurar = () =>
@@ -495,7 +495,7 @@ function abrirAbertura() {
           const d = defMovel(id);
           return temMovel(id)
             ? `<span class="kit-item ok">${d.icone} ${d.nome} ✓</span>`
-            : `<button class="kit-item" data-comprar="${id}" ${d.preco > estado.dinheiro ? 'disabled' : ''}>${d.icone} ${d.nome} · ${fmt(d.preco)}</button>`;
+            : `<button class="kit-item" data-comprar="${id}" ${precoMovel(d) > estado.dinheiro ? 'disabled' : ''}>${d.icone} ${d.nome} · ${fmt(precoMovel(d))}</button>`;
         }).join('')}</div>`)}
         ${item(!!emp.nome, '🏷️', 'Nome da empresa', `
           <form class="linha-form" id="form-empresa">

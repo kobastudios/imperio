@@ -791,6 +791,46 @@ const Iso3D = (() => {
         p.position.set(base[i].x + Math.sin(a) * 0.18, base[i].y + Math.sin(a * 1.7) * 0.05, base[i].z + Math.cos(a) * 0.05);
       }));
     },
+    // ---------- prêmios de nível ----------
+    placa({ B }) {
+      const ouro = { metal: 0.85, rough: 0.25, emis: 0x6b4a00, emisI: 0.2 };
+      B(0.3, 0.42, 0, 0.4, 0.16, 0.05, '#3e271b');
+      B(0.46, 0.46, 0.05, 0.08, 0.08, 0.75, '#5b3a29');
+      B(0.18, 0.44, 0.8, 0.64, 0.12, 0.6, '#5b3a29');
+      B(0.23, 0.42, 0.85, 0.54, 0.03, 0.5, '#e8b730', ouro);
+      B(0.3, 0.405, 1.18, 0.4, 0.02, 0.05, '#7a5a10', ouro);
+      [0.98, 1.06].forEach(z => B(0.32, 0.405, z, 0.36, 0.02, 0.025, '#9c7414', ouro));
+      const estrela = B(0.46, 0.4, 1.27, 0.08, 0.02, 0.08, '#fff3b0', { emis: 0xfff3b0, emisI: 0.8 });
+      animar.push(() => { estrela.material.emissiveIntensity = 0.5 + Math.sin(t * 2.5) * 0.4; });
+    },
+    estatua({ B, C, S }) {
+      const ouro = { metal: 0.9, rough: 0.2, emis: 0x6b4a00, emisI: 0.25 };
+      B(0.18, 0.18, 0, 0.64, 0.64, 0.12, '#d9d4c7', { rough: 0.6 });
+      B(0.24, 0.24, 0.12, 0.52, 0.52, 0.5, '#ece8de', { rough: 0.55 });
+      B(0.2, 0.2, 0.62, 0.6, 0.6, 0.06, '#d9d4c7', { rough: 0.6 });
+      C(0.43, 0.5, 0.68, 0.06, 0.32, '#e8b730', ouro); C(0.57, 0.5, 0.68, 0.06, 0.32, '#e8b730', ouro);
+      C(0.5, 0.5, 1.0, 0.15, 0.36, '#f2c14e', ouro);
+      S(0.5, 0.5, 1.48, 0.1, '#f6cd57', ouro);
+      C(0.5, 0.5, 1.56, 0.13, 0.015, '#222', { metal: 0.3 });
+      C(0.5, 0.5, 1.57, 0.08, 0.15, '#222', { metal: 0.3 });
+      const braco = C(0.67, 0.5, 1.12, 0.04, 0.26, '#e8b730', ouro);
+      braco.rotation.x = 0.5;
+    },
+    coroa({ B, C, S }) {
+      const ouro = { metal: 0.9, rough: 0.2, emis: 0x6b4a00, emisI: 0.3 };
+      C(0.5, 0.5, 0, 0.3, 0.08, '#3e271b');
+      C(0.5, 0.5, 0.08, 0.16, 0.7, '#5b3a29');
+      C(0.5, 0.5, 0.78, 0.3, 0.06, '#3e271b');
+      B(0.25, 0.25, 0.84, 0.5, 0.5, 0.1, '#b0213a', { rough: 0.9 });
+      C(0.5, 0.5, 0.94, 0.17, 0.12, '#f2c14e', ouro);
+      for (let i = 0; i < 6; i++) {
+        const a = i / 6 * Math.PI * 2, u = 0.5 + Math.cos(a) * 0.15, v = 0.5 + Math.sin(a) * 0.15;
+        C(u, v, 1.06, 0.03, 0.1, '#f6cd57', { ...ouro, geo: GEO.cone });
+        S(u, v, 1.17, 0.025, i % 2 ? '#e84a5f' : '#2ea8e6', { emis: i % 2 ? 0xe84a5f : 0x2ea8e6, emisI: 0.6 });
+      }
+      const brilho = S(0.5, 0.5, 1.3, 0.04, '#fff3b0', { emis: 0xfff3b0, emisI: 1 });
+      animar.push(() => { brilho.material.emissiveIntensity = 0.6 + Math.sin(t * 3) * 0.5; });
+    },
   };
 
   // Monta um móvel num grupo próprio (posição = canto do móvel no piso)

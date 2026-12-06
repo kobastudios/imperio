@@ -124,7 +124,7 @@ function previsaoFilial(b, hab, receitaMatriz) {
   const o = op();
   const receita = receitaMatriz * FILIAL_CONFIG.fatorReceita * potencialBairro(b) * (0.6 + estado.reputacao / 250) * (0.7 + hab * 0.1) * dif().filiais;
   const salario = arred10(cargo().salario * FILIAL_CONFIG.salarioGerente * (0.7 + hab * 0.15));
-  return Math.round(receita * (1 - o.custoVar) - custoDif(b.aluguel + o.fixo * FILIAL_CONFIG.fixoFilial) - salario);
+  return Math.round(receita * (1 - o.custoVar) - custoDif(b.aluguel + o.fixo * FILIAL_CONFIG.fixoFilial) * multCustoFilial() - salario);
 }
 
 // Chamado no fechamento do mês: calcula e paga/cobra o resultado de cada filial
@@ -135,7 +135,7 @@ function fecharMesFiliais(receitaMatriz, mes) {
     const mat = FILIAL_CONFIG.maturidade[Math.min(f.meses, FILIAL_CONFIG.maturidade.length - 1)];
     const receita = receitaMatriz * FILIAL_CONFIG.fatorReceita * potencialBairro(b) * (0.6 + estado.reputacao / 250)
       * (0.7 + f.gerente.hab * 0.1) * mat * (0.85 + Math.random() * 0.3) * f.fracao * dif().filiais;
-    const custos = receita * o.custoVar + ((b.aluguel + o.fixo * FILIAL_CONFIG.fixoFilial) * dif().contas + f.gerente.salario) * f.fracao;
+    const custos = receita * o.custoVar + ((b.aluguel + o.fixo * FILIAL_CONFIG.fixoFilial) * dif().contas * multCustoFilial() + f.gerente.salario) * f.fracao;
     const lucro = Math.round(receita - custos);
     f.meses++; f.fracao = 1;
     f.historico.unshift({ mes, receita: Math.round(receita), lucro });

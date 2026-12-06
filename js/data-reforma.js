@@ -81,4 +81,8 @@ const MOVEIS = [
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
   { id: 'aquario', nome: 'Aquário', icone: '🐠', preco: 600, w: 2, d: 1, segs: [], fundador: true },
+  // prêmios de nível da carreira (liberados ao alcançar o nível)
+  { id: 'placa', nome: 'Placa de honra', icone: '🎖️', preco: 250, w: 1, d: 1, segs: [], nivel: 3 },
+  { id: 'estatua', nome: 'Estátua de magnata', icone: '🗿', preco: 500, w: 1, d: 1, segs: [], nivel: 4 },
+  { id: 'coroa', nome: 'Coroa do império', icone: '👑', preco: 800, w: 1, d: 1, segs: [], nivel: 5 },
 ];

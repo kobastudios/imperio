@@ -172,13 +172,14 @@ function htmlMoveis() {
   return `<p class="obra-dica">${dicaObra}</p>
     <div class="catalogo">${ordenados.map(m => {
       const bloqueado = m.fundador && !Fundador.ativo();
-      const semCaixa = !bloqueado && m.preco > estado.dinheiro;
+      const travaNivel = !movelLiberado(m);
+      const semCaixa = !bloqueado && !travaNivel && precoMovel(m) > estado.dinheiro;
       const rec = m.segs.includes(seg);
-      return `<button class="item-movel ${m.fundador ? 'item-fundador' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa ? 'disabled' : ''}>
-        ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : rec ? '<span class="rec">Recomendado</span>' : ''}
+      return `<button class="item-movel ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa ? 'disabled' : ''}>
+        ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : rec ? '<span class="rec">Recomendado</span>' : ''}
         <span class="item-icone">${m.icone}</span>
         <span class="item-nome">${m.nome}</span>
-        <span class="item-info">${m.w}×${m.d} · <b>${fmt(m.preco)}</b></span>
+        <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b></span>
       </button>`;
     }).join('')}</div>`;
 }
@@ -216,11 +217,12 @@ function concluirReforma() {
 function iniciarColocacao(tipo, original = null) {
   const def = defMovel(tipo);
   if (!original && def.fundador && !Fundador.ativo()) { abrirFundador(); return; }
-  if (!original && def.preco > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
+  if (!original && !movelLiberado(def)) { toast(`Prêmio do nível ${def.nivel}: ${NIVEIS[def.nivel].nome}`, '🔒'); return; }
+  if (!original && precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
   colocando = { tipo, rot: original ? original.rot : 0, original };
   ui.menuMovel.classList.add('oculto');
   Iso.set({ fantasma: { tipo, rot: colocando.rot } });
-  ui.dicaObra.innerHTML = `${def.icone} <b>${def.nome}</b>${original ? '' : ' · ' + fmt(def.preco)}
+  ui.dicaObra.innerHTML = `${def.icone} <b>${def.nome}</b>${original ? '' : ' · ' + fmt(precoMovel(def))}
     <span>${toqueNaTela ? 'Toque' : 'Clique'} no chão para posicionar</span>
     <button class="btn-mini" id="girar">↻ Girar${toqueNaTela ? '' : ' (R)'}</button>
     <button class="btn-mini" id="cancelar-col">Cancelar${toqueNaTela ? '' : ' (Esc)'}</button>`;
@@ -254,8 +256,8 @@ function colocarMovel(tx, ty) {
   const [w, d] = tamanhoMovel(def, colocando.rot);
   if (!podeColocar(tx, ty, w, d)) { som('erro'); toast('Não cabe aí!', '🚫'); return; }
   if (!colocando.original) {
-    if (def.preco > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
-    estado.dinheiro -= def.preco;
+    if (precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
+    estado.dinheiro -= precoMovel(def);
     toast(`${def.nome} comprado!`, def.icone);
   }
   estado.moveis.push({ tipo: def.id, x: tx, y: ty, rot: colocando.rot });

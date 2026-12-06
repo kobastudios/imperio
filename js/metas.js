@@ -35,6 +35,44 @@ function nivelAlcancado() {
 }
 const nivelAtual = () => NIVEIS[estado.metas ? estado.metas.nivel : 0];
 
+// ---------- prêmios de nível ----------
+// vantagens permanentes: valem a partir do nível que as dá
+const temVantagem = n => !!estado && !!estado.metas && estado.metas.nivel >= n;
+const precoMovel = def => temVantagem(1) ? Math.round(def.preco * 0.9 / 10) * 10 : def.preco;
+const multProcuraNivel = () => temVantagem(3) ? 1.05 : 1;
+const multCustoFilial = () => temVantagem(4) ? 0.9 : 1;
+const movelLiberado = def => !def.nivel || temVantagem(def.nivel);
+
+function pagarPremioNivel(i) {
+  const p = NIVEIS[i] && NIVEIS[i].premio;
+  estado.metas.premiado = Math.max(estado.metas.premiado || 0, i);
+  if (p && p.dinheiro) estado.dinheiro += p.dinheiro;
+}
+// lista do que o nível dá, para as telas
+function htmlPremio(i, titulo) {
+  const p = NIVEIS[i] && NIVEIS[i].premio;
+  if (!p) return '';
+  const mv = p.movel && defMovel(p.movel);
+  return `<div class="premio-nivel"><small>${titulo}</small><ul>
+    ${p.dinheiro ? `<li>💰 <b>+${fmt(p.dinheiro)}</b> no caixa</li>` : ''}
+    ${p.vantagem ? `<li>✨ ${p.vantagem}</li>` : ''}
+    ${mv ? `<li>${mv.icone} Móvel exclusivo: ${mv.nome}</li>` : ''}
+  </ul></div>`;
+}
+// quem já tinha passado de nível antes desta versão recebe o que ficou para trás
+function premiosAtrasados() {
+  const m = estado.metas;
+  if ((m.premiado || 0) >= m.nivel) return;
+  let total = 0;
+  for (let i = (m.premiado || 0) + 1; i <= m.nivel; i++) total += (NIVEIS[i].premio || {}).dinheiro || 0;
+  for (let i = (m.premiado || 0) + 1; i <= m.nivel; i++) pagarPremioNivel(i);
+  registrar(`🎁 Prêmios dos níveis já conquistados: ${fmt(total)}.`);
+  estado.mensagens.push({ de: 'Tio Ernesto', texto: `Agora cada nível da carreira dá prêmio! Como você já tinha subido até ${nivelAtual().nome}, mandei ${fmt(total)} pro caixa e liberei as vantagens. Dá uma olhada em 🏆 Metas. 🎁` });
+  estado.naoLidas++;
+  toast(`Prêmios de nível: +${fmt(total)}`, '🎁');
+  salvar(); render();
+}
+
 // ---------- registro (chamado pela simulação) ----------
 function registrarDiaMetas() {
   const s = st();
@@ -67,8 +105,10 @@ function verificarNivel(dt) {
   if (tMetas < 0.5) return;
   tMetas = 0;
   if (!emJogo() || !estado.metas || ocupado() || colocando || obraAberta) return;
+  premiosAtrasados();
   if (nivelAlcancado() <= estado.metas.nivel) return;
   estado.metas.nivel++;
+  pagarPremioNivel(estado.metas.nivel);
   const n = NIVEIS[estado.metas.nivel];
   registrar(`${n.icone} Novo nível: ${n.nome}!`);
   salvar(); render();
@@ -94,8 +134,10 @@ function celebrarNivel(i) {
       <div class="nivel-icone">${n.icone}</div>
       <h2>${n.nome}</h2>
       <p>${n.fala}</p>
+      ${htmlPremio(i, 'Você ganhou')}
       ${prox ? `<div class="nivel-prox"><small>Próximo nível</small><strong>${prox.icone} ${prox.nome}</strong>
-        <ul class="req-lista">${prox.req.map(r => `<li class="${reqOk(r) ? 'ok' : ''}">${reqOk(r) ? '✓' : '○'} ${r.texto}</li>`).join('')}</ul></div>` : ''}
+        <ul class="req-lista">${prox.req.map(r => `<li class="${reqOk(r) ? 'ok' : ''}">${reqOk(r) ? '✓' : '○'} ${r.texto}</li>`).join('')}</ul>
+        ${htmlPremio(i + 1, 'Prêmio do próximo nível')}</div>` : ''}
       <div class="acoes"><button class="btn btn-primario" id="nivel-ok">Bora pro próximo!</button></div>
     </div>`);
   $('nivel-ok').onclick = fecharOverlay;
@@ -138,6 +180,7 @@ function mostrarTelaFinal() {
       <div class="nivel-icone">👑</div>
       <h1>Do Zero ao Império</h1>
       <p>${esc(estado.nome)} transformou US$ 10.000 e uma sala abandonada na <b>${esc(estado.empresa.nome)}</b>, no modo ${dif().icone} ${dif().nome}.</p>
+      ${htmlPremio(NIVEIS.length - 1, 'Prêmio do império')}
       <div class="detalhe-numeros">${linhasTrajetoria().map(([i, r, v]) => `<div><small>${i} ${r}</small><strong>${v}</strong></div>`).join('')}</div>
       <div class="acoes">
         <button class="btn btn-primario" id="final-livre">Continuar no modo livre</button>
@@ -177,7 +220,7 @@ function abrirMetas(aba) {
       }).join('')}</ul>` : '';
       return `<div class="degrau ${classe}">
         <div class="degrau-icone">${i <= nv ? n.icone : i === nv + 1 ? n.icone : '🔒'}</div>
-        <div class="degrau-info"><small>Nível ${i}</small><strong>${n.nome}</strong>${i === nv ? '<em>Você está aqui</em>' : ''}${reqs}</div>
+        <div class="degrau-info"><small>Nível ${i}</small><strong>${n.nome}</strong>${i === nv ? '<em>Você está aqui</em>' : ''}${reqs}${htmlPremio(i, i <= nv ? 'Prêmio recebido' : 'Prêmio')}</div>
       </div>`;
     }).reverse().join('')}</div>
     ${estado.metas.zerou ? '<div class="aviso aviso-ok">👑 Império construído! Você está no modo livre.</div>' : ''}`;

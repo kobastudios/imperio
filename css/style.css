@@ -844,6 +844,13 @@ button { touch-action: manipulation; }
 .fundador-status { font-size: .85rem; text-align: center; min-height: 1.1em; margin: .3rem 0; }
 .rec-fundador { background: linear-gradient(180deg, #ffd65a, #e8a90c); color: #4a3200; }
 .item-fundador { border-color: #f2c14e; }
+.rec-nivel { background: linear-gradient(180deg, #8fd0f2, #2e8fc8); color: #fff; }
+.item-nivel { border-color: #8fd0f2; }
+.premio-nivel { background: #fff8ec; border: 2px dashed #f2c14e; border-radius: 12px; padding: .5rem .7rem; margin: .5rem 0; text-align: left; }
+.premio-nivel small { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--marrom); font-weight: 700; margin-bottom: .2rem; }
+.premio-nivel ul { list-style: none; padding: 0; margin: 0; display: grid; gap: .15rem; font-size: .85rem; }
+.degrau.feito .premio-nivel { background: #f4fbf7; border-color: #a8e0c1; opacity: .85; }
+.degrau.bloqueado .premio-nivel { opacity: .7; }
 .anuncio-teste { position: fixed; inset: 0; z-index: 9999; background: rgba(20, 18, 30, .92); display: grid; place-items: center; color: #fff; text-align: center; }
 .anuncio-teste > div { display: flex; flex-direction: column; gap: .6rem; align-items: center; padding: 1.5rem; }
 .anuncio-teste span { font-size: 2.6rem; font-weight: 700; }

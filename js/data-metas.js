@@ -12,28 +12,32 @@ const NIVEIS = [
       { texto: 'Inaugurar o negócio', atual: () => estado.negocio.aberto ? 1 : 0, alvo: 1 },
       { texto: 'Fechar o primeiro mês', atual: () => estado.negocio.historico.length, alvo: 1 },
     ],
-    fala: 'Primeiro mês fechado! Agora você é oficialmente dono(a) do próprio negócio.' },
+    fala: 'Primeiro mês fechado! Agora você é oficialmente dono(a) do próprio negócio.',
+    premio: { dinheiro: 1000, vantagem: 'Móveis 10% mais baratos' } },
   { nome: 'Pequeno(a) empresário(a)', icone: '🏪',
     req: [
       { texto: 'Faturar US$ 8.000 num mês', atual: () => faturamentoRecorde(), alvo: 8000, dinheiro: true },
       { texto: 'Reputação 30', atual: () => estado.reputacao, alvo: 30 },
       { texto: 'Ter pelo menos 1 funcionário', atual: () => equipe().length, alvo: 1 },
     ],
-    fala: 'Com equipe e clientes fiéis, o negócio já anda com as próprias pernas.' },
+    fala: 'Com equipe e clientes fiéis, o negócio já anda com as próprias pernas.',
+    premio: { dinheiro: 3000, vantagem: 'Candidatos melhores: ninguém de 1 estrela' } },
   { nome: 'Empresário(a) de sucesso', icone: '💼',
     req: [
       { texto: 'Faturar US$ 15.000 num mês (somando filiais)', atual: () => faturamentoRecorde(), alvo: 15000, dinheiro: true },
       { texto: 'Patrimônio de US$ 50.000', atual: () => patrimonio(), alvo: 50000, dinheiro: true },
       { texto: 'Reputação 50', atual: () => estado.reputacao, alvo: 50 },
     ],
-    fala: 'O bairro inteiro conhece a sua marca. O Tio Ernesto já não para de se gabar.' },
+    fala: 'O bairro inteiro conhece a sua marca. O Tio Ernesto já não para de se gabar.',
+    premio: { dinheiro: 10000, vantagem: '+5% de procura todo dia', movel: 'placa' } },
   { nome: 'Magnata da cidade', icone: '🎩',
     req: [
       { texto: 'Ter 2 filiais', atual: () => estado.filiais.length, alvo: 2 },
       { texto: 'Patrimônio de US$ 200.000', atual: () => patrimonio(), alvo: 200000, dinheiro: true },
       { texto: 'Reputação 70', atual: () => estado.reputacao, alvo: 70 },
     ],
-    fala: 'Filiais pela cidade, gente trabalhando para você... Isso já é coisa de magnata.' },
+    fala: 'Filiais pela cidade, gente trabalhando para você... Isso já é coisa de magnata.',
+    premio: { dinheiro: 30000, vantagem: 'Custos fixos das filiais 10% menores', movel: 'estatua' } },
   { nome: 'Dono(a) de um império', icone: '👑',
     req: [
       { texto: 'Ter filiais nos 4 bairros', atual: () => estado.filiais.length, alvo: 4 },
@@ -41,7 +45,8 @@ const NIVEIS = [
       { texto: 'Patrimônio de US$ 750.000', atual: () => patrimonio(), alvo: 750000, dinheiro: true },
       { texto: 'Reputação 85', atual: () => estado.reputacao, alvo: 85 },
     ],
-    fala: 'Do zero ao império.' },
+    fala: 'Do zero ao império.',
+    premio: { dinheiro: 75000, movel: 'coroa' } },
 ];
 
 const CONQUISTAS = [
