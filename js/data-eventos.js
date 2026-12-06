@@ -322,7 +322,7 @@ const EVENTOS = [
   },
   {
     id: 'investidor', icone: '🤵', titulo: 'Proposta de investidor', peso: 2, repetirApos: 200,
-    cond: () => estado.metas.nivel >= 2 && estado.negocio.historico.length >= 3 && !(evs().obrigacoes || []).length,
+    cond: () => estado.metas.nivel >= 5 && estado.negocio.historico.length >= 3 && !(evs().obrigacoes || []).length,
     preparar: () => {
       const ult = estado.negocio.historico.slice(-3), media = ult.reduce((s, h) => s + h.lucro, 0) / ult.length;
       return { valor: Math.max(6000, Math.round(media * 2.5 / 500) * 500) };

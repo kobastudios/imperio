@@ -869,3 +869,17 @@ button { touch-action: manipulation; }
 .bd-dia.hoje { background: #fff3dc; border-color: var(--laranja); transform: scale(1.08); box-shadow: 0 3px 0 #e0870c; }
 .bd-valor { text-align: center; font-size: 1.05rem; margin: .3rem 0; }
 .bd-valor span { display: block; font-size: .82rem; color: var(--roxo); }
+
+/* ---------- Império (regiões, franquias, investimentos) ---------- */
+.imp-camada { background: #fff; border: 2px solid #e2e5ee; border-radius: 14px; padding: .7rem .8rem; margin-bottom: .6rem; display: flex; flex-direction: column; gap: .45rem; }
+.imp-camada.bloqueada { opacity: .6; background: #f6f6f8; }
+.imp-topo { display: flex; gap: .6rem; align-items: flex-start; }
+.imp-topo > span { font-size: 1.6rem; line-height: 1; }
+.imp-topo div { display: flex; flex-direction: column; gap: .1rem; }
+.imp-topo small { color: var(--tinta-2); font-size: .78rem; }
+.imp-regiao { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-top: 1px dashed #e7e2d6; padding-top: .45rem; }
+.imp-info { display: flex; flex-direction: column; min-width: 0; }
+.imp-info small { color: var(--tinta-2); font-size: .75rem; }
+.imp-cheia { font-size: .78rem; color: var(--verde); font-weight: 700; white-space: nowrap; }
+.imp-acoes { display: flex; flex-wrap: wrap; gap: .35rem; }
+.tabela tr.reinv td { font-style: italic; opacity: .8; }

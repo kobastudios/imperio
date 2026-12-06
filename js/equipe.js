@@ -63,7 +63,7 @@ function visuaisEquipe() {
 
 // ---------- candidatos ----------
 function gerarCandidato() {
-  const hab = temVantagem(2) ? Math.max(2, sorteia(HABILIDADES)) : sorteia(HABILIDADES);   // prêmio do nível 2
+  const hab = temVantagem(5) ? Math.max(2, sorteia(HABILIDADES)) : sorteia(HABILIDADES);   // prêmio do nível 5
   const traco = sorteia(Object.keys(TRACOS));
   const mercado = salarioMercado(hab);
   let pede = mercado * (0.85 + Math.random() * 0.3);

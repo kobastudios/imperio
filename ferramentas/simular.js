@@ -4,11 +4,11 @@
 //  medir o ritmo até o Império. Uso no console:  simularPartida('cafeteria')
 // =============================================================
 
-function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal') {
+function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', continuar = false) {
   const saveAntes = localStorage.getItem(SAVE_KEY);
-  estado = estadoInicial(); estado.dificuldade = dificuldade; garantirTudo(); limparAndantes();
+  if (!continuar) { estado = estadoInicial(); estado.dificuldade = dificuldade; garantirTudo(); limparAndantes(); }
   naTitulo = false; estado.etapa = 'jogo'; estado.nome = 'Robô'; fecharOverlay();
-  const log = { segmento, dificuldade, niveis: {}, meses: [], falencia: false, eventos: 0 };
+  const log = { segmento: segmento || estado.segmento, dificuldade, niveis: {}, meses: [], falencia: false, eventos: 0 };
   const fechaUI = () => {
     for (let k = 0; k < 6; k++) {
       const esc = ui.overlay.querySelector('[data-escolha]:not([disabled])');
@@ -38,6 +38,7 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal') {
   };
 
   // ---------- preparação: segmento, reforma, kit, CNPJ, inauguração ----------
+  if (!continuar) {
   estado.segmento = segmento;
   for (let volta = 0; volta < 4; volta++) REPAROS.forEach(r => {
     if (reparoFeito(r.id)) return;
@@ -52,6 +53,7 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal') {
   log.preparo = { dia: estado.dia, caixa: estado.dinheiro, reforma: reformaCompleta(), kit: kitCompleto() };
   inaugurar(); fechaUI();
   estado.negocio.velocidade = 0;
+  }
 
   // ---------- dia a dia ----------
   const servicoPorCap = () => Object.entries(op().servico).sort((a, b) => b[1] - a[1]).map(([t]) => t);
@@ -114,10 +116,31 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal') {
         return true;
       });
     }
+    // império: vende toda franquia possível, compra a unidade regional de melhor retorno
+    // e guarda o que sobra na renda fixa (resgata quando der para comprar)
+    if (estado.imperio) {
+      const im = estado.imperio;
+      while (franquiasLiberadas() && im.interessados && im.franquias < maxFranquias()) { aprovarFranquia(); fechaUI(); }
+      const pm = FRANQUIA.manual[im.manual];
+      if (pm && estado.dinheiro > pm.custo * 2 && im.franquias * FRANQUIA.royalty * pm.bonus * 24 > pm.custo) { comprarManual(); fechaUI(); }
+      const opcoes = [];
+      // camada recém-liberada e ainda vazia: junta dinheiro para a primeira unidade dela
+      const liberadas = CAMADAS.filter(camadaLiberada);
+      const nova = liberadas.find(c => c.regioes.every((_, r) => !unidadesDe(c, r).length));
+      (nova ? [nova] : liberadas).forEach(c => c.regioes.forEach((_, r) => {
+        if (unidadesDe(c, r).length < c.unidades) opcoes.push({ c, r, custo: custoUnidade(c, r), ret: lucroMaduroRegiao(c, r) / custoUnidade(c, r) });
+      }));
+      opcoes.sort((a, b) => b.ret - a.ret);
+      const reserva = 15000, alvo = opcoes.find(o => estado.dinheiro + im.invest.renda >= o.custo + reserva);
+      if (alvo) {
+        if (estado.dinheiro < alvo.custo + reserva) { resgatar('renda', 1); fechaUI(); }
+        confirmandoImp = `un:${alvo.c.id}:${alvo.r}`; comprarUnidade(alvo.c.id, alvo.r); fechaUI();
+      } else if (temVantagem(8) && estado.dinheiro > 60000) { aplicar('renda', 0.6); fechaUI(); }
+    }
     if (estado.dia % 30 === 0) log.meses.push({
       dia: estado.dia, caixa: Math.round(estado.dinheiro), rep: Math.round(estado.reputacao), patrimonio: Math.round(patrimonio()),
       receitaMes: (n.historico[n.historico.length - 1] || {}).receita || 0, lucroMes: (n.historico[n.historico.length - 1] || {}).lucro || 0,
-      equipe: equipe().length, ponto: estado.sala.ponto, filiais: estado.filiais.length, nivel: estado.metas.nivel,
+      equipe: equipe().length, ponto: estado.sala.ponto, filiais: estado.filiais.length, nivel: estado.metas.nivel, unidades: unidadesRegionais(), franquias: estado.imperio.franquias, invest: Math.round(valorInvestimentos()),
     });
   }
   log.fim = { impostos: Math.round(estado.impostos.pagos || 0), sujeiraMax: log.sujeiraMax || 0, dia: estado.dia, meses: estado.negocio.historico.length, caixa: Math.round(estado.dinheiro), rep: Math.round(estado.reputacao), nivel: estado.metas.nivel, filiais: estado.filiais.length, ponto: estado.sala.ponto };

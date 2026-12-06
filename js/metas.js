@@ -7,7 +7,12 @@ let abaMetas = 'nivel';
 let tMetas = 0;
 
 function garantirEstadoMetas() {
-  estado.metas = estado.metas || { nivel: 0, conquistas: [], zerou: false };
+  estado.metas = estado.metas || { nivel: 0, conquistas: [], zerou: false, v: 2 };
+  // saves de até a v1.11 tinham 5 níveis: leva para a escada de 50 (prêmios antigos já foram pagos)
+  if (estado.metas.v !== 2) {
+    const m = estado.metas, novo = NIVEL_ANTIGO[Math.max(0, Math.min(5, m.nivel || 0))];
+    m.nivel = novo; m.premiado = novo; m.zerou = false; m.v = 2;
+  }
   estado.stats = Object.assign({
     contratados: 0, campanhas: 0, eventos: 0, maiorCaixa: estado.dinheiro || 0,
     foiNegativo: false, saiuVermelho: false, quitou: false, mesPerfeito: false, melhorGrupo: 0,
@@ -25,7 +30,7 @@ function patrimonio() {
   const moveis = estado.moveis.reduce((s, m) => s + ((defMovel(m.tipo) || {}).preco || 0) * 0.5, 0);
   const filiais = (estado.filiais || []).reduce((s, f) => s + defBairro(f.id).custo * 0.5, 0);
   const e = estado.negocio.emprestimo, divida = e ? e.parcela * e.restantes : 0;
-  return Math.round(estado.dinheiro + moveis + filiais - divida);
+  return Math.round(estado.dinheiro + moveis + filiais + valorImperio() - divida);
 }
 
 function nivelAlcancado() {
@@ -38,9 +43,9 @@ const nivelAtual = () => NIVEIS[estado.metas ? estado.metas.nivel : 0];
 // ---------- prêmios de nível ----------
 // vantagens permanentes: valem a partir do nível que as dá
 const temVantagem = n => !!estado && !!estado.metas && estado.metas.nivel >= n;
-const precoMovel = def => temVantagem(1) ? Math.round(def.preco * 0.9 / 10) * 10 : def.preco;
-const multProcuraNivel = () => temVantagem(3) ? 1.05 : 1;
-const multCustoFilial = () => temVantagem(4) ? 0.9 : 1;
+const precoMovel = def => temVantagem(2) ? Math.round(def.preco * 0.9 / 10) * 10 : def.preco;
+const multProcuraNivel = () => temVantagem(10) ? 1.05 : 1;
+const multCustoFilial = () => temVantagem(14) ? 0.9 : 1;
 const movelLiberado = def => !def.nivel || temVantagem(def.nivel);
 
 function pagarPremioNivel(i) {
@@ -117,11 +122,15 @@ function verificarNivel(dt) {
 }
 
 const FALAS_TIO_NIVEL = [
-  '', 'Primeiro mês fechado! Seu avô ia ficar orgulhoso. Continua assim!',
-  'Já tem funcionário, é? Trata bem essa gente que eles cuidam do teu negócio.',
-  'Te vi no jornal do bairro! Fiz até moldura. 🖼️',
-  'Magnata! Quando eu te emprestei a salinha, sabia que tinha coisa boa vindo.',
-];
+  [1, 'Primeiro cliente! Seu avô ia ficar orgulhoso. Continua assim!'],
+  [3, 'Primeiro mês fechado e já tem funcionário, é? Trata bem essa gente que eles cuidam do teu negócio.'],
+  [11, 'Te vi no jornal do bairro! Fiz até moldura. 🖼️'],
+  [16, 'Magnata! Quando eu te emprestei a salinha, sabia que tinha coisa boa vindo.'],
+  [21, 'Loja em outra cidade?! Agora eu tenho que viajar pra ver o teu negócio. 🚌'],
+  [26, 'Te vi no jornal da TV, em rede nacional! A vizinhança toda veio assistir aqui em casa.'],
+  [36, 'Outro país! Me manda um cartão-postal. E um ímã de geladeira, por favor. ✈️'],
+  [46, 'Bilionário(a)?! Eu ainda tenho aquela mesa velha da salinha. Vou mandar emoldurar. 🥹'],
+].reduce((o, [n, t]) => (o[n] = t, o), {});
 
 function celebrarNivel(i) {
   const n = NIVEIS[i], prox = NIVEIS[i + 1];
@@ -150,7 +159,7 @@ function iniciarFinal() {
   salvar(); render();
   falar([
     { quem: 'Tio Ernesto', retrato: '👴', texto: `Lembra quando você chegou aqui com um notebook, um celular e uma sala cheia de teia de aranha?` },
-    { quem: 'Tio Ernesto', retrato: '👴', texto: `Olha só agora: ${estado.filiais.length} filiais, gente trabalhando, a cidade inteira conhece a ${estado.empresa.nome}.` },
+    { quem: 'Tio Ernesto', retrato: '👴', texto: `Olha só agora: ${unidadesProprias()} unidades pelo mundo, ${estado.imperio.franquias} franquias, e a ${estado.empresa.nome} vale mais de um bilhão.` },
     { quem: estado.nome, retrato: '🥹', texto: 'Nada disso existiria sem aquela salinha, tio.' },
     { quem: 'Tio Ernesto', retrato: '👴', texto: 'A sala era só uma sala. Quem construiu o império foi você. 👑' },
   ], mostrarTelaFinal);
@@ -209,7 +218,10 @@ function abrirMetas(aba) {
   let corpo = '';
 
   if (abaMetas === 'nivel') {
-    corpo = `<div class="escada">${NIVEIS.map((n, i) => {
+    const ini = Math.max(0, nv - 2), fim = Math.min(NIVEIS.length - 1, nv + 5);
+    corpo = `<p class="sub-card">Nível ${nv} de ${NIVEIS.length - 1} · a meta final é um patrimônio de US$ 1 bilhão.</p>
+    ${fim < NIVEIS.length - 1 ? `<div class="degrau bloqueado"><div class="degrau-icone">👑</div><div class="degrau-info"><small>Nível ${NIVEIS.length - 1}</small><strong>${NIVEIS[NIVEIS.length - 1].nome}</strong><em>… mais ${NIVEIS.length - 2 - fim} níveis até lá</em></div></div>` : ""}
+    <div class="escada">${NIVEIS.map((n, i) => {
       const classe = i < nv ? 'feito' : i === nv ? 'atual' : i === nv + 1 ? 'proximo' : 'bloqueado';
       const reqs = i === nv + 1 ? `<ul class="req-progresso">${n.req.map(r => {
         const pct = Math.min(100, Math.max(0, r.atual() / r.alvo * 100));
@@ -222,7 +234,7 @@ function abrirMetas(aba) {
         <div class="degrau-icone">${i <= nv ? n.icone : i === nv + 1 ? n.icone : '🔒'}</div>
         <div class="degrau-info"><small>Nível ${i}</small><strong>${n.nome}</strong>${i === nv ? '<em>Você está aqui</em>' : ''}${reqs}${htmlPremio(i, i <= nv ? 'Prêmio recebido' : 'Prêmio')}</div>
       </div>`;
-    }).reverse().join('')}</div>
+    }).slice(ini, fim + 1).reverse().join('')}</div>
     ${estado.metas.zerou ? '<div class="aviso aviso-ok">👑 Império construído! Você está no modo livre.</div>' : ''}`;
   } else if (abaMetas === 'conquistas') {
     corpo = `<div class="grade-conquistas">${CONQUISTAS.map(c => {

@@ -213,6 +213,7 @@ function fecharMes() {
     lucro: m.receita - m.insumos - salarios - marketing - contas - parcela - beneficios + fil.total, clientes: m.clientes, perdidos: m.perdidos,
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0,
   };
+  fecharMesImperio(rel);                       // regiões, franquias e investimentos
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   registrarMesMetas(rel);
@@ -628,6 +629,7 @@ function linhasRelatorio(r) {
     ${r.marketing ? linha('Marketing', '− ' + fmt(r.marketing), 'neg') : ''}
     ${r.parcial ? '' : linha(aluguelPonto() ? 'Contas fixas + aluguel' : 'Contas fixas', '− ' + fmt(r.contas), 'neg')}
     ${(r.detalheFiliais || []).map(d => linha(`${d.icone} Filial ${d.nome}`, (d.lucro >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.lucro)), d.lucro >= 0 ? 'pos' : 'neg')).join('')}
+    ${(r.detalheImperio || []).map(d => linha(`${d.icone} ${d.nome}`, (d.valor >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.valor)), (d.reinvestido ? 'reinv ' : '') + (d.valor >= 0 ? 'pos' : 'neg'))).join('')}
     ${r.beneficios ? linha('Benefícios da equipe', '− ' + fmt(r.beneficios), 'neg') : ''}
     ${linhasImposto(r)}
     ${r.parcela ? linha('Parcela do empréstimo', '− ' + fmt(r.parcela), 'neg') : ''}

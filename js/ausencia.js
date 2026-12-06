@@ -19,7 +19,8 @@ function lucroDiarioEstimado() {
   if (dias >= 5 || (!ult && dias > 0)) base = (n.mes.receita - n.mes.insumos) / dias;
   else if (ult) base = (ult.receita - ult.insumos) / 30;
   const filiais = ult && ult.filiais > 0 ? ult.filiais / 30 : 0;
-  return Math.max(0, base + filiais);
+  const imperio = ult && ult.imperio > 0 ? ult.imperio / 30 : 0;
+  return Math.max(0, base + filiais + imperio);
 }
 
 function duracaoTexto(ms) {
