@@ -1,0 +1,94 @@
+// =============================================================
+//  TUTORIAL — dicas curtas que aparecem na hora certa nos
+//  primeiros minutos, apontando o botão a usar
+// =============================================================
+
+const toqueNaTela = window.matchMedia('(pointer: coarse)').matches;
+const tut = () => (estado.tutorial = estado.tutorial || { vistos: [], off: false });
+
+// em ordem; cada dica aparece uma vez, quando "quando" vale, e some sozinha quando "feito" vale
+const PASSOS_TUTORIAL = [
+  { id: 'camera', icone: toqueNaTela ? '👆' : '🖱️',
+    texto: () => toqueNaTela
+      ? 'Arraste com um dedo para mover a câmera. Use dois dedos para aproximar e girar a sala.'
+      : 'Arraste para mover a câmera, use a roda do mouse para aproximar e o botão direito para girar.',
+    quando: () => true, alvo: '.camera-ctl' },
+  { id: 'notebook', icone: '💻', texto: () => `${toqueNaTela ? 'Toque' : 'Clique'} no notebook brilhando em cima da mesa para pesquisar os segmentos de negócio.`,
+    quando: () => !estado.segmento, feito: () => !!estado.segmento },
+  { id: 'celular', icone: '📱', texto: () => `O celular vibrou! ${toqueNaTela ? 'Toque' : 'Clique'} nele, em cima da mesa, para ler a mensagem.`,
+    quando: () => estado.naoLidas > 0, feito: () => estado.naoLidas === 0 },
+  { id: 'reforma', icone: '🔨', texto: () => 'A sala está um caos. Abra a 🔨 Reforma para limpar, consertar e comprar móveis.',
+    quando: () => estado.segmento && !reformaCompleta(), feito: () => obraAberta || reformaCompleta(), alvo: '#b-reforma' },
+  { id: 'abertura', icone: '🚀', texto: () => 'Sala pronta! Em 🚀 Abertura você vê os equipamentos que faltam, abre o CNPJ e inaugura.',
+    quando: () => estado.segmento && reformaCompleta() && !estado.negocio.aberto, feito: () => estado.negocio.aberto, alvo: '#b-abertura' },
+  { id: 'tempo', icone: '⏱️', texto: () => 'A loja abriu e o tempo está correndo! Use ⏸ ▶ ▶▶ no relógio para pausar ou acelerar os dias.',
+    quando: () => estado.negocio.aberto, alvo: '.relogio-vel' },
+  { id: 'equipe', icone: '👥', texto: () => 'Clientes indo embora sem atendimento? Contrate alguém em 👥 Equipe para atender mais gente.',
+    quando: () => estado.negocio.aberto && estado.negocio.avisouPerdidos && !equipe().length && estado.empresa.cnpj,
+    feito: () => equipe().length > 0, alvo: '#b-equipe' },
+  { id: 'metas', icone: '🏆', texto: () => 'Primeiro mês fechado! Em 🏆 Metas você acompanha os níveis da carreira até o Império.',
+    quando: () => estado.negocio.historico.length >= 1, alvo: '#b-metas' },
+];
+
+const elTutorial = (() => {
+  const el = document.createElement('div');
+  el.id = 'tutorial';
+  el.className = 'tutorial oculto';
+  $('palco').appendChild(el);
+  return el;
+})();
+let passoAtual = null;
+
+function limparAlvoTutorial() {
+  document.querySelectorAll('.tut-alvo').forEach(e => e.classList.remove('tut-alvo'));
+}
+
+function esconderTutorial() {
+  elTutorial.classList.add('oculto');
+  limparAlvoTutorial();
+}
+
+function concluirPasso(id) {
+  if (!tut().vistos.includes(id)) tut().vistos.push(id);
+  passoAtual = null;
+  esconderTutorial();
+  salvar();
+}
+
+function mostrarPasso(p) {
+  const novo = passoAtual !== p;
+  passoAtual = p;
+  if (novo) {
+    elTutorial.innerHTML = `
+      <span class="tut-icone">${p.icone}</span>
+      <div class="tut-corpo">
+        <p>${p.texto()}</p>
+        <div class="tut-acoes"><button class="btn btn-mini btn-primario" id="tut-ok">Entendi</button><button class="btn-link" id="tut-pular">Pular dicas</button></div>
+      </div>`;
+    $('tut-ok').onclick = () => concluirPasso(p.id);
+    $('tut-pular').onclick = () => { tut().off = true; passoAtual = null; esconderTutorial(); salvar(); };
+    som('notificacao');
+  }
+  elTutorial.classList.remove('oculto');
+  // a barra é redesenhada o tempo todo: reaplica o destaque no botão
+  limparAlvoTutorial();
+  const alvo = p.alvo && document.querySelector(p.alvo);
+  if (alvo) {
+    alvo.classList.add('tut-alvo');
+    if (novo && alvo.closest('#barra')) alvo.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function verificarTutorial() {
+  if (!estado || estado.etapa !== 'jogo') return esconderTutorial();
+  const t = tut();
+  if (t.off) return esconderTutorial();
+  // passo atual terminou sozinho (o jogador fez o que a dica pedia)
+  if (passoAtual && passoAtual.feito && passoAtual.feito()) concluirPasso(passoAtual.id);
+  // não atrapalha janelas, diálogos, a obra aberta ou a tela inicial
+  if (!emJogo() || ocupado() || obraAberta || colocando) return esconderTutorial();
+  const p = PASSOS_TUTORIAL.find(x => !t.vistos.includes(x.id) && x.quando() && !(x.feito && x.feito()));
+  if (!p) { passoAtual = null; return esconderTutorial(); }
+  mostrarPasso(p);
+}
+setInterval(() => { try { verificarTutorial(); } catch (e) {} }, 600);

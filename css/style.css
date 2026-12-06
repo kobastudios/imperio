@@ -697,3 +697,42 @@ button { touch-action: manipulation; }
   .card-home p, .home-versao { display: none; }
   .dialogo { bottom: 4.6rem; padding: .6rem 1rem; }
 }
+
+/* ---------- Backup ---------- */
+.card-backup h4 { margin: 1rem 0 .4rem; }
+.cfg-chave { grid-template-columns: 1fr auto; }
+.cfg-chave > label { grid-column: auto; }
+.cfg-chave input[type=checkbox] { width: 1.4rem; height: 1.4rem; accent-color: var(--laranja); justify-self: end; }
+.backup-texto { width: 100%; box-sizing: border-box; font: .78rem/1.35 ui-monospace, Consolas, monospace; padding: .5rem .6rem;
+  border: 2px solid var(--borda); border-radius: 10px; background: var(--creme); color: var(--tinta); resize: vertical; word-break: break-all; }
+.backup-resumo { font-size: .85rem; color: var(--tinta-2); margin: .2rem 0 .4rem; }
+.backup-msg { min-height: 1.2em; font-size: .85rem; font-weight: 600; color: var(--verde); text-align: center; margin: .5rem 0 0; }
+.backup-msg.erro { color: var(--vermelho); }
+.card-backup .acoes { flex-wrap: wrap; }
+.card-backup label.btn { display: inline-flex; align-items: center; }
+
+/* ---------- Ganhos enquanto fora ---------- */
+.card-ausencia { max-width: 420px; }
+.ausencia-ganhos { display: flex; gap: .75rem; justify-content: center; margin: 1rem 0; flex-wrap: wrap; }
+.ausencia-ganhos div { background: var(--creme); border: 2px solid var(--borda); border-radius: 14px; padding: .6rem 1rem; min-width: 140px; }
+.ausencia-ganhos small { display: block; font-size: .72rem; color: var(--tinta-2); text-transform: uppercase; letter-spacing: .04em; }
+.ausencia-ganhos strong { font-size: 1.5rem; }
+.ausencia-ganhos .ok { color: var(--verde); }
+.ausencia-ganhos .roxo { color: var(--roxo); }
+
+/* ---------- Tutorial ---------- */
+.tutorial {
+  position: absolute; left: 50%; bottom: 7rem; transform: translateX(-50%); z-index: 4;
+  width: min(380px, calc(100% - 7rem)); display: flex; gap: .7rem; align-items: flex-start;
+  background: var(--papel); border: 3px solid var(--laranja); border-radius: 16px; padding: .7rem .85rem;
+  box-shadow: var(--sombra); animation: subir .3s ease;
+}
+.tutorial.oculto { display: none; }
+.tut-icone { font-size: 1.7rem; line-height: 1; flex: none; }
+.tut-corpo p { margin: 0 0 .5rem; font-size: .9rem; line-height: 1.35; }
+.tut-acoes { display: flex; align-items: center; gap: .9rem; }
+.tut-acoes .btn-link { font-size: .8rem; color: var(--tinta-2); }
+.tut-alvo { animation: tutAnel 1.3s ease-out infinite !important; border-color: var(--laranja) !important; border-radius: 14px; }
+@keyframes tutAnel { 0% { box-shadow: 0 0 0 0 rgba(255,159,28,.75); } 100% { box-shadow: 0 0 0 14px rgba(255,159,28,0); } }
+@media (max-height: 500px) and (orientation: landscape) { .tutorial { bottom: 5.6rem; } }
+@media (max-width: 600px) { .tutorial { left: .6rem; right: 4.4rem; width: auto; transform: none; animation: none; } }

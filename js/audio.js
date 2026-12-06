@@ -135,7 +135,20 @@ const Som = (() => {
   return { tocar, volumes, iniciar };
 })();
 
-function som(nome) { Som.tocar(nome); }
+// vibração leve nos momentos importantes (Android; o iPhone não deixa sites vibrarem)
+const VIBRA = { conquista: [30, 60, 30], notificacao: 18, erro: [45, 35, 45], moeda: 15, obra: [12, 40, 12], bravo: 25 };
+const podeVibrar = () => typeof navigator.vibrate === 'function';
+let ultimaVibra = 0;
+function vibrar(nome) {
+  if (!podeVibrar() || !cfg.vibracao || !VIBRA[nome]) return;
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return;   // só depois do primeiro toque
+  const agora = performance.now();
+  if (agora - ultimaVibra < 250) return;
+  ultimaVibra = agora;
+  try { navigator.vibrate(VIBRA[nome]); } catch (e) {}
+}
+
+function som(nome) { Som.tocar(nome); vibrar(nome); }
 function aplicarVolumes() { Som.volumes(); }
 
 // cliques em botões da interface

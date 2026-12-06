@@ -4,7 +4,7 @@
 // =============================================================
 
 const CFG_KEY = 'dzi_config';
-const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, qualidade: 'alta', mudo: false };
+const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, qualidade: 'alta', mudo: false, vibracao: true };
 const cfg = (() => {
   try { return { ...CFG_PADRAO, ...(JSON.parse(localStorage.getItem(CFG_KEY)) || {}) }; } catch (e) { return { ...CFG_PADRAO }; }
 })();
@@ -32,6 +32,14 @@ function abrirConfiguracoes(voltar) {
           `<button type="button" class="cri-opcao ${cfg.qualidade === id ? 'ativo' : ''}" data-q="${id}"><strong>${r}</strong><small>${d}</small></button>`).join('')}</div>
       </div>
       ${Iso.motor === '3d' ? '' : '<p class="sub-card">Seu navegador está usando o modo 2D (sem WebGL).</p>'}
+      ${podeVibrar() ? `<div class="cfg-linha cfg-chave">
+        <label for="cfg-vibrar">📳 Vibração</label>
+        <input type="checkbox" id="cfg-vibrar" ${cfg.vibracao ? 'checked' : ''}>
+      </div>` : ''}
+      <div class="cfg-linha cfg-chave">
+        <label>💾 Backup do progresso</label>
+        <button class="btn btn-mini" id="cfg-backup">Exportar / Importar</button>
+      </div>
       <div class="cfg-perigo" id="cfg-perigo">
         <button class="btn btn-perigo" id="cfg-apagar" ${carregar() ? '' : 'disabled'}>🗑️ Apagar progresso salvo</button>
       </div>
@@ -52,6 +60,8 @@ function abrirConfiguracoes(voltar) {
     ui.overlay.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('ativo', x === b));
     if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
   });
+  if ($('cfg-vibrar')) $('cfg-vibrar').onchange = e => { cfg.vibracao = e.target.checked; salvarCfg(); vibrar('conquista'); };
+  $('cfg-backup').onclick = () => abrirBackup(voltar);
   $('cfg-apagar').onclick = () => {
     $('cfg-perigo').innerHTML = `
       <p class="confirmar">Apagar todo o progresso? Isso não tem volta.</p>

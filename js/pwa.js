@@ -8,15 +8,19 @@ const Pwa = (() => {
   const instalado = () => window.matchMedia('(display-mode: standalone)').matches || window.matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
   const ehIOS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
+  // pede ao navegador para não apagar o save quando faltar espaço
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').then(reg => {
         // versão nova baixada e esperando: oferece atualizar
         const avisar = sw => {
           if (!navigator.serviceWorker.controller) return;   // primeira instalação: nada a atualizar
-          toast('Versão nova do jogo disponível! Toque aqui para atualizar.', '⬆️');
-          const t = ui.toasts.lastElementChild;
-          if (t) { t.style.pointerEvents = 'auto'; t.style.cursor = 'pointer'; t.onclick = () => sw.postMessage('atualizar'); }
+          if (document.querySelector('.toast-fixo')) return;
+          const t = toast('Versão nova do jogo disponível! Toque aqui para atualizar.', '⬆️', true);
+          t.style.pointerEvents = 'auto'; t.style.cursor = 'pointer';
+          t.onclick = () => { if (emJogo()) salvar(); t.textContent = '⬆️ Atualizando...'; sw.postMessage('atualizar'); };
         };
         if (reg.waiting) avisar(reg.waiting);
         reg.addEventListener('updatefound', () => {

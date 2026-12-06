@@ -41,6 +41,7 @@ function carregar() {
   try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
 }
 function salvar() {
+  if (estado.etapa === 'jogo' && !naTitulo) estado.ultimaVisita = Date.now();   // base dos ganhos enquanto fora
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(estado)); } catch (e) {}
 }
 
@@ -64,15 +65,20 @@ const ocupado = () => !ui.overlay.classList.contains('oculto') || !ui.dialogo.cl
 
 function registrar(texto) { estado.diario.unshift({ dia: estado.dia, texto }); }
 
-function toast(texto, icone = '✨') {
+// fixo: fica na tela até ser tocado (ex.: aviso de versão nova)
+function toast(texto, icone = '✨', fixo = false) {
   som(['🎯', '🏆', '🥳', '🎉', '🏅', '⬆️'].includes(icone) ? 'conquista' : 'notificacao');
   const t = document.createElement('div');
-  t.className = 'toast';
+  t.className = 'toast' + (fixo ? ' toast-fixo' : '');
   t.innerHTML = `<span>${icone}</span>${esc(texto)}`;
   ui.toasts.appendChild(t);
-  while (ui.toasts.children.length > 3) ui.toasts.firstElementChild.remove();
-  setTimeout(() => t.classList.add('saindo'), 3200);
-  setTimeout(() => t.remove(), 3700);
+  const comuns = () => [...ui.toasts.children].filter(x => !x.classList.contains('toast-fixo'));
+  while (comuns().length > 3) comuns()[0].remove();
+  if (!fixo) {
+    setTimeout(() => t.classList.add('saindo'), 3200);
+    setTimeout(() => t.remove(), 3700);
+  }
+  return t;
 }
 
 // ---------- Render geral ----------
@@ -337,7 +343,7 @@ function telaTitulo() {
         <button class="btn" id="home-config">⚙️ Configurações</button>
         ${typeof Pwa !== 'undefined' && Pwa.podeInstalar() ? '<button class="btn btn-instalar" id="home-instalar">📲 Instalar app</button>' : ''}
       </div>
-      <p class="home-versao">v1.0 · funciona offline depois da primeira visita</p>
+      <p class="home-versao">v1.1 · funciona offline depois da primeira visita</p>
     </div>`, 'overlay-home');
   $('novo').onclick = () => {
     if (!salvo || salvo.etapa !== 'jogo') return novoJogo();
@@ -372,7 +378,7 @@ function continuar() {
   fecharOverlay();
   if (estado.etapa === 'historia') { render(); tocarHistoria(); }
   else if (estado.etapa === 'nome') { render(); pedirNome(); }
-  else { Iso.set({ escuro: 0 }); render(); }
+  else { Iso.set({ escuro: 0 }); render(); verificarAusencia(); }
 }
 
 function tocarHistoria() {
