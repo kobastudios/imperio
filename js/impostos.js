@@ -28,9 +28,11 @@ function garantirEstadoImpostos() {
 // regime e valor do imposto para um faturamento mensal
 function regimeImposto(fat) {
   if (fat <= 0) return { valor: 0, nome: 'sem faturamento' };
-  if (fat <= IMPOSTO.mei.teto) return { valor: IMPOSTO.mei.valor, nome: 'MEI, taxa fixa' };
+  const m = dif().imposto;
+  if (fat <= IMPOSTO.mei.teto) return { valor: Math.round(IMPOSTO.mei.valor * m), nome: 'MEI, taxa fixa' };
   const [, aliq] = IMPOSTO.faixas.find(([teto]) => fat <= teto);
-  return { valor: Math.round(fat * aliq), nome: `Simples ${Math.round(aliq * 100)}%` };
+  const efetiva = aliq * m;
+  return { valor: Math.round(fat * efetiva), nome: `Simples ${(Math.round(efetiva * 1000) / 10).toString().replace(".", ",")}%` };
 }
 const cobraImposto = mes => estado.empresa.cnpj && mes >= imp().inicio;
 
@@ -38,7 +40,7 @@ const cobraImposto = mes => estado.empresa.cnpj && mes >= imp().inicio;
 function impostosMes(rel, faturamento) {
   const i = imp();
   if (i.divida > 0) {
-    const juros = Math.round(i.divida * IMPOSTO.juros);
+    const juros = Math.round(i.divida * dif().juros);
     i.divida += juros; i.atraso++;
     rel.jurosImposto = juros;
   }
@@ -51,7 +53,7 @@ function impostosMes(rel, faturamento) {
   rel.lucro -= r.valor;
   i.pagos = (i.pagos || 0) + r.valor;
   // se pagar agora quebraria a empresa, o imposto fica para depois automaticamente
-  if (estado.dinheiro < CAIXA_FALENCIA) adiarImposto(rel, true);
+  if (estado.dinheiro < limiteFalencia()) adiarImposto(rel, true);
 }
 
 function adiarImposto(rel, automatico = false) {
@@ -62,6 +64,7 @@ function adiarImposto(rel, automatico = false) {
   if (i.divida <= 0) i.atraso = 0;
   i.divida += Math.round(rel.imposto * (1 + IMPOSTO.multa));
   rel.adiado = automatico ? 'auto' : true;
+  stat('adiouImposto', true);
   registrar(`🧾 Imposto de ${fmt(rel.imposto)} adiado${automatico ? ' (faltou caixa)' : ''}.`);
 }
 
@@ -95,13 +98,13 @@ function linhasImposto(r) {
 
 function htmlImpostoRelatorio(r) {
   const i = imp(), partes = [];
-  if (r.carencia) partes.push(`<div class="aviso aviso-info">🧾 A partir do próximo fechamento a empresa começa a pagar impostos sobre o faturamento: taxa fixa de ${fmt(IMPOSTO.mei.valor)} até ${fmt(IMPOSTO.mei.teto)}/mês e de 6% a 15% acima disso.</div>`);
+  if (r.carencia) partes.push(`<div class="aviso aviso-info">🧾 A partir do próximo fechamento a empresa começa a pagar impostos sobre o faturamento: taxa fixa de ${fmt(regimeImposto(1).valor)} até ${fmt(IMPOSTO.mei.teto)}/mês e um percentual que cresce com a empresa acima disso.</div>`);
   if (r.adiado === 'auto') partes.push(`<div class="aviso">🧾 Não havia caixa para o imposto de ${fmt(r.imposto)}: ele foi <b>adiado automaticamente</b>, com multa de ${Math.round(IMPOSTO.multa * 100)}%.</div>`);
   if (r.imposto && !r.adiado) partes.push(`
     <div class="aviso aviso-info imposto-box">
       <div>🧾 Imposto do mês: <b>${fmt(r.imposto)}</b> (${r.regime}). Mês apertado?</div>
       <button class="btn-mini" id="adiar-imp">⏳ Adiar o pagamento</button>
-      <small>O valor volta para o caixa, mas vira dívida com multa de ${Math.round(IMPOSTO.multa * 100)}% e juros de ${Math.round(IMPOSTO.juros * 100)}% ao mês. Com ${IMPOSTO.avisoMeses} meses de atraso, a Receita aparece.</small>
+      <small>O valor volta para o caixa, mas vira dívida com multa de ${Math.round(IMPOSTO.multa * 100)}% e juros de ${Math.round(dif().juros * 100)}% ao mês. Com ${IMPOSTO.avisoMeses} meses de atraso, a Receita aparece.</small>
     </div>`);
   if (i.divida > 0) partes.push(`
     <div class="aviso imposto-box">

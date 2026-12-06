@@ -15,6 +15,7 @@ const ui = {
 function estadoInicial() {
   return {
     etapa: 'historia',          // historia | nome | jogo
+    dificuldade: 'normal',      // tranquilo | normal | desafiador
     nome: '',
     perfil: perfilPadrao(),
     dinheiro: CONFIG.dinheiroInicial,
@@ -82,7 +83,7 @@ function salvar() {
 let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
-  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoMarketing();
+  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoMarketing();
   garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
 }
 garantirTudo();
@@ -366,7 +367,7 @@ function telaTitulo() {
   const salvo = carregar();
   const resumo = salvo && salvo.etapa === 'jogo'
     ? `<div class="home-save"><strong>${esc(salvo.empresa && salvo.empresa.nome || salvo.nome)}</strong>
-        <small>Dia ${salvo.dia} · ${fmt(salvo.dinheiro)} · ⭐ ${Math.floor(salvo.reputacao)}</small></div>` : '';
+        <small>Dia ${salvo.dia} · ${fmt(salvo.dinheiro)} · ⭐ ${Math.floor(salvo.reputacao)} · ${(DIFICULDADES[salvo.dificuldade] || DIFICULDADES.normal).icone} ${(DIFICULDADES[salvo.dificuldade] || DIFICULDADES.normal).nome}</small></div>` : '';
   abrirOverlay(`
     <div class="card card-titulo card-home">
       <div class="selo-titulo">Business Tycoon</div>
@@ -401,7 +402,12 @@ function sairDaHome() {
 }
 
 function novoJogo() {
+  escolherDificuldade(comecarJogo, telaTitulo);
+}
+
+function comecarJogo(dificuldade) {
   estado = estadoInicial();
+  estado.dificuldade = DIFICULDADES[dificuldade] ? dificuldade : "normal";
   garantirTudo();
   limparAndantes();
   naTitulo = false;

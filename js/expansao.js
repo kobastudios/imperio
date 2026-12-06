@@ -48,7 +48,7 @@ function mudarPara(id) {
   salvar(); fecharOverlay(); render();
   falar([
     { quem: 'Narrador', retrato: '🚚', texto: `Caminhão carregado! A ${estado.empresa.nome} agora funciona em: ${p.nome}.` },
-    { quem: 'Narrador', retrato: p.icone, texto: `Mais espaço para móveis (${p.tamanho[0]}×${p.tamanho[1]}), até ${p.equipe} funcionários e +${Math.round(p.visibilidade * 100)}% de procura pela visibilidade. O aluguel de ${fmt(p.aluguel)}/mês entra nas contas fixas.` },
+    { quem: 'Narrador', retrato: p.icone, texto: `Mais espaço para móveis (${p.tamanho[0]}×${p.tamanho[1]}), até ${p.equipe} funcionários e +${Math.round(p.visibilidade * 100)}% de procura pela visibilidade. O aluguel de ${fmt(custoDif(p.aluguel))}/mês entra nas contas fixas.` },
     ...(p.dias ? [{ quem: 'Narrador', retrato: '📦', texto: `A loja fica fechada ${p.dias} dias para a mudança. Aproveite para reorganizar os móveis em 🔨 Reforma.` }] : []),
   ]);
 }
@@ -122,9 +122,9 @@ function treinarGerente(id) {
 // Previsão do resultado mensal de uma filial madura (sem sorte nem azar)
 function previsaoFilial(b, hab, receitaMatriz) {
   const o = op();
-  const receita = receitaMatriz * FILIAL_CONFIG.fatorReceita * potencialBairro(b) * (0.6 + estado.reputacao / 250) * (0.7 + hab * 0.1);
+  const receita = receitaMatriz * FILIAL_CONFIG.fatorReceita * potencialBairro(b) * (0.6 + estado.reputacao / 250) * (0.7 + hab * 0.1) * dif().filiais;
   const salario = arred10(cargo().salario * FILIAL_CONFIG.salarioGerente * (0.7 + hab * 0.15));
-  return Math.round(receita * (1 - o.custoVar) - b.aluguel - salario - o.fixo * FILIAL_CONFIG.fixoFilial);
+  return Math.round(receita * (1 - o.custoVar) - custoDif(b.aluguel + o.fixo * FILIAL_CONFIG.fixoFilial) - salario);
 }
 
 // Chamado no fechamento do mês: calcula e paga/cobra o resultado de cada filial
@@ -134,8 +134,8 @@ function fecharMesFiliais(receitaMatriz, mes) {
     const b = defBairro(f.id);
     const mat = FILIAL_CONFIG.maturidade[Math.min(f.meses, FILIAL_CONFIG.maturidade.length - 1)];
     const receita = receitaMatriz * FILIAL_CONFIG.fatorReceita * potencialBairro(b) * (0.6 + estado.reputacao / 250)
-      * (0.7 + f.gerente.hab * 0.1) * mat * (0.85 + Math.random() * 0.3) * f.fracao;
-    const custos = receita * o.custoVar + (b.aluguel + f.gerente.salario + o.fixo * FILIAL_CONFIG.fixoFilial) * f.fracao;
+      * (0.7 + f.gerente.hab * 0.1) * mat * (0.85 + Math.random() * 0.3) * f.fracao * dif().filiais;
+    const custos = receita * o.custoVar + ((b.aluguel + o.fixo * FILIAL_CONFIG.fixoFilial) * dif().contas + f.gerente.salario) * f.fracao;
     const lucro = Math.round(receita - custos);
     f.meses++; f.fracao = 1;
     f.historico.unshift({ mes, receita: Math.round(receita), lucro });
@@ -174,7 +174,7 @@ function abrirExpansao(manterConfirmacao = false) {
           <div class="mkt-tags">
             <span class="chip-traco">📐 ${p.tamanho[0]}×${p.tamanho[1]}</span>
             <span class="chip-traco">👥 até ${p.equipe}</span>
-            <span class="chip-traco">🏠 aluguel ${p.aluguel ? fmt(p.aluguel) + '/mês' : 'grátis'}</span>
+            <span class="chip-traco">🏠 aluguel ${p.aluguel ? fmt(custoDif(p.aluguel)) + '/mês' : 'grátis'}</span>
             ${p.visibilidade ? `<span class="chip-ef ef-ok">📈 procura +${Math.round(p.visibilidade * 100)}%</span>` : ''}
           </div>
           ${i === atualIdx + 1 ? `<ul class="req-lista">${lista(requisitos(p.req))}</ul>` : ''}
@@ -209,7 +209,7 @@ function abrirExpansao(manterConfirmacao = false) {
         <div class="filial-topo"><span class="filial-icone">${b.icone}</span><div><strong>${b.nome}</strong><small>${b.desc}</small></div></div>
         <div class="mkt-tags">
           <span class="chip-traco">💰 abertura ${fmt(b.custo)}</span>
-          <span class="chip-traco">🏠 ${fmt(b.aluguel)}/mês</span>
+          <span class="chip-traco">🏠 ${fmt(custoDif(b.aluguel))}/mês</span>
           <span class="chip-ef ${pot >= 1.2 ? 'ef-ok' : pot >= 0.85 ? 'ef-medio' : 'ef-ruim'}">potencial ${'★'.repeat(estrelasPot)}</span>
         </div>
         ${cands.length ? `<small class="filial-nota">Escolha quem vai gerenciar:</small>

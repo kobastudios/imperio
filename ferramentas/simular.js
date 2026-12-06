@@ -4,11 +4,11 @@
 //  medir o ritmo até o Império. Uso no console:  simularPartida('cafeteria')
 // =============================================================
 
-function simularPartida(segmento, maxDias = 2200) {
+function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal') {
   const saveAntes = localStorage.getItem(SAVE_KEY);
-  estado = estadoInicial(); garantirTudo(); limparAndantes();
+  estado = estadoInicial(); estado.dificuldade = dificuldade; garantirTudo(); limparAndantes();
   naTitulo = false; estado.etapa = 'jogo'; estado.nome = 'Robô'; fecharOverlay();
-  const log = { segmento, niveis: {}, meses: [], falencia: false, eventos: 0 };
+  const log = { segmento, dificuldade, niveis: {}, meses: [], falencia: false, eventos: 0 };
   const fechaUI = () => {
     for (let k = 0; k < 6; k++) {
       const esc = ui.overlay.querySelector('[data-escolha]:not([disabled])');

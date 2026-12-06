@@ -57,7 +57,7 @@ function limparTudo() {
 // chamado no fim de cada dia (aberto ou fechado)
 function confortoDia(dia) {
   if (!estado.negocio.aberto) return;
-  if (!dia.fechado) sujar(LIMPEZA.base + (dia.atendidos || 0) * LIMPEZA.porCliente);
+  if (!dia.fechado) sujar((LIMPEZA.base + (dia.atendidos || 0) * LIMPEZA.porCliente) * dif().sujeira);
   if (conf().faxineira) limparTudo();
   const s = estado.sala;
   if (s.sujeira >= LIMPEZA.aviso && !s.avisouSujeira) {

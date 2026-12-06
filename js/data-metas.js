@@ -66,5 +66,8 @@ const CONQUISTAS = [
   { id: 'filial1', icone: '🏙️', nome: 'Primeira filial', desc: 'Abrir uma filial', ok: () => estado.expansao.jaFilial },
   { id: 'semana1', icone: '🏅', nome: 'Semana perfeita', desc: 'Cumprir as 3 metas de uma semana', ok: () => (st().semanasPerfeitas || 0) >= 1 },
   { id: 'semana10', icone: '🔥', nome: 'Ritmo de campeão', desc: 'Fechar 10 semanas perfeitas', ok: () => (st().semanasPerfeitas || 0) >= 10 },
+  { id: 'imperio_normal', icone: '🏅', nome: 'Do jeito certo', desc: 'Construir o império no Normal ou no Desafiador', ok: () => estado.metas.zerou && dif().ordem >= 1 },
+  { id: 'imperio_desafiador', icone: '🌋', nome: 'Forjado no fogo', desc: 'Construir o império no Desafiador', ok: () => estado.metas.zerou && estado.dificuldade === 'desafiador' },
+  { id: 'leao_em_dia', icone: '🦁', nome: 'Em dia com o Leão', desc: 'Pagar US$ 50.000 em impostos sem nenhum atraso', ok: () => (estado.impostos.pagos || 0) >= 50000 && !estado.impostos.divida && !st().adiouImposto },
   { id: 'ano', icone: '📅', nome: 'Primeiro aniversário', desc: 'Completar 12 meses de operação', ok: () => estado.negocio.historico.length >= 12 },
 ];

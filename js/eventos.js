@@ -60,7 +60,7 @@ function eventosDia(podeSortear) {
   // eventos especiais (ex.: Receita cobrando imposto atrasado) furam a fila quando a condição aparece
   const especial = EVENTOS.find(ev => ev.especial && podeAcontecer(ev) && Math.random() < (ev.chance || 0.2));
   if (especial) return mostrarEvento(especial);
-  if (estado.dia - e.ultimo < EVENTOS_CONFIG.intervaloMin || Math.random() > EVENTOS_CONFIG.chanceDia) return;
+  if (estado.dia - e.ultimo < EVENTOS_CONFIG.intervaloMin || Math.random() > EVENTOS_CONFIG.chanceDia * dif().eventos) return;
   const ev = sortearEvento();
   if (ev) mostrarEvento(ev);
 }

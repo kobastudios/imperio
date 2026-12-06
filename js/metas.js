@@ -137,7 +137,7 @@ function mostrarTelaFinal() {
       <div class="selo-titulo">Fim de jogo</div>
       <div class="nivel-icone">👑</div>
       <h1>Do Zero ao Império</h1>
-      <p>${esc(estado.nome)} transformou US$ 10.000 e uma sala abandonada na <b>${esc(estado.empresa.nome)}</b>.</p>
+      <p>${esc(estado.nome)} transformou US$ 10.000 e uma sala abandonada na <b>${esc(estado.empresa.nome)}</b>, no modo ${dif().icone} ${dif().nome}.</p>
       <div class="detalhe-numeros">${linhasTrajetoria().map(([i, r, v]) => `<div><small>${i} ${r}</small><strong>${v}</strong></div>`).join('')}</div>
       <div class="acoes">
         <button class="btn btn-primario" id="final-livre">Continuar no modo livre</button>

@@ -16,18 +16,26 @@ function abrirSobre(voltar) {
         <div><small>Versão</small><strong>${VERSAO_APP}</strong></div>
         <div><small>Aparelho</small><strong>${onde}</strong></div>
         <div><small>Motor</small><strong>${motor}</strong></div>
+        ${emJogo() ? `<div><small>Dificuldade</small><strong>${dif().icone} ${dif().nome}</strong></div>` : ''}
       </div>
       <div class="sobre-atualizacao">
         <p id="sb-status">${pwa && pwa.temAtualizacao() ? '⬆️ Há uma versão nova pronta para instalar.' : 'Veja se há uma versão nova do jogo.'}</p>
         <div class="acoes" id="sb-acoes"></div>
         <small>Seu progresso continua salvo depois de atualizar.</small>
       </div>
+      ${emJogo() && dif().ordem > 0 ? `<div class="sobre-dif"><small>Está difícil demais? Dá para baixar a dificuldade (não tem volta).</small><div class="acoes">${Object.entries(DIFICULDADES).filter(([, d]) => d.ordem < dif().ordem).map(([id, d]) => `<button class="btn-mini" data-baixar="${id}">${d.icone} Mudar para ${d.nome}</button>`).join('')}</div></div>` : ''}
       <div class="acoes"><button class="btn" id="sb-feedback">💬 Enviar feedback</button></div>
       <p class="sobre-copy">© ${new Date().getFullYear()} ${ESTUDIO}. Todos os direitos reservados.<br><a href="politica-privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
       <div class="acoes"><button class="btn" id="sb-voltar">← Voltar</button></div>
     </div>`, voltar ? '' : 'fechavel');
   $('sb-voltar').onclick = () => voltar ? voltar() : fecharOverlay();
   $('sb-feedback').onclick = () => abrirFeedback(() => abrirSobre(voltar));
+  let confirmaDif = null;
+  ui.overlay.querySelectorAll('[data-baixar]').forEach(b => b.onclick = () => {
+    const id = b.dataset.baixar;
+    if (confirmaDif !== id) { confirmaDif = id; b.textContent = `Confirmar: ${DIFICULDADES[id].nome}?`; b.classList.add('confirmar'); return; }
+    if (baixarDificuldade(id)) abrirSobre(voltar);
+  });
 
   const status = t => { $('sb-status').textContent = t; };
   const botoes = () => {
@@ -67,7 +75,7 @@ function resumoFeedback() {
   return [
     `Do Zero ao Império v${VERSAO_APP}`,
     `Aparelho: ${so} · ${nav} · ${Pwa.instalado() ? 'app instalado' : 'navegador'} · ${Iso.motor} · tela ${screen.width}x${screen.height}`,
-    estado.etapa === 'jogo' ? `Jogo: dia ${estado.dia} · nível ${estado.metas.nivel} · ${s ? s.nome : 'sem segmento'}` : 'Jogo: ainda no começo',
+    estado.etapa === 'jogo' ? `Jogo: dia ${estado.dia} · nível ${estado.metas.nivel} · ${s ? s.nome : 'sem segmento'} · ${dif().nome}` : 'Jogo: ainda no começo',
   ].join('\n');
 }
 

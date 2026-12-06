@@ -51,6 +51,9 @@ Mude para pontos maiores, abra filiais pela cidade e suba de nível: de Sonhador
 🏆 METAS E CONQUISTAS
 Metas semanais com prêmios, conquistas para desbloquear e um gráfico com toda a sua trajetória.
 
+🎚️ TRÊS NÍVEIS DE DIFICULDADE
+Tranquilo para relaxar e decorar, Normal para o desafio equilibrado ou Desafiador para quem gosta de cada centavo contado.
+
 ✨ FEITO PARA JOGAR NO SEU RITMO
 • Funciona sem internet
 • Seu negócio continua rendendo enquanto você está fora

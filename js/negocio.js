@@ -47,7 +47,7 @@ function ambiente() {
   return Math.min(0.3, v);
 }
 function demandaEsperada() {
-  return op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multMarketing() * multEventoProcura() * multExpansao();
+  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multMarketing() * multEventoProcura() * multExpansao();
 }
 const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
 const prontoParaInaugurar = () =>
@@ -157,7 +157,7 @@ function encerrarDia() {
     const qualidade = 0.6 + estado.sala.conservacao / 100 * 0.4 + ambiente();
     // pesa a fração de gente bem atendida (não a quantidade), e cada ponto fica mais difícil perto do topo
     const total = d.atendidos + d.perdidos, servido = total ? d.atendidos / total : 0, perdeu = total ? d.perdidos / total : 0;
-    const ganho = servido * 0.28 * qualidade * multReputacao() * (1 - estado.reputacao / 115) - perdeu * 0.5 * multPerdaRep();
+    const ganho = servido * 0.28 * qualidade * multReputacao() * (1 - estado.reputacao / 115) * dif().rep - perdeu * 0.5 * multPerdaRep();
     // o que os perfis de cliente acharam: a média do dia pesa, não a quantidade de gente
     const media = d.opinioes ? d.repClientes / d.opinioes : 0;
     let humor = Math.max(-0.4, Math.min(0.4, media * 3)) + Math.max(-1, Math.min(1, d.repViral || 0));
@@ -195,7 +195,7 @@ function encerrarDia() {
 
 function fecharMes() {
   const n = estado.negocio, o = op(), m = n.mes;
-  const contas = o.fixo + aluguelPonto();
+  const contas = Math.round((o.fixo + aluguelPonto()) * dif().contas);
   let parcela = 0, quitado = false;
   if (n.emprestimo) {
     parcela = n.emprestimo.parcela;
@@ -220,7 +220,7 @@ function fecharMes() {
   n.mes = { receita: 0, insumos: 0, salarios: 0, marketing: 0, clientes: 0, perdidos: 0, repInicio: estado.reputacao, tipos: {}, gorjetas: 0 };
   n.diasNoMes = 0;
   registrar(`Fechamento do mês ${rel.mes}: ${rel.lucro >= 0 ? 'lucro' : 'prejuízo'} de ${fmt(Math.abs(rel.lucro))}.`);
-  if (estado.dinheiro < CAIXA_FALENCIA) mostrarFalencia();
+  if (estado.dinheiro < limiteFalencia()) mostrarFalencia();
   else mostrarRelatorioMes(rel, quitado);
 }
 
@@ -681,7 +681,7 @@ function mostrarRelatorioMes(r, quitado) {
       ${perfilClientes(r.tipos, r.gorjetas)}
       ${htmlImpostoRelatorio(r)}
       ${quitado ? '<div class="aviso aviso-ok">🎉 Última parcela paga: empréstimo quitado!</div>' : ''}
-      ${estado.dinheiro < 0 ? `<div class="aviso">⚠️ Caixa negativo (${fmt(estado.dinheiro)})! Abaixo de ${fmt(CAIXA_FALENCIA)} a empresa vai à falência. Considere um empréstimo.</div>` : ''}
+      ${estado.dinheiro < 0 ? `<div class="aviso">⚠️ Caixa negativo (${fmt(estado.dinheiro)})! Abaixo de ${fmt(limiteFalencia())} a empresa vai à falência. Considere um empréstimo.</div>` : ''}
       <div class="aviso aviso-info">${dicaGestao(r.perdidos)}</div>
       <div class="acoes"><button class="btn btn-primario" id="rel-ok">Continuar</button></div>
     </div>`);
