@@ -45,12 +45,12 @@ function abrirSobre(voltar) {
     const r = await pwa.procurarAtualizacao();
     if (!$('sb-status')) return;   // fechou a janela enquanto procurava
     status({
-      nova: '⬆️ Versão nova encontrada! Toque em Atualizar agora.',
+      nova: '⬆️ Versão nova encontrada! Instalando... o jogo vai recarregar sozinho.',
       atual: `✅ Você já está na versão mais recente (${VERSAO_APP}).`,
       offline: '📴 Sem internet. Conecte-se e tente de novo.',
       indisponivel: 'Atualização automática indisponível neste navegador.',
     }[r]);
-    if (r === 'nova') som('notificacao');
+    if (r === 'nova') { som('notificacao'); if ($('sb-acoes')) $('sb-acoes').innerHTML = ''; return; }
     botoes();
   };
   botoes();

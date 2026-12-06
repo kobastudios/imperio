@@ -5,7 +5,7 @@
 //  Tudo é servido pelo próprio site: nenhum arquivo de terceiros.
 // =============================================================
 
-const VERSAO = 'dzi-v1.3.0';
+const VERSAO = 'dzi-v1.3.1';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
   'fontes/fredoka-latin.woff2', 'fontes/fredoka-latin-ext.woff2', 'js/vendor/three.min.js',
@@ -23,6 +23,9 @@ self.addEventListener('install', e => {
     // cache: 'reload' pula o cache HTTP do navegador (o GitHub Pages guarda arquivos por 10 min),
     // senão a versão nova poderia ser montada com arquivos antigos
     await cache.addAll(ARQUIVOS.map(url => new Request(url, { cache: 'reload' })));
+    // entra sozinha assim que terminou de baixar, sem esperar o app ser fechado
+    // (versões antigas do app só tinham um aviso que sumia rápido e ficavam presas)
+    await self.skipWaiting();
   })());
 });
 
