@@ -23,6 +23,10 @@ const CAMADAS = [
   { id: 'global', icone: '🌍', nome: 'Centros globais', nivel: 41, custo: 40000000, lucro: 1200000, unidades: 8,
     desc: 'Lojas-conceito nas capitais do mundo. Coisa de império.',
     regioes: [['Nova York', 1.1], ['Londres', 1.05], ['Tóquio', 1], ['Dubai', 0.95]] },
+  { id: 'mundo', icone: '🛰️', nome: 'Mercados do mundo', nivel: 50, custo: 150000000, lucro: 4350000, unidades: 10,
+    desc: 'Depois do primeiro bilhão, o mapa inteiro vira o seu tabuleiro.',
+    regioes: [['Paris', 1.05], ['Singapura', 1.05], ['Seul', 1], ['Sydney', 0.95], ['Toronto', 1], ['Berlim', 1],
+      ['Mumbai', 0.95], ['São Francisco', 1.1], ['Xangai', 1.05], ['Joanesburgo', 0.9], ['Estocolmo', 0.95], ['Cairo', 0.9]] },
 ];
 
 const IMPERIO_CONFIG = {

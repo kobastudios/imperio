@@ -67,7 +67,6 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', contin
 
     const nv = nivelAlcancado();
     while (estado.metas.nivel < nv) { estado.metas.nivel++; pagarPremioNivel(estado.metas.nivel); log.niveis[estado.metas.nivel] = estado.dia; }
-    if (estado.metas.nivel >= NIVEIS.length - 1) break;
 
     const n = estado.negocio, ontem = n.ontem || {};
     log.sujeiraMax = Math.max(log.sujeiraMax || 0, estado.sala.sujeira);
@@ -121,6 +120,23 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', contin
     if (estado.imperio) {
       const im = estado.imperio;
       while (franquiasLiberadas() && im.interessados && im.franquias < maxFranquias()) { aprovarFranquia(); fechaUI(); }
+      // pré-requisitos do próximo nível que pedem ação: investir e padrão da marca
+      const prox = NIVEIS[estado.metas.nivel + 1];
+      let segura = false;
+      (prox ? prox.req : []).filter(r => !reqOk(r)).forEach(r => {
+        if (r.acao === 'investir' && temVantagem(8)) {
+          segura = true;
+          const sobra = estado.dinheiro - 15000;
+          if (sobra > 1000) { aplicar('renda', Math.min(1, sobra / estado.dinheiro)); fechaUI(); }
+        } else if (r.acao === 'manual' && FRANQUIA.manual[im.manual]) {
+          segura = true;
+          const custo = FRANQUIA.manual[im.manual].custo;
+          if (estado.dinheiro + im.invest.renda >= custo + 15000) {
+            if (estado.dinheiro < custo + 15000) { resgatar('renda', 1); fechaUI(); }
+            comprarManual(); fechaUI();
+          }
+        }
+      });
       const pm = FRANQUIA.manual[im.manual];
       if (pm && estado.dinheiro > pm.custo * 2 && im.franquias * FRANQUIA.royalty * pm.bonus * 24 > pm.custo) { comprarManual(); fechaUI(); }
       const opcoes = [];
@@ -132,10 +148,10 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', contin
       }));
       opcoes.sort((a, b) => b.ret - a.ret);
       const reserva = 15000, alvo = opcoes.find(o => estado.dinheiro + im.invest.renda >= o.custo + reserva);
-      if (alvo) {
+      if (alvo && !segura) {
         if (estado.dinheiro < alvo.custo + reserva) { resgatar('renda', 1); fechaUI(); }
         confirmandoImp = `un:${alvo.c.id}:${alvo.r}`; comprarUnidade(alvo.c.id, alvo.r); fechaUI();
-      } else if (temVantagem(8) && estado.dinheiro > 60000) { aplicar('renda', 0.6); fechaUI(); }
+      } else if (!segura && temVantagem(8) && estado.dinheiro > 60000) { aplicar('renda', 0.6); fechaUI(); }
     }
     if (estado.dia % 30 === 0) log.meses.push({
       dia: estado.dia, caixa: Math.round(estado.dinheiro), rep: Math.round(estado.reputacao), patrimonio: Math.round(patrimonio()),

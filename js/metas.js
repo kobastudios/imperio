@@ -1,5 +1,5 @@
 // =============================================================
-//  METAS — estatísticas, níveis, conquistas, painel e final
+//  METAS — estatísticas, níveis (sem fim), conquistas e painel
 // =============================================================
 
 const COR_MATRIZ = '#e8890c', COR_FILIAIS = '#2ea8e6';   // validadas (CVD ΔE 24,7)
@@ -13,6 +13,7 @@ function garantirEstadoMetas() {
     const m = estado.metas, novo = NIVEL_ANTIGO[Math.max(0, Math.min(5, m.nivel || 0))];
     m.nivel = novo; m.premiado = novo; m.zerou = false; m.v = 2;
   }
+  estenderNiveis((estado.metas.nivel || 0) + 10);
   estado.stats = Object.assign({
     contratados: 0, campanhas: 0, eventos: 0, maiorCaixa: estado.dinheiro || 0,
     foiNegativo: false, saiuVermelho: false, quitou: false, mesPerfeito: false, melhorGrupo: 0,
@@ -33,9 +34,10 @@ function patrimonio() {
   return Math.round(estado.dinheiro + moveis + filiais + valorImperio() - divida);
 }
 
+// parte do nível atual: perder depois um requisito antigo (ex.: resgatar investimentos) não trava a escada
 function nivelAlcancado() {
-  let n = 0;
-  while (n + 1 < NIVEIS.length && NIVEIS[n + 1].req.every(reqOk)) n++;
+  let n = estado.metas ? estado.metas.nivel : 0;
+  for (;;) { estenderNiveis(n + 8); if (NIVEIS[n + 1].req.every(reqOk)) n++; else break; }
   return n;
 }
 const nivelAtual = () => NIVEIS[estado.metas ? estado.metas.nivel : 0];
@@ -117,7 +119,7 @@ function verificarNivel(dt) {
   const n = NIVEIS[estado.metas.nivel];
   registrar(`${n.icone} Novo nível: ${n.nome}!`);
   salvar(); render();
-  if (estado.metas.nivel === NIVEIS.length - 1 && !estado.metas.zerou) iniciarFinal();
+  if (estado.metas.nivel === 50 && !estado.metas.zerou) iniciarFinal();
   else celebrarNivel(estado.metas.nivel);
 }
 
@@ -139,7 +141,7 @@ function celebrarNivel(i) {
   abrirOverlay(`
     <div class="card card-nivel">
       <div class="nivel-raios"></div>
-      <div class="evento-selo selo-ouro">Novo nível · ${i} de ${NIVEIS.length - 1}</div>
+      <div class="evento-selo selo-ouro">Novo nível · ${i}</div>
       <div class="nivel-icone">${n.icone}</div>
       <h2>${n.nome}</h2>
       <p>${n.fala}</p>
@@ -153,7 +155,7 @@ function celebrarNivel(i) {
   som('nivel'); confete(140);
 }
 
-// ---------- final ----------
+// ---------- primeiro bilhão (nível 50): comemoração, não fim de jogo ----------
 function iniciarFinal() {
   estado.negocio.velocidade = 0;
   salvar(); render();
@@ -162,6 +164,7 @@ function iniciarFinal() {
     { quem: 'Tio Ernesto', retrato: '👴', texto: `Olha só agora: ${unidadesProprias()} unidades pelo mundo, ${estado.imperio.franquias} franquias, e a ${estado.empresa.nome} vale mais de um bilhão.` },
     { quem: estado.nome, retrato: '🥹', texto: 'Nada disso existiria sem aquela salinha, tio.' },
     { quem: 'Tio Ernesto', retrato: '👴', texto: 'A sala era só uma sala. Quem construiu o império foi você. 👑' },
+    { quem: 'Tio Ernesto', retrato: '👴', texto: 'E agora? Agora o mundo inteiro. Ainda tem muito mercado esperando a sua marca. 🛰️' },
   ], mostrarTelaFinal);
 }
 
@@ -185,27 +188,22 @@ function mostrarTelaFinal() {
   setTimeout(() => { som('nivel'); confete(260, 5000); }, 300);
   abrirOverlay(`
     <div class="card card-largo card-final">
-      <div class="selo-titulo">Fim de jogo</div>
+      <div class="selo-titulo">Primeiro bilhão</div>
       <div class="nivel-icone">👑</div>
       <h1>Do Zero ao Império</h1>
       <p>${esc(estado.nome)} transformou US$ 10.000 e uma sala abandonada na <b>${esc(estado.empresa.nome)}</b>, no modo ${dif().icone} ${dif().nome}.</p>
-      ${htmlPremio(NIVEIS.length - 1, 'Prêmio do império')}
+      ${htmlPremio(50, 'Prêmio do império')}
       <div class="detalhe-numeros">${linhasTrajetoria().map(([i, r, v]) => `<div><small>${i} ${r}</small><strong>${v}</strong></div>`).join('')}</div>
       <div class="acoes">
-        <button class="btn btn-primario" id="final-livre">Continuar no modo livre</button>
-        <button class="btn" id="final-novo">Começar nova jornada</button>
+        <button class="btn btn-primario" id="final-livre">Continuar crescendo 🚀</button>
       </div>
     </div>`);
   $('final-livre').onclick = () => {
     estado.metas.zerou = true;
-    registrar('👑 Império construído! Modo livre liberado.');
+    estado.negocio.velocidade = 1;
+    registrar('👑 Primeiro bilhão! Os mercados do mundo estão liberados.');
     salvar(); fecharOverlay(); render();
-    toast('Modo livre: continue crescendo sem limites!', '👑');
-  };
-  $('final-novo').onclick = () => {
-    estado.metas.zerou = true; salvar();
-    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
-    novoJogo();
+    toast('A escada continua: próximo nível em 🏆 Metas', '🚀');
   };
 }
 
@@ -218,9 +216,11 @@ function abrirMetas(aba) {
   let corpo = '';
 
   if (abaMetas === 'nivel') {
-    const ini = Math.max(0, nv - 2), fim = Math.min(NIVEIS.length - 1, nv + 5);
-    corpo = `<p class="sub-card">Nível ${nv} de ${NIVEIS.length - 1} · a meta final é um patrimônio de US$ 1 bilhão.</p>
-    ${fim < NIVEIS.length - 1 ? `<div class="degrau bloqueado"><div class="degrau-icone">👑</div><div class="degrau-info"><small>Nível ${NIVEIS.length - 1}</small><strong>${NIVEIS[NIVEIS.length - 1].nome}</strong><em>… mais ${NIVEIS.length - 2 - fim} níveis até lá</em></div></div>` : ""}
+    estenderNiveis(nv + 6);
+    const ini = Math.max(0, nv - 2), fim = nv + 5;
+    corpo = `<p class="sub-card">Nível ${nv} · ${nv < 50 ? 'primeiro grande marco: patrimônio de US$ 1 bilhão no nível 50.' : 'a escada não tem fim: quanto maior o império, mais alto você sobe.'}</p>
+    ${fim < 50 ? `<div class="degrau bloqueado"><div class="degrau-icone">👑</div><div class="degrau-info"><small>Nível 50</small><strong>${NIVEIS[50].nome}</strong><em>… mais ${49 - fim} níveis até lá (e a escada continua depois)</em></div></div>`
+      : `<div class="degrau bloqueado"><div class="degrau-icone">♾️</div><div class="degrau-info"><small>Nível ${fim + 1} em diante</small><strong>A escada continua</strong><em>Sempre há um próximo nível</em></div></div>`}
     <div class="escada">${NIVEIS.map((n, i) => {
       const classe = i < nv ? 'feito' : i === nv ? 'atual' : i === nv + 1 ? 'proximo' : 'bloqueado';
       const reqs = i === nv + 1 ? `<ul class="req-progresso">${n.req.map(r => {
@@ -235,7 +235,7 @@ function abrirMetas(aba) {
         <div class="degrau-info"><small>Nível ${i}</small><strong>${n.nome}</strong>${i === nv ? '<em>Você está aqui</em>' : ''}${reqs}${htmlPremio(i, i <= nv ? 'Prêmio recebido' : 'Prêmio')}</div>
       </div>`;
     }).slice(ini, fim + 1).reverse().join('')}</div>
-    ${estado.metas.zerou ? '<div class="aviso aviso-ok">👑 Império construído! Você está no modo livre.</div>' : ''}`;
+    ${estado.metas.zerou ? '<div class="aviso aviso-ok">👑 Primeiro bilhão conquistado! Os mercados do mundo estão abertos.</div>' : ''}`;
   } else if (abaMetas === 'conquistas') {
     corpo = `<div class="grade-conquistas">${CONQUISTAS.map(c => {
       const tem = estado.metas.conquistas.includes(c.id);
