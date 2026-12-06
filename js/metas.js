@@ -116,6 +116,7 @@ function verificarNivel(dt) {
   if (nivelAlcancado() <= estado.metas.nivel) return;
   estado.metas.nivel++;
   pagarPremioNivel(estado.metas.nivel);
+  betaNivel(estado.metas.nivel);
   const n = NIVEIS[estado.metas.nivel];
   registrar(`${n.icone} Novo nível: ${n.nome}!`);
   salvar(); render();

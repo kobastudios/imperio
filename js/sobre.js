@@ -83,29 +83,56 @@ function resumoFeedback() {
 
 function abrirFeedback(voltar) {
   const temEmail = !!FEEDBACK.email, temZap = !!FEEDBACK.whatsapp;
+  let nota = 0;
   abrirOverlay(`
     <div class="card card-config card-feedback">
-      <h2>💬 Enviar feedback</h2>
-      <p class="sub-card">Achou um bug, uma parte chata ou tem uma ideia? Conta pra gente! Junto vai só a versão do jogo e o tipo de aparelho, nada pessoal.</p>
-      <textarea id="fb-texto" class="backup-texto" rows="5" maxlength="1500" placeholder="Escreva aqui o que achou..."></textarea>
+      <h2>💬 ${BETA.ativo ? 'Feedback do beta' : 'Enviar feedback'}</h2>
+      <p class="sub-card">Achou um bug, uma parte chata ou tem uma ideia? Conta pra gente! Nada pessoal vai junto.</p>
+      <label class="fb-rotulo">Que nota você dá para o jogo até agora?</label>
+      <div class="fb-notas" id="fb-notas">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="fb-nota" data-nota="${n}">${'⭐'.repeat(n)}</button>`).join('')}</div>
+      <label class="fb-rotulo" for="fb-bom">O que você mais curtiu?</label>
+      <textarea id="fb-bom" class="backup-texto" rows="2" maxlength="600"></textarea>
+      <label class="fb-rotulo" for="fb-texto">O que foi chato, confuso ou deu bug?</label>
+      <textarea id="fb-texto" class="backup-texto" rows="3" maxlength="1200" placeholder="Ex.: não entendi como... / travou quando..."></textarea>
+      ${BETA.ativo ? `<label class="fb-check"><input type="checkbox" id="fb-jornada" checked> Incluir os números da minha jornada (tempo de jogo, níveis, dia). São anônimos.</label>` : ''}
       <div class="acoes">
         ${temZap ? '<button class="btn btn-primario" id="fb-zap">📱 Enviar por WhatsApp</button>' : ''}
         ${temEmail ? `<button class="btn ${temZap ? '' : 'btn-primario'}" id="fb-email">✉️ Enviar por e-mail</button>` : ''}
-        ${!temZap && !temEmail && navigator.share ? '<button class="btn btn-primario" id="fb-share">📤 Compartilhar</button>' : ''}
+        ${!temZap && !temEmail && navigator.share ? '<button class="btn btn-primario" id="fb-share">📤 Enviar</button>' : ''}
         <button class="btn ${temZap || temEmail || navigator.share ? '' : 'btn-primario'}" id="fb-copiar">📋 Copiar</button>
       </div>
       <p class="backup-msg" id="fb-msg"></p>
       <div class="acoes"><button class="btn" id="fb-voltar">← Voltar</button></div>
     </div>`, '');
-  const mensagem = () => `${$('fb-texto').value.trim() || '(sem comentário)'}\n\n---\n${resumoFeedback()}`;
+  ui.overlay.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => {
+    nota = +b.dataset.nota;
+    ui.overlay.querySelectorAll('[data-nota]').forEach(x => x.classList.toggle('ativo', +x.dataset.nota === nota));
+  });
+  const mensagem = () => {
+    const bom = $('fb-bom').value.trim(), ruim = $('fb-texto').value.trim();
+    const partes = [
+      `Nota: ${nota ? '⭐'.repeat(nota) + ` (${nota}/5)` : 'não deu nota'}`,
+      `Curtiu: ${bom || '-'}`,
+      `Chato/confuso/bug: ${ruim || '-'}`,
+      '---', resumoFeedback(),
+    ];
+    if (BETA.ativo && $('fb-jornada') && $('fb-jornada').checked) partes.push(resumoBeta());
+    return partes.join('\n');
+  };
+  const enviado = () => { if (BETA.ativo) { beta.enviados++; salvarBeta(); } };
   const msg = t => { $('fb-msg').textContent = t; };
   $('fb-voltar').onclick = voltar;
-  if (temZap) $('fb-zap').onclick = () => window.open(`https://wa.me/${FEEDBACK.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(mensagem())}`, '_blank', 'noopener');
-  if (temEmail) $('fb-email').onclick = () => { location.href = `mailto:${FEEDBACK.email}?subject=${encodeURIComponent('Feedback — Do Zero ao Império v' + VERSAO_APP)}&body=${encodeURIComponent(mensagem())}`; };
-  if ($('fb-share')) $('fb-share').onclick = () => navigator.share({ title: 'Feedback — Do Zero ao Império', text: mensagem() }).catch(() => {});
+  if (temZap) $('fb-zap').onclick = () => { enviado(); window.open(`https://wa.me/${FEEDBACK.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(mensagem())}`, '_blank', 'noopener'); };
+  if (temEmail) $('fb-email').onclick = () => { enviado(); location.href = `mailto:${FEEDBACK.email}?subject=${encodeURIComponent('Feedback — Do Zero ao Império v' + VERSAO_APP)}&body=${encodeURIComponent(mensagem())}`; };
+  if ($('fb-share')) $('fb-share').onclick = () => navigator.share({ title: 'Feedback — Do Zero ao Império', text: mensagem() }).then(() => { enviado(); msg('Valeu demais! 💛'); }).catch(() => {});
   $('fb-copiar').onclick = async () => {
-    try { await navigator.clipboard.writeText(mensagem()); msg('Copiado! Agora é só colar e enviar.'); som('moeda'); }
-    catch (e) { const t = $('fb-texto'); t.value = mensagem(); t.select(); document.execCommand('copy'); msg('Copiado!'); }
+    const texto = mensagem();
+    try { await navigator.clipboard.writeText(texto); }
+    catch (e) {
+      const t = document.createElement('textarea');
+      t.value = texto; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0';
+      document.body.appendChild(t); t.select(); document.execCommand('copy'); t.remove();
+    }
+    enviado(); msg('Copiado! Agora é só colar no WhatsApp ou e-mail e enviar.'); som('moeda');
   };
-  setTimeout(() => $('fb-texto') && $('fb-texto').focus(), 50);
 }

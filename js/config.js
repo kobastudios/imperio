@@ -4,7 +4,7 @@
 // =============================================================
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '1.13.0';
+const VERSAO_APP = '1.14.0';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -15,6 +15,9 @@ const FEEDBACK = { email: '', whatsapp: '' };
 const ANUNCIOS = { cliente: '' };
 // Pacote Fundador: id do produto criado no Play Console (Monetizar → Produtos no app)
 const PACOTE_FUNDADOR = { sku: 'pacote_fundador' };
+// Fase de beta: selo BETA, botão de feedback na tela inicial e convites nos níveis abaixo.
+// Para o lançamento, mude ativo para false.
+const BETA = { ativo: true, convidarNos: [5, 12, 22] };
 
 const CFG_KEY = 'dzi_config';
 const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, qualidade: 'alta', mudo: false, vibracao: true };
@@ -81,6 +84,7 @@ function abrirConfiguracoes(voltar) {
       <div class="acoes"><button class="btn btn-perigo" id="cfg-sim">Sim, apagar</button><button class="btn" id="cfg-nao">Cancelar</button></div>`;
     $('cfg-nao').onclick = () => abrirConfiguracoes(voltar);
     $('cfg-sim').onclick = () => {
+      betaFim('apagou');
       try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
       estado = estadoInicial();
       garantirTudo();

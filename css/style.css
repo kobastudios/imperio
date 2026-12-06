@@ -883,3 +883,12 @@ button { touch-action: manipulation; }
 .imp-cheia { font-size: .78rem; color: var(--verde); font-weight: 700; white-space: nowrap; }
 .imp-acoes { display: flex; flex-wrap: wrap; gap: .35rem; }
 .tabela tr.reinv td { font-style: italic; opacity: .8; }
+
+/* feedback do beta */
+.fb-rotulo { display: block; font-weight: 700; font-size: .88rem; margin: .5rem 0 .25rem; text-align: left; }
+.fb-notas { display: flex; flex-wrap: wrap; gap: .3rem; justify-content: center; }
+.fb-nota { font: inherit; font-size: .78rem; cursor: pointer; padding: .3rem .45rem; border-radius: 10px; border: 2px solid var(--borda); background: #fffdf8; }
+.fb-nota.ativo { border-color: var(--laranja, #e8890c); background: #fff1d6; }
+.fb-check { display: flex; gap: .45rem; align-items: flex-start; text-align: left; font-size: .82rem; margin: .4rem 0; }
+.fb-check input { margin-top: .15rem; }
+.home-beta { display: inline-block; margin-left: .3rem; padding: 0 .35rem; border-radius: 6px; background: #7d3c98; color: #fff; font-size: .7rem; font-weight: 700; }

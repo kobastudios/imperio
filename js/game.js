@@ -391,10 +391,11 @@ function telaTitulo() {
         <button class="btn ${salvo ? '' : 'btn-primario'}" id="novo">✨ Novo jogo</button>
         ${typeof Pwa !== 'undefined' && Pwa.temAtualizacao() ? '<button class="btn btn-instalar" id="home-atualizar">⬆️ Atualizar o jogo</button>' : ''}
         <button class="btn" id="home-config">⚙️ Configurações</button>
+        ${BETA.ativo ? '<button class="btn" id="home-feedback">🧪 Feedback do beta</button>' : ''}
         <button class="btn" id="home-sobre">ℹ️ Sobre</button>
         ${typeof Pwa !== 'undefined' && Pwa.podeInstalar() ? '<button class="btn btn-instalar" id="home-instalar">📲 Instalar app</button>' : ''}
       </div>
-      <p class="home-versao">v${VERSAO_APP} · ${ESTUDIO}</p>
+      <p class="home-versao">v${VERSAO_APP}${BETA.ativo ? '<span class="home-beta">BETA</span>' : ''} · ${ESTUDIO}</p>
     </div>`, 'overlay-home');
   $('novo').onclick = () => {
     if (!salvo || salvo.etapa !== 'jogo') return novoJogo();
@@ -406,6 +407,7 @@ function telaTitulo() {
   if ($('home-instalar')) $('home-instalar').onclick = () => Pwa.instalar();
   if ($('home-atualizar')) $('home-atualizar').onclick = () => { $('home-atualizar').textContent = '⬆️ Atualizando...'; Pwa.atualizarAgora(); };
   $('home-sobre').onclick = () => abrirSobre(telaTitulo);
+  if ($('home-feedback')) $('home-feedback').onclick = () => abrirFeedback(telaTitulo);
 }
 
 function sairDaHome() {

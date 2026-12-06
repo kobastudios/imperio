@@ -57,6 +57,7 @@ const prontoParaInaugurar = () =>
 function tickNegocio(dt) {
   if (!estado || !estado.negocio) return;
   verificarNivel(dt);
+  if (typeof betaTick === 'function') betaTick(dt);
   const n = estado.negocio;
   const pausado = !emJogo() || !n.aberto || n.velocidade === 0 || ocupado();
   const mult = pausado ? 0 : VELOCIDADES[n.velocidade];
@@ -727,6 +728,7 @@ function abrirRelatorios() {
 }
 
 function mostrarFalencia() {
+  betaFim('falencia');
   estado.negocio.velocidade = 0;
   abrirOverlay(`
     <div class="card">
