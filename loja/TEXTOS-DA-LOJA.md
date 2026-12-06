@@ -57,8 +57,9 @@ Tranquilo para relaxar e decorar, Normal para o desafio equilibrado ou Desafiado
 ✨ FEITO PARA JOGAR NO SEU RITMO
 • Funciona sem internet
 • Seu negócio continua rendendo enquanto você está fora
-• Sem anúncios e sem compras dentro do app
-• Não coleta nenhum dado pessoal: seu progresso fica só no seu aparelho
+• Gratuito: anúncios só se você quiser, em troca de prêmios
+• Pacote Fundador opcional, sem vantagem paga
+• Seu progresso fica só no seu aparelho
 • Backup do progresso para trocar de celular
 • Trilha sonora relaxante e efeitos sonoros
 
@@ -76,11 +77,11 @@ Comece do zero hoje. Seu império está esperando!
 | E-mail de contato | Um e-mail seu para suporte (obrigatório, aparece na loja) |
 | Site | `https://kobastudios.github.io/imperio/` |
 | Política de privacidade | `https://kobastudios.github.io/imperio/politica-privacidade.html` |
-| Anúncios | **Não**, o app não contém anúncios |
-| Compras no app | Nenhuma (gratuito) |
+| Anúncios | **Sim** (só anúncios recompensados opcionais). Enquanto o AdSense não estiver ligado, responda **Não** e troque quando ligar |
+| Compras no app | **Sim**: Pacote Fundador (produto `pacote_fundador`) |
 | Classificação etária | Responda o questionário: sem violência, sem conteúdo sexual, sem apostas, sem interação entre usuários. Deve sair **Livre** |
 | Público-alvo | 13 anos ou mais (escolher "menores de 13" exige regras extras da política Famílias) |
-| Segurança dos dados | "O app **não coleta** dados" e "**não compartilha** dados com terceiros" |
+| Segurança dos dados | Veja a seção "Segurança dos dados" no guia [MONETIZACAO.md](../MONETIZACAO.md): muda quando os anúncios forem ligados |
 
 ## Imagens (pasta `loja/`)
 

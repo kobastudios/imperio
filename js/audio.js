@@ -145,7 +145,10 @@ const Som = (() => {
     if (document.hidden) ac.suspend(); else ac.resume();
   });
 
-  return { tocar, volumes, iniciar };
+  // o anúncio tem som próprio: o jogo fica mudo enquanto ele passa
+  function pausar(sim) { if (ac) sim ? ac.suspend() : ac.resume(); }
+
+  return { tocar, volumes, iniciar, pausar };
 })();
 
 // vibração leve nos momentos importantes (Android; o iPhone não deixa sites vibrarem)

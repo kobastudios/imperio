@@ -35,10 +35,11 @@ Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
    | Package ID | `io.github.kobastudios.imperio` (não dá para mudar depois!) |
    | App name | `Do Zero ao Império` |
    | Short name | `Império` |
-   | Version name / code | `1.5.0` / `1` |
+   | Version name / code | `1.8.0` / `1` |
    | Display mode | `Fullscreen` |
    | Status bar / Nav bar color | `#FF9F1C` / `#FBF3E1` |
    | Signing key | **Create new** (preencha seu nome e "Koba Studios") |
+   | Google Play Billing | **Ligado** (fica em *All Settings*; é o que faz o Pacote Fundador funcionar). Se não achar a opção, me mande um print da tela |
 
 4. Baixe o `.zip`. Dentro dele vêm:
    - `app-release.aab`: o arquivo que vai para o Google Play;

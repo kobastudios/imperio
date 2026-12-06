@@ -225,6 +225,10 @@ function renderHud() {
     </div>
     <button class="hud-menu" id="btn-menu" aria-label="Menu">☰</button>`;
   $('btn-menu').onclick = abrirMenu;
+  const bEnergia = $('hud-energia').closest('.bolha');
+  bEnergia.classList.add('bolha-toque');
+  bEnergia.title = 'Energia: toque para ver como recuperar';
+  bEnergia.onclick = abrirEnergia;
 }
 
 // Atualiza só os números (chamado várias vezes por segundo com o tempo correndo)
@@ -366,7 +370,7 @@ function telaTitulo() {
   render();
   const salvo = carregar();
   const resumo = salvo && salvo.etapa === 'jogo'
-    ? `<div class="home-save"><strong>${esc(salvo.empresa && salvo.empresa.nome || salvo.nome)}</strong>
+    ? `<div class="home-save"><strong>${Fundador.ativo() ? '<span class="selo-fundador" title="Fundador(a)">👑</span> ' : ''}${esc(salvo.empresa && salvo.empresa.nome || salvo.nome)}</strong>
         <small>Dia ${salvo.dia} · ${fmt(salvo.dinheiro)} · ⭐ ${Math.floor(salvo.reputacao)} · ${(DIFICULDADES[salvo.dificuldade] || DIFICULDADES.normal).icone} ${(DIFICULDADES[salvo.dificuldade] || DIFICULDADES.normal).nome}</small></div>` : '';
   abrirOverlay(`
     <div class="card card-titulo card-home">
@@ -676,6 +680,7 @@ function abrirMenu() {
         <button class="btn btn-primario" id="m-voltar">Voltar ao jogo</button>
         <button class="btn" id="m-personagem">✏️ Editar personagem</button>
         <button class="btn" id="m-config">⚙️ Configurações</button>
+        <button class="btn btn-fundador" id="m-fundador">👑 Pacote Fundador</button>
         <button class="btn" id="m-sobre">ℹ️ Sobre o jogo</button>
         <button class="btn" id="m-home">🏠 Tela inicial</button>
         <button class="btn btn-perigo" id="m-reiniciar">Recomeçar do zero</button>
@@ -684,6 +689,7 @@ function abrirMenu() {
   $('m-voltar').onclick = fecharOverlay;
   $('m-config').onclick = () => abrirConfiguracoes();
   $('m-sobre').onclick = () => abrirSobre(abrirMenu);
+  $('m-fundador').onclick = () => abrirFundador(abrirMenu);
   $('m-home').onclick = () => { salvar(); telaTitulo(); };
   $('m-personagem').onclick = () => abrirCriacao(() => { fecharOverlay(); render(); }, true);
   $('m-reiniciar').onclick = () => {

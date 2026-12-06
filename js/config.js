@@ -4,11 +4,17 @@
 // =============================================================
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '1.7.0';
+const VERSAO_APP = '1.8.0';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
 const FEEDBACK = { email: '', whatsapp: '' };
+
+// Anúncios recompensados (Google AdSense, programa de jogos H5). Vazio = desligado.
+// Depois da aprovação: cliente: 'ca-pub-0000000000000000'
+const ANUNCIOS = { cliente: '' };
+// Pacote Fundador: id do produto criado no Play Console (Monetizar → Produtos no app)
+const PACOTE_FUNDADOR = { sku: 'pacote_fundador' };
 
 const CFG_KEY = 'dzi_config';
 const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, qualidade: 'alta', mudo: false, vibracao: true };

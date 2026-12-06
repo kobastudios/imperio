@@ -57,18 +57,22 @@ function mostrarAusencia() {
         ${energia >= 5 ? `<div><small>Energia recuperada</small><strong class="roxo">+${energia}%</strong></div>` : ''}
       </div>
       ${fora / 3600000 > AUSENCIA.maxHoras ? `<p class="sub-card">O acúmulo vai até ${AUSENCIA.maxHoras} horas. Volte antes para não deixar dinheiro na mesa!</p>` : ''}
+      ${ganho > 0 ? '<div class="premio-caixa" id="aus-premio"></div>' : ''}
       <div class="acoes"><button class="btn btn-primario" id="aus-ok">${ganho > 0 ? '💰 Coletar' : 'Continuar'}</button></div>
     </div>`, '');
-  $('aus-ok').onclick = () => {
-    estado.dinheiro += ganho;
+  const coletar = (mult = 1) => {
+    const total = ganho * mult;
+    estado.dinheiro += total;
     estado.energia = Math.min(100, estado.energia + Math.max(0, energia));
     if (ganho > 0) {
-      estado.negocio.mes.receita += ganho;
-      registrar(`Enquanto você esteve fora (${duracaoTexto(fora)}), a loja rendeu ${fmt(ganho)}.`);
+      estado.negocio.mes.receita += total;
+      registrar(`Enquanto você esteve fora (${duracaoTexto(fora)}), a loja rendeu ${fmt(total)}${mult > 1 ? ' (dobrado)' : ''}.`);
       som('moeda');
     }
     salvar(); fecharOverlay(); render();
   };
+  $('aus-ok').onclick = () => coletar(1);
+  if (ganho > 0) botaoPremio('aus-premio', 'ganhos_offline', `Dobrar para ${fmt(ganho * 2)}`, () => coletar(2));
 }
 
 // grava a hora em que o app foi para o fundo e confere a volta

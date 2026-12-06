@@ -77,4 +77,8 @@ const MOVEIS = [
   { id: 'luminaria', nome: 'Luminária de pé', icone: '💡', preco: 90, w: 1, d: 1, segs: [] },
   { id: 'bebedouro', nome: 'Bebedouro', icone: '🚰', preco: 120, w: 1, d: 1, segs: ['academia', 'coworking'] },
   { id: 'tapete', nome: 'Tapete', icone: '🟥', preco: 120, w: 2, d: 2, piso: true, segs: [] },
+  // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
+  { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
+  { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
+  { id: 'aquario', nome: 'Aquário', icone: '🐠', preco: 600, w: 2, d: 1, segs: [], fundador: true },
 ];

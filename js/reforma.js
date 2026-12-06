@@ -162,10 +162,11 @@ function htmlMoveis() {
   const ordenados = [...MOVEIS].sort((a, b) => (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
   return `<p class="obra-dica">Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.</p>
     <div class="catalogo">${ordenados.map(m => {
-      const semCaixa = m.preco > estado.dinheiro;
+      const bloqueado = m.fundador && !Fundador.ativo();
+      const semCaixa = !bloqueado && m.preco > estado.dinheiro;
       const rec = m.segs.includes(seg);
-      return `<button class="item-movel ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa ? 'disabled' : ''}>
-        ${rec ? '<span class="rec">Recomendado</span>' : ''}
+      return `<button class="item-movel ${m.fundador ? 'item-fundador' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa ? 'disabled' : ''}>
+        ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : rec ? '<span class="rec">Recomendado</span>' : ''}
         <span class="item-icone">${m.icone}</span>
         <span class="item-nome">${m.nome}</span>
         <span class="item-info">${m.w}×${m.d} · <b>${fmt(m.preco)}</b></span>
@@ -205,6 +206,7 @@ function concluirReforma() {
 // ---------- modo construção ----------
 function iniciarColocacao(tipo, original = null) {
   const def = defMovel(tipo);
+  if (!original && def.fundador && !Fundador.ativo()) { abrirFundador(); return; }
   if (!original && def.preco > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
   colocando = { tipo, rot: original ? original.rot : 0, original };
   ui.menuMovel.classList.add('oculto');

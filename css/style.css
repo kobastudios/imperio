@@ -812,3 +812,30 @@ button { touch-action: manipulation; }
 .sobre-dif { margin: .4rem 0 .2rem; text-align: center; }
 .sobre-dif small { color: var(--tinta-2); font-size: .78rem; }
 .sobre-dif .acoes { margin-top: .35rem; }
+
+/* ---------- v1.8: prêmios e Pacote Fundador ---------- */
+.premio-caixa { margin: .7rem 0 .2rem; display: flex; justify-content: center; }
+.premio-caixa:empty { display: none; }
+.btn-premio { background: var(--roxo); border-color: #5a43d6; color: #fff; box-shadow: 0 4px 0 #4a36b8; }
+.btn-premio:active { box-shadow: 0 1px 0 #4a36b8; }
+.btn-premio:disabled { opacity: .65; }
+.premio-aviso { display: block; text-align: center; color: var(--tinta-2); font-size: .78rem; margin-top: .25rem; }
+.bolha-toque { cursor: pointer; }
+.bolha-toque:active { transform: scale(.96); }
+.btn-fundador { background: linear-gradient(180deg, #ffe38a, #f2c14e); border-color: #d9a420; color: #5b3d00; box-shadow: 0 4px 0 #b8870f; }
+.selo-fundador { font-size: .95em; }
+.card-fundador { max-width: 460px; }
+.lista-fundador { list-style: none; padding: 0; margin: .8rem 0; display: flex; flex-direction: column; gap: .55rem; text-align: left; }
+.lista-fundador li { display: flex; gap: .7rem; align-items: center; background: var(--papel); border: 2px solid var(--borda); border-radius: 14px; padding: .55rem .7rem; }
+.lista-fundador li > span { font-size: 1.4rem; flex: none; min-width: 2rem; text-align: center; }
+.lista-fundador strong { display: block; }
+.lista-fundador small { color: var(--tinta-2); font-size: .8rem; }
+.fundador-justo { font-size: .8rem; color: var(--tinta-2); text-align: center; margin: .2rem 0; }
+.fundador-status { font-size: .85rem; text-align: center; min-height: 1.1em; margin: .3rem 0; }
+.rec-fundador { background: linear-gradient(180deg, #ffd65a, #e8a90c); color: #4a3200; }
+.item-fundador { border-color: #f2c14e; }
+.anuncio-teste { position: fixed; inset: 0; z-index: 9999; background: rgba(20, 18, 30, .92); display: grid; place-items: center; color: #fff; text-align: center; }
+.anuncio-teste > div { display: flex; flex-direction: column; gap: .6rem; align-items: center; padding: 1.5rem; }
+.anuncio-teste span { font-size: 2.6rem; font-weight: 700; }
+/* janelas mais altas que a tela (celular): o cartão rola por dentro em vez de cortar o topo */
+.overlay > .card { max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; }

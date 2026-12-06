@@ -17,6 +17,7 @@ function abrirSobre(voltar) {
         <div><small>Aparelho</small><strong>${onde}</strong></div>
         <div><small>Motor</small><strong>${motor}</strong></div>
         ${emJogo() ? `<div><small>Dificuldade</small><strong>${dif().icone} ${dif().nome}</strong></div>` : ''}
+        ${Fundador.ativo() ? '<div><small>Apoio</small><strong>👑 Fundador(a)</strong></div>' : ''}
       </div>
       <div class="sobre-atualizacao">
         <p id="sb-status">${pwa && pwa.temAtualizacao() ? '⬆️ Há uma versão nova pronta para instalar.' : 'Veja se há uma versão nova do jogo.'}</p>
@@ -24,12 +25,13 @@ function abrirSobre(voltar) {
         <small>Seu progresso continua salvo depois de atualizar.</small>
       </div>
       ${emJogo() && dif().ordem > 0 ? `<div class="sobre-dif"><small>Está difícil demais? Dá para baixar a dificuldade (não tem volta).</small><div class="acoes">${Object.entries(DIFICULDADES).filter(([, d]) => d.ordem < dif().ordem).map(([id, d]) => `<button class="btn-mini" data-baixar="${id}">${d.icone} Mudar para ${d.nome}</button>`).join('')}</div></div>` : ''}
-      <div class="acoes"><button class="btn" id="sb-feedback">💬 Enviar feedback</button></div>
+      <div class="acoes"><button class="btn" id="sb-feedback">💬 Enviar feedback</button><button class="btn btn-fundador" id="sb-fundador">👑 Pacote Fundador</button></div>
       <p class="sobre-copy">© ${new Date().getFullYear()} ${ESTUDIO}. Todos os direitos reservados.<br><a href="politica-privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
       <div class="acoes"><button class="btn" id="sb-voltar">← Voltar</button></div>
     </div>`, voltar ? '' : 'fechavel');
   $('sb-voltar').onclick = () => voltar ? voltar() : fecharOverlay();
   $('sb-feedback').onclick = () => abrirFeedback(() => abrirSobre(voltar));
+  $('sb-fundador').onclick = () => abrirFundador(() => abrirSobre(voltar));
   let confirmaDif = null;
   ui.overlay.querySelectorAll('[data-baixar]').forEach(b => b.onclick = () => {
     const id = b.dataset.baixar;

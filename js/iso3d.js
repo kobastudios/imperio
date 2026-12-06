@@ -743,6 +743,45 @@ const Iso3D = (() => {
     tapete({ B, L, D: P }) {
       B(0.1, 0.1, 0, L - 0.2, P - 0.2, 0.025, '#ffffff', { map: texTapete(), sombra: false, rough: 1 });
     },
+    trofeu({ B, C, S }) {
+      const ouro = { metal: 0.9, rough: 0.22, emis: 0x6b4a00, emisI: 0.25 };
+      B(0.2, 0.2, 0, 0.6, 0.6, 0.75, '#5b3a29');
+      B(0.17, 0.17, 0.75, 0.66, 0.66, 0.05, '#3e271b');
+      B(0.38, 0.16, 0.3, 0.24, 0.02, 0.12, '#e8b730', ouro);
+      C(0.5, 0.5, 0.8, 0.15, 0.06, '#e8b730', ouro);
+      C(0.5, 0.5, 0.86, 0.04, 0.22, '#f2c14e', ouro);
+      const taca = C(0.5, 0.5, 1.08, 0.19, 0.26, '#f6cd57', ouro);
+      S(0.29, 0.5, 1.22, 0.06, '#f2c14e', ouro); S(0.71, 0.5, 1.22, 0.06, '#f2c14e', ouro);
+      const brilho = S(0.5, 0.5, 1.46, 0.045, '#fff3b0', { emis: 0xfff3b0, emisI: 1 });
+      animar.push(() => { brilho.material.emissiveIntensity = 0.6 + Math.sin(t * 3) * 0.5; taca.rotation.y = t * 0.4; });
+    },
+    neon({ B, L }) {
+      B(0.15, 0.4, 0, 0.1, 0.2, 1.0, '#333', { metal: 0.6 }); B(L - 0.25, 0.4, 0, 0.1, 0.2, 1.0, '#333', { metal: 0.6 });
+      B(0.1, 0.45, 1.0, L - 0.2, 0.1, 0.7, '#1d1b2b');
+      const rosa = () => ({ emis: 0xff1f8e, emisI: 1.1, rough: 0.3 }), ciano = () => ({ emis: 0x00c8ff, emisI: 1.1, rough: 0.3 });
+      const tubos = [];
+      [0.42, 0.55].forEach(v => {
+        tubos.push(B(0.18, v, 1.07, L - 0.36, 0.03, 0.04, '#ff3d9a', rosa()), B(0.18, v, 1.59, L - 0.36, 0.03, 0.04, '#ff3d9a', rosa()),
+          B(0.18, v, 1.07, 0.04, 0.03, 0.56, '#ff3d9a', rosa()), B(L - 0.22, v, 1.07, 0.04, 0.03, 0.56, '#ff3d9a', rosa()));
+        for (let i = 0; i < 5; i++) tubos.push(B(0.42 + i * 0.25, v, 1.2, 0.12, 0.03, 0.3, '#22d3ff', ciano()));
+      });
+      const seed = Math.random() * 10;
+      animar.push(() => { const k = Math.sin(t * 7 + seed) > 0.985 ? 0.25 : 1.1; tubos.forEach(m => { m.material.emissiveIntensity = k; }); });
+    },
+    aquario({ B, S, L }) {
+      B(0.1, 0.15, 0, L - 0.2, 0.7, 0.6, '#2c3e50');
+      B(0.15, 0.2, 0.6, L - 0.3, 0.6, 0.06, '#e9d8a6');
+      B(0.3, 0.35, 0.66, 0.05, 0.05, 0.3, '#3fa34d'); B(L - 0.45, 0.55, 0.66, 0.05, 0.05, 0.38, '#57c065');
+      const brilhoPeixe = c => ({ emis: c, emisI: 0.45, sx: 1.6 });
+      const peixes = [S(0.6, 0.5, 0.9, 0.08, '#ff8c42', brilhoPeixe(0xff8c42)), S(L / 2 + 0.2, 0.4, 1.0, 0.07, '#ffd23f', brilhoPeixe(0xffd23f)), S(L - 0.5, 0.6, 0.82, 0.07, '#ff5d5d', brilhoPeixe(0xff5d5d))];
+      B(0.12, 0.17, 0.6, L - 0.24, 0.66, 0.6, '#3fb8ea', { opac: 0.42, rough: 0.05, emis: 0x1a7fb0, emisI: 0.4, depthWrite: false });
+      B(0.1, 0.15, 1.2, L - 0.2, 0.7, 0.06, '#2c3e50');
+      const base = peixes.map(p => p.position.clone()), seed = Math.random() * 6;
+      animar.push(() => peixes.forEach((p, i) => {
+        const a = t * (0.7 + i * 0.25) + seed + i * 2;
+        p.position.set(base[i].x + Math.sin(a) * 0.18, base[i].y + Math.sin(a * 1.7) * 0.05, base[i].z + Math.cos(a) * 0.05);
+      }));
+    },
   };
 
   // Monta um móvel num grupo próprio (posição = canto do móvel no piso)
