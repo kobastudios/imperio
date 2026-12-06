@@ -4,7 +4,7 @@
 // =============================================================
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '1.2.1';
+const VERSAO_APP = '1.3.0';
 const ESTUDIO = 'Koba Studios';
 
 const CFG_KEY = 'dzi_config';

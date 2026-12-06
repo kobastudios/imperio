@@ -3,35 +3,55 @@
 //  (protege contra troca de celular e limpeza de dados do navegador)
 // =============================================================
 
-const BACKUP_PREFIXO = 'DZI1.';
+// Formato: DZI2.<dados em base64>.<selo>. O selo detecta código editado à mão ou cortado.
+// (Num jogo que roda só no aparelho, isso dificulta trapaça casual; não é criptografia forte.)
+const BACKUP_PREFIXO = 'DZI2.';
+const BACKUP_TAMANHO_MAX = 2 * 1024 * 1024;
+
+// hash de 53 bits (cyrb53) — rápido e síncrono, suficiente para detectar alteração
+function seloBackup(texto) {
+  const SAL = 'dzi|koba|selo|v2';
+  const s = SAL + texto + SAL.length;
+  let h1 = 0xdeadbeef ^ s.length, h2 = 0x41c6ce57 ^ s.length;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
 
 function codificarSave(json) {
   const bytes = new TextEncoder().encode(json);
   let bin = '';
   for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 8192));
-  return BACKUP_PREFIXO + btoa(bin);
+  const b64 = btoa(bin);
+  return BACKUP_PREFIXO + b64 + '.' + seloBackup(b64);
 }
 
-// aceita o código "DZI1.xxxx" ou o JSON puro do arquivo; devolve o objeto ou null
+// devolve { save } se o código é válido, ou { erro } explicando o problema
 function decodificarSave(texto) {
+  texto = String(texto || '').replace(/\s+/g, '');
+  if (!texto) return { erro: 'Cole o código do backup primeiro.' };
+  if (texto.length > BACKUP_TAMANHO_MAX) return { erro: 'Código grande demais para ser um backup do jogo.' };
+  if (texto.startsWith('DZI1.') || texto.startsWith('{')) return { erro: 'Esse backup é de uma versão antiga e não pode mais ser usado. Gere um novo.' };
+  const partes = texto.split('.');
+  if (partes.length !== 3 || partes[0] + '.' !== BACKUP_PREFIXO) return { erro: 'Código inválido. Confira se copiou ele inteiro.' };
+  const [, b64, selo] = partes;
+  if (seloBackup(b64) !== selo) return { erro: 'Esse código foi alterado ou está incompleto.' };
   try {
-    texto = String(texto || '').trim();
-    let json = texto;
-    if (!texto.startsWith('{')) {
-      const b64 = texto.replace(BACKUP_PREFIXO, '').replace(/\s+/g, '');
-      json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
-    }
-    const s = JSON.parse(json);
-    const ok = s && typeof s === 'object' && typeof s.dinheiro === 'number' && typeof s.dia === 'number' && typeof s.etapa === 'string';
-    return ok ? s : null;
-  } catch (e) { return null; }
+    const json = new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0)));
+    const save = sanearSave(JSON.parse(json));
+    return save ? { save } : { erro: 'Código inválido: não é um progresso do jogo.' };
+  } catch (e) { return { erro: 'Código inválido. Confira se copiou ele inteiro.' }; }
 }
 
 function abrirBackup(voltar) {
   if (emJogo()) salvar();
   const bruto = (() => { try { return localStorage.getItem(SAVE_KEY); } catch (e) { return null; } })();
   const codigo = bruto ? codificarSave(bruto) : '';
-  const s = bruto ? decodificarSave(bruto) : null;
+  const s = bruto ? carregar() : null;
   const resumo = s ? `${esc(s.empresa && s.empresa.nome || s.nome || 'Jogo salvo')} · dia ${s.dia} · ${fmt(s.dinheiro)}` : '';
   const podeCompartilhar = !!navigator.share;
   abrirOverlay(`
@@ -70,8 +90,8 @@ function abrirBackup(voltar) {
     };
     $('bk-baixar').onclick = () => {
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([bruto], { type: 'application/json' }));
-      a.download = `imperio-backup-dia-${s ? s.dia : 0}.json`;
+      a.href = URL.createObjectURL(new Blob([codigo], { type: 'text/plain' }));
+      a.download = `imperio-backup-dia-${s ? s.dia : 0}.txt`;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 2000);
       msg('Arquivo de backup baixado.');
@@ -82,13 +102,14 @@ function abrirBackup(voltar) {
 
   $('bk-arquivo').onchange = e => {
     const f = e.target.files[0]; if (!f) return;
+    if (f.size > BACKUP_TAMANHO_MAX) { msg('Arquivo grande demais para ser um backup do jogo.', true); return; }
     f.text().then(t => { $('bk-entrada').value = t.trim(); msg(`Arquivo "${f.name}" carregado. Toque em Restaurar.`); });
   };
 
   $('bk-restaurar').onclick = () => {
     const lido = decodificarSave($('bk-entrada').value);
-    const novo = lido && { ...estadoInicial(), ...lido };   // completa campos que faltarem
-    if (!lido) { msg('Código inválido. Confira se copiou ele inteiro.', true); som('erro'); return; }
+    if (lido.erro) { msg(lido.erro, true); som('erro'); return; }
+    const novo = lido.save;   // já limpo e completo (sanearSave)
     const restaurar = () => {
       novo.ultimaVisita = Date.now();   // backup antigo não conta como "tempo fora"
       try { localStorage.setItem(SAVE_KEY, JSON.stringify(novo)); } catch (e) { msg('Não foi possível salvar neste aparelho.', true); return; }

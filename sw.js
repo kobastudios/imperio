@@ -1,12 +1,14 @@
 // =============================================================
 //  SERVICE WORKER — deixa o jogo funcionando offline.
 //  Ao mudar qualquer arquivo do jogo, suba a VERSAO para os
-//  jogadores receberem a atualização.
+//  jogadores receberem a atualização (e a VERSAO_APP em js/config.js).
+//  Tudo é servido pelo próprio site: nenhum arquivo de terceiros.
 // =============================================================
 
-const VERSAO = 'dzi-v1.2.1';
+const VERSAO = 'dzi-v1.3.0';
 const ARQUIVOS = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css',
+  'fontes/fredoka-latin.woff2', 'fontes/fredoka-latin-ext.woff2', 'js/vendor/three.min.js',
   'js/data.js', 'js/data-reforma.js', 'js/data-negocio.js', 'js/data-equipe.js', 'js/data-marketing.js',
   'js/data-eventos.js', 'js/data-expansao.js', 'js/data-metas.js', 'js/data-clientes.js',
   'js/personagem.js', 'js/config.js', 'js/audio.js', 'js/iso.js', 'js/iso3d.js', 'js/reforma.js',
@@ -14,8 +16,6 @@ const ARQUIVOS = [
   'js/game.js', 'js/backup.js', 'js/ausencia.js', 'js/tutorial.js', 'js/sobre.js', 'js/pwa.js',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone-maskable-512.png', 'icones/apple-touch-icon.png',
 ];
-// bibliotecas e fontes de fora: guardadas na instalação quando possível
-const EXTERNOS = ['https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -23,7 +23,6 @@ self.addEventListener('install', e => {
     // cache: 'reload' pula o cache HTTP do navegador (o GitHub Pages guarda arquivos por 10 min),
     // senão a versão nova poderia ser montada com arquivos antigos
     await cache.addAll(ARQUIVOS.map(url => new Request(url, { cache: 'reload' })));
-    await Promise.all(EXTERNOS.map(url => cache.add(new Request(url, { mode: 'cors' })).catch(() => {})));
   })());
 });
 
@@ -41,37 +40,27 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  const proprio = url.origin === self.location.origin;
+  if (url.origin !== self.location.origin) return;   // nunca intercepta nem guarda nada de fora
   // em desenvolvimento (localhost) busca sempre a versão nova e só usa o cache sem internet
-  if (proprio && self.location.hostname === 'localhost') {
-    e.respondWith(fetch(req).then(resp => { if (resp.ok) { const copia = resp.clone(); caches.open(VERSAO).then(c => c.put(req, copia)); } return resp; })
-      .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
+  if (self.location.hostname === 'localhost') {
+    e.respondWith(fetch(req).then(resp => {
+      if (resp.ok && resp.type === 'basic') { const copia = resp.clone(); caches.open(VERSAO).then(c => c.put(req, copia)); }
+      return resp;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('index.html'))));
     return;
   }
-  // arquivos do jogo e a biblioteca 3D: cache primeiro (abre instantâneo e offline)
-  if (proprio || EXTERNOS.includes(req.url)) {
-    e.respondWith((async () => {
-      const cache = await caches.open(VERSAO);
-      const achou = await cache.match(req, { ignoreSearch: proprio });
-      if (achou) return achou;
-      try {
-        const resp = await fetch(req);
-        if (resp.ok && proprio) cache.put(req, resp.clone());
-        return resp;
-      } catch (err) {
-        if (req.mode === 'navigate') return cache.match('index.html');
-        throw err;
-      }
-    })());
-    return;
-  }
-  // fontes (Google Fonts): usa a guardada e atualiza em segundo plano
-  if (/fonts\.(googleapis|gstatic)\.com$/.test(url.hostname)) {
-    e.respondWith((async () => {
-      const cache = await caches.open(VERSAO);
-      const achou = await cache.match(req);
-      const rede = fetch(req).then(resp => { if (resp.ok || resp.type === 'opaque') cache.put(req, resp.clone()); return resp; }).catch(() => achou);
-      return achou || rede;
-    })());
-  }
+  // arquivos do jogo: cache primeiro (abre instantâneo e offline)
+  e.respondWith((async () => {
+    const cache = await caches.open(VERSAO);
+    const achou = await cache.match(req, { ignoreSearch: true });
+    if (achou) return achou;
+    try {
+      const resp = await fetch(req);
+      if (resp.ok && resp.type === 'basic') cache.put(req, resp.clone());
+      return resp;
+    } catch (err) {
+      if (req.mode === 'navigate') return cache.match('index.html');
+      throw err;
+    }
+  })());
 });

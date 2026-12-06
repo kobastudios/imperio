@@ -37,8 +37,42 @@ function estadoInicial() {
     diario: [],
   };
 }
+// Limpa um save vindo de fora (backup colado, armazenamento alterado): tira chaves perigosas,
+// caracteres que poderiam virar código na tela e números inválidos. Devolve null se não parece um save.
+function sanearSave(s) {
+  const PROIBIDAS = new Set(['__proto__', 'constructor', 'prototype']);
+  const limpar = (v, prof) => {
+    if (prof > 12) return null;
+    if (typeof v === 'string') return v.slice(0, 2000).replace(/[<>]/g, '').replace(/["`]/g, "'");
+    if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+    if (typeof v === 'boolean' || v === null) return v;
+    if (Array.isArray(v)) return v.slice(0, 5000).map(x => limpar(x, prof + 1));
+    if (typeof v === 'object') {
+      const o = {};
+      for (const k of Object.keys(v)) if (!PROIBIDAS.has(k) && k.length <= 64) o[k] = limpar(v[k], prof + 1);
+      return o;
+    }
+    return null;   // funções, undefined etc.
+  };
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+  const o = limpar(s, 0);
+  const ok = typeof o.dinheiro === 'number' && typeof o.dia === 'number' && o.dia >= 1 && ['historia', 'nome', 'jogo'].includes(o.etapa);
+  if (!ok) return null;
+  const base = estadoInicial();
+  // campos principais precisam ter o tipo certo; o que faltar vem do estado inicial
+  for (const k of Object.keys(base)) {
+    const esperado = Array.isArray(base[k]) ? 'array' : base[k] === null ? 'qualquer' : typeof base[k];
+    const tem = Array.isArray(o[k]) ? 'array' : typeof o[k];
+    if (esperado !== 'qualquer' && k in o && tem !== esperado) o[k] = base[k];
+  }
+  // referências a coisas que não existem no jogo derrubariam a tela: descarta
+  if (o.segmento != null && !SEGMENTOS.some(x => x.id === o.segmento)) o.segmento = null;
+  if (Array.isArray(o.moveis)) o.moveis = o.moveis.filter(m => m && MOVEIS.some(x => x.id === m.tipo) && Number.isFinite(m.x) && Number.isFinite(m.y));
+  o.dinheiro = Math.max(-1e9, Math.min(1e12, o.dinheiro));
+  return { ...base, ...o };
+}
 function carregar() {
-  try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+  try { const s = localStorage.getItem(SAVE_KEY); return s ? sanearSave(JSON.parse(s)) : null; } catch (e) { return null; }
 }
 function salvar() {
   if (estado.etapa === 'jogo' && !naTitulo) estado.ultimaVisita = Date.now();   // base dos ganhos enquanto fora
