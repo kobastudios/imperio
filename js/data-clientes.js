@@ -71,3 +71,6 @@ const TIPOS_CLIENTE = {
 const ESTILOS_CABELO = ['curto', 'curto', 'longo', 'coque', 'cacheado', 'careca', 'moicano'];
 const CORPOS = [0.9, 1, 1, 1.1, 1.2];
 const CALCAS = ['#2f3b52', '#3d3d46', '#5b4a3a', '#2b4c7e', '#6b6f78'];
+// detalhes que deixam cada cliente diferente (metade sai sem nada)
+const EXTRAS_CLIENTE = ['mochila', 'bolsa', 'chapeu', 'oculosSol', 'sacola', 'fones'];
+const CORES_EXTRA = ['#c0392b', '#2c3e50', '#8e6c4a', '#16a085', '#d35400', '#7d3c98', '#f1c40f'];

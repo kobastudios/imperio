@@ -28,6 +28,10 @@ Ao mudar qualquer arquivo do jogo, suba juntas:
 - Saves e backups importados passam por `sanearSave` (em `js/game.js`), que remove conteúdo perigoso e valida os campos.
 - Os códigos de backup têm um selo que detecta alteração.
 
+## Google Play
+
+O passo a passo está em [`PUBLICAR-GOOGLE-PLAY.md`](PUBLICAR-GOOGLE-PLAY.md). Textos e imagens da loja ficam em [`loja/`](loja/), e a política de privacidade em `politica-privacidade.html`.
+
 ## Licenças de terceiros
 
 - [Three.js](https://threejs.org) r149 (`js/vendor/three.min.js`): MIT.

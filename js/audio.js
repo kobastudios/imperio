@@ -73,6 +73,17 @@ const Som = (() => {
     erro: t => { tom(220, t, 0.18, { tipo: 'square', vol: 0.06, filtro: 1200 }); tom(185, t + 0.12, 0.22, { tipo: 'square', vol: 0.06, filtro: 1200 }); },
     obra: t => { for (let i = 0; i < 3; i++) { chiado(t + i * 0.13, 0.06, { vol: 0.22, freq: 1800, q: 2 }); tom(160, t + i * 0.13, 0.08, { vol: 0.15 }); } },
     bravo: t => { tom(300, t, 0.3, { tipo: 'sawtooth', vol: 0.04, desliza: 0.6, filtro: 900 }); },
+    // fanfarra curta de subida de nível: arpejo + acorde final brilhante
+    nivel: t => {
+      [392, 523, 659, 784].forEach((f, i) => tom(f, t + i * 0.09, 0.22, { tipo: 'square', vol: 0.05, filtro: 2600 }));
+      [523, 659, 784, 1047].forEach(f => tom(f, t + 0.4, 1.1, { tipo: 'triangle', vol: 0.09, ataque: 0.02 }));
+      tom(2093, t + 0.42, 0.9, { vol: 0.05 });
+      chiado(t + 0.4, 0.5, { vol: 0.05, freq: 7000, q: 0.8, tipo: 'highpass' });
+    },
+    // "tchan!" de imprevisto: duas notas em tensão que resolvem
+    evento: t => { tom(587, t, 0.16, { tipo: 'triangle', vol: 0.11 }); tom(831, t + 0.12, 0.35, { tipo: 'triangle', vol: 0.1 }); tom(880, t + 0.3, 0.45, { vol: 0.07 }); },
+    // estalo do confete
+    festa: t => { for (let i = 0; i < 2; i++) { chiado(t + i * 0.12, 0.08, { vol: 0.18, freq: 2500, q: 0.7 }); tom(1400 + i * 500, t + i * 0.12 + 0.03, 0.25, { vol: 0.06 }); } },
   };
   // intervalo mínimo entre repetições (evita "metralhadora" no tempo acelerado)
   const RESPIRO = { passo: 0.11, caixa: 0.12, moeda: 0.08, porta: 0.5, notificacao: 0.3, clique: 0.03 };
@@ -136,7 +147,7 @@ const Som = (() => {
 })();
 
 // vibração leve nos momentos importantes (Android; o iPhone não deixa sites vibrarem)
-const VIBRA = { conquista: [30, 60, 30], notificacao: 18, erro: [45, 35, 45], moeda: 15, obra: [12, 40, 12], bravo: 25 };
+const VIBRA = { nivel: [40, 60, 40, 60, 80], festa: [20, 40, 20], evento: [25, 40], conquista: [30, 60, 30], notificacao: 18, erro: [45, 35, 45], moeda: 15, obra: [12, 40, 12], bravo: 25 };
 const podeVibrar = () => typeof navigator.vibrate === 'function';
 let ultimaVibra = 0;
 function vibrar(nome) {

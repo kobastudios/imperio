@@ -1,0 +1,89 @@
+# Como publicar o Do Zero ao Império no Google Play
+
+O jogo já é um PWA (app da web instalável). Para ir à Play Store, ele é
+"embrulhado" num app Android leve chamado **TWA** (Trusted Web Activity).
+O app da loja abre o site em tela cheia. Por isso **toda atualização que
+subirmos no site chega sozinha para quem baixou pela loja**: não precisa
+mandar versão nova para o Google a cada mudança.
+
+Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
+
+- os textos estão em [`loja/TEXTOS-DA-LOJA.md`](loja/TEXTOS-DA-LOJA.md);
+- o ícone, a arte de destaque e as 7 capturas de tela estão na mesma pasta;
+- a política de privacidade está publicada em `https://kobastudios.github.io/imperio/politica-privacidade.html`.
+
+---
+
+## Passo 1: conta de desenvolvedor (você)
+
+1. Acesse **play.google.com/console** e crie a conta (taxa única de US$ 25).
+2. Escolha conta **pessoal**, a não ser que você tenha empresa com CNPJ (conta de organização pede o número D-U-N-S).
+3. Conclua a **verificação de identidade** (documento com foto). Pode levar alguns dias.
+
+> ⚠️ **Regra para contas pessoais novas:** antes de liberar o app para todo mundo, o Google exige
+> um **teste fechado com pelo menos 12 testadores por 14 dias seguidos**. Vá juntando amigos e
+> familiares com Android desde já (eles só precisam de uma conta Google e aceitar o convite).
+
+## Passo 2: gerar o pacote Android (PWABuilder)
+
+1. Abra **www.pwabuilder.com**, cole `https://kobastudios.github.io/imperio/` e clique em **Start**.
+2. Ele vai dar nota ao app (manifest, service worker, ícones: tudo já está configurado).
+3. Clique em **Package for stores → Android → Generate Package**, com estas opções:
+
+   | Opção | Valor |
+   |---|---|
+   | Package ID | `io.github.kobastudios.imperio` (não dá para mudar depois!) |
+   | App name | `Do Zero ao Império` |
+   | Short name | `Império` |
+   | Version name / code | `1.5.0` / `1` |
+   | Display mode | `Fullscreen` |
+   | Status bar / Nav bar color | `#FF9F1C` / `#FBF3E1` |
+   | Signing key | **Create new** (preencha seu nome e "Koba Studios") |
+
+4. Baixe o `.zip`. Dentro dele vêm:
+   - `app-release.aab`: o arquivo que vai para o Google Play;
+   - `signing.keystore` + `signing-key-info.txt`: **a chave do app**;
+   - `assetlinks.json`: usado no Passo 4.
+
+> 🔐 **Guarde a chave (`signing.keystore` e o `.txt` com as senhas) num lugar seguro e com backup**
+> (pendrive, Google Drive pessoal). Sem ela você não consegue atualizar o app na loja.
+> **Nunca coloque esses arquivos no repositório do GitHub.**
+
+## Passo 3: criar o app no Play Console
+
+1. **Criar app** → nome `Do Zero ao Império`, idioma **Português (Brasil)**, tipo **Jogo**, **Gratuito**.
+2. Preencha **Presença na loja** com os textos e as imagens da pasta `loja/`.
+3. Em **Conteúdo do app**, responda:
+   - política de privacidade: o link acima;
+   - anúncios: **não**;
+   - classificação etária: questionário (deve sair **Livre**);
+   - público-alvo: **13+**;
+   - segurança dos dados: **não coleta** e **não compartilha**.
+4. Em **Testes → Teste fechado**, crie uma faixa, envie o `app-release.aab` e adicione os e-mails dos testadores.
+5. Depois dos 14 dias com 12+ testadores, peça **acesso à produção** e publique.
+
+## Passo 4: tirar a barra de endereço (Digital Asset Links)
+
+Sem esta etapa o app funciona, mas aparece uma **barrinha de navegador** no topo.
+Para sumir, o Google precisa confirmar que o site é seu, por meio de um arquivo na **raiz** do domínio:
+
+```
+https://kobastudios.github.io/.well-known/assetlinks.json
+```
+
+Como o jogo fica em `/imperio/`, esse arquivo precisa ir num **repositório separado** chamado
+`kobastudios.github.io`. O arquivo deve ter **duas** impressões digitais:
+
+1. a da sua chave: já vem no `assetlinks.json` do PWABuilder;
+2. a do Google (**Play App Signing**): no Play Console, em **Configuração → Integridade do app → Assinatura de apps**, copie o "Certificado SHA-256".
+
+👉 Quando chegar aqui, **me mande o `assetlinks.json` e o SHA-256 do Google** que eu crio o
+repositório e publico o arquivo para você (são só chaves públicas, sem risco).
+
+## Atualizações futuras
+
+| O que mudou | O que fazer |
+|---|---|
+| Jogo (fases, eventos, visual, correções) | Só pedir aqui: atualizo o site e o app da loja recebe sozinho |
+| Nome, ícone, cores da barra ou package | Gerar um `.aab` novo no PWABuilder **com a mesma chave**, aumentando o *version code* |
+| Textos ou imagens da loja | Editar direto no Play Console |

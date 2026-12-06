@@ -39,6 +39,7 @@ const Iso3D = (() => {
     box: compartilhar(new T3.BoxGeometry(1, 1, 1)),
     esfera: compartilhar(new T3.SphereGeometry(1, 20, 14)),
     esferaLow: compartilhar(new T3.SphereGeometry(1, 9, 7)),
+    arcoFone: compartilhar(new T3.TorusGeometry(0.215, 0.018, 8, 24, Math.PI)),
     cil: compartilhar(new T3.CylinderGeometry(1, 1, 1, 24)),
     cone: compartilhar(new T3.CylinderGeometry(0.7, 1, 1, 24)),
     perna: compartilhar(new T3.CapsuleGeometry(0.055, 0.7, 6, 12)),
@@ -832,6 +833,37 @@ const Iso3D = (() => {
       const bone = malha(GEO.cabelo, material('#d9578f', fosco), cabeca); bone.rotation.x = -0.2; bone.position.y = 0.035; bone.scale.setScalar(1.08);
       const aba = malha(GEO.box, material('#d9578f', fosco), cabeca); aba.scale.set(0.3, 0.02, 0.16); aba.position.set(0, 0.1, 0.22);
     }
+    // detalhes de variedade dos clientes comuns
+    if (o.extra) {
+      const cor = material(o.corExtra || '#2c3e50', fosco), costas = -(0.13 * prof + 0.04);
+      if (o.extra === 'mochila') {
+        const mo = malha(GEO.box, cor, g); mo.scale.set(0.2 * corpo, 0.26, 0.1); mo.position.set(0, 1.08, costas);
+        const bolso = malha(GEO.box, cor, g); bolso.scale.set(0.14 * corpo, 0.1, 0.04); bolso.position.set(0, 1.0, costas - 0.06);
+        [-1, 1].forEach(s => { const al = malha(GEO.box, cor, g); al.scale.set(0.025, 0.3, 0.02); al.position.set(s * 0.07 * corpo, 1.12, 0.13 * prof); });
+      }
+      if (o.extra === 'bolsa') {
+        const bo = malha(GEO.box, cor, g); bo.scale.set(0.06, 0.13, 0.17); bo.position.set(0.17 * corpo + 0.05, 0.9, 0);
+        const al = malha(GEO.box, cor, g); al.scale.set(0.02, 0.5, 0.02); al.position.set(0.04, 1.15, 0); al.rotation.z = -0.55;
+      }
+      if (o.extra === 'sacola') {
+        const sa = malha(GEO.box, material('#f5efe4', fosco), bracos[0]); sa.scale.set(0.15, 0.17, 0.07); sa.position.set(0, -0.66, 0);
+        const fx = malha(GEO.box, cor, bracos[0]); fx.scale.set(0.152, 0.04, 0.072); fx.position.set(0, -0.62, 0);
+      }
+      if (o.extra === 'chapeu') {
+        const aba = malha(GEO.cil, cor, cabeca); aba.scale.set(0.3, 0.012, 0.3); aba.position.y = 0.15;
+        const copa = malha(GEO.cil, cor, cabeca); copa.scale.set(0.18, 0.13, 0.18); copa.position.y = 0.22;
+        const fita = malha(GEO.cil, material('#1d1a18', fosco), cabeca); fita.scale.set(0.183, 0.03, 0.183); fita.position.y = 0.17;
+      }
+      if (o.extra === 'oculosSol') {
+        const lente = material('#111318', { metal: 0.3, rough: 0.15 });
+        olhos.forEach(e => { const l = malha(GEO.box, lente, cabeca, false); l.scale.set(0.075, 0.05, 0.012); l.position.set(e.position.x, 0.005, 0.214); });
+        const ponte = malha(GEO.box, lente, cabeca, false); ponte.scale.set(0.05, 0.012, 0.01); ponte.position.set(0, 0.015, 0.215);
+      }
+      if (o.extra === 'fones') {
+        const arco = malha(GEO.arcoFone, cor, cabeca); arco.position.y = 0.02;
+        [-1, 1].forEach(s => { const c = malha(GEO.esfera, cor, cabeca); c.scale.set(0.035, 0.06, 0.06); c.position.set(s * 0.215, 0.0, 0); });
+      }
+    }
     // tudo num subgrupo, para poder "abaixar" o corpo ao sentar
     const ajuste = new T3.Group();
     [...g.children].forEach(c => ajuste.add(c));
@@ -969,7 +1001,7 @@ const Iso3D = (() => {
     st.andantes.forEach(a => {
       let m = modelosClientes.get(a);
       if (!m) {
-        m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, corpo: a.corpo || 1, acessorio: ACESSORIO_TIPO[a.tipo] });
+        m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, corpo: a.corpo || 1, acessorio: ACESSORIO_TIPO[a.tipo], extra: a.extra, corExtra: a.corExtra });
         m.px = a.x; m.py = a.y; m.rot = Math.atan2(1, 0); m.seed = Math.random() * 9;
         grupoClientes.add(m.g); modelosClientes.set(a, m);
       }

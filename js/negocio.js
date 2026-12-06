@@ -291,6 +291,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
     pts, i: 0, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
     estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), calca: sorteia(CALCAS),
+    extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
     tipo, humor: 'neutro', resultado: res, total, alvo: alvo.centro,
     pausa: tipo === 'indeciso' ? Math.floor(pts.length / 2) : -1,   // o indeciso para no meio do caminho
     fala: null, falaVida: 0,
@@ -547,6 +548,7 @@ function inaugurar() {
   estado.mensagens.push({ de: 'Tio Ernesto', texto: `Parabéns pela inauguração da ${emp.nome}! 🎉 Tô orgulhoso. Vou mandar a família toda aí!` });
   estado.naoLidas++;
   salvar(); fecharOverlay(); render();
+  som('festa'); confete(120);
   falar([
     { quem: 'Narrador', retrato: '🎉', texto: `Fita cortada! A ${emp.nome} está oficialmente de portas abertas.` },
     { quem: 'Narrador', retrato: '⏱️', texto: 'O tempo agora corre. Use os controles no topo: ⏸ pausa, ▶ normal, ▶▶ e ▶▶▶ aceleram. Domingo a loja fecha.' },

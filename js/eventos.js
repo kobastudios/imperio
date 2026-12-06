@@ -95,6 +95,7 @@ function mostrarEvento(ev) {
   evs().ultimo = estado.dia;
   evs().vistos[ev.id] = estado.dia;
   stat('eventos');
+  som('evento');
   const escolhas = ev.escolhas(ctx);
   const algumaCabe = escolhas.some(c => !c.custo || c.custo <= estado.dinheiro);
 

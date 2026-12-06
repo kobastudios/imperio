@@ -99,6 +99,7 @@ function celebrarNivel(i) {
       <div class="acoes"><button class="btn btn-primario" id="nivel-ok">Bora pro próximo!</button></div>
     </div>`);
   $('nivel-ok').onclick = fecharOverlay;
+  som('nivel'); confete(140);
 }
 
 // ---------- final ----------
@@ -130,6 +131,7 @@ function linhasTrajetoria() {
 }
 
 function mostrarTelaFinal() {
+  setTimeout(() => { som('nivel'); confete(260, 5000); }, 300);
   abrirOverlay(`
     <div class="card card-largo card-final">
       <div class="selo-titulo">Fim de jogo</div>

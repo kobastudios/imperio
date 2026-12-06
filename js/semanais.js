@@ -112,6 +112,7 @@ function fecharSemana() {
     ganhar(bonus);
     registrar(`🏅 Semana perfeita! Bônus de ${fmt(bonus)}.`);
     toast(`Semana perfeita! Bônus de ${fmt(bonus)}`, '🏅');
+    confete(90);
   } else if (s.metas.length) {
     toast(`Semana ${s.semana} encerrada: ${feitas} de ${s.metas.length} metas`, '📅');
   }
