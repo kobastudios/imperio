@@ -1,0 +1,120 @@
+// =============================================================
+//  SIMULAÇÃO (ferramenta de desenvolvimento, não é carregada pelo jogo)
+//  Um "jogador robô" sensato joga a partida inteira em segundos para
+//  medir o ritmo até o Império. Uso no console:  simularPartida('cafeteria')
+// =============================================================
+
+function simularPartida(segmento, maxDias = 2200) {
+  const saveAntes = localStorage.getItem(SAVE_KEY);
+  estado = estadoInicial(); garantirTudo(); limparAndantes();
+  naTitulo = false; estado.etapa = 'jogo'; estado.nome = 'Robô'; fecharOverlay();
+  const log = { segmento, niveis: {}, meses: [], falencia: false, eventos: 0 };
+  const fechaUI = () => {
+    for (let k = 0; k < 6; k++) {
+      const esc = ui.overlay.querySelector('[data-escolha]:not([disabled])');
+      if (esc) { log.eventos++; esc.click(); }
+      const ok = $('evento-ok'); if (ok) ok.click();
+      if ($('falencia-ok')) { log.falencia = true; return; }
+      if (!ui.overlay.classList.contains('oculto')) fecharOverlay();
+      let guarda = 0;
+      while (!ui.dialogo.classList.contains('oculto') && guarda++ < 50) { fila = []; proximaFala(); }
+    }
+  };
+  const vagaPara = (tipo) => {
+    const def = defMovel(tipo);
+    for (const rot of [0, 1]) {
+      const [w, d] = tamanhoMovel(def, rot);
+      for (let y = 1; y < Iso.D - d; y++) for (let x = 1; x < Iso.W - w; x++)
+        if (podeColocar(x, y, w, d)) return { x, y, rot };
+    }
+    return null;
+  };
+  const comprarMovel = (tipo, folga = 0) => {
+    const def = defMovel(tipo), lugar = vagaPara(tipo);
+    if (!def || !lugar || estado.dinheiro < def.preco + folga) return false;
+    estado.dinheiro -= def.preco;
+    estado.moveis.push({ tipo, ...lugar });
+    return true;
+  };
+
+  // ---------- preparação: segmento, reforma, kit, CNPJ, inauguração ----------
+  estado.segmento = segmento;
+  for (let volta = 0; volta < 4; volta++) REPAROS.forEach(r => {
+    if (reparoFeito(r.id)) return;
+    const i = r.opcoes.reduce((m, o, k) => o.custo < r.opcoes[m].custo ? k : m, 0);
+    if (r.variantes) escolhaVariante[r.id] = escolhaVariante[r.id] || (r.variantes === 'parede' ? CORES_PAREDE[0].id : PISOS[0].id);
+    executarReparo(r.id, i);
+    if (estado.energia < 30) passarDias(2);
+  });
+  fechaUI(); if (obraAberta) fecharObra();
+  op().kit.forEach(t => comprarMovel(t));
+  estado.empresa.nome = 'Robô & Cia'; estado.dinheiro -= CNPJ.custo; passarDias(CNPJ.dias); estado.empresa.cnpj = true;
+  log.preparo = { dia: estado.dia, caixa: estado.dinheiro, reforma: reformaCompleta(), kit: kitCompleto() };
+  inaugurar(); fechaUI();
+  estado.negocio.velocidade = 0;
+
+  // ---------- dia a dia ----------
+  const servicoPorCap = () => Object.entries(op().servico).sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  while (estado.dia < maxDias && !log.falencia) {
+    if (!diaAtual) iniciarDia();
+    while (agenda.length) { agenda.shift(); chegadaCliente(); }
+    estado.negocio.progressoDia = 1;
+    encerrarDia();
+    andantes.length = 0; bolhas.length = 0;
+    fechaUI(); if (log.falencia) break;
+
+    const nv = nivelAlcancado();
+    while (estado.metas.nivel < nv) { estado.metas.nivel++; log.niveis[estado.metas.nivel] = estado.dia; }
+    if (estado.metas.nivel >= NIVEIS.length - 1) break;
+
+    const n = estado.negocio, ontem = n.ontem || {};
+    // folga quando a energia acaba
+    if (estado.energia < 25) n.folgaAmanha = true;
+    // equipe: contrata quando perde cliente e há caixa; sem lugar, compra móvel de atendimento
+    const motivo = motivoNaoContratar();
+    const cap = capacidade();
+    if (ontem.perdidos > 0 && cap.moveis < cap.pessoas * 0.95) {
+      servicoPorCap().some(t => comprarMovel(t, 3000));          // gargalo nos móveis: compra antes de contratar
+    } else if (ontem.perdidos > 0 && estado.dinheiro > 4000) {
+      if (!motivo) {
+        if (!estado.equipe.candidatos.length) renovarCandidatos();
+        const c = [...estado.equipe.candidatos].sort((a, b) => b.hab / b.salario - a.hab / a.salario)[0];
+        if (c) { contratar(c.id); fechaUI(); }
+      } else if (equipe().length < maxEquipe()) {
+        servicoPorCap().some(t => comprarMovel(t, 3000));
+      }
+    }
+    equipe().forEach(f => { if (f.satisfacao < 35 && estado.dinheiro > f.salario * 2) { acaoFuncionario(f.id, 'bonus'); fechaUI(); } });
+    // decoração barata quando sobra dinheiro (sobe o ambiente)
+    if (estado.dinheiro > 15000 && ambiente() < 0.25) ['planta', 'luminaria', 'tapete', 'estante'].some(t => comprarMovel(t, 12000));
+    // marketing: uma campanha por vez, com boa afinidade e custando pouco do caixa
+    if (n.aberto && !mkt().ativas.length && estado.dinheiro > 3000) {
+      const c = CAMPANHAS.filter(c => c.custo <= estado.dinheiro * 0.15 && !estaCansada(c.id))
+        .sort((a, b) => afinidade(b.canal) - afinidade(a.canal))[0];
+      if (c) lancarCampanha(c.id, true);
+    }
+    MELHORIAS_MKT.forEach(m => { if (!temMelhoria(m.id) && m.custo < estado.dinheiro * 0.12) { comprarMelhoria(m.id); fechaUI(); } });
+    // mudança de ponto
+    const prox = PONTOS[PONTOS.indexOf(pontoAtual()) + 1];
+    if (prox && requisitosOk(prox.req) && estado.dinheiro > prox.custo + 8000) { mudarPara(prox.id); mudarPara(prox.id); fechaUI(); }
+    // filiais: abre quando a previsão é positiva e sobra caixa
+    if (requisitosOk(FILIAL_CONFIG.req)) {
+      const receita = (n.historico[n.historico.length - 1] || {}).receita || 0;
+      BAIRROS.filter(b => !estado.filiais.some(f => f.id === b.id)).sort((a, b) => a.custo - b.custo).some(b => {
+        const cands = candidatosGerente(b.id), idx = cands[0].hab >= cands[1].hab ? 0 : 1;
+        if (estado.dinheiro < b.custo + 10000 || previsaoFilial(b, cands[idx].hab, receita) <= 0) return false;
+        abrirFilial(b.id, idx); abrirFilial(b.id, idx); fechaUI();
+        return true;
+      });
+    }
+    if (estado.dia % 30 === 0) log.meses.push({
+      dia: estado.dia, caixa: Math.round(estado.dinheiro), rep: Math.round(estado.reputacao), patrimonio: Math.round(patrimonio()),
+      receitaMes: (n.historico[n.historico.length - 1] || {}).receita || 0, lucroMes: (n.historico[n.historico.length - 1] || {}).lucro || 0,
+      equipe: equipe().length, ponto: estado.sala.ponto, filiais: estado.filiais.length, nivel: estado.metas.nivel,
+    });
+  }
+  log.fim = { dia: estado.dia, meses: estado.negocio.historico.length, caixa: Math.round(estado.dinheiro), rep: Math.round(estado.reputacao), nivel: estado.metas.nivel, filiais: estado.filiais.length, ponto: estado.sala.ponto };
+  // devolve o jogo como estava
+  if (saveAntes) localStorage.setItem(SAVE_KEY, saveAntes); else localStorage.removeItem(SAVE_KEY);
+  return log;
+}

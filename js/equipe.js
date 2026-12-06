@@ -1,0 +1,276 @@
+// =============================================================
+//  EQUIPE — candidatos, contratação, satisfação e painel
+// =============================================================
+
+const HABILIDADES = [1, 2, 2, 3, 3, 3, 4, 4, 5];
+const cargo = () => CARGOS[estado.segmento];
+const equipe = () => estado.equipe.funcionarios;
+const estrelas = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const contaTraco = id => equipe().filter(f => f.traco === id).length;
+const arred10 = v => Math.round(v / 10) * 10;
+
+function garantirEstadoEquipe() {
+  estado.equipe = estado.equipe || { funcionarios: [], candidatos: [], semana: -1, avisouTio: false };
+  if (estado.negocio && estado.negocio.mes && estado.negocio.mes.salarios === undefined) estado.negocio.mes.salarios = 0;
+}
+
+// ---------- números ----------
+const salarioMercado = hab => arred10(cargo().salario * (0.7 + hab * 0.15));
+
+function capFuncionario(f) {
+  const mult = f.traco === 'rapido' ? 1.25 : f.traco === 'desastrado' ? 0.8 : 1;
+  return cargo().capacidade * (0.6 + f.hab * 0.15) * mult;
+}
+const capacidadeEquipe = () => estado.segmento ? equipe().reduce((s, f) => s + capFuncionario(f), 0) : 0;
+const folhaMensal = () => equipe().reduce((s, f) => s + f.salario, 0);
+
+// Efeitos das características (com teto)
+const multInsumos = () => 1 - Math.min(0.15, 0.05 * contaTraco('economico'));
+const multReputacao = () => Math.min(1.3, 1 + 0.1 * contaTraco('simpatico'));
+const multProcura = () => 1 + 0.03 * contaTraco('criativo');
+const gastoEnergiaDia = () => Math.max(2, 7 - 2 * equipe().length);
+
+// ---------- postos de trabalho na sala ----------
+// Funcionários ficam nos quadrados de atendimento mais ao fundo,
+// sem nunca fechar o caminho da porta até os clientes.
+function postosEquipe() {
+  const base = tilesAtendimentoBase();
+  const unicos = [...new Map(base.map(a => [a.tile.join(','), a.tile])).values()]
+    .sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+  const livresBase = tilesLivresBase(), postos = [];
+  for (const t of unicos) {
+    if (postos.length >= equipe().length) break;
+    const teste = [...postos, t];
+    const bloqueados = new Set([...livresBase, ...teste.map(p => p.join(','))]);
+    const restantes = unicos.filter(u => !teste.includes(u));
+    if (restantes.some(r => caminhoBFS([0, 5], r, bloqueados))) postos.push(t);
+  }
+  return postos;
+}
+const vagasNaSala = () => {
+  if (!estado.segmento) return 0;
+  const tiles = new Set(tilesAtendimentoBase().map(a => a.tile.join(',')));
+  return Math.max(0, tiles.size - 1);   // sempre sobra um lugar para o cliente
+};
+
+function visuaisEquipe() {
+  if (!estado.segmento || !estado.equipe) return [];
+  return postosEquipe().map((t, i) => {
+    const f = equipe()[i];
+    return { x: t[0], y: t[1], pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30 };
+  });
+}
+
+// ---------- candidatos ----------
+function gerarCandidato() {
+  const hab = sorteia(HABILIDADES);
+  const traco = sorteia(Object.keys(TRACOS));
+  const mercado = salarioMercado(hab);
+  let pede = mercado * (0.85 + Math.random() * 0.3);
+  if (traco === 'desastrado') pede *= 0.8;
+  const usados = new Set([...equipe(), ...estado.equipe.candidatos].map(p => p.nome));
+  let nome;
+  do nome = `${sorteia(NOMES)} ${sorteia(SOBRENOMES)}`; while (usados.has(nome));
+  return {
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+    nome, hab, traco, salario: arred10(pede),
+    pele: sorteia(PELES), cabelo: sorteia(CABELOS), camisa: sorteia(CAMISAS),
+  };
+}
+function renovarCandidatos() {
+  estado.equipe.candidatos = [];
+  for (let i = 0; i < EQUIPE_CONFIG.candidatos; i++) estado.equipe.candidatos.push(gerarCandidato());
+}
+// Toda segunda-feira chegam currículos novos
+function verificarSemana() {
+  const semana = Math.floor((estado.dia - 1) / 7);
+  if (estado.equipe.semana !== semana) {
+    estado.equipe.semana = semana;
+    renovarCandidatos();
+  }
+}
+
+// ---------- satisfação diária ----------
+function atualizarEquipeDia(dia) {
+  if (!equipe().length) return;
+  const cap = capacidade();
+  const carga = dia.fechado ? 0 : (dia.atendidos + dia.perdidos) / Math.max(1, cap.pessoas);
+  const amb = ambiente();
+  const saidas = [];
+  equipe().forEach(f => {
+    let delta = 0;
+    if (dia.fechado) delta += 1;
+    else {
+      const neg = [];
+      if (carga > 0.95) neg.push(-0.6);
+      if (f.salario < salarioMercado(f.hab) * 0.9) neg.push(-0.5);
+      let somaNeg = neg.reduce((s, v) => s + v, 0);
+      if (f.traco === 'pontual') somaNeg /= 2;
+      delta += somaNeg;
+      if (amb >= 0.1) delta += 0.3;
+      if (carga < 0.5) delta += 0.2;
+      if (f.salario > salarioMercado(f.hab) * 1.1) delta += 0.3;
+    }
+    f.satisfacao = Math.max(0, Math.min(100, f.satisfacao + delta));
+    if (f.satisfacao < 30 && !f.avisado) {
+      f.avisado = true;
+      toast(flexDe(f.nome, `${f.nome} está insatisfeito(a)! Veja 👥 Equipe.`), '😠');
+    }
+    if (f.satisfacao > 40) f.avisado = false;
+    if (f.satisfacao < EQUIPE_CONFIG.pedeDemissao) saidas.push(f);
+  });
+  saidas.forEach(f => {
+    removerFuncionario(f);
+    registrar(`${f.nome} pediu demissão.`);
+    toast(`${f.nome} pediu demissão!`, '🚪');
+    estado.mensagens.push({ de: f.nome, texto: 'Desculpa, chefe, mas não dá mais. Tô saindo. Foi bom enquanto durou.' });
+    estado.naoLidas++;
+  });
+}
+
+function removerFuncionario(f) {
+  const lista = equipe(), i = lista.indexOf(f);
+  if (i >= 0) lista.splice(i, 1);
+}
+
+// ---------- ações ----------
+function motivoNaoContratar() {
+  if (!estado.empresa.cnpj) return 'Abra o CNPJ antes de contratar.';
+  if (equipe().length >= maxEquipe()) return `Este ponto comporta no máximo ${maxEquipe()} funcionários. Para crescer mais, veja 🏙️ Expansão.`;
+  if (equipe().length >= vagasNaSala()) return 'Sem lugar para mais alguém trabalhar: compre mais móveis de atendimento.';
+  return null;
+}
+
+function contratar(id) {
+  const c = estado.equipe.candidatos.find(x => x.id === id);
+  if (!c || motivoNaoContratar()) return;
+  estado.equipe.candidatos = estado.equipe.candidatos.filter(x => x !== c);
+  equipe().push({ ...c, satisfacao: EQUIPE_CONFIG.satisfacaoInicial, desde: estado.dia, avisado: false });
+  estado.equipe.jaContratou = true;
+  stat('contratados');
+  registrar(flexDe(c.nome, `${c.nome} foi contratado(a) como ${cargo().cargo}.`));
+  toast(`${c.nome} entrou para a equipe!`, '🤝');
+  salvar(); render(); abrirEquipe();
+}
+
+function acaoFuncionario(id, acao) {
+  const f = equipe().find(x => x.id === id);
+  if (!f) return;
+  if (acao === 'bonus') {
+    const custo = Math.round(f.salario * 0.5);
+    if (estado.dinheiro < custo) return;
+    estado.dinheiro -= custo;
+    f.satisfacao = Math.min(100, f.satisfacao + 25);
+    toast(`Bônus pago para ${f.nome}`, '🎁');
+  } else if (acao === 'aumento') {
+    f.salario = arred10(f.salario * 1.1);
+    f.satisfacao = Math.min(100, f.satisfacao + 15);
+    toast(`${f.nome} agora ganha ${fmt(f.salario)}/mês`, '📈');
+  } else if (acao === 'treinar') {
+    const custo = EQUIPE_CONFIG.custoTreino * f.hab;
+    if (f.hab >= 5 || estado.dinheiro < custo) return;
+    estado.dinheiro -= custo;
+    f.hab++;
+    f.satisfacao = Math.min(100, f.satisfacao + 10);
+    toast(`${f.nome} concluiu o treinamento!`, '🎓');
+  } else if (acao === 'demitir') {
+    if (confirmando !== id) { confirmando = id; abrirEquipe(true); return; }
+    estado.dinheiro -= f.salario;
+    removerFuncionario(f);
+    registrar(flexDe(f.nome, `${f.nome} foi demitido(a). Rescisão: ${fmt(f.salario)}.`));
+    toast(flexDe(f.nome, `${f.nome} foi desligado(a)`), '📄');
+  }
+  confirmando = null;
+  salvar(); render(); abrirEquipe();
+}
+
+function anunciarVaga() {
+  if (estado.dinheiro < EQUIPE_CONFIG.custoAnuncio) return;
+  estado.dinheiro -= EQUIPE_CONFIG.custoAnuncio;
+  renovarCandidatos();
+  toast('Vaga anunciada: novos currículos chegaram!', '📣');
+  salvar(); render(); abrirEquipe();
+}
+
+// ---------- painel ----------
+let confirmando = null;
+
+function abrirEquipe(manterConfirmacao = false) {
+  if (!emJogo() || !estado.segmento) return;
+  if (!manterConfirmacao) confirmando = null;
+  verificarSemana();
+  const c = cargo(), cap = capacidade(), proc = demandaEsperada(), bloqueio = motivoNaoContratar();
+  const gargalo = !kitCompleto() ? 'estrutura essencial incompleta'
+    : cap.moveis <= cap.pessoas ? 'móveis de atendimento' : 'pessoas para atender';
+  const corSat = s => s >= 60 ? 'verde' : s >= 30 ? 'laranja' : 'vermelho';
+  const chipTraco = t => `<span class="chip-traco" title="${TRACOS[t].desc}">${TRACOS[t].icone} ${TRACOS[t].nome}</span>`;
+  const num = v => v.toFixed(1).replace('.', ',').replace(',0', '');
+
+  const cards = equipe().map(f => {
+    const mercado = salarioMercado(f.hab), custoTreino = EQUIPE_CONFIG.custoTreino * f.hab, bonus = Math.round(f.salario * 0.5);
+    const conf = confirmando === f.id;
+    return `
+      <div class="func-card">
+        <div class="func-topo">
+          <div class="func-avatar" style="background:${f.camisa}">${c.icone}</div>
+          <div class="func-info">
+            <strong>${esc(f.nome)}</strong>
+            <small>${c.cargo} · <span class="estrelas">${estrelas(f.hab)}</span></small>
+            ${chipTraco(f.traco)}
+          </div>
+          <div class="func-salario"><strong>${fmt(f.salario)}</strong><small>mercado ${fmt(mercado)}</small></div>
+        </div>
+        <div class="func-sat">
+          <small>Satisfação ${Math.round(f.satisfacao)}%</small>
+          <div class="sat-trilho"><div class="sat-${corSat(f.satisfacao)}" style="width:${f.satisfacao}%"></div></div>
+        </div>
+        <div class="func-acoes">
+          <button class="btn-mini" data-acao="bonus" data-id="${f.id}" ${estado.dinheiro < bonus ? 'disabled' : ''} title="+25 de satisfação">🎁 Bônus ${fmt(bonus)}</button>
+          <button class="btn-mini" data-acao="aumento" data-id="${f.id}" title="+10% no salário, +15 de satisfação">📈 Aumento</button>
+          <button class="btn-mini" data-acao="treinar" data-id="${f.id}" ${f.hab >= 5 || estado.dinheiro < custoTreino ? 'disabled' : ''} title="+1 estrela (passa a valer mais no mercado)">🎓 ${f.hab >= 5 ? 'Máximo' : 'Treinar ' + fmt(custoTreino)}</button>
+          <button class="btn-mini perigo ${conf ? 'confirmar' : ''}" data-acao="demitir" data-id="${f.id}" title="Rescisão de 1 salário">${conf ? `Confirmar? −${fmt(f.salario)}` : '📄 Demitir'}</button>
+        </div>
+      </div>`;
+  }).join('');
+
+  const candidatos = estado.equipe.candidatos.map(k => `
+    <div class="cand-card">
+      <div class="func-avatar" style="background:${k.camisa}">${c.icone}</div>
+      <div class="func-info">
+        <strong>${esc(k.nome)}</strong>
+        <small><span class="estrelas">${estrelas(k.hab)}</span> · atende ~${num(capFuncionario(k))}/dia</small>
+        ${chipTraco(k.traco)}
+      </div>
+      <div class="func-salario"><strong>${fmt(k.salario)}</strong><small>por mês</small></div>
+      <button class="btn btn-primario btn-contratar" data-contratar="${k.id}" ${bloqueio ? 'disabled' : ''}>Contratar</button>
+    </div>`).join('');
+
+  abrirOverlay(`
+    <div class="card card-largo card-equipe">
+      <button class="nav-fechar canto" id="fechar-eq" aria-label="Fechar">✕</button>
+      <h2>👥 Equipe</h2>
+      <p class="sub-card">${c.icone} ${c.cargo} · ${equipe().length} de ${Math.min(maxEquipe(), vagasNaSala())} vaga(s) na sala · folha ${fmt(folhaMensal())}/mês</p>
+      <div class="detalhe-numeros">
+        <div><small>Procura estimada</small><strong>${num(proc)}/dia</strong></div>
+        <div><small>Você atende</small><strong>${num(cap.solo)}/dia</strong></div>
+        <div><small>Equipe atende</small><strong>${num(cap.equipe)}/dia</strong></div>
+        <div><small>Móveis comportam</small><strong>${num(cap.moveis)}/dia</strong></div>
+        <div><small>Capacidade real</small><strong>${num(cap.efetiva)}/dia</strong></div>
+        <div><small>Gargalo</small><strong class="gargalo">${gargalo}</strong></div>
+      </div>
+      ${equipe().length ? `<h4>Sua equipe</h4><div class="lista-func">${cards}</div>`
+        : '<div class="aviso aviso-info">💡 Sozinho você tem um limite de atendimento e se cansa todo dia. Cada funcionário aumenta a capacidade e poupa sua energia.</div>'}
+      <div class="titulo-cand">
+        <h4>Candidatos da semana</h4>
+        <button class="btn-mini" id="anunciar" ${estado.dinheiro < EQUIPE_CONFIG.custoAnuncio ? 'disabled' : ''}>📣 Anunciar vaga · ${fmt(EQUIPE_CONFIG.custoAnuncio)}</button>
+      </div>
+      ${bloqueio ? `<div class="aviso">${bloqueio}</div>` : ''}
+      <div class="lista-cand">${candidatos || '<p class="sub-card">Nenhum candidato agora. Novos currículos chegam toda segunda-feira.</p>'}</div>
+      <p class="sub-card rodape-eq">Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com excesso de trabalho e salário abaixo do mercado; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão.</p>
+    </div>`, 'fechavel');
+
+  $('fechar-eq').onclick = fecharOverlay;
+  $('anunciar').onclick = anunciarVaga;
+  ui.overlay.querySelectorAll('[data-contratar]').forEach(b => b.onclick = () => contratar(b.dataset.contratar));
+  ui.overlay.querySelectorAll('[data-acao]').forEach(b => b.onclick = () => acaoFuncionario(b.dataset.id, b.dataset.acao));
+}

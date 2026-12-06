@@ -1,0 +1,80 @@
+// =============================================================
+//  DADOS DA REFORMA — reparos, cores, pisos e móveis
+// =============================================================
+
+// Reparos: cada um aumenta a conservação da sala (5% + soma = 100%)
+//  opcoes: custo em US$, energia gasta (fazer sozinho) e dias que leva
+//  requer: outro reparo que precisa estar pronto antes
+//  variantes: 'parede' ou 'piso' → o jogador escolhe cor / tipo
+const REPAROS = [
+  { id: 'faxina', icone: '🧹', nome: 'Faxina geral', ganho: 15,
+    desc: 'Tirar o pó, as teias de aranha, os papéis e as manchas do chão.',
+    opcoes: [
+      { rotulo: 'Fazer você mesmo', custo: 0, energia: 40, dias: 2 },
+      { rotulo: 'Contratar diarista', custo: 250, energia: 0, dias: 1 },
+    ] },
+  { id: 'tralhas', icone: '🗑️', nome: 'Jogar fora as tralhas', ganho: 10,
+    desc: 'Caixas velhas, cadeira quebrada, lixeira e a planta que já se foi.',
+    opcoes: [{ rotulo: 'Alugar caçamba', custo: 150, energia: 20, dias: 1 }] },
+  { id: 'janelas', icone: '🪟', nome: 'Consertar janelas', ganho: 10,
+    desc: 'Tirar as tábuas pregadas e trocar os vidros trincados.',
+    opcoes: [{ rotulo: 'Chamar vidraceiro', custo: 600, energia: 0, dias: 1 }] },
+  { id: 'paredes', icone: '🧱', nome: 'Reparar paredes', ganho: 15,
+    desc: 'Fechar rachaduras, tratar o mofo e refazer o reboco.',
+    opcoes: [{ rotulo: 'Contratar pedreiro', custo: 900, energia: 0, dias: 3 }] },
+  { id: 'pintura', icone: '🎨', nome: 'Pintura nova', ganho: 15, requer: 'paredes', variantes: 'parede',
+    desc: 'Escolha a cor que combina com o seu negócio.',
+    opcoes: [
+      { rotulo: 'Pintar você mesmo', custo: 250, energia: 50, dias: 3 },
+      { rotulo: 'Pintor profissional', custo: 700, energia: 0, dias: 1 },
+    ] },
+  { id: 'piso', icone: '🪵', nome: 'Piso novo', ganho: 20, requer: 'tralhas', variantes: 'piso',
+    desc: 'Trocar o piso gasto e rachado por um novinho.',
+    opcoes: [{ rotulo: 'Contratar instalador', custo: 1500, energia: 0, dias: 3 }] },
+  { id: 'eletrica', icone: '💡', nome: 'Elétrica e iluminação', ganho: 10,
+    desc: 'Fiação nova e chega de lâmpada piscando.',
+    opcoes: [{ rotulo: 'Chamar eletricista', custo: 800, energia: 0, dias: 1 }] },
+];
+
+const CORES_PAREDE = [
+  { id: 'gelo', nome: 'Branco gelo', dir: '#f2efe8', esq: '#dcd7cc' },
+  { id: 'azul', nome: 'Azul calmo', dir: '#c4dcef', esq: '#a5c4de' },
+  { id: 'salvia', nome: 'Verde sálvia', dir: '#cddcc6', esq: '#afc5a7' },
+  { id: 'terracota', nome: 'Terracota', dir: '#efc9ad', esq: '#dbad8d' },
+  { id: 'sol', nome: 'Amarelo sol', dir: '#f7e4a8', esq: '#e8cf86' },
+  { id: 'grafite', nome: 'Grafite', dir: '#6d7380', esq: '#575d69' },
+];
+
+const PISOS = [
+  { id: 'madeira', nome: 'Madeira', a: '#c99a66', b: '#bd8d58', tipo: 'madeira' },
+  { id: 'porcelanato', nome: 'Porcelanato', a: '#ece9e3', b: '#e0dcd4' },
+  { id: 'cimento', nome: 'Cimento queimado', a: '#bdbdb8', b: '#b3b3ae' },
+  { id: 'xadrez', nome: 'Xadrez retrô', a: '#f3eee4', b: '#3f3c48' },
+];
+
+// Catálogo de móveis. w x d = tamanho em quadrados do piso.
+//  segs: segmentos para os quais o móvel é "Recomendado"
+//  piso: true → fica no chão e não bloqueia outros móveis (ex.: tapete)
+const MOVEIS = [
+  { id: 'mesa', nome: 'Mesa de escritório', icone: '🗄️', preco: 350, w: 2, d: 1, segs: ['marketing', 'software', 'consultoria', 'educacao', 'ecommerce', 'solar'] },
+  { id: 'cadeira', nome: 'Cadeira giratória', icone: '💺', preco: 180, w: 1, d: 1, segs: ['marketing', 'software', 'consultoria', 'educacao', 'ecommerce', 'solar', 'coworking'] },
+  { id: 'estacao', nome: 'Estação com computador', icone: '🖥️', preco: 1200, w: 2, d: 1, segs: ['marketing', 'software', 'estudio', 'educacao', 'ecommerce', 'coworking'] },
+  { id: 'reuniao', nome: 'Mesa de reunião', icone: '🤝', preco: 700, w: 2, d: 2, segs: ['consultoria', 'marketing', 'coworking', 'solar'] },
+  { id: 'sofa', nome: 'Sofá de espera', icone: '🛋️', preco: 600, w: 2, d: 1, segs: ['coworking', 'estetica', 'estudio', 'cafeteria', 'petshop'] },
+  { id: 'estante', nome: 'Estante', icone: '📚', preco: 250, w: 1, d: 1, segs: ['consultoria', 'educacao'] },
+  { id: 'balcao', nome: 'Balcão de atendimento', icone: '🛎️', preco: 500, w: 2, d: 1, segs: ['cafeteria', 'petshop', 'estetica', 'assistencia', 'marmitas', 'lavanderia', 'academia'] },
+  { id: 'gondola', nome: 'Prateleira de produtos', icone: '🧴', preco: 400, w: 2, d: 1, segs: ['ecommerce', 'petshop', 'assistencia'] },
+  { id: 'mesinha', nome: 'Mesinha de café', icone: '🍰', preco: 300, w: 1, d: 1, segs: ['cafeteria', 'coworking', 'marmitas'] },
+  { id: 'cafeteira', nome: 'Máquina de café', icone: '☕', preco: 900, w: 1, d: 1, segs: ['cafeteria', 'coworking'] },
+  { id: 'geladeira', nome: 'Geladeira', icone: '🧊', preco: 800, w: 1, d: 1, segs: ['marmitas', 'cafeteria'] },
+  { id: 'treino', nome: 'Estação de treino', icone: '🏋️', preco: 1100, w: 2, d: 1, segs: ['academia'] },
+  { id: 'cadeira_salao', nome: 'Cadeira de salão', icone: '💈', preco: 850, w: 1, d: 1, segs: ['estetica'] },
+  { id: 'lavadora', nome: 'Lavadora industrial', icone: '🧺', preco: 2500, w: 1, d: 1, segs: ['lavanderia'] },
+  { id: 'banheira', nome: 'Banheira pet', icone: '🛁', preco: 700, w: 2, d: 1, segs: ['petshop'] },
+  { id: 'bancada', nome: 'Bancada técnica', icone: '🔧', preco: 450, w: 2, d: 1, segs: ['assistencia', 'solar', 'marmitas'] },
+  { id: 'podcast', nome: 'Mesa de podcast', icone: '🎙️', preco: 950, w: 1, d: 1, segs: ['estudio', 'educacao'] },
+  { id: 'planta', nome: 'Planta decorativa', icone: '🪴', preco: 60, w: 1, d: 1, segs: [] },
+  { id: 'luminaria', nome: 'Luminária de pé', icone: '💡', preco: 90, w: 1, d: 1, segs: [] },
+  { id: 'bebedouro', nome: 'Bebedouro', icone: '🚰', preco: 120, w: 1, d: 1, segs: ['academia', 'coworking'] },
+  { id: 'tapete', nome: 'Tapete', icone: '🟥', preco: 120, w: 2, d: 2, piso: true, segs: [] },
+];

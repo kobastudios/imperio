@@ -1,0 +1,69 @@
+// =============================================================
+//  CONFIGURAÇÕES — guardadas à parte do save (sobrevivem a
+//  "recomeçar do zero"): volumes, qualidade gráfica
+// =============================================================
+
+const CFG_KEY = 'dzi_config';
+const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, qualidade: 'alta', mudo: false };
+const cfg = (() => {
+  try { return { ...CFG_PADRAO, ...(JSON.parse(localStorage.getItem(CFG_KEY)) || {}) }; } catch (e) { return { ...CFG_PADRAO }; }
+})();
+function salvarCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
+
+// Celular fraco começa na qualidade média
+if (!localStorage.getItem(CFG_KEY) && (navigator.hardwareConcurrency || 8) <= 4) cfg.qualidade = 'media';
+
+function abrirConfiguracoes(voltar) {
+  const pct = v => Math.round(v * 100);
+  abrirOverlay(`
+    <div class="card card-config">
+      <h2>⚙️ Configurações</h2>
+      <div class="cfg-linha">
+        <label for="cfg-efeitos">🔊 Efeitos sonoros</label>
+        <input type="range" id="cfg-efeitos" min="0" max="100" value="${pct(cfg.efeitos)}"><output id="out-efeitos">${pct(cfg.efeitos)}%</output>
+      </div>
+      <div class="cfg-linha">
+        <label for="cfg-musica">🎵 Música</label>
+        <input type="range" id="cfg-musica" min="0" max="100" value="${pct(cfg.musica)}"><output id="out-musica">${pct(cfg.musica)}%</output>
+      </div>
+      <div class="cfg-linha">
+        <label>🖥️ Qualidade gráfica</label>
+        <div class="cri-opcoes" id="cfg-qualidade">${[['baixa', 'Baixa', 'mais leve'], ['media', 'Média', 'equilíbrio'], ['alta', 'Alta', 'sombras finas']].map(([id, r, d]) =>
+          `<button type="button" class="cri-opcao ${cfg.qualidade === id ? 'ativo' : ''}" data-q="${id}"><strong>${r}</strong><small>${d}</small></button>`).join('')}</div>
+      </div>
+      ${Iso.motor === '3d' ? '' : '<p class="sub-card">Seu navegador está usando o modo 2D (sem WebGL).</p>'}
+      <div class="cfg-perigo" id="cfg-perigo">
+        <button class="btn btn-perigo" id="cfg-apagar" ${carregar() ? '' : 'disabled'}>🗑️ Apagar progresso salvo</button>
+      </div>
+      <div class="acoes"><button class="btn btn-primario" id="cfg-ok">Pronto</button></div>
+    </div>`, voltar ? '' : 'fechavel');
+  const ligar = (id, campo) => {
+    const el = $(id);
+    el.oninput = () => {
+      cfg[campo] = el.value / 100; $('out-' + campo).textContent = el.value + '%';
+      if (typeof aplicarVolumes === 'function') aplicarVolumes();
+      salvarCfg();
+    };
+    el.onchange = () => { if (campo === 'efeitos' && typeof som === 'function') som('clique'); };
+  };
+  ligar('cfg-efeitos', 'efeitos'); ligar('cfg-musica', 'musica');
+  ui.overlay.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
+    cfg.qualidade = b.dataset.q; salvarCfg();
+    ui.overlay.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('ativo', x === b));
+    if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
+  });
+  $('cfg-apagar').onclick = () => {
+    $('cfg-perigo').innerHTML = `
+      <p class="confirmar">Apagar todo o progresso? Isso não tem volta.</p>
+      <div class="acoes"><button class="btn btn-perigo" id="cfg-sim">Sim, apagar</button><button class="btn" id="cfg-nao">Cancelar</button></div>`;
+    $('cfg-nao').onclick = () => abrirConfiguracoes(voltar);
+    $('cfg-sim').onclick = () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      estado = estadoInicial();
+      garantirTudo();
+      limparAndantes();
+      telaTitulo();
+    };
+  };
+  $('cfg-ok').onclick = () => voltar ? voltar() : fecharOverlay();
+}

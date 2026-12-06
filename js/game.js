@@ -1,0 +1,678 @@
+// =============================================================
+//  DO ZERO AO IMPÉRIO — lógica do jogo e interface
+// =============================================================
+
+const SAVE_KEY = 'dzi_save_v2';
+const $ = id => document.getElementById(id);
+const ui = {
+  hud: $('hud'), objetivos: $('objetivos'), dialogo: $('dialogo'),
+  overlay: $('overlay'), tooltip: $('tooltip'), toasts: $('toasts'),
+  obra: $('obra'), barra: $('barra'), dicaObra: $('dica-obra'), menuMovel: $('menu-movel'),
+  relogio: $('relogio'),
+};
+
+// ---------- Estado ----------
+function estadoInicial() {
+  return {
+    etapa: 'historia',          // historia | nome | jogo
+    nome: '',
+    perfil: perfilPadrao(),
+    dinheiro: CONFIG.dinheiroInicial,
+    dia: 1,
+    reputacao: 0,
+    energia: 100,
+    segmento: null,
+    sala: { conservacao: 5, reparos: {}, parede: null, piso: null, ponto: 'sala' },
+    moveis: [],
+    empresa: { nome: '', cnpj: false },
+    negocio: novoNegocio(),
+    equipe: { funcionarios: [], candidatos: [], semana: -1, avisouTio: false },
+    marketing: { ativas: [], melhorias: [], historico: [], ultimaVez: {}, jaLancou: false },
+    eventos: { mods: [], ultimo: 0, vistos: {} },
+    filiais: [],
+    expansao: { candidatos: {}, jaFilial: false },
+    metas: { nivel: 0, conquistas: [], zerou: false },
+    mensagens: [{ de: 'Tio Ernesto', texto: 'A chave tá embaixo do vaso. A sala é sua, capricha! 😉' }],
+    naoLidas: 0,
+    diario: [],
+  };
+}
+function carregar() {
+  try { const s = localStorage.getItem(SAVE_KEY); return s ? JSON.parse(s) : null; } catch (e) { return null; }
+}
+function salvar() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(estado)); } catch (e) {}
+}
+
+let estado = carregar() || estadoInicial();
+// completa campos que faltam (saves antigos e estados recém-criados)
+function garantirTudo() {
+  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoMarketing();
+  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoMetas(); garantirEstadoPersonagem();
+}
+garantirTudo();
+let naTitulo = true;
+let filtros = { ordem: 'padrao', cabeNoCaixa: false };
+
+// ---------- Utilidades ----------
+const fmt = n => `${CONFIG.moeda} ${Math.round(n).toLocaleString('pt-BR')}`;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const barra = (n, tipo) => `<span class="barra barra-${tipo}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span>`;
+const segAtual = () => SEGMENTOS.find(s => s.id === estado.segmento);
+const emJogo = () => !naTitulo && estado.etapa === 'jogo';
+const ocupado = () => !ui.overlay.classList.contains('oculto') || !ui.dialogo.classList.contains('oculto');
+
+function registrar(texto) { estado.diario.unshift({ dia: estado.dia, texto }); }
+
+function toast(texto, icone = '✨') {
+  som(['🎯', '🏆', '🥳', '🎉', '🏅', '⬆️'].includes(icone) ? 'conquista' : 'notificacao');
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerHTML = `<span>${icone}</span>${esc(texto)}`;
+  ui.toasts.appendChild(t);
+  while (ui.toasts.children.length > 3) ui.toasts.firstElementChild.remove();
+  setTimeout(() => t.classList.add('saindo'), 3200);
+  setTimeout(() => t.remove(), 3700);
+}
+
+// ---------- Render geral ----------
+function marcadorAtual() {
+  if (!emJogo()) return null;
+  if (!estado.segmento) return 'notebook';
+  if (estado.naoLidas > 0) return 'celular';
+  return null;
+}
+
+function render() {
+  const jogando = emJogo();
+  ui.hud.classList.toggle('oculto', !jogando);
+  ui.objetivos.classList.toggle('oculto', !jogando || obraAberta);
+  ui.barra.classList.toggle('oculto', !jogando);
+  if (typeof ctlCamera !== 'undefined' && ctlCamera) ctlCamera.classList.toggle('oculto', !jogando);
+  if (jogando) { verificarConquistas(); renderHud(); renderObjetivos(); renderBarra(); }
+  renderRelogio();
+  Iso.set({
+    tamanho: pontoAtual().tamanho,
+    mapa: jogando ? estado.filiais.length : 0,
+    medalhas: jogando ? estado.metas.nivel : 0,
+    interativo: jogando,
+    conservacao: estado.sala.conservacao,
+    nome: jogando ? estado.nome : '',
+    jogador: estado.perfil,
+    notificacao: jogando && estado.naoLidas > 0,
+    marcador: marcadorAtual(),
+    reparos: estado.sala.reparos,
+    corParede: CORES_PAREDE.find(c => c.id === estado.sala.parede) || null,
+    piso: PISOS.find(p => p.id === estado.sala.piso) || null,
+    moveis: estado.moveis,
+    construcao: obraAberta,
+    funcionarios: jogando ? visuaisEquipe() : [],
+    letreiro: jogando && temMelhoria('letreiro') ? (estado.empresa.nome || estado.nome) : '',
+    cartaz: jogando && mkt().ativas.length ? defCampanha(mkt().ativas[0].id).icone : '',
+    alertas: jogando ? alertasNaSala() : [],
+    poca: jogando && temMod('cano'),
+  });
+}
+
+function renderBarra() {
+  const ativo = objetivoAtivo();
+  const livre = !obraAberta && !estado.naoLidas;
+  const destaqueReforma = livre && ativo && ativo.id === 'reforma';
+  const destaqueAbertura = livre && ativo && ['equipamentos', 'cnpj', 'inaugurar'].includes(ativo.id);
+  const destaqueEquipe = livre && ativo && ativo.id === 'contratar';
+  const destaqueMkt = livre && ativo && ativo.id === 'marketing';
+  const nMkt = mkt().ativas.length;
+  const destaqueExp = livre && ativo && ativo.id === 'expandir';
+  const eqOk = estado.segmento && estado.empresa.cnpj;
+  const n = estado.negocio, sem = estado.segmento ? '' : 'disabled title="Escolha um segmento primeiro"';
+  ui.barra.innerHTML = `
+    <button class="ferramenta ${obraAberta ? 'ativa' : ''} ${destaqueReforma ? 'destaque' : ''}" id="b-reforma" ${sem}><span>🔨</span>Reforma</button>
+    ${n.aberto
+      ? '<button class="ferramenta" id="b-relatorios"><span>📊</span>Relatórios</button>'
+      : `<button class="ferramenta ${destaqueAbertura ? 'destaque' : ''}" id="b-abertura" ${sem}><span>🚀</span>Abertura</button>`}
+    <button class="ferramenta" id="b-banco"><span>🏦</span>Banco</button>
+    ${n.aberto
+      ? `<button class="ferramenta ${n.folgaAmanha ? 'ativa' : ''}" id="b-descansar" title="Fecha a loja amanhã e recupera energia"><span>😴</span>Folga amanhã</button>`
+      : '<button class="ferramenta" id="b-descansar" title="Passa 1 dia e recupera energia"><span>😴</span>Descansar</button>'}
+    <button class="ferramenta ${destaqueEquipe ? 'destaque' : ''}" id="b-equipe" ${eqOk ? '' : 'disabled title="Abra o CNPJ para poder contratar"'}><span>👥</span>Equipe${equipe().length ? `<em>${equipe().length}</em>` : ''}</button>
+    <button class="ferramenta ${destaqueMkt ? 'destaque' : ''}" id="b-marketing" ${eqOk ? '' : 'disabled title="Abra o CNPJ primeiro"'}><span>📣</span>Marketing${nMkt ? `<em>${nMkt} no ar</em>` : ''}</button>
+    <button class="ferramenta ${destaqueExp ? 'destaque' : ''}" id="b-expansao" ${n.aberto ? '' : 'disabled title="Inaugure o negócio primeiro"'}><span>🏙️</span>Expansão${estado.filiais.length ? `<em>${estado.filiais.length} filial(is)</em>` : ''}</button>
+    <button class="ferramenta ${!ativo && !estado.metas.zerou ? 'destaque' : ''}" id="b-metas"><span>🏆</span>Metas<em>nível ${estado.metas.nivel}</em></button>`;
+  $('b-reforma').onclick = () => obraAberta ? fecharObra() : abrirObra();
+  if ($('b-abertura')) $('b-abertura').onclick = () => { if (obraAberta) fecharObra(); abrirAbertura(); };
+  if ($('b-relatorios')) $('b-relatorios').onclick = abrirRelatorios;
+  $('b-banco').onclick = abrirBanco;
+  $('b-descansar').onclick = descansar;
+  $('b-equipe').onclick = () => { if (obraAberta) fecharObra(); abrirEquipe(); };
+  $('b-marketing').onclick = () => { if (obraAberta) fecharObra(); abrirMarketing(); };
+  $('b-expansao').onclick = () => { if (obraAberta) fecharObra(); abrirExpansao(); };
+  $('b-metas').onclick = () => { if (obraAberta) fecharObra(); abrirMetas(); };
+}
+
+function bolha(id, icone, rotulo, valor, cor) {
+  return `<div class="bolha bolha-${cor}" title="${rotulo}">
+    <span class="bolha-icone">${icone}</span>
+    <div><small>${rotulo}</small><strong id="${id}">${valor}</strong></div>
+  </div>`;
+}
+
+const valoresHud = () => ({
+  'hud-caixa': fmt(estado.dinheiro),
+  'hud-dia': estado.dia,
+  'hud-rep': Math.floor(estado.reputacao),
+  'hud-energia': Math.round(estado.energia) + '%',
+  'hud-sala': estado.sala.conservacao + '%',
+});
+
+function renderHud() {
+  const s = segAtual(), v = valoresHud(), emp = estado.empresa.nome;
+  ui.hud.innerHTML = `
+    <div class="hud-perfil">
+      <div class="hud-avatar" title="Nível ${estado.metas.nivel}: ${nivelAtual().nome}">${estado.metas.nivel ? nivelAtual().icone : '🧑‍💼'}</div>
+      <div>
+        <div class="hud-nome">${esc(emp || estado.nome)}</div>
+        <div class="hud-sub">${esc(estado.nome)} · ${nivelAtual().nome}${s ? ' · ' + s.icone + ' ' + s.nome : ''}</div>
+      </div>
+    </div>
+    <div class="hud-bolhas">
+      ${bolha('hud-caixa', '💵', 'Caixa', v['hud-caixa'], estado.dinheiro < 0 ? 'vermelho' : 'verde')}
+      ${bolha('hud-dia', '📅', 'Dia', v['hud-dia'], 'azul')}
+      ${bolha('hud-rep', '⭐', 'Reputação', v['hud-rep'], 'laranja')}
+      ${bolha('hud-energia', '⚡', 'Energia', v['hud-energia'], 'roxo')}
+      ${bolha('hud-sala', '🧹', 'Sala', v['hud-sala'], 'marrom')}
+    </div>
+    <button class="hud-menu" id="btn-menu" aria-label="Menu">☰</button>`;
+  $('btn-menu').onclick = abrirMenu;
+}
+
+// Atualiza só os números (chamado várias vezes por segundo com o tempo correndo)
+function atualizarHud() {
+  const v = valoresHud();
+  for (const id in v) { const el = $(id); if (el) el.textContent = v[id]; }
+}
+
+const CHECKS = {
+  segmento: () => !!estado.segmento,
+  reforma: () => reformaCompleta(),
+  equipamentos: () => kitCompleto(),
+  cnpj: () => !!estado.empresa.nome && estado.empresa.cnpj,
+  inaugurar: () => estado.negocio.aberto,
+  cliente: () => estado.negocio.totalClientes > 0,
+  contratar: () => equipe().length > 0 || !!estado.equipe.jaContratou,
+  marketing: () => mkt().jaLancou || mkt().melhorias.length > 0,
+  expandir: () => estado.sala.ponto !== 'sala' || estado.expansao.jaFilial,
+  meta_fat: () => Math.max(estado.negocio.melhorMes, estado.negocio.mes.receita) >= 5000,
+  meta_rep: () => estado.reputacao >= 25,
+};
+const objetivoAtivo = () => OBJETIVOS.find(o => !CHECKS[o.id]());
+
+// Depois do tutorial, o painel de objetivos passa a mostrar o próximo nível da carreira
+function objetivoCarreira() {
+  const prox = NIVEIS[estado.metas.nivel + 1];
+  if (!prox) return '<li class="obj ativo"><span class="obj-icone">👑</span><div><strong>Império construído!</strong><small>Modo livre: até onde você consegue chegar?</small></div></li>';
+  const falta = prox.req.filter(r => !reqOk(r));
+  return `<li class="obj ativo"><span class="obj-icone">${prox.icone}</span><div><strong>Rumo a: ${prox.nome}</strong>
+    <small>${falta.length ? 'Falta: ' + falta.map(r => r.texto.toLowerCase()).join(' · ') : 'Tudo pronto! O nível sobe em instantes.'}</small></div></li>`;
+}
+
+function renderObjetivos() {
+  estado.concluidos = estado.concluidos || [];
+  const feitos = OBJETIVOS.filter(o => CHECKS[o.id]());
+  feitos.forEach(o => {
+    if (estado.concluidos.includes(o.id)) return;
+    estado.concluidos.push(o.id);
+    if (o.id !== 'segmento') toast(`Objetivo concluído: ${o.titulo}`, '🎯');
+  });
+  const pendentes = OBJETIVOS.filter(o => !CHECKS[o.id]());
+  const li = (o, classe) => `<li class="obj ${classe}">
+      <span class="obj-icone">${o.icone}</span>
+      <div><strong>${o.titulo}</strong>${classe === 'ativo' && o.dica ? `<small>${o.dica}</small>` : ''}</div>
+    </li>`;
+  const itens =
+    (feitos.length ? `<li class="obj feito resumo"><span class="obj-icone">✅</span><div><strong>${feitos.length} de ${OBJETIVOS.length} concluídos</strong></div></li>` : '') +
+    pendentes.slice(0, 3).map((o, i) => li(o, i === 0 ? 'ativo' : 'bloqueado')).join('') +
+    (pendentes.length ? '' : objetivoCarreira());
+  const aberto = ui.objetivos.hasAttribute('open');
+  ui.objetivos.innerHTML = `<summary>🎯 Objetivos</summary><ul>${itens}</ul>`;
+  if (aberto) ui.objetivos.setAttribute('open', '');
+}
+
+// ---------- Overlay ----------
+function abrirOverlay(html, classe = '') {
+  ui.overlay.className = 'overlay ' + classe;
+  ui.overlay.innerHTML = html;
+  ui.tooltip.classList.add('oculto');
+}
+function fecharOverlay() {
+  ui.overlay.className = 'overlay oculto';
+  ui.overlay.innerHTML = '';
+}
+ui.overlay.addEventListener('click', e => {
+  if (e.target === ui.overlay && ui.overlay.classList.contains('fechavel')) fecharOverlay();
+});
+
+// ---------- Diálogo (estilo visual novel) ----------
+let fila = [], fimDialogo = null, timerFala = null, textoAtual = '', podePular = false;
+
+function falar(linhas, fim, opcoes = {}) {
+  fila = [...linhas];
+  fimDialogo = fim || null;
+  podePular = !!opcoes.pular;
+  ui.dialogo.classList.remove('oculto');
+  proximaFala();
+}
+
+function proximaFala() {
+  clearInterval(timerFala); timerFala = null;
+  const l = fila.shift();
+  if (!l) {
+    ui.dialogo.classList.add('oculto');
+    const f = fimDialogo; fimDialogo = null;
+    if (f) f();
+    return;
+  }
+  if (l.aoMostrar) l.aoMostrar();
+  textoAtual = l.texto;
+  ui.dialogo.innerHTML = `
+    <div class="retrato">${l.retrato}</div>
+    <div class="fala-corpo">
+      <div class="fala-quem">${esc(l.quem)}</div>
+      <p class="fala-texto" id="fala-texto"></p>
+      <div class="fala-rodape">
+        ${podePular ? '<button class="btn-link" id="pular-fala">Pular introdução ▸▸</button>' : '<span></span>'}
+        <span class="fala-dica">clique para continuar ▾</span>
+      </div>
+    </div>`;
+  const alvo = $('fala-texto');
+  let i = 0;
+  timerFala = setInterval(() => {
+    i += 2;
+    alvo.textContent = textoAtual.slice(0, i);
+    if (i >= textoAtual.length) { clearInterval(timerFala); timerFala = null; }
+  }, 18);
+  const pular = $('pular-fala');
+  if (pular) pular.onclick = e => { e.stopPropagation(); fila = []; Iso.set({ escuro: 0 }); proximaFala(); };
+}
+
+function avancarDialogo() {
+  if (timerFala) { clearInterval(timerFala); timerFala = null; $('fala-texto').textContent = textoAtual; }
+  else proximaFala();
+}
+ui.dialogo.addEventListener('click', avancarDialogo);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && ui.overlay.classList.contains('fechavel')) { fecharOverlay(); return; }
+  if (e.target.tagName === 'INPUT') return;
+  if ((e.key === 'r' || e.key === 'R') && colocando) { girarColocacao(); return; }
+  if (e.key === 'Escape' && colocando) { cancelarColocacao(); return; }
+  if (e.key === 'Escape' && obraAberta && ui.overlay.classList.contains('oculto')) { fecharObra(); return; }
+  if ((e.key === ' ' || e.key === 'Enter') && !ui.dialogo.classList.contains('oculto') && ui.overlay.classList.contains('oculto')) {
+    e.preventDefault(); avancarDialogo(); return;
+  }
+  if (emJogo() && estado.negocio.aberto && !ocupado()) {
+    if (e.key === ' ') { e.preventDefault(); mudarVelocidade(estado.negocio.velocidade ? 0 : 1); }
+    if (['1', '2', '3'].includes(e.key)) mudarVelocidade(+e.key);
+  }
+});
+
+// ---------- Fluxo: título, história, nome ----------
+function telaTitulo() {
+  if (obraAberta) fecharObra();
+  naTitulo = true;
+  Iso.set({ escuro: 0.12, orbita: true });
+  render();
+  const salvo = carregar();
+  const resumo = salvo && salvo.etapa === 'jogo'
+    ? `<div class="home-save"><strong>${esc(salvo.empresa && salvo.empresa.nome || salvo.nome)}</strong>
+        <small>Dia ${salvo.dia} · ${fmt(salvo.dinheiro)} · ⭐ ${Math.floor(salvo.reputacao)}</small></div>` : '';
+  abrirOverlay(`
+    <div class="card card-titulo card-home">
+      <div class="selo-titulo">Business Tycoon</div>
+      <h1>Do Zero ao Império</h1>
+      <p>US$ 10.000, uma sala abandonada, um notebook e um celular.<br>Você consegue construir um negócio de sucesso?</p>
+      ${resumo}
+      <div class="acoes coluna">
+        ${salvo ? '<button class="btn btn-primario" id="continuar">▶ Continuar</button>' : ''}
+        <button class="btn ${salvo ? '' : 'btn-primario'}" id="novo">✨ Novo jogo</button>
+        <button class="btn" id="home-config">⚙️ Configurações</button>
+        ${typeof Pwa !== 'undefined' && Pwa.podeInstalar() ? '<button class="btn btn-instalar" id="home-instalar">📲 Instalar app</button>' : ''}
+      </div>
+      <p class="home-versao">v1.0 · funciona offline depois da primeira visita</p>
+    </div>`, 'overlay-home');
+  $('novo').onclick = () => {
+    if (!salvo || salvo.etapa !== 'jogo') return novoJogo();
+    $('novo').outerHTML = '<div class="confirmar-novo"><p class="confirmar">Começar do zero apaga o jogo salvo.</p><button class="btn btn-perigo" id="novo-sim">Começar mesmo assim</button></div>';
+    $('novo-sim').onclick = novoJogo;
+  };
+  if (salvo) $('continuar').onclick = continuar;
+  $('home-config').onclick = () => abrirConfiguracoes(telaTitulo);
+  if ($('home-instalar')) $('home-instalar').onclick = () => Pwa.instalar();
+}
+
+function sairDaHome() {
+  Iso.set({ orbita: false });
+  if (Iso.camera) Iso.camera('centro');
+}
+
+function novoJogo() {
+  estado = estadoInicial();
+  garantirTudo();
+  limparAndantes();
+  naTitulo = false;
+  sairDaHome();
+  salvar();
+  fecharOverlay();
+  render();
+  tocarHistoria();
+}
+
+function continuar() {
+  naTitulo = false;
+  sairDaHome();
+  fecharOverlay();
+  if (estado.etapa === 'historia') { render(); tocarHistoria(); }
+  else if (estado.etapa === 'nome') { render(); pedirNome(); }
+  else { Iso.set({ escuro: 0 }); render(); }
+}
+
+function tocarHistoria() {
+  const linhas = [];
+  HISTORIA.forEach(cena => cena.falas.forEach((f, i) => {
+    linhas.push({ ...f, aoMostrar: i === 0 ? () => Iso.set({ escuro: cena.escuro }) : null });
+  }));
+  falar(linhas, () => { estado.etapa = 'nome'; salvar(); pedirNome(); }, { pular: true });
+}
+
+function pedirNome() {
+  Iso.set({ escuro: 0.35 });
+  abrirCriacao(() => {
+    estado.etapa = 'jogo';
+    registrar('Você chegou à sala comercial do Tio Ernesto com US$ 10.000, um notebook e um celular.');
+    salvar();
+    fecharOverlay();
+    Iso.set({ escuro: 0 });
+    render();
+    falar([
+      { quem: estado.nome, retrato: '😮‍💨', texto: 'Ok... por onde eu começo?' },
+      { quem: 'Narrador', retrato: '💻', texto: 'Primeiro passo: abra o notebook em cima da mesa e pesquise os segmentos de negócio mais promissores do mercado.' },
+    ]);
+  });
+}
+
+// ---------- Interação com a sala ----------
+function aoClicar(id, x, y) {
+  if (!emJogo() || ocupado()) return;
+  ui.tooltip.classList.add('oculto');
+  if (id[0] === 'm' && /^m\d+$/.test(id)) {
+    if (obraAberta) abrirMenuMovel(+id.slice(1), x, y);
+    else toast('Abra 🔨 Reforma para mover ou vender móveis', '💡');
+    return;
+  }
+  if (/^f\d+$/.test(id)) return abrirEquipe();
+  if (id === 'notebook') return abrirNotebook();
+  if (id === 'celular') return abrirCelular();
+  if (FALAS_OBJETOS[id]) {
+    falar([{ quem: estado.nome, retrato: id === 'voce' ? '😤' : '🤔', texto: FALAS_OBJETOS[id] }]);
+  }
+}
+
+function aoPassar(id, x, y) {
+  if (!id || !emJogo() || ocupado()) { ui.tooltip.classList.add('oculto'); return; }
+  let texto = id === 'voce' ? estado.nome : ROTULOS_OBJETOS[id];
+  if (/^m\d+$/.test(id)) {
+    const m = estado.moveis[+id.slice(1)];
+    texto = m ? defMovel(m.tipo).nome + (obraAberta ? ' — clique para mover ou vender' : '') : '';
+  }
+  if (/^f\d+$/.test(id)) {
+    const f = equipe()[+id.slice(1)];
+    texto = f ? `${f.nome} · ${cargo().cargo} · satisfação ${Math.round(f.satisfacao)}%` : '';
+  }
+  if (id === 'notebook' && !estado.segmento) texto += ' — pesquisar segmentos';
+  if (id === 'celular' && estado.naoLidas) texto += ` — ${estado.naoLidas} mensagem nova`;
+  ui.tooltip.textContent = texto;
+  ui.tooltip.style.left = x + 16 + 'px';
+  ui.tooltip.style.top = y + 16 + 'px';
+  ui.tooltip.classList.remove('oculto');
+}
+
+// ---------- Notebook ----------
+function abrirNotebook() {
+  const url = estado.segmento ? 'painel.meunegocio.app' : 'pesquisamercado.com/segmentos-promissores';
+  abrirOverlay(`
+    <div class="laptop">
+      <div class="laptop-tampa">
+        <div class="laptop-tela">
+          <div class="navegador">
+            <span class="nav-bolas"><i></i><i></i><i></i></span>
+            <div class="nav-url">🔒 ${url}</div>
+            <button class="nav-fechar" id="fechar-laptop" aria-label="Fechar">✕</button>
+          </div>
+          <div class="laptop-conteudo" id="lc"></div>
+        </div>
+      </div>
+      <div class="laptop-base"><span></span></div>
+    </div>`, 'fechavel');
+  $('fechar-laptop').onclick = fecharOverlay;
+  estado.segmento ? telaPainel() : telaLista();
+}
+
+function telaLista() {
+  let lista = [...SEGMENTOS];
+  if (filtros.cabeNoCaixa) lista = lista.filter(s => s.investimento <= estado.dinheiro);
+  const ordens = {
+    investimento: (a, b) => a.investimento - b.investimento,
+    potencial: (a, b) => b.potencial - a.potencial,
+    risco: (a, b) => a.risco - b.risco,
+    dificuldade: (a, b) => a.dificuldade - b.dificuldade,
+  };
+  if (ordens[filtros.ordem]) lista.sort(ordens[filtros.ordem]);
+
+  const lc = $('lc');
+  lc.innerHTML = `
+    <div class="site-cabeca">
+      <div>
+        <div class="site-marca">📈 PesquisaMercado</div>
+        <h2>Os 15 segmentos mais promissores</h2>
+        <p>Compare investimento, potencial e risco. Seu caixa atual: <strong>${fmt(estado.dinheiro)}</strong></p>
+      </div>
+    </div>
+    <div class="filtros">
+      <label>Ordenar por
+        <select id="ordem">
+          <option value="padrao">Padrão</option>
+          <option value="investimento">Menor investimento</option>
+          <option value="potencial">Maior potencial</option>
+          <option value="risco">Menor risco</option>
+          <option value="dificuldade">Mais fácil</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="cabe"> Só o que cabe no meu caixa</label>
+      <span class="contagem">${lista.length} segmento(s)</span>
+    </div>
+    <div class="grade">${lista.map(cartaoSegmento).join('')}</div>`;
+  lc.scrollTop = 0;
+
+  const sel = $('ordem');
+  sel.value = filtros.ordem;
+  sel.onchange = () => { filtros.ordem = sel.value; telaLista(); };
+  const cb = $('cabe');
+  cb.checked = filtros.cabeNoCaixa;
+  cb.onchange = () => { filtros.cabeNoCaixa = cb.checked; telaLista(); };
+  lc.querySelectorAll('.cartao').forEach(el => el.onclick = () => telaDetalhe(el.dataset.id));
+}
+
+function cartaoSegmento(s) {
+  const acima = s.investimento > estado.dinheiro;
+  return `
+    <button class="cartao" data-id="${s.id}">
+      <div class="cartao-topo"><span class="cartao-icone">${s.icone}</span><span class="tag">${s.categoria}</span></div>
+      <h3>${s.nome}</h3>
+      <dl class="stats">
+        <dt>Potencial</dt><dd>${barra(s.potencial, 'potencial')}</dd>
+        <dt>Dificuldade</dt><dd>${barra(s.dificuldade, 'dificuldade')}</dd>
+        <dt>Risco</dt><dd>${barra(s.risco, 'risco')}</dd>
+      </dl>
+      <div class="cartao-rodape">
+        <span class="invest ${acima ? 'acima' : ''}">${fmt(s.investimento)}</span>
+        ${acima ? '<span class="alerta">Acima do caixa</span>' : '<span class="ok">Cabe no caixa</span>'}
+      </div>
+    </button>`;
+}
+
+function telaDetalhe(id) {
+  const s = SEGMENTOS.find(x => x.id === id);
+  const falta = s.investimento - estado.dinheiro;
+  const lc = $('lc');
+  lc.innerHTML = `
+    <button class="btn-link voltar" id="voltar">← Voltar para a lista</button>
+    <div class="detalhe-cabeca">
+      <span class="detalhe-icone">${s.icone}</span>
+      <div><span class="tag">${s.categoria}</span><h2>${s.nome}</h2></div>
+    </div>
+    <p>${s.descricao}</p>
+    <div class="detalhe-numeros">
+      <div><small>Investimento inicial</small><strong>${fmt(s.investimento)}</strong></div>
+      <div><small>Retorno estimado</small><strong>${s.retorno}</strong></div>
+      <div><small>Reforma da sala</small>${barra(s.reforma, 'risco')}</div>
+    </div>
+    <dl class="stats stats-grandes">
+      <dt>Potencial de crescimento</dt><dd>${barra(s.potencial, 'potencial')}</dd>
+      <dt>Dificuldade</dt><dd>${barra(s.dificuldade, 'dificuldade')}</dd>
+      <dt>Risco</dt><dd>${barra(s.risco, 'risco')}</dd>
+    </dl>
+    <div class="duas-colunas">
+      <div><h4>👍 Pontos fortes</h4><ul>${s.fortes.map(f => `<li>${f}</li>`).join('')}</ul></div>
+      <div><h4>⚠️ Desafios</h4><ul>${s.desafios.map(f => `<li>${f}</li>`).join('')}</ul></div>
+    </div>
+    ${falta > 0
+      ? `<div class="aviso">💡 Faltam <strong>${fmt(falta)}</strong> para abrir as portas. Você vai precisar de um empréstimo, um sócio ou começar menor.</div>`
+      : `<div class="aviso aviso-ok">✅ Seu caixa cobre o investimento inicial. Sobram <strong>${fmt(-falta)}</strong> de capital de giro.</div>`}
+    <div class="acoes" id="acoes-detalhe">
+      <button class="btn btn-primario" id="escolher">Escolher este segmento</button>
+    </div>`;
+  lc.scrollTop = 0;
+  $('voltar').onclick = telaLista;
+  $('escolher').onclick = () => {
+    $('acoes-detalhe').innerHTML = `
+      <p class="confirmar">Essa decisão vai definir toda a sua jornada. Tem certeza?</p>
+      <button class="btn btn-primario" id="sim">Sim, vou com tudo!</button>
+      <button class="btn" id="nao">Deixa eu pensar mais</button>`;
+    $('nao').onclick = telaLista;
+    $('sim').onclick = () => escolherSegmento(s);
+  };
+}
+
+function escolherSegmento(s) {
+  estado.segmento = s.id;
+  registrar(`Você decidiu: seu negócio será de ${s.nome}.`);
+  estado.mensagens.push({ de: 'Tio Ernesto', texto: `${s.nome}? Gostei! 👏 Mas antes de abrir as portas, dá um jeito nessa sala, hein. Tá precisando!` });
+  estado.naoLidas++;
+  salvar();
+  fecharOverlay();
+  render();
+  toast(`Segmento escolhido: ${s.nome}`, s.icone);
+  falar([
+    { quem: 'Narrador', retrato: s.icone, texto: `Decisão tomada: você vai abrir um negócio de ${s.nome}. Agora não tem mais volta!` },
+    { quem: 'Narrador', retrato: '📳', texto: 'Bzzz... o celular vibra em cima da mesa. Mensagem nova.' },
+  ]);
+}
+
+function telaPainel() {
+  const s = segAtual();
+  const falta = s.investimento - estado.dinheiro;
+  $('lc').innerHTML = `
+    <div class="site-cabeca"><div>
+      <div class="site-marca">🏢 Painel do Negócio</div>
+      <h2>${s.icone} ${s.nome}</h2>
+      <p>${s.descricao}</p>
+    </div></div>
+    <div class="detalhe-numeros">
+      <div><small>Caixa</small><strong>${fmt(estado.dinheiro)}</strong></div>
+      <div><small>Para abrir as portas</small><strong>${fmt(s.investimento)}</strong></div>
+      <div><small>Situação</small><strong class="${falta > 0 ? 'alerta' : 'ok'}">${falta > 0 ? 'Faltam ' + fmt(falta) : 'Caixa suficiente'}</strong></div>
+    </div>
+    <h4>📒 Diário</h4>
+    <ul class="diario">${estado.diario.map(d => `<li><b>Dia ${d.dia}</b> — ${esc(d.texto)}</li>`).join('')}</ul>
+    <div class="aviso aviso-info">🚧 Em breve aqui: loja de equipamentos, finanças, contratação e marketing.</div>`;
+}
+
+// ---------- Celular ----------
+function abrirCelular() {
+  estado.naoLidas = 0;
+  salvar();
+  render();
+  abrirOverlay(`
+    <div class="celular-ui">
+      <div class="cel-topo"><span>9:41</span><span>📶 🔋</span></div>
+      <div class="cel-contato">
+        <span class="cel-avatar">👴</span>
+        <div><strong>Tio Ernesto</strong><small>online</small></div>
+        <button class="nav-fechar" id="fechar-cel" aria-label="Fechar">✕</button>
+      </div>
+      <div class="cel-msgs">${estado.mensagens.map(m => `<div class="msg">${esc(m.texto)}</div>`).join('')}</div>
+      <div class="cel-barra"></div>
+    </div>`, 'fechavel');
+  $('fechar-cel').onclick = fecharOverlay;
+}
+
+// ---------- Menu ----------
+function abrirMenu() {
+  abrirOverlay(`
+    <div class="card card-menu">
+      <h2>☰ Menu</h2>
+      <div class="acoes coluna" id="menu-acoes">
+        <button class="btn btn-primario" id="m-voltar">Voltar ao jogo</button>
+        <button class="btn" id="m-personagem">✏️ Editar personagem</button>
+        <button class="btn" id="m-config">⚙️ Configurações</button>
+        <button class="btn" id="m-home">🏠 Tela inicial</button>
+        <button class="btn btn-perigo" id="m-reiniciar">Recomeçar do zero</button>
+      </div>
+    </div>`, 'fechavel');
+  $('m-voltar').onclick = fecharOverlay;
+  $('m-config').onclick = () => abrirConfiguracoes();
+  $('m-home').onclick = () => { salvar(); telaTitulo(); };
+  $('m-personagem').onclick = () => abrirCriacao(() => { fecharOverlay(); render(); }, true);
+  $('m-reiniciar').onclick = () => {
+    $('menu-acoes').innerHTML = `
+      <p class="confirmar">Apagar todo o progresso?</p>
+      <button class="btn btn-perigo" id="m-sim">Sim, apagar</button>
+      <button class="btn" id="m-nao">Cancelar</button>`;
+    $('m-nao').onclick = fecharOverlay;
+    $('m-sim').onclick = () => {
+      try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+      estado = estadoInicial();
+      garantirTudo();
+      limparAndantes();
+      fecharOverlay();
+      telaTitulo();
+    };
+  };
+}
+
+// ---------- Controles de câmera na tela (além de roda, arrasto e pinça) ----------
+const ctlCamera = (() => {
+  if (!Iso.camera) return null;
+  const el = document.createElement('div');
+  el.className = 'camera-ctl oculto';
+  el.innerHTML = `
+    <button data-cam="zoom" data-v="1.25" title="Aproximar (roda do mouse)">＋</button>
+    <button data-cam="zoom" data-v="0.8" title="Afastar">－</button>
+    <button data-cam="girar" data-v="0.2" title="Girar (botão direito arrastando)">⟲</button>
+    <button data-cam="girar" data-v="-0.2" title="Girar para o outro lado">⟳</button>
+    <button data-cam="centro" title="Voltar à vista padrão">⌂</button>`;
+  $('cena').parentElement.appendChild(el);
+  el.querySelectorAll('button').forEach(b => b.onclick = () => Iso.camera(b.dataset.cam, +b.dataset.v || 0));
+  return el;
+})();
+
+// ---------- Início ----------
+if (window.innerWidth >= 900) ui.objetivos.setAttribute('open', '');
+Iso.init($('cena'), {
+  click: aoClicar, hover: aoPassar,
+  colocar: colocarMovel, cancelar: cancelarColocacao, podeColocar,
+  tick: tickNegocio,
+  caminho: (de, para) => { try { return caminhoBFS(de, para, tilesLivres()); } catch (e) { return null; } },
+});
+Iso.set({ andantes, bolhas });
+if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
+telaTitulo();

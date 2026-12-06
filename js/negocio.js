@@ -1,0 +1,726 @@
+// =============================================================
+//  NEGÓCIO — abertura, simulação dos dias, clientes e finanças
+// =============================================================
+
+const VELOCIDADES = [0, 1, 2.5, 6];       // ⏸ ▶ ▶▶ ▶▶▶
+const DURACAO_DIA = 12;                   // segundos reais por dia em ▶
+const DIAS_SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const PELES = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
+const CABELOS = ['#3d2817', '#1c1c1c', '#a0522d', '#d4a017', '#6b4423', '#b03a2e'];
+const CAMISAS = ['#2ea8e6', '#2fb36d', '#7b61ff', '#e84a5f', '#ff9f1c', '#14b8a6', '#f472b6', '#64748b'];
+
+let diaAtual = null;      // dados do dia em andamento (não é salvo)
+let agenda = [];          // momentos do dia em que chegam clientes
+const andantes = [];      // clientes caminhando na sala
+const bolhas = [];        // "+US$" flutuando
+let tUI = 0;
+
+const op = () => OPERACAO[estado.segmento];
+const sorteia = lista => lista[Math.floor(Math.random() * lista.length)];
+
+function novoNegocio() {
+  return {
+    aberto: false, velocidade: 1, progressoDia: 0, totalClientes: 0, diasNoMes: 0,
+    mes: { receita: 0, insumos: 0, salarios: 0, marketing: 0, clientes: 0, perdidos: 0, repInicio: 0 },
+    historico: [], melhorMes: 0, folgaAmanha: false, emprestimo: null, ontem: null, avisouPerdidos: false,
+  };
+}
+function garantirEstadoNegocio() {
+  estado.empresa = estado.empresa || { nome: '', cnpj: false };
+  estado.negocio = estado.negocio || novoNegocio();
+}
+
+// ---------- números do negócio ----------
+const temMovel = id => estado.moveis.some(m => m.tipo === id);
+const kitFaltando = () => op().kit.filter(id => !temMovel(id));
+const kitCompleto = () => !!estado.segmento && kitFaltando().length === 0;
+
+function capacidade() {
+  const o = op();
+  const moveis = Math.max(0, estado.moveis.reduce((s, m) => s + (o.servico[m.tipo] || 0), 0) - menosMoveis());
+  const eq = Math.max(0, capacidadeEquipe() - menosPessoas()), pessoas = o.soloMax + eq;
+  return { moveis, solo: o.soloMax, equipe: eq, pessoas, efetiva: kitCompleto() ? Math.min(moveis, pessoas) : 0 };
+}
+function ambiente() {
+  const o = op();
+  const v = estado.moveis.reduce((s, m) => s + (o.servico[m.tipo] ? 0 : (DECORACAO[m.tipo] || 0)), 0);
+  return Math.min(0.3, v);
+}
+function demandaEsperada() {
+  return op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multMarketing() * multEventoProcura() * multExpansao();
+}
+const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
+const prontoParaInaugurar = () =>
+  estado.sala.conservacao >= 60 && kitCompleto() && !!estado.empresa.nome && estado.empresa.cnpj;
+
+// ---------- loop (chamado pelo motor a cada quadro) ----------
+function tickNegocio(dt) {
+  if (!estado || !estado.negocio) return;
+  verificarNivel(dt);
+  const n = estado.negocio;
+  const pausado = !emJogo() || !n.aberto || n.velocidade === 0 || ocupado();
+  const mult = pausado ? 0 : VELOCIDADES[n.velocidade];
+  atualizarAndantes(dt * mult);
+  atualizarBolhas(dt);
+  if (Iso.hora) Iso.hora(emJogo() && n.aberto ? n.progressoDia : 0.35);
+  if (pausado) return;
+
+  if (!diaAtual) iniciarDia();
+  const dur = DURACAO_DIA / (diaAtual.fechado ? 4 : 1);
+  n.progressoDia += dt * mult / dur;
+  while (agenda.length && agenda[0] <= n.progressoDia) { agenda.shift(); chegadaCliente(); }
+  if (n.progressoDia >= 1) encerrarDia();
+
+  tUI += dt;
+  if (tUI > 0.2) { tUI = 0; atualizarRelogio(); atualizarHud(); }
+}
+
+function iniciarDia() {
+  const n = estado.negocio;
+  let motivo = null;
+  if ((estado.dia - 1) % 7 === 6) motivo = 'Domingo: fechado';
+  else if (n.folgaAmanha) motivo = 'Dia de folga';
+  else if (fechadoPorEvento()) motivo = fechadoPorEvento();
+  else if (estado.energia < 15) motivo = 'Exausto: dia de descanso';
+  n.folgaAmanha = false;
+  verificarSemana();
+  if (motivo) { diaAtual = { fechado: true, motivo }; agenda = []; return; }
+
+  const demanda = arredondaSorte(demandaEsperada() * (0.75 + Math.random() * 0.5));
+  const atender = Math.min(demanda, arredondaSorte(capacidade().efetiva));
+  const efetiva = capacidade().efetiva;
+  diaAtual = { fechado: false, demanda, perdidos: demanda - atender, atendidos: 0, receita: 0, custo: 0, gorjetas: 0, repClientes: 0,
+    pressao: efetiva > 0 ? demanda / efetiva : 2 };
+  agenda = Array.from({ length: atender }, () => 0.04 + Math.random() * 0.9).sort((a, b) => a - b);
+}
+
+// ---------- perfis de cliente ----------
+function sortearTipoCliente() {
+  const ids = Object.keys(TIPOS_CLIENTE), pesos = ids.map(id => Math.max(0, TIPOS_CLIENTE[id].peso()));
+  let r = Math.random() * pesos.reduce((s, p) => s + p, 0);
+  for (let i = 0; i < ids.length; i++) { r -= pesos[i]; if (r <= 0) return ids[i]; }
+  return 'comum';
+}
+// 0 a 1: o quanto a loja impressiona (conservação + decoração)
+const notaLoja = () => Math.min(1, estado.sala.conservacao / 100 * 0.6 + ambiente() / 0.3 * 0.4);
+
+function chegadaCliente() {
+  const o = op(), n = estado.negocio, d = diaAtual, tipo = sortearTipoCliente();
+  const res = TIPOS_CLIENTE[tipo].atender({ pressao: d.pressao, nota: notaLoja(), equipe: equipe().length });
+  const m = n.mes;
+  m.tipos = m.tipos || {};
+  const reg = m.tipos[tipo] = m.tipos[tipo] || { n: 0, felizes: 0, bravos: 0 };
+  reg.n++;
+  if (res.humor === 'feliz') reg.felizes++;
+  if (res.humor === 'bravo') reg.bravos++;
+  if (TIPOS_CLIENTE[tipo].viral) { d.repViral = (d.repViral || 0) + (res.rep || 0); d.teveViral = true; n.ultimoViral = estado.dia; }
+  else { d.repClientes = (d.repClientes || 0) + (res.rep || 0); d.opinioes = (d.opinioes || 0) + 1; }
+  if (res.aviso && !d.avisou) { d.avisou = true; toast(res.aviso, TIPOS_CLIENTE[tipo].icone); registrar(`${TIPOS_CLIENTE[tipo].icone} ${res.aviso}`); }
+
+  if (res.saiu) {          // desistiu: entra, reclama e vai embora
+    d.perdidos++;
+    som('bravo');
+    if (o.presencial && andantes.length < 6) criarAndante(tipo, res);
+    return;
+  }
+  const preco = ticketAtual(), extra = Math.round(preco * (res.extra || 0)), gorjeta = Math.round(preco * (res.gorjeta || 0));
+  const total = preco + extra + gorjeta;
+  d.atendidos++;
+  d.receita += total;
+  d.gorjetas = (d.gorjetas || 0) + gorjeta;
+  d.custo += o.ticket * o.custoVar * (1 + (res.extra || 0));   // o insumo custa o mesmo, com ou sem desconto
+  estado.dinheiro += total;
+  som('caixa');
+  n.totalClientes++;
+  if (n.totalClientes === 1) {
+    registrar('Primeiro cliente atendido! 🎉');
+    toast('Primeiro cliente atendido!', '🥳');
+    render();
+  }
+  if (o.presencial && andantes.length < 6 && criarAndante(tipo, res, total)) return;
+  bolhaEmMovel(`${tipo === 'comum' ? '' : TIPOS_CLIENTE[tipo].icone + ' '}${o.venda} +${fmt(total)}`);
+}
+
+function encerrarDia() {
+  const n = estado.negocio, o = op(), d = diaAtual;
+  n.mes.salarios = (n.mes.salarios || 0) + folhaMensal() / 30;   // salário corre todo dia, aberto ou não
+  if (d.fechado) {
+    estado.energia = Math.min(100, estado.energia + 40);
+    n.ontem = { fechado: true, motivo: d.motivo };
+  } else {
+    const insumos = Math.round(d.custo * multInsumos() * multEventoInsumos());
+    estado.dinheiro -= insumos;
+    Object.assign(n.mes, {
+      receita: n.mes.receita + d.receita, insumos: n.mes.insumos + insumos,
+      clientes: n.mes.clientes + d.atendidos, perdidos: n.mes.perdidos + d.perdidos,
+    });
+    const qualidade = 0.6 + estado.sala.conservacao / 100 * 0.4 + ambiente();
+    // pesa a fração de gente bem atendida (não a quantidade), e cada ponto fica mais difícil perto do topo
+    const total = d.atendidos + d.perdidos, servido = total ? d.atendidos / total : 0, perdeu = total ? d.perdidos / total : 0;
+    const ganho = servido * 0.28 * qualidade * multReputacao() * (1 - estado.reputacao / 115) - perdeu * 0.5 * multPerdaRep();
+    // o que os perfis de cliente acharam: a média do dia pesa, não a quantidade de gente
+    const media = d.opinioes ? d.repClientes / d.opinioes : 0;
+    let humor = Math.max(-0.4, Math.min(0.4, media * 3)) + Math.max(-1, Math.min(1, d.repViral || 0));
+    if (humor > 0) humor *= 1 - estado.reputacao / 110;   // elogio vale menos para quem já é famoso
+    estado.reputacao = Math.max(0, Math.min(100, estado.reputacao + ganho + humor));
+    n.mes.gorjetas = (n.mes.gorjetas || 0) + (d.gorjetas || 0);
+    estado.energia = Math.max(0, estado.energia - gastoEnergiaDia());
+    n.ontem = { fechado: false, clientes: d.atendidos, perdidos: d.perdidos, receita: d.receita, insumos };
+    if (d.perdidos > 0 && !n.avisouPerdidos) {
+      n.avisouPerdidos = true;
+      registrar(`${d.perdidos} cliente(s) foram embora sem atendimento.`);
+      toast(`${d.perdidos} cliente(s) foram embora! Falta capacidade.`, '😕');
+    }
+    const cap = capacidade();
+    if (d.perdidos > 0 && !estado.equipe.avisouTio && !equipe().length && cap.moveis >= cap.pessoas) {
+      estado.equipe.avisouTio = true;
+      estado.mensagens.push({ de: 'Tio Ernesto', texto: 'Soube que tá perdendo cliente porque tá sozinho aí. Ninguém constrói nada sozinho! Contrata alguém de confiança. 👥' });
+      estado.naoLidas++;
+    }
+  }
+  atualizarEquipeDia(d);
+  marketingDia(d);
+  estado.dia++;
+  n.progressoDia = 0;
+  n.diasNoMes++;
+  diaAtual = null; agenda = [];
+  registrarDiaMetas();
+  const fimDoMes = n.diasNoMes >= 30;
+  if (fimDoMes) fecharMes();
+  eventosDia(!fimDoMes);          // no dia do fechamento não sorteia imprevisto
+  salvar(); render();
+}
+
+function fecharMes() {
+  const n = estado.negocio, o = op(), m = n.mes;
+  const contas = o.fixo + aluguelPonto();
+  let parcela = 0, quitado = false;
+  if (n.emprestimo) {
+    parcela = n.emprestimo.parcela;
+    n.emprestimo.restantes--;
+    if (n.emprestimo.restantes <= 0) { n.emprestimo = null; quitado = true; stat('quitou', true); }
+  }
+  const salarios = Math.round(m.salarios || 0), marketing = m.marketing || 0;   // marketing já foi pago no lançamento
+  estado.dinheiro -= contas + parcela + salarios;
+  const fil = fecharMesFiliais(m.receita, n.historico.length + 1);   // já soma/subtrai do caixa
+  const rel = {
+    mes: n.historico.length + 1, receita: m.receita, insumos: m.insumos, salarios, marketing, contas, parcela,
+    filiais: fil.total, detalheFiliais: fil.detalhes,
+    lucro: m.receita - m.insumos - salarios - marketing - contas - parcela + fil.total, clientes: m.clientes, perdidos: m.perdidos,
+    rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0,
+  };
+  registrarMesMetas(rel);
+  n.historico.push(rel);
+  n.melhorMes = Math.max(n.melhorMes, m.receita);
+  n.mes = { receita: 0, insumos: 0, salarios: 0, marketing: 0, clientes: 0, perdidos: 0, repInicio: estado.reputacao, tipos: {}, gorjetas: 0 };
+  n.diasNoMes = 0;
+  registrar(`Fechamento do mês ${rel.mes}: ${rel.lucro >= 0 ? 'lucro' : 'prejuízo'} de ${fmt(Math.abs(rel.lucro))}.`);
+  if (estado.dinheiro < CAIXA_FALENCIA) mostrarFalencia();
+  else mostrarRelatorioMes(rel, quitado);
+}
+
+// ---------- clientes andando ----------
+// Quadrados bloqueados para quem anda (móveis, objetos fixos), sem contar funcionários
+function tilesLivresBase() {
+  const ocupados = tilesOcupados();
+  ocupados.delete('0,5');
+  return ocupados;
+}
+// ...e contando os funcionários parados nos postos
+function tilesLivres() {
+  const ocupados = tilesLivresBase();
+  postosEquipe().forEach(p => ocupados.add(p.join(',')));
+  return ocupados;
+}
+function tilesAtendimento() {
+  const postos = new Set(postosEquipe().map(p => p.join(',')));
+  return tilesAtendimentoBase().filter(a => !postos.has(a.tile.join(',')));
+}
+
+function tilesAtendimentoBase() {
+  const o = op(), ocupados = tilesLivresBase(), alvos = [];
+  estado.moveis.forEach(m => {
+    if (!o.servico[m.tipo]) return;
+    const def = defMovel(m.tipo);
+    const [w, d] = tamanhoMovel(def, m.rot);
+    const centro = [m.x + w / 2, m.y + d / 2];
+    for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) {
+      const borda = (i === -1 || i === w) !== (j === -1 || j === d);
+      const tx = m.x + i, ty = m.y + j;
+      if (!borda || tx < 0 || ty < 0 || tx >= Iso.W || ty >= Iso.D) continue;
+      if (!ocupados.has(`${tx},${ty}`)) alvos.push({ tile: [tx, ty], centro });
+    }
+  });
+  return alvos;
+}
+
+function caminhoBFS(inicio, fim, bloqueados) {
+  const ocupados = bloqueados || tilesLivres(), chave = p => p.join(',');
+  const veio = new Map([[chave(inicio), null]]);
+  const fila = [inicio];
+  while (fila.length) {
+    const atual = fila.shift();
+    if (atual[0] === fim[0] && atual[1] === fim[1]) {
+      const caminho = [];
+      for (let p = atual; p; p = veio.get(chave(p))) caminho.unshift(p);
+      return caminho;
+    }
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const v = [atual[0] + dx, atual[1] + dy], k = chave(v);
+      if (v[0] < 0 || v[1] < 0 || v[0] >= Iso.W || v[1] >= Iso.D || veio.has(k) || ocupados.has(k)) continue;
+      veio.set(k, atual); fila.push(v);
+    }
+  }
+  return null;
+}
+
+const VELOCIDADE_TIPO = { apressado: 3.3, indeciso: 1.6, influencer: 1.9 };
+
+function criarAndante(tipo = 'comum', res = {}, total = 0) {
+  const alvos = tilesAtendimento();
+  if (!alvos.length) return false;
+  const alvo = sorteia(alvos);
+  const caminho = caminhoBFS([0, 5], alvo.tile);
+  if (!caminho) return false;
+  // cada pessoa anda um pouco deslocada do centro do quadrado, para a fila não virar uma pilha
+  const jx = (Math.random() - 0.5) * 0.4, jy = (Math.random() - 0.5) * 0.4;
+  const pts = [[-0.3, 5.3], ...caminho.map(([x, y], i) => i === 0 ? [x + 0.5, y + 0.5] : [x + 0.5 + jx, y + 0.5 + jy])];
+  andantes.push({
+    pts, i: 0, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
+    camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
+    estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), calca: sorteia(CALCAS),
+    tipo, humor: 'neutro', resultado: res, total, alvo: alvo.centro,
+    pausa: tipo === 'indeciso' ? Math.floor(pts.length / 2) : -1,   // o indeciso para no meio do caminho
+    fala: null, falaVida: 0,
+  });
+  som('porta');
+  return true;
+}
+
+function falarAndante(a, texto, dur = 2.2) { a.fala = texto; a.falaVida = dur; }
+
+// ---------- sofá, cadeira e mesinha: depois de comprar, alguns clientes ficam um pouco ----------
+// Cada lugar: ponto onde a pessoa fica, para onde olha, altura do assento e o quadrado de acesso
+function lugaresParaFicar() {
+  const livres = tilesLivres(), lugares = [];
+  const vizinhos = (x, y) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]
+    .filter(([a, b]) => a >= 0 && b >= 0 && a < Iso.W && b < Iso.D && !livres.has(`${a},${b}`));
+  estado.moveis.forEach((m, idx) => {
+    if (m.tipo === 'sofa') {
+      const [w, d] = tamanhoMovel(defMovel('sofa'), m.rot);
+      for (let i = 0; i < Math.max(w, d); i++) {
+        const [tx, ty] = m.rot ? [m.x, m.y + i] : [m.x + i, m.y];
+        lugares.push({ id: `${idx}-${i}`, tipo: 'sentar', altura: 0.46, x: m.rot ? tx + 0.62 : tx + 0.5, y: m.rot ? ty + 0.5 : ty + 0.62, ang: m.rot ? Math.PI / 2 : 0, acesso: vizinhos(tx, ty) });
+      }
+    } else if (m.tipo === 'cadeira') {
+      lugares.push({ id: `${idx}`, tipo: 'sentar', altura: 0.5, x: m.rot ? m.x + 0.42 : m.x + 0.5, y: m.rot ? m.y + 0.5 : m.y + 0.42, ang: m.rot ? -Math.PI / 2 : Math.PI, acesso: vizinhos(m.x, m.y) });
+    } else if (m.tipo === 'mesinha') {
+      vizinhos(m.x, m.y).forEach(([vx, vy], k) => {
+        const ox = (m.x - vx) * 0.22, oy = (m.y - vy) * 0.22;
+        lugares.push({ id: `${idx}-c${k}`, tipo: 'cafe', x: vx + 0.5 + ox, y: vy + 0.5 + oy, ang: Math.atan2(m.x - vx, m.y - vy), acesso: [[vx, vy]] });
+      });
+    }
+  });
+  const ocupados = new Set(andantes.filter(a => a.lugar).map(a => a.lugar.id));
+  return lugares.filter(l => l.acesso.length && !ocupados.has(l.id));
+}
+
+function tentarFicar(a) {
+  const lugares = lugaresParaFicar();
+  if (!lugares.length) return false;
+  const inicio = [Math.floor(a.x), Math.floor(a.y)], bloq = tilesLivres();
+  bloq.delete(inicio.join(','));
+  for (const l of lugares.sort(() => Math.random() - 0.5)) {
+    for (const ac of l.acesso) {
+      const cam = caminhoBFS(inicio, ac, bloq);
+      if (!cam) continue;
+      a.pts = [[a.x, a.y], ...cam.slice(1).map(([x, y]) => [x + 0.5, y + 0.5]), [l.x, l.y]];
+      a.i = 0; a.estado = 'indoSentar'; a.lugar = l; a.acesso = ac; a.assento = null;
+      return true;
+    }
+  }
+  return false;
+}
+
+function sairDoLugar(a) {
+  const cam = caminhoBFS(a.acesso, [0, 5], tilesLivresBase());
+  a.assento = null; a.lugar = null;
+  if (!cam) { a.remover = true; return; }
+  a.pts = [[a.x, a.y], ...cam.map(([x, y]) => [x + 0.5, y + 0.5]), [-0.3, 5.3]];
+  a.i = 0; a.estado = 'saindo';
+}
+
+function atualizarAndantes(dtJogo) {
+  const o = estado.segmento ? op() : null;
+  for (const a of andantes) {
+    if (a.falaVida > 0) { a.falaVida -= dtJogo; if (a.falaVida <= 0) a.fala = null; }
+    if (a.estado === 'atendido' || a.estado === 'pensando' || a.estado === 'sentado') {
+      a.espera -= dtJogo;
+      if (a.espera > 0) continue;
+      if (a.estado === 'pensando') { a.estado = 'entrando'; a.pausa = -1; }
+      else if (a.estado === 'sentado') { sairDoLugar(a); continue; }
+      else {
+        // quem saiu feliz às vezes fica um pouco no sofá ou na mesinha
+        if (a.humor !== 'bravo' && a.tipo !== 'apressado' && Math.random() < 0.45 && tentarFicar(a)) continue;
+        a.estado = 'saindo'; a.pts = a.pts.slice(0, a.i + 1).reverse(); a.i = 0; continue;
+      }
+    }
+    let passo = (VELOCIDADE_TIPO[a.tipo] || 2.2) * dtJogo;
+    while (passo > 0 && a.i < a.pts.length - 1) {
+      const [tx, ty] = a.pts[a.i + 1], dx = tx - a.x, dy = ty - a.y, dist = Math.hypot(dx, dy);
+      if (dist <= passo) { a.x = tx; a.y = ty; a.i++; passo -= dist; som('passo'); }
+      else { a.x += dx / dist * passo; a.y += dy / dist * passo; passo = 0; }
+      if (a.estado === 'entrando' && a.i === a.pausa) {
+        a.estado = 'pensando'; a.espera = 1.4; passo = 0;
+        falarAndante(a, sorteia(['Hmm... o que eu levo?', 'Será que entro?', 'Deixa eu pensar...']), 1.4);
+      }
+      // o apressado que vai desistir dá meia-volta no meio do caminho
+      if (a.estado === 'entrando' && a.resultado.saiu && a.i >= Math.min(3, a.pts.length - 1)) {
+        a.humor = 'bravo'; falarAndante(a, a.resultado.fala, 2.4);
+        a.estado = 'saindo'; a.pts = a.pts.slice(0, a.i + 1).reverse(); a.i = 0; passo = 0;
+      }
+    }
+    if (a.estado !== 'pensando') a.fase += dtJogo * (VELOCIDADE_TIPO[a.tipo] || 2.2) * 4;
+    if (a.i >= a.pts.length - 1) {
+      if (a.estado === 'entrando') {
+        a.estado = 'atendido'; a.espera = a.tipo === 'indeciso' ? 2.4 : 1.8;
+        a.humor = a.resultado.humor || 'neutro';
+        if (a.resultado.fala) falarAndante(a, a.resultado.fala, a.espera + 0.8);
+        if (o) bolhas.push({ x: a.x, y: a.y, z: 1.9, texto: `${o.venda} +${fmt(a.total || ticketAtual())}`, vida: 0 });
+      } else if (a.estado === 'indoSentar') {
+        a.estado = 'sentado'; a.assento = a.lugar; a.espera = 4 + Math.random() * 4;
+        if (Math.random() < 0.4) falarAndante(a, sorteia(a.lugar.tipo === 'cafe'
+          ? ['Que café bom ☕', 'Vou ficar mais um pouquinho', 'Delícia!']
+          : ['Que confortável!', 'Ahh, sentar é bom demais', 'Só um minutinho...']), 2.2);
+      } else if (a.estado === 'saindo') a.remover = true;
+    }
+  }
+  for (let i = andantes.length - 1; i >= 0; i--) if (andantes[i].remover) andantes.splice(i, 1);
+}
+
+function bolhaEmMovel(texto) {
+  const o = op();
+  const servem = estado.moveis.filter(m => o.servico[m.tipo]);
+  if (!servem.length) return;
+  const m = sorteia(servem), [w, d] = tamanhoMovel(defMovel(m.tipo), m.rot);
+  bolhas.push({ x: m.x + w / 2, y: m.y + d / 2, z: 1.5, texto, vida: 0 });
+}
+
+function atualizarBolhas(dt) {
+  for (let i = bolhas.length - 1; i >= 0; i--) {
+    bolhas[i].vida += dt;
+    if (bolhas[i].vida > 1.6) bolhas.splice(i, 1);
+  }
+}
+
+function limparAndantes() { andantes.length = 0; bolhas.length = 0; diaAtual = null; agenda = []; }
+
+// ---------- relógio e velocidade ----------
+function renderRelogio() {
+  const n = estado.negocio;
+  const visivel = emJogo() && n && n.aberto;
+  ui.relogio.classList.toggle('oculto', !visivel);
+  if (!visivel) return;
+  ui.relogio.innerHTML = `
+    <div class="relogio-linha">
+      <div class="relogio-info"><strong id="rl-dia"></strong><span id="rl-hora"></span></div>
+      <div class="relogio-vel">${['⏸', '▶', '▶▶', '▶▶▶'].map((r, i) =>
+        `<button class="vel ${n.velocidade === i ? 'ativa' : ''}" data-vel="${i}" title="${['Pausar (espaço)', 'Normal (1)', 'Rápido (2)', 'Muito rápido (3)'][i]}">${r}</button>`).join('')}</div>
+    </div>
+    <div class="relogio-trilho"><div id="rl-prog"></div></div>
+    <div class="relogio-rodape"><span id="rl-status"></span><span id="rl-ontem"></span></div>
+    <div class="relogio-efeitos" id="rl-efeitos"></div>`;
+  ui.relogio.querySelectorAll('.vel').forEach(b => b.onclick = () => mudarVelocidade(+b.dataset.vel));
+  atualizarRelogio();
+}
+
+function mudarVelocidade(v) {
+  estado.negocio.velocidade = v;
+  salvar();
+  renderRelogio();
+}
+
+function atualizarRelogio() {
+  const n = estado.negocio;
+  if (!n || !n.aberto || ui.relogio.classList.contains('oculto')) return;
+  const minutos = Math.floor(8 * 60 + n.progressoDia * 10 * 60);
+  const hh = String(Math.floor(minutos / 60)).padStart(2, '0'), mm = String(Math.floor(minutos % 60 / 10) * 10).padStart(2, '0');
+  $('rl-dia').textContent = `${DIAS_SEMANA[(estado.dia - 1) % 7]} · Dia ${estado.dia}`;
+  $('rl-hora').textContent = `${hh}:${mm}`;
+  $('rl-prog').style.width = Math.min(100, n.progressoDia * 100) + '%';
+  const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${diaAtual.atendidos} atendido(s)`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');
+  const camp = estado.marketing && estado.marketing.ativas.length;
+  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${camp} campanha(s)` : '');
+  const efeitos = estado.eventos ? evs().mods : [];
+  const sinal = m => m.tipo === 'procura' ? ` ${m.valor > 0 ? '+' : '−'}${Math.round(Math.abs(m.valor) * 100)}%`
+    : m.tipo === 'insumos' ? ` insumos +${Math.round(m.valor * 100)}%` : '';
+  const chips = efeitos.map(m => `<span class="efeito ${m.tipo === 'procura' && m.valor > 0 ? 'bom' : 'ruim'}" title="${esc(m.rotulo)}">${m.icone} ${esc(m.rotulo)}${sinal(m)} · ${m.dias}d</span>`).join('');
+  const el = $('rl-efeitos');
+  if (el.dataset.chips !== chips) { el.innerHTML = chips; el.dataset.chips = chips; }
+  const o = n.ontem;
+  $('rl-ontem').textContent = !o ? '' : o.fechado ? `Ontem: ${o.motivo}` :
+    `Ontem: ${o.clientes} cliente(s) · ${fmt(o.receita)}${o.perdidos ? ` · ${o.perdidos} perdido(s)` : ''}`;
+}
+
+// ---------- abertura ----------
+function abrirAbertura() {
+  if (!emJogo() || !estado.segmento) return;
+  const o = op(), s = segAtual(), emp = estado.empresa, cons = estado.sala.conservacao;
+  const cap = capacidade(), dem = demandaEsperada();
+  const clientesDia = Math.min(dem, cap.moveis ? Math.min(cap.moveis, cap.pessoas) : cap.pessoas);
+  const fatMes = clientesDia * o.ticket * 26;
+  const item = (ok, icone, titulo, corpo) => `
+    <li class="check-item ${ok ? 'ok' : ''}">
+      <span class="check-bola">${ok ? '✓' : icone}</span>
+      <div><strong>${titulo}</strong>${corpo || ''}</div>
+    </li>`;
+
+  abrirOverlay(`
+    <div class="card card-largo card-abertura">
+      <button class="nav-fechar canto" id="fechar-ab" aria-label="Fechar">✕</button>
+      <h2>🚀 Abertura do negócio</h2>
+      <p class="sub-card">${s.icone} ${s.nome}</p>
+      <ul class="checklist">
+        ${item(cons >= 60, '🧹', `Sala apresentável (mínimo 60%) · agora ${cons}%`,
+          cons >= 60 ? '' : '<button class="btn-mini" id="ab-reforma">Ir para a reforma</button>')}
+        ${item(kitCompleto(), '🛠️', 'Estrutura essencial', `<div class="kit">${o.kit.map(id => {
+          const d = defMovel(id);
+          return temMovel(id)
+            ? `<span class="kit-item ok">${d.icone} ${d.nome} ✓</span>`
+            : `<button class="kit-item" data-comprar="${id}" ${d.preco > estado.dinheiro ? 'disabled' : ''}>${d.icone} ${d.nome} · ${fmt(d.preco)}</button>`;
+        }).join('')}</div>`)}
+        ${item(!!emp.nome, '🏷️', 'Nome da empresa', `
+          <form class="linha-form" id="form-empresa">
+            <input id="nome-empresa" maxlength="28" placeholder="Ex.: ${esc(s.nome.split(' ')[0])} ${esc(estado.nome)}" value="${esc(emp.nome)}" autocomplete="off">
+            <button class="btn-mini" type="submit">${emp.nome ? 'Alterar' : 'Salvar'}</button>
+          </form>`)}
+        ${item(emp.cnpj, '📝', 'CNPJ e alvará', emp.cnpj ? '<small>Empresa regularizada.</small>' :
+          `<button class="btn-mini" id="ab-cnpj" ${!emp.nome || estado.dinheiro < CNPJ.custo ? 'disabled' : ''}>Abrir com contador · ${fmt(CNPJ.custo)} · ${CNPJ.dias} dias</button>
+           ${!emp.nome ? '<small>Defina o nome primeiro.</small>' : ''}`)}
+        ${item(estado.dinheiro >= 1000, '💵', `Capital de giro (recomendado US$ 1.000) · caixa ${fmt(estado.dinheiro)}`,
+          estado.dinheiro >= 1000 ? '' : '<small>Pouco dinheiro para as primeiras contas.</small> <button class="btn-mini" id="ab-banco">🏦 Ir ao banco</button>')}
+      </ul>
+      <div class="previsao">
+        📈 <b>Previsão inicial:</b> cerca de ${clientesDia.toFixed(1).replace('.', ',')} cliente(s)/dia ·
+        ~${fmt(fatMes)} de faturamento por mês · contas fixas de ${fmt(o.fixo)}/mês
+      </div>
+      <div class="acoes">
+        <button class="btn btn-primario btn-grande" id="inaugurar" ${prontoParaInaugurar() ? '' : 'disabled'}>🎉 Inaugurar!</button>
+      </div>
+    </div>`, 'fechavel');
+
+  $('fechar-ab').onclick = fecharOverlay;
+  const r = $('ab-reforma'); if (r) r.onclick = () => { fecharOverlay(); abaObra = 'reparos'; abrirObra(); };
+  const b = $('ab-banco'); if (b) b.onclick = abrirBanco;
+  ui.overlay.querySelectorAll('[data-comprar]').forEach(el => el.onclick = () => {
+    fecharOverlay(); abaObra = 'moveis'; abrirObra(); iniciarColocacao(el.dataset.comprar);
+  });
+  $('form-empresa').onsubmit = e => {
+    e.preventDefault();
+    const nome = $('nome-empresa').value.trim();
+    if (!nome) return;
+    estado.empresa.nome = nome;
+    salvar(); render(); abrirAbertura();
+  };
+  const c = $('ab-cnpj');
+  if (c) c.onclick = () => {
+    estado.dinheiro -= CNPJ.custo;
+    passarDias(CNPJ.dias);
+    estado.empresa.cnpj = true;
+    registrar(`CNPJ da ${estado.empresa.nome} aberto.`);
+    toast('CNPJ aberto! Empresa regularizada.', '📝');
+    salvar(); render(); abrirAbertura();
+  };
+  $('inaugurar').onclick = inaugurar;
+}
+
+function inaugurar() {
+  if (!prontoParaInaugurar()) return;
+  const n = estado.negocio, emp = estado.empresa;
+  n.aberto = true; n.velocidade = 1; n.progressoDia = 0; n.diasNoMes = 0;
+  while ((estado.dia - 1) % 7 === 6) estado.dia++;   // ninguém inaugura no domingo
+  n.mes.repInicio = estado.reputacao;
+  estado.reputacao = Math.min(100, estado.reputacao + 2);
+  registrar(`Inauguração da ${emp.nome}! 🎉`);
+  estado.mensagens.push({ de: 'Tio Ernesto', texto: `Parabéns pela inauguração da ${emp.nome}! 🎉 Tô orgulhoso. Vou mandar a família toda aí!` });
+  estado.naoLidas++;
+  salvar(); fecharOverlay(); render();
+  falar([
+    { quem: 'Narrador', retrato: '🎉', texto: `Fita cortada! A ${emp.nome} está oficialmente de portas abertas.` },
+    { quem: 'Narrador', retrato: '⏱️', texto: 'O tempo agora corre. Use os controles no topo: ⏸ pausa, ▶ normal, ▶▶ e ▶▶▶ aceleram. Domingo a loja fecha.' },
+    { quem: 'Narrador', retrato: '📊', texto: 'No fim de cada mês chegam as contas e o relatório. Fique de olho no caixa!' },
+  ]);
+}
+
+// ---------- banco ----------
+const parcelaDe = v => Math.round(v * BANCO.juros / (1 - Math.pow(1 + BANCO.juros, -BANCO.meses)));
+
+function abrirBanco() {
+  if (!emJogo()) return;
+  const e = estado.negocio.emprestimo;
+  let corpo;
+  if (e) {
+    const saldo = e.parcela * e.restantes, quitar = Math.round(saldo * 0.95);
+    corpo = `
+      <div class="detalhe-numeros">
+        <div><small>Empréstimo</small><strong>${fmt(e.valor)}</strong></div>
+        <div><small>Parcela mensal</small><strong>${fmt(e.parcela)}</strong></div>
+        <div><small>Faltam</small><strong>${e.restantes} parcela(s)</strong></div>
+      </div>
+      <p>Saldo devedor: <b>${fmt(saldo)}</b>. Quitando agora você ganha 5% de desconto.</p>
+      <div class="acoes"><button class="btn btn-primario" id="quitar" ${estado.dinheiro < quitar ? 'disabled' : ''}>Quitar por ${fmt(quitar)}</button></div>`;
+  } else {
+    corpo = `
+      <p>Juros de ${(BANCO.juros * 100).toFixed(1).replace('.', ',')}% ao mês, pagos em ${BANCO.meses} parcelas descontadas no fechamento de cada mês.</p>
+      <div class="opcoes-banco">${BANCO.opcoes.map(v => `
+        <button class="opcao-banco" data-valor="${v}">
+          <strong>${fmt(v)}</strong><span>${BANCO.meses}x de ${fmt(parcelaDe(v))}</span>
+          <small>Total: ${fmt(parcelaDe(v) * BANCO.meses)}</small>
+        </button>`).join('')}</div>
+      <p class="aviso aviso-info">💡 A parcela só começa a ser cobrada no fechamento do mês depois da inauguração.</p>`;
+  }
+  abrirOverlay(`
+    <div class="card card-largo">
+      <button class="nav-fechar canto" id="fechar-banco" aria-label="Fechar">✕</button>
+      <h2>🏦 Banco</h2>
+      ${corpo}
+    </div>`, 'fechavel');
+  $('fechar-banco').onclick = fecharOverlay;
+  ui.overlay.querySelectorAll('[data-valor]').forEach(b => b.onclick = () => {
+    const v = +b.dataset.valor;
+    estado.dinheiro += v;
+    estado.negocio.emprestimo = { valor: v, parcela: parcelaDe(v), restantes: BANCO.meses };
+    registrar(`Empréstimo de ${fmt(v)} contratado.`);
+    toast(`Empréstimo de ${fmt(v)} na conta!`, '🏦');
+    salvar(); render(); fecharOverlay();
+  });
+  const q = $('quitar');
+  if (q) q.onclick = () => {
+    const quitar = Math.round(e.parcela * e.restantes * 0.95);
+    estado.dinheiro -= quitar;
+    estado.negocio.emprestimo = null;
+    stat('quitou', true);
+    registrar('Empréstimo quitado.');
+    toast('Empréstimo quitado!', '🎉');
+    salvar(); render(); fecharOverlay();
+  };
+}
+
+// ---------- relatórios ----------
+function linhasRelatorio(r) {
+  const linha = (rot, v, cls = '') => `<tr class="${cls}"><td>${rot}</td><td>${v}</td></tr>`;
+  return `<table class="tabela">
+    ${linha('Faturamento', fmt(r.receita), 'pos')}
+    ${linha('Insumos e produtos', '− ' + fmt(r.insumos), 'neg')}
+    ${r.salarios ? linha(r.parcial ? 'Salários (acumulados)' : 'Salários da equipe', '− ' + fmt(r.salarios), 'neg') : ''}
+    ${r.marketing ? linha('Marketing', '− ' + fmt(r.marketing), 'neg') : ''}
+    ${r.parcial ? '' : linha(aluguelPonto() ? 'Contas fixas + aluguel' : 'Contas fixas', '− ' + fmt(r.contas), 'neg')}
+    ${(r.detalheFiliais || []).map(d => linha(`${d.icone} Filial ${d.nome}`, (d.lucro >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.lucro)), d.lucro >= 0 ? 'pos' : 'neg')).join('')}
+    ${r.parcela ? linha('Parcela do empréstimo', '− ' + fmt(r.parcela), 'neg') : ''}
+    ${linha(r.lucro >= 0 ? 'Lucro' : 'Prejuízo', fmt(r.lucro), 'total ' + (r.lucro >= 0 ? 'pos' : 'neg'))}
+  </table>`;
+}
+
+// Quem passou pela loja: perfis, quantos saíram felizes e quantos reclamaram
+function perfilClientes(tipos, gorjetas) {
+  const ids = Object.keys(TIPOS_CLIENTE).filter(id => tipos && tipos[id] && tipos[id].n);
+  if (!ids.length) return '';
+  return `<h4>🧑‍🤝‍🧑 Perfil dos clientes</h4>
+    <div class="perfis">${ids.map(id => {
+      const t = TIPOS_CLIENTE[id], r = tipos[id];
+      return `<div class="perfil" title="${esc(t.desc)}">
+        <span class="perfil-icone">${t.icone}</span>
+        <div><strong>${t.nome}</strong><small>${r.n} · ${r.felizes ? `😀 ${r.felizes}` : ''} ${r.bravos ? `😠 ${r.bravos}` : ''}</small></div>
+      </div>`;
+    }).join('')}</div>
+    ${gorjetas ? `<p class="sub-card">💰 Gorjetas: ${fmt(gorjetas)} (já somadas ao faturamento)</p>` : ''}`;
+}
+function dicaClientes(tipos) {
+  const ex = tipos && tipos.exigente, ap = tipos && tipos.apressado;
+  if (ex && ex.bravos > ex.n / 2) return '🧐 Os clientes exigentes estão saindo insatisfeitos. Conservação alta e decoração (plantas, tapete, luminária) conquistam esse público.';
+  if (ap && ap.bravos > 2) return '⏱️ Clientes apressados desistiram por causa da lotação. Mais capacidade de atendimento evita perder essa turma.';
+  return null;
+}
+
+function dicaGestao(perdidos) {
+  const dc = dicaClientes(estado.negocio.mes.tipos);
+  if (dc && !perdidos) return dc;
+  const cap = capacidade();
+  if (perdidos > 0 && mkt().ativas.length) return `📣 Sua campanha está trazendo mais gente do que você consegue atender: ${perdidos} cliente(s) foram embora. Aumente a capacidade antes da próxima.`;
+  if (perdidos > 0 && equipe().length >= maxEquipe() && cap.moveis >= cap.pessoas)
+    return `🏙️ Você perdeu ${perdidos} cliente(s) e a equipe já está no limite deste ponto. Hora de pensar em 🏙️ Expansão.`;
+  if (perdidos > 0 && cap.moveis >= cap.pessoas) return equipe().length
+    ? `😓 Você perdeu ${perdidos} cliente(s): a equipe atual dá conta de ${Math.floor(cap.pessoas)} por dia. Contrate mais gente ou treine quem já está em 👥 Equipe.`
+    : `😓 Você perdeu ${perdidos} cliente(s): sozinho você só dá conta de ${cap.solo} por dia. Contrate alguém em 👥 Equipe.`;
+  if (equipe().some(f => f.satisfacao < 30)) return '😠 Tem gente insatisfeita na equipe. Um bônus ou aumento evita um pedido de demissão.';
+  if (perdidos > 0) return `🛠️ Você perdeu ${perdidos} cliente(s) por falta de estrutura. Compre mais móveis de atendimento em 🔨 Reforma → Móveis.`;
+  if (ambiente() < 0.1) return '🪴 Dica: plantas, luminárias, tapete e sofá deixam o ambiente melhor, atraem mais clientes e aumentam a reputação.';
+  if (cap.efetiva > demandaEsperada() * 1.25) return '📣 Sobra capacidade: tem estrutura para atender mais gente. Uma campanha em 📣 Marketing pode encher a casa.';
+  return '⭐ A reputação cresce a cada cliente bem atendido. Quanto maior, mais gente aparece.';
+}
+
+function mostrarRelatorioMes(r, quitado) {
+  abrirOverlay(`
+    <div class="card card-largo">
+      <h2>📊 Fechamento do mês ${r.mes}</h2>
+      <p class="sub-card">${esc(estado.empresa.nome)} · ${r.clientes} cliente(s) atendido(s)${r.perdidos ? ` · ${r.perdidos} perdido(s)` : ''} · reputação ${r.rep >= 0 ? '+' : ''}${r.rep.toFixed(1).replace('.', ',')}</p>
+      ${linhasRelatorio(r)}
+      ${perfilClientes(r.tipos, r.gorjetas)}
+      ${quitado ? '<div class="aviso aviso-ok">🎉 Última parcela paga: empréstimo quitado!</div>' : ''}
+      ${estado.dinheiro < 0 ? `<div class="aviso">⚠️ Caixa negativo (${fmt(estado.dinheiro)})! Abaixo de ${fmt(CAIXA_FALENCIA)} a empresa vai à falência. Considere um empréstimo.</div>` : ''}
+      <div class="aviso aviso-info">${dicaGestao(r.perdidos)}</div>
+      <div class="acoes"><button class="btn btn-primario" id="rel-ok">Continuar</button></div>
+    </div>`);
+  $('rel-ok').onclick = fecharOverlay;
+}
+
+function abrirRelatorios() {
+  if (!emJogo()) return;
+  const n = estado.negocio, o = op(), cap = capacidade();
+  const sal = Math.round(n.mes.salarios || 0), mk = n.mes.marketing || 0;
+  const parcial = { parcial: true, receita: n.mes.receita, insumos: n.mes.insumos, salarios: sal, marketing: mk, contas: 0, parcela: 0, lucro: n.mes.receita - n.mes.insumos - sal - mk };
+  const hist = n.historico.slice(-6).reverse();
+  abrirOverlay(`
+    <div class="card card-largo card-relatorios">
+      <button class="nav-fechar canto" id="fechar-rel" aria-label="Fechar">✕</button>
+      <h2>📊 Relatórios</h2>
+      <p class="sub-card">${esc(estado.empresa.nome)} · ${n.totalClientes} cliente(s) desde a inauguração</p>
+      <div class="detalhe-numeros">
+        <div><small>Procura estimada</small><strong>${demandaEsperada().toFixed(1).replace('.', ',')}/dia</strong></div>
+        <div><small>Capacidade dos móveis</small><strong>${cap.moveis}/dia</strong></div>
+        <div><small>Atendimento (você + equipe)</small><strong>${cap.pessoas.toFixed(1).replace('.', ',').replace(',0', '')}/dia</strong></div>
+        <div><small>Ambiente</small><strong>+${Math.round(ambiente() * 100)}%</strong></div>
+        <div><small>Ticket médio</small><strong>${fmt(o.ticket)}</strong></div>
+        <div><small>Empréstimo</small><strong>${n.emprestimo ? `${n.emprestimo.restantes}x ${fmt(n.emprestimo.parcela)}` : 'Nenhum'}</strong></div>
+      </div>
+      <h4>Mês atual (dia ${n.diasNoMes} de 30)</h4>
+      ${linhasRelatorio(parcial)}
+      ${perfilClientes(n.mes.tipos, n.mes.gorjetas)}
+      <h4>Meses anteriores</h4>
+      ${hist.length ? `<table class="tabela tabela-hist">
+        <tr><th>Mês</th><th>Faturamento</th><th>Lucro</th><th>Clientes</th></tr>
+        ${hist.map(h => `<tr><td>${h.mes}</td><td>${fmt(h.receita)}</td><td class="${h.lucro >= 0 ? 'pos' : 'neg'}">${fmt(h.lucro)}</td><td>${h.clientes}</td></tr>`).join('')}
+      </table>` : '<p class="sub-card">O primeiro fechamento acontece após 30 dias de operação.</p>'}
+      <div class="aviso aviso-info">${dicaGestao(n.mes.perdidos)}</div>
+    </div>`, 'fechavel');
+  $('fechar-rel').onclick = fecharOverlay;
+}
+
+function mostrarFalencia() {
+  estado.negocio.velocidade = 0;
+  abrirOverlay(`
+    <div class="card">
+      <div class="card-emoji">💸</div>
+      <h2>Falência</h2>
+      <p>O caixa chegou a ${fmt(estado.dinheiro)} e as contas não fecham mais. A ${esc(estado.empresa.nome)} encerrou as atividades.</p>
+      <p class="sub-card">Todo grande empreendedor já quebrou pelo menos uma vez. Bora de novo?</p>
+      <div class="acoes"><button class="btn btn-primario" id="falencia-ok">Recomeçar do zero</button></div>
+    </div>`);
+  $('falencia-ok').onclick = () => {
+    try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+    estado = estadoInicial();
+    garantirTudo(); limparAndantes();
+    fecharOverlay();
+    telaTitulo();
+  };
+}

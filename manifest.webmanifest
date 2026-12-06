@@ -1,0 +1,20 @@
+{
+  "name": "Do Zero ao Império",
+  "short_name": "Império",
+  "description": "Comece com US$ 10.000 e uma sala abandonada e construa um império de negócios.",
+  "lang": "pt-BR",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#fbf3e1",
+  "theme_color": "#ff9f1c",
+  "categories": ["games", "business", "simulation"],
+  "icons": [
+    { "src": "icones/icone-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
