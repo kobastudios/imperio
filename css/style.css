@@ -774,3 +774,24 @@ button { touch-action: manipulation; }
 .confete { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 50; }
 .sobre-copy a { color: var(--tinta-2); }
 .card-feedback textarea { margin-bottom: .4rem; font-family: var(--fonte); font-size: .95rem; word-break: normal; }
+
+/* ---------- v1.6: limpeza, benefícios e impostos ---------- */
+.limpeza-card { background: var(--papel); border: 2px solid var(--borda); border-radius: 14px; padding: .65rem .75rem; margin-bottom: .6rem; display: flex; flex-direction: column; gap: .45rem; }
+.limpeza-card.suja { border-color: var(--marrom); background: #fbf1e4; }
+.limpeza-topo { display: flex; gap: .6rem; align-items: center; }
+.limpeza-topo > span { font-size: 1.6rem; }
+.limpeza-topo strong { display: block; }
+.limpeza-topo small, .limpeza-dica { color: var(--tinta-2); font-size: .78rem; line-height: 1.3; }
+.limpeza-acoes { display: flex; gap: .4rem; flex-wrap: wrap; }
+.lista-ben { display: flex; flex-direction: column; gap: .45rem; margin-bottom: .8rem; }
+.ben-card { display: flex; align-items: center; gap: .65rem; background: var(--papel); border: 2px solid var(--borda); border-radius: 14px; padding: .55rem .7rem; }
+.ben-card.ativo { border-color: #9fd9b8; background: #f2fbf6; }
+.ben-icone { font-size: 1.6rem; flex: none; }
+.ben-info { flex: 1; min-width: 0; }
+.ben-info strong { display: block; font-size: .92rem; }
+.ben-info small { color: var(--tinta-2); font-size: .76rem; line-height: 1.3; display: block; }
+.ben-card .btn-mini { flex: none; }
+.imposto-box { display: flex; flex-direction: column; align-items: flex-start; gap: .4rem; }
+.imposto-box small { color: var(--tinta-2); font-size: .76rem; line-height: 1.3; }
+.tabela tr.neutro td { color: var(--tinta-2); }
+@media (max-width: 480px) { .ben-card { flex-wrap: wrap; } .ben-card .btn-mini { margin-left: auto; } }

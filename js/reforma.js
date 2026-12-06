@@ -116,10 +116,11 @@ function renderObra() {
     renderObra();
   });
   ui.obra.querySelectorAll('[data-movel]').forEach(b => b.onclick = () => iniciarColocacao(b.dataset.movel));
+  ligarLimpeza(renderObra);
 }
 
 function htmlReparos() {
-  return REPAROS.map(r => {
+  return htmlLimpeza() + REPAROS.map(r => {
     const feito = reparoFeito(r.id);
     const bloqueio = r.requer && !reparoFeito(r.requer) ? REPAROS.find(x => x.id === r.requer).nome : null;
     let corpo = '';

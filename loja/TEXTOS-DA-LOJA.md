@@ -31,7 +31,13 @@ Cafeteria especial, pet shop, barbearia, studio de treino, assistência de celul
 Tire o lixo, conserte as janelas, pinte as paredes e monte a sala do seu jeito. Uma sala bonita atrai mais clientes.
 
 👥 MONTE SUA EQUIPE
-Contrate funcionários com personalidades diferentes, dê bônus, aumentos e treinamentos. Equipe feliz atende melhor!
+Contrate funcionários com personalidades diferentes, dê bônus, aumentos e treinamentos. Ar-condicionado no verão e cafezinho na copa fazem diferença: equipe feliz atende melhor!
+
+🧹 MANTENHA TUDO LIMPO
+Cada dia de movimento suja a sala. Pegue a vassoura, chame uma diarista ou contrate uma faxineira.
+
+🧾 ENCARE OS IMPOSTOS
+Comece como MEI e suba de faixa conforme cresce. Mês apertado? Dá para adiar o imposto... mas os juros correm e o Leão não esquece.
 
 📣 FAÇA MARKETING
 Panfletos, redes sociais, anúncios... Escolha as campanhas certas para o seu público e veja a procura crescer.

@@ -22,7 +22,7 @@ function capFuncionario(f) {
   return cargo().capacidade * (0.6 + f.hab * 0.15) * mult;
 }
 const capacidadeEquipe = () => estado.segmento ? equipe().reduce((s, f) => s + capFuncionario(f), 0) : 0;
-const folhaMensal = () => equipe().reduce((s, f) => s + f.salario, 0);
+const folhaMensal = () => equipe().reduce((s, f) => s + f.salario, 0) + salarioFaxineira();
 
 // Efeitos das características (com teto)
 const multInsumos = () => 1 - Math.min(0.15, 0.05 * contaTraco('economico'));
@@ -95,7 +95,7 @@ function atualizarEquipeDia(dia) {
   if (!equipe().length) return;
   const cap = capacidade();
   const carga = dia.fechado ? 0 : (dia.atendidos + dia.perdidos) / Math.max(1, cap.pessoas);
-  const amb = ambiente();
+  const amb = ambiente(), conforto = confortoSatisfacao();
   const saidas = [];
   equipe().forEach(f => {
     let delta = 0;
@@ -104,10 +104,12 @@ function atualizarEquipeDia(dia) {
       const neg = [];
       if (carga > 0.95) neg.push(-0.6);
       if (f.salario < salarioMercado(f.hab) * 0.9) neg.push(-0.5);
+      if (conforto.neg) neg.push(conforto.neg);   // calor do verão sem ar-condicionado
       let somaNeg = neg.reduce((s, v) => s + v, 0);
       if (f.traco === 'pontual') somaNeg /= 2;
       delta += somaNeg;
       if (amb >= 0.1) delta += 0.3;
+      delta += conforto.pos;                      // ar-condicionado e café
       if (carga < 0.5) delta += 0.2;
       if (f.salario > salarioMercado(f.hab) * 1.1) delta += 0.3;
     }
@@ -260,17 +262,19 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>
       ${equipe().length ? `<h4>Sua equipe</h4><div class="lista-func">${cards}</div>`
         : '<div class="aviso aviso-info">💡 Sozinho você tem um limite de atendimento e se cansa todo dia. Cada funcionário aumenta a capacidade e poupa sua energia.</div>'}
+      ${htmlConfortoEquipe()}
       <div class="titulo-cand">
         <h4>Candidatos da semana</h4>
         <button class="btn-mini" id="anunciar" ${estado.dinheiro < EQUIPE_CONFIG.custoAnuncio ? 'disabled' : ''}>📣 Anunciar vaga · ${fmt(EQUIPE_CONFIG.custoAnuncio)}</button>
       </div>
       ${bloqueio ? `<div class="aviso">${bloqueio}</div>` : ''}
       <div class="lista-cand">${candidatos || '<p class="sub-card">Nenhum candidato agora. Novos currículos chegam toda segunda-feira.</p>'}</div>
-      <p class="sub-card rodape-eq">Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com excesso de trabalho e salário abaixo do mercado; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão.</p>
+      <p class="sub-card rodape-eq">Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com excesso de trabalho, salário abaixo do mercado e calor no verão; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão.</p>
     </div>`, 'fechavel');
 
   $('fechar-eq').onclick = fecharOverlay;
   $('anunciar').onclick = anunciarVaga;
+  ligarConfortoEquipe();
   ui.overlay.querySelectorAll('[data-contratar]').forEach(b => b.onclick = () => contratar(b.dataset.contratar));
   ui.overlay.querySelectorAll('[data-acao]').forEach(b => b.onclick = () => acaoFuncionario(b.dataset.id, b.dataset.acao));
 }

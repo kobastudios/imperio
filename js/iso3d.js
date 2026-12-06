@@ -237,6 +237,16 @@ const Iso3D = (() => {
         g.restore();
       }
     }
+    if (st.sujeira) {   // sujeira do dia a dia: manchas de pegadas e papéis (some com a faxina)
+      const k = st.sujeira;
+      for (let i = 0; i < k * 5; i++) mancha(g, (0.5 + rnd(i * 5 + 300) * (W - 1)) * PX, (0.5 + rnd(i * 5 + 301) * (D - 1)) * PX, (0.2 + rnd(i * 5 + 302) * 0.4) * PX, `rgba(100,78,45,${0.12 + k * 0.05})`);
+      for (let i = 0; i < k * 2; i++) {
+        const x = (0.8 + rnd(i * 7 + 500) * (W - 1.6)) * PX, y = (1.2 + rnd(i * 7 + 501) * (D - 2)) * PX;
+        g.save(); g.translate(x, y); g.rotate(rnd(i + 90) * 3);
+        g.fillStyle = i % 3 ? "#f2ecdf" : "#e9d9b8"; g.fillRect(-7, -5, 14, 10); g.strokeStyle = "rgba(0,0,0,.22)"; g.strokeRect(-7, -5, 14, 10);
+        g.restore();
+      }
+    }
     return textura(c);
   }
   // Parede: u em unidades ao longo da parede (0 = canto do fundo), z = altura
@@ -1451,7 +1461,7 @@ const Iso3D = (() => {
   }
 
   // O que muda a cena estática (o resto é animado a cada quadro)
-  const CHAVES_ESTATICAS = ['reparos', 'corParede', 'piso', 'moveis', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador'];
+  const CHAVES_ESTATICAS = ['sujeira', 'reparos', 'corParede', 'piso', 'moveis', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador'];
   function set(valores) {
     for (const k in valores) {
       if (k === 'escuro') st.escuroAlvo = valores[k];

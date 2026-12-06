@@ -37,7 +37,7 @@ function mudarPara(id) {
   estado.dinheiro -= p.custo;
   estado.sala.ponto = p.id;
   REPAROS.forEach(r => { estado.sala.reparos[r.id] = true; });   // o ponto novo já vem reformado
-  estado.sala.conservacao = 100;
+  estado.sala.conservacao = 100; estado.sala.sujeira = 0; estado.sala.poeira = 0;
   limparAndantes();
   if (estado.negocio.aberto && p.dias) addMod({ id: 'mudanca', tipo: 'fechado', dias: p.dias, rotulo: 'Mudança', icone: '🚚' });
   registrar(`Mudança para ${p.nome}! 🚚`);
@@ -140,11 +140,11 @@ function fecharMesFiliais(receitaMatriz, mes) {
     f.meses++; f.fracao = 1;
     f.historico.unshift({ mes, receita: Math.round(receita), lucro });
     f.historico = f.historico.slice(0, 6);
-    detalhes.push({ nome: b.nome, icone: b.icone, lucro });
+    detalhes.push({ nome: b.nome, icone: b.icone, lucro, receita: Math.round(receita) });
   });
   const total = detalhes.reduce((s, d) => s + d.lucro, 0);
   estado.dinheiro += total;
-  return { total, detalhes };
+  return { total, detalhes, receita: detalhes.reduce((s, d) => s + d.receita, 0) };
 }
 
 // ---------- painel ----------

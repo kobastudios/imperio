@@ -68,6 +68,7 @@ function simularPartida(segmento, maxDias = 2200) {
     if (estado.metas.nivel >= NIVEIS.length - 1) break;
 
     const n = estado.negocio, ontem = n.ontem || {};
+    log.sujeiraMax = Math.max(log.sujeiraMax || 0, estado.sala.sujeira);
     // folga quando a energia acaba
     if (estado.energia < 25) n.folgaAmanha = true;
     // equipe: contrata quando perde cliente e há caixa; sem lugar, compra móvel de atendimento
@@ -85,6 +86,12 @@ function simularPartida(segmento, maxDias = 2200) {
       }
     }
     equipe().forEach(f => { if (f.satisfacao < 35 && estado.dinheiro > f.salario * 2) { acaoFuncionario(f.id, 'bonus'); fechaUI(); } });
+    // limpeza: faxineira quando a equipe cresce; antes disso, faxina quando a sala suja
+    if (!estado.equipe.faxineira && equipe().length >= 2 && estado.dinheiro > 6000) { contratarFaxineira(); fechaUI(); }
+    else if (estado.sala.sujeira >= 10) { if (estado.energia >= 60) limparSala('voce'); else if (estado.dinheiro > 2000) limparSala('diarista'); }
+    // benefícios da equipe
+    if (!temBeneficio('ar') && equipe().length >= 2 && estado.dinheiro > 6000) { alternarBeneficio('ar'); fechaUI(); }
+    if (!temBeneficio('cafe') && equipe().length >= 3 && estado.dinheiro > 5000) { alternarBeneficio('cafe'); fechaUI(); }
     // decoração barata quando sobra dinheiro (sobe o ambiente)
     if (estado.dinheiro > 15000 && ambiente() < 0.25) ['planta', 'luminaria', 'tapete', 'estante'].some(t => comprarMovel(t, 12000));
     // marketing: uma campanha por vez, com boa afinidade e custando pouco do caixa
@@ -113,7 +120,7 @@ function simularPartida(segmento, maxDias = 2200) {
       equipe: equipe().length, ponto: estado.sala.ponto, filiais: estado.filiais.length, nivel: estado.metas.nivel,
     });
   }
-  log.fim = { dia: estado.dia, meses: estado.negocio.historico.length, caixa: Math.round(estado.dinheiro), rep: Math.round(estado.reputacao), nivel: estado.metas.nivel, filiais: estado.filiais.length, ponto: estado.sala.ponto };
+  log.fim = { impostos: Math.round(estado.impostos.pagos || 0), sujeiraMax: log.sujeiraMax || 0, dia: estado.dia, meses: estado.negocio.historico.length, caixa: Math.round(estado.dinheiro), rep: Math.round(estado.reputacao), nivel: estado.metas.nivel, filiais: estado.filiais.length, ponto: estado.sala.ponto };
   // devolve o jogo como estava
   if (saveAntes) localStorage.setItem(SAVE_KEY, saveAntes); else localStorage.removeItem(SAVE_KEY);
   return log;

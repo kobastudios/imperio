@@ -179,6 +179,7 @@ function encerrarDia() {
     }
   }
   atualizarEquipeDia(d);
+  confortoDia(d);
   marketingDia(d);
   estado.dia++;
   n.progressoDia = 0;
@@ -202,14 +203,16 @@ function fecharMes() {
     if (n.emprestimo.restantes <= 0) { n.emprestimo = null; quitado = true; stat('quitou', true); }
   }
   const salarios = Math.round(m.salarios || 0), marketing = m.marketing || 0;   // marketing já foi pago no lançamento
-  estado.dinheiro -= contas + parcela + salarios;
+  const beneficios = custoBeneficios();
+  estado.dinheiro -= contas + parcela + salarios + beneficios;
   const fil = fecharMesFiliais(m.receita, n.historico.length + 1);   // já soma/subtrai do caixa
   const rel = {
-    mes: n.historico.length + 1, receita: m.receita, insumos: m.insumos, salarios, marketing, contas, parcela,
+    mes: n.historico.length + 1, receita: m.receita, insumos: m.insumos, salarios, marketing, contas, parcela, beneficios,
     filiais: fil.total, detalheFiliais: fil.detalhes,
-    lucro: m.receita - m.insumos - salarios - marketing - contas - parcela + fil.total, clientes: m.clientes, perdidos: m.perdidos,
+    lucro: m.receita - m.insumos - salarios - marketing - contas - parcela - beneficios + fil.total, clientes: m.clientes, perdidos: m.perdidos,
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0,
   };
+  impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   registrarMesMetas(rel);
   n.historico.push(rel);
@@ -588,8 +591,11 @@ function abrirBanco() {
       <button class="nav-fechar canto" id="fechar-banco" aria-label="Fechar">✕</button>
       <h2>🏦 Banco</h2>
       ${corpo}
+      ${htmlImpostoBanco()}
     </div>`, 'fechavel');
   $('fechar-banco').onclick = fecharOverlay;
+  const bpi = $('banco-pagar-imp');
+  if (bpi) bpi.onclick = () => { if (pagarDividaImposto()) { salvar(); render(); abrirBanco(); } };
   ui.overlay.querySelectorAll('[data-valor]').forEach(b => b.onclick = () => {
     const v = +b.dataset.valor;
     estado.dinheiro += v;
@@ -620,6 +626,8 @@ function linhasRelatorio(r) {
     ${r.marketing ? linha('Marketing', '− ' + fmt(r.marketing), 'neg') : ''}
     ${r.parcial ? '' : linha(aluguelPonto() ? 'Contas fixas + aluguel' : 'Contas fixas', '− ' + fmt(r.contas), 'neg')}
     ${(r.detalheFiliais || []).map(d => linha(`${d.icone} Filial ${d.nome}`, (d.lucro >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.lucro)), d.lucro >= 0 ? 'pos' : 'neg')).join('')}
+    ${r.beneficios ? linha('Benefícios da equipe', '− ' + fmt(r.beneficios), 'neg') : ''}
+    ${linhasImposto(r)}
     ${r.parcela ? linha('Parcela do empréstimo', '− ' + fmt(r.parcela), 'neg') : ''}
     ${r.socio ? linha('Parte do sócio investidor', '− ' + fmt(r.socio), 'neg') : ''}
     ${linha(r.lucro >= 0 ? 'Lucro' : 'Prejuízo', fmt(r.lucro), 'total ' + (r.lucro >= 0 ? 'pos' : 'neg'))}
@@ -671,12 +679,14 @@ function mostrarRelatorioMes(r, quitado) {
       <p class="sub-card">${esc(estado.empresa.nome)} · ${r.clientes} cliente(s) atendido(s)${r.perdidos ? ` · ${r.perdidos} perdido(s)` : ''} · reputação ${r.rep >= 0 ? '+' : ''}${r.rep.toFixed(1).replace('.', ',')}</p>
       ${linhasRelatorio(r)}
       ${perfilClientes(r.tipos, r.gorjetas)}
+      ${htmlImpostoRelatorio(r)}
       ${quitado ? '<div class="aviso aviso-ok">🎉 Última parcela paga: empréstimo quitado!</div>' : ''}
       ${estado.dinheiro < 0 ? `<div class="aviso">⚠️ Caixa negativo (${fmt(estado.dinheiro)})! Abaixo de ${fmt(CAIXA_FALENCIA)} a empresa vai à falência. Considere um empréstimo.</div>` : ''}
       <div class="aviso aviso-info">${dicaGestao(r.perdidos)}</div>
       <div class="acoes"><button class="btn btn-primario" id="rel-ok">Continuar</button></div>
     </div>`);
   $('rel-ok').onclick = fecharOverlay;
+  ligarImpostoRelatorio(r, () => mostrarRelatorioMes(r, quitado));
 }
 
 function abrirRelatorios() {
@@ -697,6 +707,7 @@ function abrirRelatorios() {
         <div><small>Ambiente</small><strong>+${Math.round(ambiente() * 100)}%</strong></div>
         <div><small>Ticket médio</small><strong>${fmt(o.ticket)}</strong></div>
         <div><small>Empréstimo</small><strong>${n.emprestimo ? `${n.emprestimo.restantes}x ${fmt(n.emprestimo.parcela)}` : 'Nenhum'}</strong></div>
+        <div><small>Imposto previsto</small><strong>${(() => { const e = impostoEstimado(); return e ? fmt(e.valor) : 'Carência'; })()}</strong></div>
       </div>
       <h4>Mês atual (dia ${n.diasNoMes} de 30)</h4>
       ${linhasRelatorio(parcial)}

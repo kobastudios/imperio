@@ -381,4 +381,38 @@ const EVENTOS = [
           return op().presencial ? 'Prepare o estoque e a equipe!' : 'Aproveite para descansar e planejar.'; } },
     ],
   },
+  {
+    // especial: não entra no sorteio comum; aparece quando há imposto atrasado há meses
+    id: 'receita', icone: '🦁', titulo: 'Carta da Receita Federal', especial: true, chance: 0.2, peso: 0, repetirApos: 25,
+    cond: () => estado.impostos.divida > 0 && estado.impostos.atraso >= IMPOSTO.avisoMeses,
+    preparar: () => ({ d: Math.round(estado.impostos.divida), m: estado.impostos.atraso }),
+    texto: ({ d, m }) => `O Leão mandou carta: são ${fmt(d)} em impostos atrasados há ${m} meses. Se não regularizar, vem multa pesada e o nome da empresa fica sujo na praça.`,
+    escolhas: ({ d }) => [
+      { rotulo: 'Pagar tudo agora', dica: fmt(d), custo: d,
+        fazer: () => { pagar(d); estado.impostos.divida = 0; estado.impostos.atraso = 0;
+          return 'Dívida quitada! O contador respirou aliviado e a empresa está em dia com a Receita.'; } },
+      { rotulo: 'Parcelar em 6 vezes', dica: `+20% de encargos · 6x de ${fmt(Math.round(d * 1.2 / 6))} no fechamento`,
+        fazer: () => {
+          const valor = Math.round(d * 1.2 / 6);
+          evs().obrigacoes = (evs().obrigacoes || []).concat({ tipo: 'imposto', meses: 6, valor, icone: '🦁', rotulo: 'Parcelamento de impostos' });
+          estado.impostos.divida = 0; estado.impostos.atraso = 0;
+          return `Parcelamento aprovado: 6 parcelas de ${fmt(valor)}, cobradas no fechamento de cada mês.`;
+        } },
+      { rotulo: 'Ignorar a carta', dica: 'multa de 20% na dívida e −8 de reputação',
+        fazer: () => { estado.impostos.divida = Math.round(estado.impostos.divida * 1.2); mudarRep(-8);
+          return 'A carta foi para a gaveta... e a notícia de que a empresa deve na praça se espalhou. Multa de 20% e −8 de reputação.'; } },
+    ],
+  },
+  {
+    id: 'ar_quebrou', icone: '🥵', titulo: 'O ar-condicionado pifou!', peso: () => verao() ? 4 : 1.5, repetirApos: 60,
+    cond: () => arFuncionando(),
+    texto: () => `O ar-condicionado fez um barulho estranho e parou de gelar${verao() ? ', bem no meio do verão' : ''}. A equipe já está se abanando com o que tiver na mão.`,
+    escolhas: () => [
+      { rotulo: 'Chamar o técnico hoje', dica: `${fmt(350)} · volta a funcionar na hora`, custo: 350,
+        fazer: () => { pagar(350); return 'O técnico trocou o capacitor e o ar voltou a gelar. Ufa!'; } },
+      { rotulo: 'Esperar a peça da garantia', dica: 'Grátis · 8 dias sem ar',
+        fazer: () => { addMod({ id: 'ar_quebrado', tipo: 'conforto', dias: 8, rotulo: 'Ar-condicionado quebrado', icone: '🥵' });
+          return 'A peça chega em 8 dias. Até lá, ventilador e paciência...'; } },
+    ],
+  },
 ];

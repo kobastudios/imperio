@@ -82,7 +82,7 @@ function salvar() {
 let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
-  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoMarketing();
+  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoMarketing();
   garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
 }
 garantirTudo();
@@ -137,6 +137,7 @@ function render() {
     medalhas: jogando ? estado.metas.nivel : 0,
     interativo: jogando,
     conservacao: estado.sala.conservacao,
+    sujeira: jogando ? Math.floor((estado.sala.sujeira || 0) / 7) : 0,
     nome: jogando ? estado.nome : '',
     jogador: estado.perfil,
     notificacao: jogando && estado.naoLidas > 0,

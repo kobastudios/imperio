@@ -5,14 +5,14 @@
 //  Tudo é servido pelo próprio site: nenhum arquivo de terceiros.
 // =============================================================
 
-const VERSAO = 'dzi-v1.5.0';
+const VERSAO = 'dzi-v1.6.0';
 const ARQUIVOS = [
   './', 'index.html', 'politica-privacidade.html', 'manifest.webmanifest', 'css/style.css',
   'fontes/fredoka-latin.woff2', 'fontes/fredoka-latin-ext.woff2', 'js/vendor/three.min.js',
   'js/data.js', 'js/data-reforma.js', 'js/data-negocio.js', 'js/data-equipe.js', 'js/data-marketing.js',
   'js/data-eventos.js', 'js/data-expansao.js', 'js/data-metas.js', 'js/data-clientes.js',
   'js/personagem.js', 'js/config.js', 'js/audio.js', 'js/festa.js', 'js/iso.js', 'js/iso3d.js', 'js/reforma.js',
-  'js/negocio.js', 'js/equipe.js', 'js/marketing.js', 'js/eventos.js', 'js/expansao.js', 'js/metas.js',
+  'js/negocio.js', 'js/equipe.js', 'js/marketing.js', 'js/eventos.js', 'js/impostos.js', 'js/conforto.js', 'js/expansao.js', 'js/metas.js',
   'js/semanais.js', 'js/game.js', 'js/backup.js', 'js/ausencia.js', 'js/tutorial.js', 'js/sobre.js', 'js/pwa.js',
   'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone-maskable-512.png', 'icones/apple-touch-icon.png',
 ];

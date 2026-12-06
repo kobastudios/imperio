@@ -82,6 +82,8 @@ const Som = (() => {
     },
     // "tchan!" de imprevisto: duas notas em tensão que resolvem
     evento: t => { tom(587, t, 0.16, { tipo: 'triangle', vol: 0.11 }); tom(831, t + 0.12, 0.35, { tipo: 'triangle', vol: 0.1 }); tom(880, t + 0.3, 0.45, { vol: 0.07 }); },
+    // vassoura: três "vush" e um brilho de limpo
+    faxina: t => { for (let i = 0; i < 3; i++) chiado(t + i * 0.16, 0.13, { vol: 0.16, freq: 3000 + i * 600, q: 0.6 }); tom(1760, t + 0.5, 0.35, { vol: 0.06 }); tom(2637, t + 0.58, 0.45, { vol: 0.05 }); },
     // estalo do confete
     festa: t => { for (let i = 0; i < 2; i++) { chiado(t + i * 0.12, 0.08, { vol: 0.18, freq: 2500, q: 0.7 }); tom(1400 + i * 500, t + i * 0.12 + 0.03, 0.25, { vol: 0.06 }); } },
   };

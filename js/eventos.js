@@ -57,6 +57,9 @@ function eventosDia(podeSortear) {
   // datas do calendário (Natal, Black Friday...) acontecem sempre no dia marcado
   const datado = EVENTOS.find(ev => ev.data && ehData(...ev.data) && podeAcontecer(ev));
   if (datado) return mostrarEvento(datado);
+  // eventos especiais (ex.: Receita cobrando imposto atrasado) furam a fila quando a condição aparece
+  const especial = EVENTOS.find(ev => ev.especial && podeAcontecer(ev) && Math.random() < (ev.chance || 0.2));
+  if (especial) return mostrarEvento(especial);
   if (estado.dia - e.ultimo < EVENTOS_CONFIG.intervaloMin || Math.random() > EVENTOS_CONFIG.chanceDia) return;
   const ev = sortearEvento();
   if (ev) mostrarEvento(ev);
@@ -75,13 +78,18 @@ function obrigacoesMes(rel) {
       rel.socio = (rel.socio || 0) + v;
       rel.lucro -= v;
     }
+    if (o.tipo === 'imposto') {
+      estado.dinheiro -= o.valor;
+      rel.parcImposto = (rel.parcImposto || 0) + o.valor;
+      rel.lucro -= o.valor;
+    }
     if (o.meses <= 0) { registrar(`${o.icone} Fim do acordo: ${o.rotulo}.`); toast(`Fim do acordo: ${o.rotulo}`, o.icone); }
   });
   e.obrigacoes = e.obrigacoes.filter(o => o.meses > 0);
 }
 
 function sortearEvento() {
-  const candidatos = EVENTOS.filter(ev => !ev.data && podeAcontecer(ev));
+  const candidatos = EVENTOS.filter(ev => !ev.data && !ev.especial && podeAcontecer(ev));
   const peso = ev => typeof ev.peso === 'function' ? ev.peso() : ev.peso;
   let total = candidatos.reduce((s, ev) => s + peso(ev), 0), r = Math.random() * total;
   for (const ev of candidatos) { r -= peso(ev); if (r <= 0) return ev; }
