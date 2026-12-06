@@ -340,10 +340,12 @@ function telaTitulo() {
       <div class="acoes coluna">
         ${salvo ? '<button class="btn btn-primario" id="continuar">▶ Continuar</button>' : ''}
         <button class="btn ${salvo ? '' : 'btn-primario'}" id="novo">✨ Novo jogo</button>
+        ${typeof Pwa !== 'undefined' && Pwa.temAtualizacao() ? '<button class="btn btn-instalar" id="home-atualizar">⬆️ Atualizar o jogo</button>' : ''}
         <button class="btn" id="home-config">⚙️ Configurações</button>
+        <button class="btn" id="home-sobre">ℹ️ Sobre</button>
         ${typeof Pwa !== 'undefined' && Pwa.podeInstalar() ? '<button class="btn btn-instalar" id="home-instalar">📲 Instalar app</button>' : ''}
       </div>
-      <p class="home-versao">v1.1 · funciona offline depois da primeira visita</p>
+      <p class="home-versao">v${VERSAO_APP} · ${ESTUDIO}</p>
     </div>`, 'overlay-home');
   $('novo').onclick = () => {
     if (!salvo || salvo.etapa !== 'jogo') return novoJogo();
@@ -353,6 +355,8 @@ function telaTitulo() {
   if (salvo) $('continuar').onclick = continuar;
   $('home-config').onclick = () => abrirConfiguracoes(telaTitulo);
   if ($('home-instalar')) $('home-instalar').onclick = () => Pwa.instalar();
+  if ($('home-atualizar')) $('home-atualizar').onclick = () => { $('home-atualizar').textContent = '⬆️ Atualizando...'; Pwa.atualizarAgora(); };
+  $('home-sobre').onclick = () => abrirSobre(telaTitulo);
 }
 
 function sairDaHome() {
@@ -630,12 +634,14 @@ function abrirMenu() {
         <button class="btn btn-primario" id="m-voltar">Voltar ao jogo</button>
         <button class="btn" id="m-personagem">✏️ Editar personagem</button>
         <button class="btn" id="m-config">⚙️ Configurações</button>
+        <button class="btn" id="m-sobre">ℹ️ Sobre o jogo</button>
         <button class="btn" id="m-home">🏠 Tela inicial</button>
         <button class="btn btn-perigo" id="m-reiniciar">Recomeçar do zero</button>
       </div>
     </div>`, 'fechavel');
   $('m-voltar').onclick = fecharOverlay;
   $('m-config').onclick = () => abrirConfiguracoes();
+  $('m-sobre').onclick = () => abrirSobre(abrirMenu);
   $('m-home').onclick = () => { salvar(); telaTitulo(); };
   $('m-personagem').onclick = () => abrirCriacao(() => { fecharOverlay(); render(); }, true);
   $('m-reiniciar').onclick = () => {

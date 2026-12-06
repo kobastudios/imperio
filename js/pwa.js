@@ -11,16 +11,23 @@ const Pwa = (() => {
   // pede ao navegador para não apagar o save quando faltar espaço
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
+  let registro = null;
+  // troca para a versão que já foi baixada (a página recarrega sozinha no controllerchange)
+  const aplicar = sw => { if (!sw) return; if (emJogo()) salvar(); sw.postMessage('atualizar'); };
+  const temAtualizacao = () => !!(registro && registro.waiting && navigator.serviceWorker.controller);
+
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => {
       navigator.serviceWorker.register('sw.js').then(reg => {
+        registro = reg;
         // versão nova baixada e esperando: oferece atualizar
         const avisar = sw => {
           if (!navigator.serviceWorker.controller) return;   // primeira instalação: nada a atualizar
+          if (naTitulo && ui.overlay.querySelector('.card-home')) telaTitulo();   // mostra o botão na home
           if (document.querySelector('.toast-fixo')) return;
           const t = toast('Versão nova do jogo disponível! Toque aqui para atualizar.', '⬆️', true);
           t.style.pointerEvents = 'auto'; t.style.cursor = 'pointer';
-          t.onclick = () => { if (emJogo()) salvar(); t.textContent = '⬆️ Atualizando...'; sw.postMessage('atualizar'); };
+          t.onclick = () => { t.textContent = '⬆️ Atualizando...'; aplicar(sw); };
         };
         if (reg.waiting) avisar(reg.waiting);
         reg.addEventListener('updatefound', () => {
@@ -45,6 +52,22 @@ const Pwa = (() => {
   });
 
   return {
+    instalado,
+    temAtualizacao,
+    atualizarAgora: () => aplicar(registro && registro.waiting),
+    // pergunta ao servidor se há versão nova: 'nova' | 'atual' | 'offline' | 'indisponivel'
+    async procurarAtualizacao() {
+      if (!registro) return 'indisponivel';
+      if (temAtualizacao()) return 'nova';
+      if (!navigator.onLine) return 'offline';
+      try { await registro.update(); } catch (e) { return 'offline'; }
+      const sw = registro.installing;
+      if (sw) await new Promise(ok => {   // espera terminar de baixar (até 20 s)
+        const fim = () => ['installed', 'redundant', 'activated'].includes(sw.state) && ok();
+        sw.addEventListener('statechange', fim); setTimeout(ok, 20000); fim();
+      });
+      return temAtualizacao() ? 'nova' : 'atual';
+    },
     podeInstalar: () => !instalado() && (!!pedidoInstalar || ehIOS),
     async instalar() {
       if (pedidoInstalar) {

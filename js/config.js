@@ -3,6 +3,10 @@
 //  "recomeçar do zero"): volumes, qualidade gráfica
 // =============================================================
 
+// versão mostrada no jogo — suba junto com a VERSAO do sw.js
+const VERSAO_APP = '1.2.0';
+const ESTUDIO = 'Koba Studios';
+
 const CFG_KEY = 'dzi_config';
 const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, qualidade: 'alta', mudo: false, vibracao: true };
 const cfg = (() => {

@@ -15,4 +15,9 @@ Depois abra http://localhost:8080.
 
 ## Publicar uma versão nova
 
-Ao mudar qualquer arquivo do jogo, suba a constante `VERSAO` em `sw.js` para os jogadores receberem a atualização.
+Ao mudar qualquer arquivo do jogo, suba juntas:
+
+- a constante `VERSAO` em `sw.js` (é o que faz os jogadores receberem a atualização);
+- a constante `VERSAO_APP` em `js/config.js` (é o número mostrado na tela inicial e em Sobre).
+
+Um jogo da Koba Studios.
