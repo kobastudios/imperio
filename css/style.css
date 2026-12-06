@@ -759,3 +759,13 @@ button { touch-action: manipulation; }
 .sobre-atualizacao .acoes { margin: 0 0 .5rem; justify-content: center; }
 .sobre-atualizacao small { color: var(--tinta-2); font-size: .78rem; }
 .sobre-copy { font-size: .75rem; color: var(--tinta-2); margin: 0 0 .6rem; }
+
+/* ---------- Metas da semana ---------- */
+.obj-titulo { list-style: none; font-weight: 700; font-size: .82rem; color: var(--tinta-2); margin: .6rem 0 .2rem; padding-top: .5rem; border-top: 2px dashed var(--borda); }
+.obj.semanal small { display: block; }
+.obj.semanal.feito { opacity: .75; }
+.obj.semanal.falhou { opacity: .55; }
+.semanal-trilho { height: 5px; background: var(--creme-2); border-radius: 99px; margin-top: .3rem; overflow: hidden; }
+.semanal-trilho i { display: block; height: 100%; background: linear-gradient(90deg, #ffd166, var(--laranja)); border-radius: 99px; }
+.obj.semanal.feito .semanal-trilho i { background: var(--verde); }
+.objetivos ul { max-height: min(60vh, 520px); overflow-y: auto; }

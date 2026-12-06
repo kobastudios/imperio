@@ -185,6 +185,7 @@ function encerrarDia() {
   n.diasNoMes++;
   diaAtual = null; agenda = [];
   registrarDiaMetas();
+  semanaisDia(d);
   const fimDoMes = n.diasNoMes >= 30;
   if (fimDoMes) fecharMes();
   eventosDia(!fimDoMes);          // no dia do fechamento não sorteia imprevisto
@@ -209,6 +210,7 @@ function fecharMes() {
     lucro: m.receita - m.insumos - salarios - marketing - contas - parcela + fil.total, clientes: m.clientes, perdidos: m.perdidos,
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0,
   };
+  obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   registrarMesMetas(rel);
   n.historico.push(rel);
   n.melhorMes = Math.max(n.melhorMes, m.receita);
@@ -617,6 +619,7 @@ function linhasRelatorio(r) {
     ${r.parcial ? '' : linha(aluguelPonto() ? 'Contas fixas + aluguel' : 'Contas fixas', '− ' + fmt(r.contas), 'neg')}
     ${(r.detalheFiliais || []).map(d => linha(`${d.icone} Filial ${d.nome}`, (d.lucro >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.lucro)), d.lucro >= 0 ? 'pos' : 'neg')).join('')}
     ${r.parcela ? linha('Parcela do empréstimo', '− ' + fmt(r.parcela), 'neg') : ''}
+    ${r.socio ? linha('Parte do sócio investidor', '− ' + fmt(r.socio), 'neg') : ''}
     ${linha(r.lucro >= 0 ? 'Lucro' : 'Prejuízo', fmt(r.lucro), 'total ' + (r.lucro >= 0 ? 'pos' : 'neg'))}
   </table>`;
 }

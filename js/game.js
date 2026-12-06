@@ -83,7 +83,7 @@ let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
   garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoMarketing();
-  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoMetas(); garantirEstadoPersonagem();
+  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
 }
 garantirTudo();
 let naTitulo = true;
@@ -271,7 +271,8 @@ function renderObjetivos() {
   const itens =
     (feitos.length ? `<li class="obj feito resumo"><span class="obj-icone">✅</span><div><strong>${feitos.length} de ${OBJETIVOS.length} concluídos</strong></div></li>` : '') +
     pendentes.slice(0, 3).map((o, i) => li(o, i === 0 ? 'ativo' : 'bloqueado')).join('') +
-    (pendentes.length ? '' : objetivoCarreira());
+    (pendentes.length ? '' : objetivoCarreira()) +
+    htmlSemanais();
   const aberto = ui.objetivos.hasAttribute('open');
   ui.objetivos.innerHTML = `<summary>🎯 Objetivos</summary><ul>${itens}</ul>`;
   if (aberto) ui.objetivos.setAttribute('open', '');

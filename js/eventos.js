@@ -35,25 +35,53 @@ function alertasNaSala() {
 }
 
 // ---------- fim do dia ----------
+// ---------- calendário do jogo: o dia 1 é 1º de janeiro, meses de 30 dias ----------
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const mesDoAno = () => Math.floor((estado.dia - 1) / 30) % 12;          // 0 = janeiro
+const diaDoMes = () => ((estado.dia - 1) % 30) + 1;
+const ehData = (mes, dia) => mesDoAno() === mes && diaDoMes() === dia;
+
+const podeAcontecer = ev => {
+  const visto = evs().vistos[ev.id];
+  if (ev.unico && visto !== undefined) return false;
+  if (visto !== undefined && estado.dia - visto < (ev.repetirApos || EVENTOS_CONFIG.repetirApos)) return false;
+  try { return ev.cond(); } catch (err) { return false; }
+};
+
 function eventosDia(podeSortear) {
   const e = evs();
   e.mods.forEach(m => m.dias--);
   e.mods.filter(m => m.dias <= 0).forEach(m => toast(`Fim do efeito: ${m.rotulo}`, m.icone));
   e.mods = e.mods.filter(m => m.dias > 0);
   if (!podeSortear || estado.negocio.totalClientes < EVENTOS_CONFIG.clientesMin) return;
+  // datas do calendário (Natal, Black Friday...) acontecem sempre no dia marcado
+  const datado = EVENTOS.find(ev => ev.data && ehData(...ev.data) && podeAcontecer(ev));
+  if (datado) return mostrarEvento(datado);
   if (estado.dia - e.ultimo < EVENTOS_CONFIG.intervaloMin || Math.random() > EVENTOS_CONFIG.chanceDia) return;
   const ev = sortearEvento();
   if (ev) mostrarEvento(ev);
 }
 
-function sortearEvento() {
+// ---------- compromissos de vários meses (ex.: sócio investidor) ----------
+// chamado no fechamento do mês, antes de calcular o relatório final
+function obrigacoesMes(rel) {
   const e = evs();
-  const candidatos = EVENTOS.filter(ev => {
-    const visto = e.vistos[ev.id];
-    if (ev.unico && visto !== undefined) return false;
-    if (visto !== undefined && estado.dia - visto < EVENTOS_CONFIG.repetirApos) return false;
-    try { return ev.cond(); } catch (err) { return false; }
+  e.obrigacoes = (e.obrigacoes || []).filter(o => o.meses > 0);
+  e.obrigacoes.forEach(o => {
+    o.meses--;
+    if (o.tipo === 'socio' && rel.lucro > 0) {
+      const v = Math.round(rel.lucro * o.pct);
+      estado.dinheiro -= v;
+      rel.socio = (rel.socio || 0) + v;
+      rel.lucro -= v;
+    }
+    if (o.meses <= 0) { registrar(`${o.icone} Fim do acordo: ${o.rotulo}.`); toast(`Fim do acordo: ${o.rotulo}`, o.icone); }
   });
+  e.obrigacoes = e.obrigacoes.filter(o => o.meses > 0);
+}
+
+function sortearEvento() {
+  const candidatos = EVENTOS.filter(ev => !ev.data && podeAcontecer(ev));
   const peso = ev => typeof ev.peso === 'function' ? ev.peso() : ev.peso;
   let total = candidatos.reduce((s, ev) => s + peso(ev), 0), r = Math.random() * total;
   for (const ev of candidatos) { r -= peso(ev); if (r <= 0) return ev; }

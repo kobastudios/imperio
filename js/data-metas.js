@@ -64,5 +64,7 @@ const CONQUISTAS = [
   { id: 'imprevistos', icone: '🛡️', nome: 'Casca grossa', desc: 'Enfrentar 10 imprevistos', ok: () => st().eventos >= 10 },
   { id: 'mudanca', icone: '🚚', nome: 'Casa nova', desc: 'Mudar para um ponto maior', ok: () => estado.sala.ponto !== 'sala' },
   { id: 'filial1', icone: '🏙️', nome: 'Primeira filial', desc: 'Abrir uma filial', ok: () => estado.expansao.jaFilial },
+  { id: 'semana1', icone: '🏅', nome: 'Semana perfeita', desc: 'Cumprir as 3 metas de uma semana', ok: () => (st().semanasPerfeitas || 0) >= 1 },
+  { id: 'semana10', icone: '🔥', nome: 'Ritmo de campeão', desc: 'Fechar 10 semanas perfeitas', ok: () => (st().semanasPerfeitas || 0) >= 10 },
   { id: 'ano', icone: '📅', nome: 'Primeiro aniversário', desc: 'Completar 12 meses de operação', ok: () => estado.negocio.historico.length >= 12 },
 ];
