@@ -22,7 +22,7 @@ function capFuncionario(f) {
   return cargo().capacidade * (0.6 + f.hab * 0.15) * mult;
 }
 const capacidadeEquipe = () => estado.segmento ? equipe().reduce((s, f) => s + capFuncionario(f), 0) : 0;
-const folhaMensal = () => equipe().reduce((s, f) => s + f.salario, 0) + salarioFaxineira();
+const folhaMensal = () => equipe().reduce((s, f) => s + f.salario, 0) + salarioFaxineira() + (estado.gestao ? salariosGestao() : 0);
 
 // Efeitos das características (com teto)
 const multInsumos = () => 1 - Math.min(0.15, 0.05 * contaTraco('economico'));
@@ -107,6 +107,7 @@ function atualizarEquipeDia(dia) {
       if (conforto.neg) neg.push(conforto.neg);   // calor do verão sem ar-condicionado
       let somaNeg = neg.reduce((s, v) => s + v, 0);
       if (f.traco === 'pontual') somaNeg /= 2;
+      if (ges().rh) somaNeg *= 0.7;               // o RH escuta e resolve antes de virar problema
       delta += somaNeg;
       if (amb >= 0.1) delta += 0.3;
       delta += conforto.pos;                      // ar-condicionado e café
@@ -122,6 +123,7 @@ function atualizarEquipeDia(dia) {
     if (f.satisfacao < EQUIPE_CONFIG.pedeDemissao) saidas.push(f);
   });
   saidas.forEach(f => {
+    talvezProcesso(f, false);
     removerFuncionario(f);
     registrar(`${f.nome} pediu demissão.`);
     toast(`${f.nome} pediu demissão!`, '🚪');
@@ -178,6 +180,7 @@ function acaoFuncionario(id, acao) {
   } else if (acao === 'demitir') {
     if (confirmando !== id) { confirmando = id; abrirEquipe(true); return; }
     estado.dinheiro -= f.salario;
+    talvezProcesso(f, true);
     removerFuncionario(f);
     registrar(flexDe(f.nome, `${f.nome} foi demitido(a). Rescisão: ${fmt(f.salario)}.`));
     toast(flexDe(f.nome, `${f.nome} foi desligado(a)`), '📄');
@@ -262,6 +265,7 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>
       ${equipe().length ? `<h4>Sua equipe</h4><div class="lista-func">${cards}</div>`
         : '<div class="aviso aviso-info">💡 Sozinho você tem um limite de atendimento e se cansa todo dia. Cada funcionário aumenta a capacidade e poupa sua energia.</div>'}
+      ${htmlGestaoEquipe()}
       ${htmlConfortoEquipe()}
       <div class="titulo-cand">
         <h4>Candidatos da semana</h4>
@@ -275,6 +279,7 @@ function abrirEquipe(manterConfirmacao = false) {
   $('fechar-eq').onclick = fecharOverlay;
   $('anunciar').onclick = anunciarVaga;
   ligarConfortoEquipe();
+  ligarGestaoEquipe();
   ui.overlay.querySelectorAll('[data-contratar]').forEach(b => b.onclick = () => contratar(b.dataset.contratar));
   ui.overlay.querySelectorAll('[data-acao]').forEach(b => b.onclick = () => acaoFuncionario(b.dataset.id, b.dataset.acao));
 }

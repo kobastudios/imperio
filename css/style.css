@@ -293,6 +293,15 @@ p { margin: 0 0 .8em; }
 }
 .obra-topo { display: flex; justify-content: space-between; align-items: center; padding: .8rem 1rem 0; }
 .obra-topo h2 { margin: 0; font-size: 1.3rem; }
+.obra-botoes { display: flex; gap: .35rem; }
+.org-card { background: #fff; border: 2px solid #e2e5ee; border-radius: 14px; padding: .7rem .8rem; margin-bottom: .6rem; display: flex; flex-direction: column; gap: .4rem; }
+.org-topo { display: flex; justify-content: space-between; }
+.org-card small { color: var(--tinta-2); font-size: .78rem; }
+.org-acoes { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
+.org-ok { font-size: .78rem; color: var(--verde); font-weight: 600; }
+.obra.recolhida { bottom: auto; height: auto !important; }
+.obra.recolhida > :not(.obra-topo) { display: none; }
+.obra.recolhida .obra-topo { padding-bottom: .8rem; }
 .progresso-sala { padding: .6rem 1rem; }
 .progresso-rotulo { display: flex; justify-content: space-between; font-size: .85rem; color: var(--tinta-2); margin-bottom: .3rem; }
 .progresso-rotulo strong { color: var(--marrom); }
@@ -619,6 +628,7 @@ p { margin: 0 0 .8em; }
   .relogio { width: calc(100% - 1rem); top: .5rem; }
   .objetivos { top: 6rem; }
   .dica-obra { max-width: calc(100% - 1rem); left: .5rem; }
+  .obra.colocando { display: none; }
   .ferramenta { min-width: 60px; }
   .fala-texto { font-size: 1rem; }
 }

@@ -38,7 +38,7 @@ const kitCompleto = () => !!estado.segmento && kitFaltando().length === 0;
 function capacidade() {
   const o = op();
   const moveis = Math.max(0, estado.moveis.reduce((s, m) => s + (o.servico[m.tipo] || 0), 0) - menosMoveis());
-  const eq = Math.max(0, capacidadeEquipe() - menosPessoas()), pessoas = o.soloMax + eq;
+  const eq = Math.max(0, capacidadeEquipe() * multOrganizacao() - menosPessoas()), pessoas = o.soloMax + eq;
   return { moveis, solo: o.soloMax, equipe: eq, pessoas, efetiva: kitCompleto() ? Math.min(moveis, pessoas) : 0 };
 }
 function ambiente() {
@@ -47,7 +47,7 @@ function ambiente() {
   return Math.min(0.3, v);
 }
 function demandaEsperada() {
-  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multMarketing() * multEventoProcura() * multExpansao();
+  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multComercial() * multMarketing() * multEventoProcura() * multExpansao();
 }
 const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
 const prontoParaInaugurar = () =>
@@ -179,6 +179,7 @@ function encerrarDia() {
     }
   }
   atualizarEquipeDia(d);
+  gestaoDia(d);
   confortoDia(d);
   marketingDia(d);
   estado.dia++;

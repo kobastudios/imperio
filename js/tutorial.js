@@ -30,6 +30,8 @@ const PASSOS_TUTORIAL = [
   { id: 'equipe', icone: '👥', texto: () => 'Clientes indo embora sem atendimento? Contrate alguém em 👥 Equipe para atender mais gente.',
     quando: () => estado.negocio.aberto && estado.negocio.avisouPerdidos && !equipe().length && estado.empresa.cnpj,
     feito: () => equipe().length > 0, alvo: '#b-equipe' },
+  { id: 'organizacao', icone: '📋', texto: () => 'Sua equipe está crescendo e começou o bate-cabeça. Em 👥 Equipe › Gestão faça uma reunião de alinhamento, ou contrate um RH.',
+    quando: () => estado.negocio.aberto && equipe().length >= 2 && ges().org < 65, feito: () => ges().org >= 80, alvo: '#b-equipe' },
   { id: 'metas', icone: '🏆', texto: () => 'Primeiro mês fechado! Em 🏆 Metas você acompanha os níveis da carreira até o Império.',
     quando: () => estado.negocio.historico.length >= 1, alvo: '#b-metas' },
   { id: 'marketing', icone: '📣', texto: () => 'Quer mais clientes? Em 📣 Marketing dá para lançar panfletos, posts e anúncios. Escolha os que combinam com o seu público.',

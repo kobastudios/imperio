@@ -4,6 +4,7 @@
 
 let obraAberta = false;
 let abaObra = 'reparos';
+let obraRecolhida = false;        // painel encolhido só no título, para ver a sala
 let colocando = null;              // { tipo, rot, original }
 const escolhaVariante = {};        // reparo id → id da cor/piso escolhido
 
@@ -95,7 +96,10 @@ function renderObra() {
   ui.obra.innerHTML = `
     <div class="obra-topo">
       <h2>🔨 Reforma</h2>
-      <button class="nav-fechar" id="fechar-obra" aria-label="Fechar">✕</button>
+      <div class="obra-botoes">
+        <button class="nav-fechar" id="recolher-obra" aria-label="${obraRecolhida ? 'Abrir painel' : 'Recolher painel'}" title="${obraRecolhida ? 'Abrir painel' : 'Recolher para ver a sala'}">${obraRecolhida ? '▴' : '▾'}</button>
+        <button class="nav-fechar" id="fechar-obra" aria-label="Fechar">✕</button>
+      </div>
     </div>
     <div class="progresso-sala">
       <div class="progresso-rotulo"><span>Conservação da sala</span><strong>${pct}%</strong></div>
@@ -107,7 +111,9 @@ function renderObra() {
     </div>
     <div class="obra-lista" id="obra-lista">${abaObra === 'reparos' ? htmlReparos() : htmlMoveis()}</div>`;
 
+  ui.obra.classList.toggle('recolhida', obraRecolhida);
   $('fechar-obra').onclick = fecharObra;
+  $('recolher-obra').onclick = () => { obraRecolhida = !obraRecolhida; renderObra(); };
   ui.obra.querySelectorAll('.aba').forEach(b => b.onclick = () => { abaObra = b.dataset.aba; cancelarColocacao(); renderObra(); });
 
   ui.obra.querySelectorAll('[data-reparo]').forEach(b => b.onclick = () => executarReparo(b.dataset.reparo, +b.dataset.opcao));
@@ -219,6 +225,7 @@ function iniciarColocacao(tipo, original = null) {
     <button class="btn-mini" id="girar">↻ Girar${toqueNaTela ? '' : ' (R)'}</button>
     <button class="btn-mini" id="cancelar-col">Cancelar${toqueNaTela ? '' : ' (Esc)'}</button>`;
   ui.dicaObra.classList.remove('oculto');
+  ui.obra.classList.add('colocando');   // no celular o painel some para a sala inteira aparecer
   $('girar').onclick = girarColocacao;
   $('cancelar-col').onclick = cancelarColocacao;
   if (abaObra === 'moveis') renderObra();
@@ -236,6 +243,7 @@ function cancelarColocacao() {
   colocando = null;
   Iso.set({ fantasma: null });
   ui.dicaObra.classList.add('oculto');
+  ui.obra.classList.remove('colocando');
   salvar(); render();
   if (obraAberta && abaObra === 'moveis') renderObra();
 }
@@ -254,6 +262,7 @@ function colocarMovel(tx, ty) {
   colocando = null;
   Iso.set({ fantasma: null });
   ui.dicaObra.classList.add('oculto');
+  ui.obra.classList.remove('colocando');
   salvar(); render(); renderObra();
 }
 
