@@ -68,7 +68,7 @@ const TIPOS_CLIENTE = {
 };
 
 // Aparência variada para os clientes andando na sala
-const ESTILOS_CABELO = ['curto', 'curto', 'longo', 'coque', 'cacheado', 'careca', 'moicano'];
+const ESTILOS_CABELO = ['curto', 'curto', 'longo', 'coque', 'cacheado', 'careca', 'moicano', 'cachosLongos'];
 const CORPOS = [0.9, 1, 1, 1.1, 1.2];
 const CALCAS = ['#2f3b52', '#3d3d46', '#5b4a3a', '#2b4c7e', '#6b6f78'];
 // detalhes que deixam cada cliente diferente (metade sai sem nada)

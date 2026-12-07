@@ -7,14 +7,16 @@ let abaObra = 'reparos';
 let obraRecolhida = false;        // painel encolhido só no título, para ver a sala
 let colocando = null;              // { tipo, rot, original }
 const escolhaVariante = {};        // reparo id → id da cor/piso escolhido
+let previaObra = null;              // { reparo, tipo, id }: cor/piso em prévia na sala, ainda não pago
 
 // Quadrados ocupados pelo que já existe na sala
 const OCUPADO_FIXO = [
-  [3, 2], [4, 2], [5, 2], [3, 3], [4, 3], [5, 3],   // mesa do tio
   [0, 3], [0, 4],                                   // estante velha
   [0, 5],                                           // passagem da porta
-  [6, 3],                                           // você
 ];
+// a mesa do tio é um móvel (tipo 'mesaTio'); ao lado dela fica o seu lugar
+const MESA_TIO_INICIAL = { tipo: 'mesaTio', x: 3, y: 2, rot: 0 };
+const lugarVoce = (x, y, rot) => rot ? [x + 1, y + 3] : [x + 3, y + 1];
 const OCUPADO_TRALHAS = [
   [0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1],   // caixas
   [8, 0],                                           // planta morta
@@ -30,6 +32,8 @@ const reformaCompleta = () => REPAROS.every(r => reparoFeito(r.id));
 function garantirEstadoReforma() {
   estado.sala.reparos = estado.sala.reparos || {};
   estado.moveis = estado.moveis || [];
+  // v1.19: a mesa do tio deixou de ser fixa e virou um móvel que dá para mover
+  if (!estado.moveis.some(m => m.tipo === 'mesaTio')) estado.moveis.push({ ...MESA_TIO_INICIAL });
 }
 
 // ---------- ocupação do piso ----------
@@ -41,6 +45,7 @@ function tilesOcupados() {
     if (!def || def.piso) return;
     const [w, d] = tamanhoMovel(def, m.rot);
     for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) s.add(`${m.x + i},${m.y + j}`);
+    if (m.tipo === 'mesaTio') s.add(lugarVoce(m.x, m.y, m.rot).join(','));
   });
   return s;
 }
@@ -50,6 +55,10 @@ function podeColocar(tx, ty, w, d) {
   if (colocando && defMovel(colocando.tipo).piso) return true;
   const ocupados = tilesOcupados();
   for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (ocupados.has(`${tx + i},${ty + j}`)) return false;
+  if (colocando && colocando.tipo === 'mesaTio') {   // precisa sobrar o seu lugar ao lado da mesa
+    const [vx, vy] = lugarVoce(tx, ty, colocando.rot);
+    if (vx >= Iso.W || vy >= Iso.D || ocupados.has(`${vx},${vy}`)) return false;
+  }
   return true;
 }
 
@@ -84,6 +93,7 @@ function abrirObra() {
 
 function fecharObra() {
   cancelarColocacao();
+  previaObra = null;
   obraAberta = false;
   ui.obra.classList.add('oculto');
   ui.menuMovel.classList.add('oculto');
@@ -118,9 +128,13 @@ function renderObra() {
 
   ui.obra.querySelectorAll('[data-reparo]').forEach(b => b.onclick = () => executarReparo(b.dataset.reparo, +b.dataset.opcao));
   ui.obra.querySelectorAll('[data-variante]').forEach(b => b.onclick = () => {
-    escolhaVariante[b.dataset.para] = b.dataset.variante;
-    renderObra();
+    const r = REPAROS.find(x => x.id === b.dataset.para);
+    escolhaVariante[r.id] = b.dataset.variante;
+    const atual = r.variantes === 'parede' ? estado.sala.parede : estado.sala.piso;
+    previaObra = reparoFeito(r.id) && atual === b.dataset.variante ? null : { reparo: r.id, tipo: r.variantes, id: b.dataset.variante };
+    renderObra(); render();
   });
+  ui.obra.querySelectorAll('[data-trocar]').forEach(b => b.onclick = () => trocarVariante(b.dataset.trocar));
   ui.obra.querySelectorAll('[data-movel]').forEach(b => b.onclick = () => iniciarColocacao(b.dataset.movel));
   ligarLimpeza(renderObra);
 }
@@ -130,7 +144,14 @@ function htmlReparos() {
     const feito = reparoFeito(r.id);
     const bloqueio = r.requer && !reparoFeito(r.requer) ? REPAROS.find(x => x.id === r.requer).nome : null;
     let corpo = '';
-    if (feito) {
+    if (feito && r.variantes) {
+      // já feito: dá para trocar a cor/o piso, vendo antes na sala
+      const lista = r.variantes === 'parede' ? CORES_PAREDE : PISOS, atual = r.variantes === 'parede' ? estado.sala.parede : estado.sala.piso;
+      const sel = escolhaVariante[r.id] || atual || lista[0].id; escolhaVariante[r.id] = sel;
+      const custo = custoTroca(r), mudou = sel !== atual;
+      corpo = '<div class="status-ok">✓ Concluído · toque numa amostra para ver outra na sala</div>' + amostras(r, lista, sel)
+        + (mudou ? `<button class="opcao" data-trocar="${r.id}" ${custo > estado.dinheiro ? 'disabled' : ''}><span class="opcao-nome">Trocar para ${lista.find(v => v.id === sel).nome}</span><span class="opcao-info">${fmt(custo)} · 1 dia</span></button>` : '');
+    } else if (feito) {
       corpo = '<div class="status-ok">✓ Concluído</div>';
     } else if (bloqueio) {
       corpo = `<div class="status-bloq">🔒 Primeiro: ${bloqueio}</div>`;
@@ -139,10 +160,7 @@ function htmlReparos() {
         const lista = r.variantes === 'parede' ? CORES_PAREDE : PISOS;
         const sel = escolhaVariante[r.id] || lista[0].id;
         escolhaVariante[r.id] = sel;
-        corpo += `<div class="variantes">${lista.map(v => `
-          <button class="amostra ${v.id === sel ? 'sel' : ''}" data-para="${r.id}" data-variante="${v.id}" title="${v.nome}"
-            style="background:${r.variantes === 'parede' ? `linear-gradient(135deg, ${v.dir} 50%, ${v.esq} 50%)` : `repeating-conic-gradient(${v.a} 0 25%, ${v.b} 0 50%) 0 0 / 14px 14px`}"></button>`).join('')}
-          <span class="variante-nome">${lista.find(v => v.id === sel).nome}</span></div>`;
+        corpo += amostras(r, lista, sel) + '<p class="obra-dica">👀 A amostra escolhida já aparece na sala. Só é cobrado quando você confirmar abaixo.</p>';
       }
       corpo += r.opcoes.map((o, i) => {
         const semCaixa = o.custo > estado.dinheiro, semEnergia = o.energia > estado.energia;
@@ -165,7 +183,7 @@ function htmlReparos() {
 
 function htmlMoveis() {
   const seg = estado.segmento;
-  const ordenados = [...MOVEIS].sort((a, b) => (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
+  const ordenados = MOVEIS.filter(m => !m.fixa).sort((a, b) => (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
   const dicaObra = toqueNaTela
     ? 'Compre e toque no chão para posicionar. Toque num móvel já colocado para mover ou vender.'
     : 'Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.';
@@ -184,6 +202,29 @@ function htmlMoveis() {
     }).join('')}</div>`;
 }
 
+// amostras de cor/piso de um reparo
+function amostras(r, lista, sel) {
+  return `<div class="variantes">${lista.map(v => `
+    <button class="amostra ${v.id === sel ? 'sel' : ''}" data-para="${r.id}" data-variante="${v.id}" title="${v.nome}"
+      style="background:${r.variantes === 'parede' ? `linear-gradient(135deg, ${v.dir} 50%, ${v.esq} 50%)` : `repeating-conic-gradient(${v.a} 0 25%, ${v.b} 0 50%) 0 0 / 14px 14px`}"></button>`).join('')}
+    <span class="variante-nome">${lista.find(v => v.id === sel).nome}</span></div>`;
+}
+// trocar a cor ou o piso depois de pronto: custa o serviço profissional, sem ganhar conservação de novo
+const custoTroca = r => r.opcoes[r.opcoes.length - 1].custo;
+function trocarVariante(id) {
+  const r = REPAROS.find(x => x.id === id), custo = custoTroca(r);
+  if (!reparoFeito(id) || custo > estado.dinheiro) return;
+  estado.dinheiro -= custo;
+  som('obra');
+  passarDias(1, 0);
+  if (r.variantes === 'parede') estado.sala.parede = escolhaVariante[id];
+  if (r.variantes === 'piso') estado.sala.piso = escolhaVariante[id];
+  previaObra = null;
+  registrar(`Reforma: ${r.nome.toLowerCase()} trocado(a).`);
+  salvar(); render(); renderObra();
+  toast(`${r.nome}: troca concluída!`, r.icone);
+}
+
 // ---------- reparos ----------
 function executarReparo(id, iOpcao) {
   const r = REPAROS.find(x => x.id === id), o = r.opcoes[iOpcao];
@@ -192,6 +233,7 @@ function executarReparo(id, iOpcao) {
   som('obra');
   passarDias(o.dias, o.energia);
   estado.sala.reparos[id] = true;
+  previaObra = null;
   if (r.variantes === 'parede') estado.sala.parede = escolhaVariante[id];
   if (r.variantes === 'piso') estado.sala.piso = escolhaVariante[id];
   estado.sala.conservacao = Math.min(100, estado.sala.conservacao + r.ganho);
@@ -273,7 +315,7 @@ function abrirMenuMovel(i, x, y) {
   ui.menuMovel.innerHTML = `
     <div class="menu-movel-titulo">${def.icone} ${def.nome}</div>
     <button class="btn-mini" id="mm-mover">↔️ Mover</button>
-    <button class="btn-mini" id="mm-vender">💰 Vender por ${fmt(valor)}</button>`;
+    ${def.fixa ? '' : `<button class="btn-mini" id="mm-vender">💰 Vender por ${fmt(valor)}</button>`}`;
   ui.menuMovel.style.left = Math.min(x, window.innerWidth - 220) + 'px';
   ui.menuMovel.style.top = Math.min(y, window.innerHeight - 140) + 'px';
   ui.menuMovel.classList.remove('oculto');
@@ -282,7 +324,7 @@ function abrirMenuMovel(i, x, y) {
     render();
     iniciarColocacao(orig.tipo, orig);
   };
-  $('mm-vender').onclick = () => {
+  if (!def.fixa) $('mm-vender').onclick = () => {
     estado.moveis.splice(i, 1);
     estado.dinheiro += valor;
     ui.menuMovel.classList.add('oculto');

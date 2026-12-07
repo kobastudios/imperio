@@ -2,8 +2,8 @@
 //  NEGÓCIO — abertura, simulação dos dias, clientes e finanças
 // =============================================================
 
-const VELOCIDADES = [0, 1, 2.5, 6];       // ⏸ ▶ ▶▶ ▶▶▶
-const DURACAO_DIA = 12;                   // segundos reais por dia em ▶
+const VELOCIDADES = [0, 1, 2, 3];         // ⏸ ▶ ▶▶ ▶▶▶
+const DURACAO_DIA = 20;                   // segundos reais por dia em ▶ (no ▶▶▶, ~500 dias ≈ 1 h)
 const DIAS_SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const PELES = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
 const CABELOS = ['#3d2817', '#1c1c1c', '#a0522d', '#d4a017', '#6b4423', '#b03a2e'];
@@ -296,7 +296,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
   andantes.push({
     pts, i: 0, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
-    estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), calca: sorteia(CALCAS),
+    estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), calca: sorteia(CALCAS), roupa: Math.random() < 0.2 ? 'vestido' : 'camiseta',
     extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
     tipo, humor: 'neutro', resultado: res, total, alvo: alvo.centro,
     pausa: tipo === 'indeciso' ? Math.floor(pts.length / 2) : -1,   // o indeciso para no meio do caminho
@@ -565,6 +565,15 @@ function inaugurar() {
 
 // ---------- banco ----------
 const parcelaDe = v => Math.round(v * BANCO.juros / (1 - Math.pow(1 + BANCO.juros, -BANCO.meses)));
+// limite de crédito: cresce com o faturamento médio dos últimos 6 meses (até 3 meses de faturamento)
+const mediaFaturamento6m = () => { const h = estado.negocio.historico.slice(-6); return h.length ? h.reduce((s, x) => s + x.receita, 0) / h.length : 0; };
+const limiteCredito = () => Math.max(BANCO.opcoes[BANCO.opcoes.length - 1], Math.floor(mediaFaturamento6m() * 3 / 1000) * 1000);
+function opcoesCredito() {
+  const lim = limiteCredito(), base = BANCO.opcoes[BANCO.opcoes.length - 1];
+  if (lim <= base) return BANCO.opcoes;
+  const extras = [0.5, 0.75, 1].map(k => Math.floor(lim * k / 1000) * 1000).filter(v => v > base);
+  return [...new Set([BANCO.opcoes[0], BANCO.opcoes[1], base, ...extras])];
+}
 
 function abrirBanco() {
   if (!emJogo()) return;
@@ -583,7 +592,8 @@ function abrirBanco() {
   } else {
     corpo = `
       <p>Juros de ${(BANCO.juros * 100).toFixed(1).replace('.', ',')}% ao mês, pagos em ${BANCO.meses} parcelas descontadas no fechamento de cada mês.</p>
-      <div class="opcoes-banco">${BANCO.opcoes.map(v => `
+      <p>Seu limite de crédito: <b>${fmt(limiteCredito())}</b>. ${estado.negocio.historico.length ? `Ele cresce com o faturamento médio dos últimos 6 meses (${fmt(mediaFaturamento6m())}/mês): o banco empresta até 3 meses de faturamento.` : 'Depois da inauguração, o limite cresce com o faturamento dos últimos 6 meses.'}</p>
+      <div class="opcoes-banco">${opcoesCredito().map(v => `
         <button class="opcao-banco" data-valor="${v}">
           <strong>${fmt(v)}</strong><span>${BANCO.meses}x de ${fmt(parcelaDe(v))}</span>
           <small>Total: ${fmt(parcelaDe(v) * BANCO.meses)}</small>
@@ -602,6 +612,7 @@ function abrirBanco() {
   if (bpi) bpi.onclick = () => { if (pagarDividaImposto()) { salvar(); render(); abrirBanco(); } };
   ui.overlay.querySelectorAll('[data-valor]').forEach(b => b.onclick = () => {
     const v = +b.dataset.valor;
+    if (estado.negocio.emprestimo || v > limiteCredito()) return;
     estado.dinheiro += v;
     estado.negocio.emprestimo = { valor: v, parcela: parcelaDe(v), restantes: BANCO.meses };
     registrar(`Empréstimo de ${fmt(v)} contratado.`);

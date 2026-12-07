@@ -56,6 +56,8 @@ const PISOS = [
 //  segs: segmentos para os quais o móvel é "Recomendado"
 //  piso: true → fica no chão e não bloqueia outros móveis (ex.: tapete)
 const MOVEIS = [
+  // fixa: já vem na sala, não aparece na loja e não pode ser vendida (só movida)
+  { id: 'mesaTio', nome: 'Mesa do tio', icone: '🗄️', preco: 0, w: 3, d: 2, segs: [], fixa: true },
   { id: 'mesa', nome: 'Mesa de escritório', icone: '🗄️', preco: 350, w: 2, d: 1, segs: ['marketing', 'software', 'consultoria', 'educacao', 'ecommerce', 'solar'] },
   { id: 'cadeira', nome: 'Cadeira giratória', icone: '💺', preco: 180, w: 1, d: 1, segs: ['marketing', 'software', 'consultoria', 'educacao', 'ecommerce', 'solar', 'coworking'] },
   { id: 'estacao', nome: 'Estação com computador', icone: '🖥️', preco: 1200, w: 2, d: 1, segs: ['marketing', 'software', 'estudio', 'educacao', 'ecommerce', 'coworking'] },

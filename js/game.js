@@ -144,9 +144,10 @@ function render() {
     jogador: estado.perfil,
     notificacao: jogando && estado.naoLidas > 0,
     marcador: marcadorAtual(),
-    reparos: estado.sala.reparos,
-    corParede: CORES_PAREDE.find(c => c.id === estado.sala.parede) || null,
-    piso: PISOS.find(p => p.id === estado.sala.piso) || null,
+    // na reforma, a amostra tocada aparece na sala antes de pagar (prévia)
+    reparos: previaObra ? { ...estado.sala.reparos, [previaObra.reparo]: true } : estado.sala.reparos,
+    corParede: CORES_PAREDE.find(c => c.id === (previaObra && previaObra.tipo === 'parede' ? previaObra.id : estado.sala.parede)) || null,
+    piso: PISOS.find(p => p.id === (previaObra && previaObra.tipo === 'piso' ? previaObra.id : estado.sala.piso)) || null,
     moveis: estado.moveis,
     construcao: obraAberta,
     funcionarios: jogando ? visuaisEquipe() : [],
@@ -490,7 +491,7 @@ function aoPassar(id, x, y) {
   let texto = id === 'voce' ? estado.nome : ROTULOS_OBJETOS[id];
   if (/^m\d+$/.test(id)) {
     const m = estado.moveis[+id.slice(1)];
-    texto = m ? defMovel(m.tipo).nome + (obraAberta ? ' — clique para mover ou vender' : '') : '';
+    texto = m ? defMovel(m.tipo).nome + (obraAberta ? (defMovel(m.tipo).fixa ? ' — clique para mover' : ' — clique para mover ou vender') : '') : '';
   }
   if (/^f\d+$/.test(id)) {
     const f = equipe()[+id.slice(1)];

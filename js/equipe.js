@@ -91,6 +91,18 @@ function verificarSemana() {
 }
 
 // ---------- satisfação diária ----------
+// Teto de satisfação: só com salário de mercado ninguém fica 100% feliz.
+// Benefícios, salário acima do mercado, sala decorada e reconhecimento recente liberam o resto.
+function motivosTeto(f) {
+  return [
+    ['Salário acima do mercado', f.salario > salarioMercado(f.hab) * 1.1, 10],
+    ['Ar-condicionado ou café', confortoSatisfacao().pos > 0, 10],
+    ['Os dois benefícios', temBeneficio('ar') && temBeneficio('cafe'), 5],
+    ['Sala bem decorada', ambiente() >= 0.2, 10],
+    ['Reconhecimento recente (bônus, aumento ou treino)', estado.dia - (f.agrado ?? f.desde ?? 0) < 90, 10],
+  ];
+}
+function tetoSatisfacao(f) { return Math.min(100, 65 + motivosTeto(f).reduce((s, [, ok, v]) => s + (ok ? v : 0), 0)); }
 function atualizarEquipeDia(dia) {
   if (!equipe().length) return;
   const cap = capacidade();
@@ -99,8 +111,10 @@ function atualizarEquipeDia(dia) {
   const saidas = [];
   equipe().forEach(f => {
     let delta = 0;
-    if (dia.fechado) delta += 1;
+    if (dia.fechado) delta += 0.5;
     else {
+      delta -= 0.15;                                                   // a rotina desgasta um pouco todo dia
+      if (estado.dia - (f.agrado ?? f.desde ?? 0) > 180) delta -= 0.25; // meses sem nenhum reconhecimento
       const neg = [];
       if (carga > 0.95) neg.push(-0.6);
       if (f.salario < salarioMercado(f.hab) * 0.9) neg.push(-0.5);
@@ -109,12 +123,14 @@ function atualizarEquipeDia(dia) {
       if (f.traco === 'pontual') somaNeg /= 2;
       if (ges().rh) somaNeg *= 0.7;               // o RH escuta e resolve antes de virar problema
       delta += somaNeg;
-      if (amb >= 0.1) delta += 0.3;
+      if (amb >= 0.1) delta += 0.2;
       delta += conforto.pos;                      // ar-condicionado e café
-      if (carga < 0.5) delta += 0.2;
+      if (carga < 0.5) delta += 0.15;
       if (f.salario > salarioMercado(f.hab) * 1.1) delta += 0.3;
     }
-    f.satisfacao = Math.max(0, Math.min(100, f.satisfacao + delta));
+    // acima do teto (ex.: logo depois de um bônus) a alegria vai baixando aos poucos até ele
+    const teto = tetoSatisfacao(f);
+    f.satisfacao = f.satisfacao > teto ? Math.max(teto, f.satisfacao - 0.5 + Math.min(0, delta)) : Math.max(0, Math.min(teto, f.satisfacao + delta));
     if (f.satisfacao < 30 && !f.avisado) {
       f.avisado = true;
       toast(flexDe(f.nome, `${f.nome} está insatisfeito(a)! Veja 👥 Equipe.`), '😠');
@@ -164,18 +180,18 @@ function acaoFuncionario(id, acao) {
     const custo = Math.round(f.salario * 0.5);
     if (estado.dinheiro < custo) return;
     estado.dinheiro -= custo;
-    f.satisfacao = Math.min(100, f.satisfacao + 25);
+    f.satisfacao = Math.min(100, f.satisfacao + 25); f.agrado = estado.dia;
     toast(`Bônus pago para ${f.nome}`, '🎁');
   } else if (acao === 'aumento') {
     f.salario = arred10(f.salario * 1.1);
-    f.satisfacao = Math.min(100, f.satisfacao + 15);
+    f.satisfacao = Math.min(100, f.satisfacao + 15); f.agrado = estado.dia;
     toast(`${f.nome} agora ganha ${fmt(f.salario)}/mês`, '📈');
   } else if (acao === 'treinar') {
     const custo = EQUIPE_CONFIG.custoTreino * f.hab;
     if (f.hab >= 5 || estado.dinheiro < custo) return;
     estado.dinheiro -= custo;
     f.hab++;
-    f.satisfacao = Math.min(100, f.satisfacao + 10);
+    f.satisfacao = Math.min(100, f.satisfacao + 10); f.agrado = estado.dia;
     toast(`${f.nome} concluiu o treinamento!`, '🎓');
   } else if (acao === 'demitir') {
     if (confirmando !== id) { confirmando = id; abrirEquipe(true); return; }
@@ -226,7 +242,7 @@ function abrirEquipe(manterConfirmacao = false) {
           <div class="func-salario"><strong>${fmt(f.salario)}</strong><small>mercado ${fmt(mercado)}</small></div>
         </div>
         <div class="func-sat">
-          <small>Satisfação ${Math.round(f.satisfacao)}%</small>
+          <small title="${motivosTeto(f).map(([n, ok, v]) => (ok ? '✅ ' : '⬜ ') + n + ' (+' + v + ')').join('\n')}">Satisfação ${Math.round(f.satisfacao)}% · máx. ${tetoSatisfacao(f)}%</small>
           <div class="sat-trilho"><div class="sat-${corSat(f.satisfacao)}" style="width:${f.satisfacao}%"></div></div>
         </div>
         <div class="func-acoes">
@@ -273,7 +289,7 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>
       ${bloqueio ? `<div class="aviso">${bloqueio}</div>` : ''}
       <div class="lista-cand">${candidatos || '<p class="sub-card">Nenhum candidato agora. Novos currículos chegam toda segunda-feira.</p>'}</div>
-      <p class="sub-card rodape-eq">Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com excesso de trabalho, salário abaixo do mercado e calor no verão; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão.</p>
+      <p class="sub-card rodape-eq">Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com a rotina, excesso de trabalho, salário abaixo do mercado e calor no verão; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão. Só com o salário de mercado o máximo é 65%: salário acima do mercado (+10), ar-condicionado ou café (+10, os dois +5), sala decorada (+10) e um bônus, aumento ou treino nos últimos 90 dias (+10) liberam o resto.</p>
     </div>`, 'fechavel');
 
   $('fechar-eq').onclick = fecharOverlay;

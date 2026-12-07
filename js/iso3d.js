@@ -580,13 +580,8 @@ const Iso3D = (() => {
       const l = caixa(g, 0.12, 3.34, 0.71, 0.32, 0.1, 0.3, '#3b6aa2'); l.rotation.x = 0.2;
       if (!rep('tralhas')) caixa(g, 0.15, 3.6, 0.06, 0.3, 0.3, 0.32, '#8c9aa6', { metal: 0.4, rough: 0.4 });
     } },
-    { id: 'mesa', fixo: true, base: [4.4, 2.9, 2.6, 1.6, 0.45], d(g) {
-      const c = '#8a6440', m = texMadeira();
-      [[3.45, 2.45], [5.25, 2.45], [3.45, 3.25], [5.25, 3.25]].forEach(([x, y]) => caixa(g, x, y, 0, 0.1, 0.1, 0.92, c, { map: m }));
-      caixa(g, 3.45, 2.5, 0.35, 1.9, 0.05, 0.57, '#76532f', { map: m });
-      caixa(g, 3.35, 2.35, 0.92, 2.1, 1.1, 0.1, '#9b7148', { map: m });
-    } },
-    { id: 'notebook', d(g) {
+    // notebook e celular ficam em cima da mesa do tio (desenhados na posição original, x 3–6 · y 2–4)
+    { id: 'notebook', naMesa: true, d(g) {
       caixa(g, 3.9, 2.82, 1.02, 0.75, 0.48, 0.035, '#c8ced8', { metal: 0.5, rough: 0.35 });
       caixa(g, 3.97, 2.9, 1.056, 0.6, 0.2, 0.004, '#98a1ad');
       const tampa = new T3.Group(); tampa.position.copy(V(4.275, 2.84, 1.05)); tampa.rotation.x = -0.18; g.add(tampa);
@@ -594,7 +589,7 @@ const Iso3D = (() => {
       const tela = caixa(tampa, -0.34, 0.012, 0.03, 0.68, 0.005, 0.44, '#7ccfff', { emis: 0x4fb4f0, emisI: 0.9, sombra: false });
       animar.push(() => { tela.material.emissiveIntensity = 0.75 + Math.sin(t * 3) * 0.15; });
     } },
-    { id: 'celular', d(g) {
+    { id: 'celular', naMesa: true, d(g) {
       caixa(g, 4.85, 3.0, 1.02, 0.2, 0.34, 0.03, '#1f2228', { rough: 0.3 });
       const tela = caixa(g, 4.87, 3.02, 1.051, 0.16, 0.3, 0.004, '#2c3440', { emis: 0x000000, sombra: false });
       animar.push(() => {
@@ -620,7 +615,7 @@ const Iso3D = (() => {
       });
     } },
     { id: 'voce', d(g) {
-      voce = criarPessoa({ ...JOGADOR_PADRAO, ...(st.jogador || {}), calca: '#2f3b52', corpo: 1.05, jaqueta: true });
+      voce = criarPessoa({ ...JOGADOR_PADRAO, ...(st.jogador || {}), corpo: 1.05, jaqueta: true });
       voce.g.position.set(vocePos.x, 0, vocePos.y); voce.g.rotation.y = vocePos.rot;
       voce.humor('feliz');
       g.add(voce.g);
@@ -637,6 +632,13 @@ const Iso3D = (() => {
   // ---------- móveis comprados (coordenadas locais u, v, z; fundo em v = 0) ----------
   const MADEIRA = '#d9b382';
   const DESENHOS = {
+    // a mesa velha do tio (já vem na sala; dá para mover, não para vender)
+    mesaTio({ B }) {
+      const c = '#8a6440', m = { map: texMadeira() };
+      [[0.45, 0.45], [2.25, 0.45], [0.45, 1.25], [2.25, 1.25]].forEach(([u, v]) => B(u, v, 0, 0.1, 0.1, 0.92, c, m));
+      B(0.45, 0.5, 0.35, 1.9, 0.05, 0.57, '#76532f', m);
+      B(0.35, 0.35, 0.92, 2.1, 1.1, 0.1, '#9b7148', m);
+    },
     mesa({ B, C, S, L }) {
       const MC = '#3d4047', metal = { metal: 0.6, rough: 0.35 };
       // pés em "U" de metal nas duas pontas, com travessa
@@ -1134,6 +1136,7 @@ const Iso3D = (() => {
     tronco: compartilhar(new T3.LatheGeometry(PERFIL_TRONCO, 28)),
     // avental: a mesma forma, só a parte da frente, um pouco maior e descendo até as coxas
     avental: compartilhar(new T3.LatheGeometry(perfil([[0.168, -0.46], [0.175, -0.3], [0.17, -0.2], [0.174, -0.1], [0.181, 0.02], [0.192, 0.13], [0.19, 0.19]]), 14, -0.95, 1.9)),
+    saia: compartilhar(new T3.LatheGeometry(perfil([[0, 0.02], [0.15, 0.02], [0.17, -0.06], [0.205, -0.2], [0.245, -0.34], [0.25, -0.37], [0, -0.37]]), 24)),
     camiseta: compartilhar(new T3.LatheGeometry(perfil([[0.16, -0.22], [0.165, -0.1], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.26, 0.52)),
     quadril: compartilhar(new T3.LatheGeometry(perfil([[0, -0.1], [0.1, -0.1], [0.155, -0.06], [0.168, 0.0], [0.162, 0.06], [0.15, 0.09], [0, 0.09]]), 24)),
     perna: compartilhar(new T3.CapsuleGeometry(0.072, 0.44, 6, 14)),
@@ -1148,7 +1151,8 @@ const Iso3D = (() => {
   function criarPessoa(o) {
     const g = new T3.Group(), corpo = o.corpo || 1, prof = 0.74 * Math.max(1, corpo * 0.95);
     const fosco = { rough: 0.85 };
-    const pele = material(o.pele, { rough: 0.55 }), roupa = material(o.camisa, fosco), calca = material(o.calca || '#2f3b52', fosco);
+    const vestido = o.roupa === 'vestido';
+    const pele = material(o.pele, { rough: 0.55 }), roupa = material(o.camisa, fosco), calca = vestido ? material(o.pele, { rough: 0.55 }) : material(o.calca || '#2f3b52', fosco);
     const sapato = material('#33302d', { rough: 0.55 }), sola = material('#f2efe9', { rough: 0.7 }), escuro = material('#17120f', { rough: 0.15 });
     const brilho = new T3.MeshBasicMaterial({ color: 0xffffff });
     const pernas = [-1, 1].map(s => {
@@ -1160,12 +1164,16 @@ const Iso3D = (() => {
       return piv;
     });
     const quadril = malha(GEO_P.quadril, calca, g); quadril.scale.set(corpo, 1, prof); quadril.position.y = QUADRIL;
+    if (vestido) {   // saia rodada na cor da roupa, do quadril até o joelho
+      quadril.visible = false;
+      const saia = malha(GEO_P.saia, roupa, g); saia.scale.set(corpo, 1, prof / 0.74 * 0.9); saia.position.y = 0.78;
+    }
     const tronco = malha(GEO_P.tronco, roupa, g); tronco.scale.set(corpo, 1, prof); tronco.position.y = TRONCO_Y;
-    const cinto = malha(GEO.cil, material('#2b2522', { rough: 0.5 }), g); cinto.scale.set(0.16 * corpo, 0.035, 0.16 * prof); cinto.position.y = 0.72;
+    const cinto = vestido ? null : malha(GEO.cil, material('#2b2522', { rough: 0.5 }), g); if (cinto) { cinto.scale.set(0.16 * corpo, 0.035, 0.16 * prof); cinto.position.y = 0.72; }
     const pescoco = malha(GEO.cil, pele, g); pescoco.scale.set(0.055, 0.12, 0.055); pescoco.position.y = PESCOCO_Y;
     const gola = malha(GEO_P.gola, roupa, g); gola.rotation.x = Math.PI / 2; gola.scale.set(1, prof / 0.74, 1); gola.position.y = 1.25;
     const frente = 0.182 * prof;   // superfície da frente do peito
-    if (o.jaqueta) {   // o protagonista: jaqueta aberta sobre camiseta clara
+    if (o.jaqueta && !vestido) {   // o protagonista: jaqueta aberta sobre camiseta clara
       const tee = malha(GEO_P.camiseta, material('#f7f4ee', fosco), g); tee.scale.set(corpo, 1, prof); tee.position.y = TRONCO_Y;
       const golaTee = malha(GEO_P.gola, material('#f7f4ee', fosco), g); golaTee.rotation.x = Math.PI / 2; golaTee.scale.set(0.92, prof / 0.74 * 0.92, 1); golaTee.position.y = 1.235;
     }
@@ -1228,6 +1236,14 @@ const Iso3D = (() => {
           tufo(Math.cos(a) * 0.21, alto + Math.sin(i * 1.7) * 0.025, Math.sin(a) * 0.2 - 0.04, 0.072, 0.072, 0.072);
         }
         for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; tufo(Math.cos(a) * 0.1, 0.22, Math.sin(a) * 0.1 - 0.03, 0.08, 0.06, 0.08); }
+      }
+      if (estilo === 'cachosLongos') {   // volume de cachos descendo até os ombros
+        cap.scale.setScalar(1.08);
+        for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; tufo(Math.cos(a) * 0.19, 0.12 + (i % 2) * 0.04, Math.sin(a) * 0.18 - 0.03, 0.07, 0.07, 0.07); }
+        for (let fila = 0; fila < 3; fila++) for (let i = 0; i < 7; i++) {
+          const a = Math.PI * (0.05 + i / 6 * 0.9) + (fila % 2) * 0.1;   // meia-volta por trás e pelos lados
+          tufo(Math.cos(a) * (0.2 + fila * 0.012), -0.02 - fila * 0.1, -Math.sin(a) * 0.17 - 0.02, 0.068, 0.072, 0.068);
+        }
       }
       if (estilo === 'longo') {
         tufo(0, -0.13, -0.09, 0.22, 0.27, 0.13);                                 // cabelo descendo nas costas
@@ -1365,10 +1381,16 @@ const Iso3D = (() => {
     pickaveis = []; animar = []; voce = null; luminarias = [];
     construirSala(grupoSala);
     fundir(grupoSala);   // paredes, janelas e acabamentos viram poucas malhas
-    OBJETOS.filter(o => !(o.tralha && rep('tralhas'))).forEach(o => {
+    OBJETOS.filter(o => !(o.tralha && rep('tralhas')) && !(o.naMesa && !mesaTioAtual())).forEach(o => {
       const g = new T3.Group(); g.userData.id = o.id; g.userData.fixo = !!o.fixo;
       const nAnim = animar.length;
-      o.d(g); grupoSala.add(g);
+      o.d(g);
+      if (o.naMesa) {   // acompanha a mesa do tio: leva da posição original para onde ela está agora
+        const mt = mesaTioAtual(), piv = new T3.Group();
+        g.position.set(-3, 0, -2); piv.add(g);
+        if (mt.rot) { piv.rotation.y = Math.PI / 2; piv.position.set(mt.x, 0, mt.y + 3); } else piv.position.set(mt.x, 0, mt.y);
+        grupoSala.add(piv);
+      } else grupoSala.add(g);
       if (animar.length === nAnim) fundir(g);
       if (o.base) grupoSala.add(sombraContato(...o.base));
       if (!o.fixo) pickaveis.push(g);
@@ -1406,7 +1428,7 @@ const Iso3D = (() => {
     });
   }
   const CALCAS_EQ = ['#2f3b52', '#3d3d46', '#2b4c7e'];
-  const ESTILOS_EQ = ['curto', 'coque', 'longo', 'cacheado', 'curto', 'careca'];
+  const ESTILOS_EQ = ['curto', 'coque', 'longo', 'cacheado', 'curto', 'careca', 'cachosLongos'];
 
   function atualizarFantasma() {
     const f = st.fantasma, tile = st.tileHover;
@@ -1432,7 +1454,7 @@ const Iso3D = (() => {
     st.andantes.forEach(a => {
       let m = modelosClientes.get(a);
       if (!m) {
-        m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, corpo: a.corpo || 1, acessorio: ACESSORIO_TIPO[a.tipo], extra: a.extra, corExtra: a.corExtra });
+        m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, roupa: a.roupa, corpo: a.corpo || 1, acessorio: ACESSORIO_TIPO[a.tipo], extra: a.extra, corExtra: a.corExtra });
         m.px = a.x; m.py = a.y; m.rot = Math.atan2(1, 0); m.seed = Math.random() * 9;
         grupoClientes.add(m.g); modelosClientes.set(a, m);
       }
@@ -1489,11 +1511,21 @@ const Iso3D = (() => {
   }
 
   // ---------- Alex andando pela sala ----------
+  // a "casa" do jogador é ao lado da mesa do tio, onde quer que ela esteja
+  const mesaTioAtual = () => (st.moveis || []).find(m => m.tipo === 'mesaTio');   // some enquanto está sendo movida
   const CASA_VOCE = [6.27, 3.62];
+  let casaVoce = '3,2,0';
   const vocePos = { x: CASA_VOCE[0], y: CASA_VOCE[1], pts: null, i: 0, espera: 4, fase: 0, rot: Math.PI / 4 - 0.2 };
   function moverVoce(dt) {
     if (!voce) return;
-    const v = vocePos;
+    const v = vocePos, mt = mesaTioAtual();
+    if (!mt) { voce.parado(t, 0); voce.g.position.set(v.x, 0, v.y); return; }   // mesa sendo movida: espera parado
+    const CASA_VOCE = mt.rot ? [mt.x + 1.62, mt.y + 3.27] : [mt.x + 3.27, mt.y + 1.62];
+    const chave = `${mt.x},${mt.y},${mt.rot}`;
+    if (casaVoce !== chave) {   // a mesa mudou de lugar: volta direto para o lado dela
+      v.x = CASA_VOCE[0]; v.y = CASA_VOCE[1]; v.pts = null; v.rot = mt.rot ? Math.PI / 4 + 0.2 : Math.PI / 4 - 0.2;
+      casaVoce = chave;
+    }
     if (!v.pts) {
       v.espera -= dt;
       if (v.espera <= 0 && cb.caminho && !st.construcao && st.interativo) {
@@ -2001,7 +2033,7 @@ const Iso3D = (() => {
   }
 
   // Prévia girando do personagem (tela de criação e home)
-  const JOGADOR_PADRAO = { pele: '#f1c27d', cabelo: '#3d2817', estilo: 'curto', camisa: '#e8833a' };
+  const JOGADOR_PADRAO = { pele: '#f1c27d', cabelo: '#3d2817', estilo: 'curto', camisa: '#e8833a', calca: '#2f3b52', roupa: 'camiseta' };
   function retrato(canvas) {
     const r = new T3.WebGLRenderer({ canvas, antialias: true, alpha: true });
     r.outputEncoding = T3.sRGBEncoding; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = 1;
@@ -2030,7 +2062,7 @@ const Iso3D = (() => {
     return {
       atualizar(o) {
         if (p) { cena.remove(p.g); descartar(p.g); }
-        p = criarPessoa({ ...JOGADOR_PADRAO, ...o, calca: '#2f3b52', corpo: 1.05, jaqueta: true });
+        p = criarPessoa({ ...JOGADOR_PADRAO, ...o, corpo: 1.05, jaqueta: true });
         p.humor('feliz'); cena.add(p.g);
       },
       parar() { vivo = false; },
