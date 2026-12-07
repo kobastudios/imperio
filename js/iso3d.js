@@ -53,6 +53,7 @@ const Iso3D = (() => {
     olho: compartilhar(new T3.SphereGeometry(0.036, 10, 8)),
     sorriso: compartilhar(new T3.TorusGeometry(0.055, 0.013, 6, 14, Math.PI)),
     aro: compartilhar(new T3.TorusGeometry(0.048, 0.01, 6, 16)),
+    anelLuz: compartilhar(new T3.TorusGeometry(0.2, 0.028, 8, 32)),
     plano: compartilhar(new T3.PlaneGeometry(1, 1)),
   };
 
@@ -1094,6 +1095,20 @@ const Iso3D = (() => {
     },
     tapete({ B, L, D: P }) {
       B(0.1, 0.1, 0, L - 0.2, P - 0.2, 0.025, '#ffffff', { map: texTapete(), sombra: false, rough: 1 });
+    },
+    // ring light com celular no tripé: acende forte quando você está ao vivo
+    kitLive({ B, C, S }) {
+      const preto = '#2b2d31', metal = { metal: 0.7, rough: 0.3 };
+      [0, 2.1, 4.2].forEach(a => { const p = C(0.5 + Math.sin(a) * 0.14, 0.5 + Math.cos(a) * 0.14, 0, 0.012, 0.62, preto, metal); p.rotation.set(Math.cos(a) * 0.22, 0, -Math.sin(a) * 0.22); });
+      C(0.5, 0.5, 0.58, 0.016, 0.9, preto, metal);
+      const anel = S(0.5, 0.5, 1.6, 1, '#fff6e0', { geo: GEO.anelLuz, emis: 0xfff1d0, emisI: 0.3, rough: 0.4 });
+      B(0.43, 0.47, 1.47, 0.14, 0.02, 0.26, '#15161a', { rough: 0.25 });                        // celular no meio do anel
+      const rec = S(0.53, 0.455, 1.7, 0.015, '#ff2d48', { emis: 0xff2d48, emisI: 0 });
+      animar.push(() => {
+        const vivo = st.aoVivo;
+        anel.material.emissiveIntensity = vivo ? 1.3 + Math.sin(t * 3) * 0.15 : 0.3;
+        rec.material.emissiveIntensity = vivo && Math.sin(t * 5) > 0 ? 1.5 : 0;
+      });
     },
     // ---- divisórias (paredes internas): pintadas com a mesma cor das paredes da sala ----
     divisoria({ B, L }) { paredeInterna(B, 0, L); },

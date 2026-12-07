@@ -1010,3 +1010,7 @@ button { touch-action: manipulation; }
 @media (max-width: 520px) { .coluna-num { display: none; } .barra-linha { grid-template-columns: 1fr auto; } .barra-trilho { grid-column: 1 / -1; order: 3; } }
 #rl-dia { white-space: nowrap; }
 @media (max-width: 420px) { #rl-dia { font-size: .78rem; letter-spacing: -.01em; } }
+
+/* lives */
+.aviso-live { background: #ffe9ec; border-color: #f4a3b0; color: #9b1c31; font-weight: 600; animation: pulsoLive 1.4s ease-in-out infinite; }
+@keyframes pulsoLive { 50% { box-shadow: 0 0 0 4px rgba(226, 54, 82, .15); } }

@@ -72,6 +72,7 @@ function tickNegocio(dt) {
   const dur = DURACAO_DIA / (diaAtual.fechado ? 4 : 1);
   n.progressoDia += dt * mult / dur;
   while (agenda.length && agenda[0] <= n.progressoDia) { agenda.shift(); chegadaCliente(); }
+  liveTick();
   if (n.progressoDia >= 1) encerrarDia();
 
   tUI += dt;
@@ -95,6 +96,7 @@ function iniciarDia() {
   diaAtual = { fechado: false, demanda, perdidos: demanda - atender, atendidos: 0, receita: 0, custo: 0, gorjetas: 0, repClientes: 0,
     pressao: efetiva > 0 ? demanda / efetiva : 2 };
   agenda = Array.from({ length: atender }, () => 0.04 + Math.random() * 0.9).sort((a, b) => a - b);
+  liveNoInicioDoDia();
 }
 
 // ---------- perfis de cliente ----------
@@ -145,6 +147,7 @@ function chegadaCliente() {
 }
 
 function encerrarDia() {
+  liveNoFimDoDia();
   const n = estado.negocio, o = op(), d = diaAtual;
   n.mes.salarios = (n.mes.salarios || 0) + folhaMensal() / 30;   // salário corre todo dia, aberto ou não
   if (d.fechado) {
@@ -185,6 +188,7 @@ function encerrarDia() {
   gestaoDia(d);
   confortoDia(d);
   marketingDia(d);
+  livesDia();
   estado.dia++;
   n.progressoDia = 0;
   n.diasNoMes++;
@@ -214,7 +218,7 @@ function fecharMes() {
     mes: n.historico.length + 1, receita: m.receita, insumos: m.insumos, salarios, marketing, contas, parcela, beneficios,
     filiais: fil.total, detalheFiliais: fil.detalhes,
     lucro: m.receita - m.insumos - salarios - marketing - contas - parcela - beneficios + fil.total, clientes: m.clientes, perdidos: m.perdidos,
-    rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0,
+    rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, lives: m.lives || null,
   };
   fecharMesImperio(rel);                       // regiões, franquias e investimentos
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
@@ -463,7 +467,8 @@ function atualizarRelogio() {
   $('rl-prog').style.width = Math.min(100, n.progressoDia * 100) + '%';
   const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${diaAtual.atendidos} atendido(s)`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');
   const camp = estado.marketing && estado.marketing.ativas.length;
-  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${camp} campanha(s)` : '');
+  const live = liveHoje(), rotLive = live && live.fase === 1 ? ' · 🔴 AO VIVO' : live && live.fase === 0 ? ' · 🔴 live às 18h' : '';
+  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${camp} campanha(s)` : '') + rotLive;
   const efeitos = estado.eventos ? evs().mods : [];
   const sinal = m => m.tipo === 'procura' ? ` ${m.valor > 0 ? '+' : '−'}${Math.round(Math.abs(m.valor) * 100)}%`
     : m.tipo === 'insumos' ? ` insumos +${Math.round(m.valor * 100)}%` : '';
@@ -639,6 +644,7 @@ function linhasRelatorio(r) {
   const linha = (rot, v, cls = '') => `<tr class="${cls}"><td>${rot}</td><td>${v}</td></tr>`;
   return `<table class="tabela">
     ${linha('Faturamento', fmt(r.receita), 'pos')}
+    ${r.lives && r.lives.receita ? linha(`↳ 🔴 vindo de ${r.lives.n} live(s)`, fmt(r.lives.receita), 'neutro') : ''}
     ${linha('Insumos e produtos', '− ' + fmt(r.insumos), 'neg')}
     ${r.salarios ? linha(r.parcial ? 'Salários (acumulados)' : 'Salários da equipe', '− ' + fmt(r.salarios), 'neg') : ''}
     ${r.marketing ? linha('Marketing', '− ' + fmt(r.marketing), 'neg') : ''}
@@ -713,7 +719,7 @@ function abrirRelatorios() {
   if (!emJogo()) return;
   const n = estado.negocio, o = op(), cap = capacidade();
   const sal = Math.round(n.mes.salarios || 0), mk = n.mes.marketing || 0;
-  const parcial = { parcial: true, receita: n.mes.receita, insumos: n.mes.insumos, salarios: sal, marketing: mk, contas: 0, parcela: 0, lucro: n.mes.receita - n.mes.insumos - sal - mk };
+  const parcial = { parcial: true, lives: n.mes.lives, receita: n.mes.receita, insumos: n.mes.insumos, salarios: sal, marketing: mk, contas: 0, parcela: 0, lucro: n.mes.receita - n.mes.insumos - sal - mk };
   const hist = n.historico.slice(-6).reverse();
   abrirOverlay(`
     <div class="card card-largo card-relatorios">

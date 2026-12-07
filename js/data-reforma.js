@@ -79,6 +79,7 @@ const MOVEIS = [
   { id: 'luminaria', nome: 'Luminária de pé', icone: '💡', preco: 90, w: 1, d: 1, segs: [] },
   { id: 'bebedouro', nome: 'Bebedouro', icone: '🚰', preco: 120, w: 1, d: 1, segs: ['academia', 'coworking'] },
   { id: 'tapete', nome: 'Tapete', icone: '🟥', preco: 120, w: 2, d: 2, piso: true, segs: [] },
+  { id: 'kitLive', nome: 'Kit de live (ring light + tripé)', icone: '📱', preco: 450, w: 1, d: 1, segs: [] },
   // divisórias: paredes internas para separar ambientes (vao: o quadrado do meio fica livre para passar)
   { id: 'divisoria', nome: 'Divisória de alvenaria', icone: '🧱', preco: 280, w: 2, d: 1, segs: [], divisoria: true },
   { id: 'divisoria_porta', nome: 'Divisória com passagem', icone: '🚪', preco: 420, w: 3, d: 1, segs: [], divisoria: true, vao: true },

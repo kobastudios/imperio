@@ -86,6 +86,7 @@ function marketingDia(d) {
 }
 
 // ---------- painel ----------
+let abaMkt = 'campanhas';
 function abrirMarketing() {
   if (!emJogo() || !estado.segmento) return;
   const n = estado.negocio, cap = capacidade(), proc = demandaEsperada(), num = v => v.toFixed(1).replace('.', ',').replace(',0', '');
@@ -138,6 +139,11 @@ function abrirMarketing() {
     <div class="card card-largo card-equipe card-mkt">
       <button class="nav-fechar canto" id="fechar-mkt" aria-label="Fechar">✕</button>
       <h2>📣 Marketing</h2>
+      <div class="abas abas-rel">
+        <button class="aba ${abaMkt === 'campanhas' ? 'ativa' : ''}" data-aba-mkt="campanhas">📣 Campanhas</button>
+        <button class="aba ${abaMkt === 'lives' ? 'ativa' : ''}" data-aba-mkt="lives">🔴 Lives${liveHoje() && liveHoje().fase === 1 ? ' · ao vivo' : ''}</button>
+      </div>
+      ${abaMkt === 'lives' ? htmlLives() : `
       <p class="sub-card">${op().presencial ? '🏪 Negócio presencial: ações de rua funcionam melhor' : '💻 Negócio à distância: ações digitais funcionam melhor'}</p>
       <div class="detalhe-numeros">
         <div><small>Procura estimada</small><strong>${num(proc)}/dia</strong></div>
@@ -157,10 +163,12 @@ function abrirMarketing() {
           <tr><th>Campanha</th><th>Clientes extras</th><th>Retorno estimado</th></tr>
           ${hist.map(h => `<tr><td>${h.icone} ${h.nome}</td><td>~${h.clientes}</td><td class="${h.retorno >= 0 ? 'pos' : 'neg'}">${h.retorno >= 0 ? '+' : '−'}${fmt(Math.abs(h.retorno))}</td></tr>`).join('')}
         </table>
-        <p class="sub-card rodape-eq">Retorno = lucro dos clientes extras − custo da campanha − descontos dados.</p>` : ''}
+        <p class="sub-card rodape-eq">Retorno = lucro dos clientes extras − custo da campanha − descontos dados.</p>` : ''}`}
     </div>`, 'fechavel');
 
   $('fechar-mkt').onclick = fecharOverlay;
+  ui.overlay.querySelectorAll('[data-aba-mkt]').forEach(b => b.onclick = () => { abaMkt = b.dataset.abaMkt; abrirMarketing(); });
+  ligarLives(ui.overlay);
   ui.overlay.querySelectorAll('[data-lancar]').forEach(b => b.onclick = () => lancarCampanha(b.dataset.lancar));
   ui.overlay.querySelectorAll('[data-melhoria]').forEach(b => b.onclick = () => comprarMelhoria(b.dataset.melhoria));
 }

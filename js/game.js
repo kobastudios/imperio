@@ -84,7 +84,7 @@ function salvar() {
 let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
-  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing();
+  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives();
   garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
 }
 garantirTudo();
@@ -156,6 +156,7 @@ function render() {
     alertas: jogando ? alertasNaSala() : [],
     poca: jogando && temMod('cano'),
     tema: jogando ? temaAtivo() : null,
+    aoVivo: jogando && !!(liveHoje() && liveHoje().fase === 1),
   });
   if (window.reposicionarObjetivos) requestAnimationFrame(window.reposicionarObjetivos);
 }

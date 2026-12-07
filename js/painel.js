@@ -28,7 +28,7 @@ function passoEixo(max) {
 function htmlPainel() {
   const n = estado.negocio, h = n.historico, ult = h[h.length - 1], ant = h[h.length - 2];
   const seis = h.slice(-6), media6 = seis.length ? seis.reduce((s, x) => s + fatTotal(x), 0) / seis.length : 0;
-  const ticket = ult && ult.clientes ? ult.receita / ult.clientes : 0;
+  const ticket = ult && ult.clientes ? (ult.receita - (ult.lives ? ult.lives.receita : 0)) / ult.clientes : 0;   // vendas das lives contam à parte
   const var1 = ult && ant && fatTotal(ant) ? fatTotal(ult) / fatTotal(ant) - 1 : null;
   const margem = ult && fatTotal(ult) ? ult.lucro / fatTotal(ult) : null;
   const m = mesDoAno(), saz = multSazonal(m) - 1;
@@ -41,6 +41,7 @@ function htmlPainel() {
       <div><small>Média de 6 meses</small><strong>${seis.length ? fmt(media6) : '—'}</strong><em>faturamento por mês</em></div>
       <div><small>Ticket médio real</small><strong>${ticket ? fmt(ticket) : '—'}</strong>${ult ? `<em>${ult.clientes} cliente(s) no mês</em>` : ''}</div>
       <div><small>Temporada · ${MESES[m]}</small><strong>${NOMES_TEMPORADA[m]}</strong><em>procura ${saz === 0 ? 'normal' : pct(saz)}${temaAtivo() ? ` · ${TEMAS[temaAtivo()].icone} decorado` : ''}</em></div>
+      ${ult && ult.lives ? `<div><small>Lives · último mês</small><strong>${fmt(ult.lives.receita)}</strong><em>${ult.lives.n} live(s) · ${ult.lives.vendas} venda(s) · ${gente(seguidores()).toLocaleString('pt-BR')} seguidores</em></div>` : ''}
     </div>`;
   if (!h.length) return kpis + '<p class="sub-card">Os gráficos aparecem depois do primeiro fechamento de mês (30 dias de operação).</p>' + graficoTemporada();
   return kpis + graficoLinhas(serieMeses()) + graficoCustos(ult) + graficoTemporada();
