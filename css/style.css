@@ -36,7 +36,13 @@ body {
 h1, h2, h3, h4 { margin: 0 0 .4em; line-height: 1.15; font-weight: 700; }
 p { margin: 0 0 .8em; }
 
-#jogo { height: 100vh; display: flex; flex-direction: column; }
+/* o jogo ocupa exatamente a área visível (sem rolar e sem entrar embaixo do relógio, do
+   entalhe ou da barrinha do iPhone), em qualquer celular */
+#jogo {
+  position: fixed; display: flex; flex-direction: column;
+  top: env(safe-area-inset-top); right: env(safe-area-inset-right);
+  bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left);
+}
 #palco { position: relative; flex: 1; min-height: 0; }
 #cena, .cena-3d { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .cena-3d { pointer-events: none; }
@@ -628,7 +634,7 @@ p { margin: 0 0 .8em; }
   .relogio { width: calc(100% - 1rem); top: .5rem; }
   .objetivos { top: 6rem; }
   .dica-obra { max-width: calc(100% - 1rem); left: .5rem; }
-  .obra.colocando { display: none; }
+
   .ferramenta { min-width: 60px; }
   .fala-texto { font-size: 1rem; }
 }
@@ -694,7 +700,7 @@ p { margin: 0 0 .8em; }
 .btn-instalar { background: var(--azul); border-color: #1f8cc4; color: #fff; box-shadow: 0 4px 0 #1a77a6; }
 html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
 #cena { touch-action: none; }
-body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+/* (as áreas seguras ficam no #jogo, que é fixo: assim a página nunca "escorrega") */
 button { touch-action: manipulation; }
 @media (pointer: coarse) {
   .btn { min-height: 46px; }
@@ -892,3 +898,33 @@ button { touch-action: manipulation; }
 .fb-check { display: flex; gap: .45rem; align-items: flex-start; text-align: left; font-size: .82rem; margin: .4rem 0; }
 .fb-check input { margin-top: .15rem; }
 .home-beta { display: inline-block; margin-left: .3rem; padding: 0 .35rem; border-radius: 6px; background: #7d3c98; color: #fff; font-size: .7rem; font-weight: 700; }
+
+/* posicionando um móvel: o painel da reforma some em qualquer tela, para a sala inteira aparecer */
+.obra.colocando { display: none; }
+
+/* ---------- topo adaptável (celular) ---------- */
+@media (max-width: 760px) {
+  .hud-bolhas { display: grid; grid-template-columns: 1.55fr repeat(4, minmax(0, 1fr)); gap: .25rem; overflow: visible; }
+  .bolha { min-width: 0; gap: .15rem; padding: .3rem .2rem; border-width: 1.5px; border-radius: 10px; justify-content: center; }
+  .bolha > div { min-width: 0; }
+  .bolha small { display: none; }
+  .bolha strong { display: block; font-size: .8rem; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bolha-icone { width: auto; height: auto; font-size: .72rem; flex: none; background: none !important; border: 0; box-shadow: none; }
+  .hud-sub { max-width: none; }
+  .hud-perfil > div:last-child { min-width: 0; }
+  .hud-nome { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+@media (max-width: 360px) {
+  .bolha-icone { font-size: .62rem; }
+  .hud-bolhas { grid-template-columns: 1.75fr repeat(4, minmax(0, 1fr)); gap: .2rem; }
+  .bolha strong { font-size: .76rem; }
+  .hud-avatar { width: 38px; height: 38px; font-size: 1.25rem; }
+}
+.overlay { padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right)) max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left)); }
+/* celular bem estreito (≤ 340 px): as bolhas quebram em duas linhas em vez de cortar o número */
+@media (max-width: 340px) {
+  .hud-bolhas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .hud-bolhas .bolha:first-child { grid-column: span 2; }
+  .bolha-icone { font-size: .72rem; }
+  .bolha strong { font-size: .8rem; }
+}

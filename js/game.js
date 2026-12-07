@@ -155,6 +155,7 @@ function render() {
     alertas: jogando ? alertasNaSala() : [],
     poca: jogando && temMod('cano'),
   });
+  if (window.reposicionarObjetivos) requestAnimationFrame(window.reposicionarObjetivos);
 }
 
 function renderBarra() {
@@ -201,8 +202,10 @@ function bolha(id, icone, rotulo, valor, cor) {
   </div>`;
 }
 
+// topo: valores grandes no formato curto para caber no celular (o valor exato aparece ao tocar/passar o mouse)
+const fmtHud = v => { const a = Math.abs(v), f = (x, s) => `${v < 0 ? '−' : ''}US$ ${x.toLocaleString('pt-BR', { maximumFractionDigits: x < 10 ? 2 : 1 })} ${s}`; return a >= 1e12 ? f(a / 1e12, 'tri') : a >= 1e9 ? f(a / 1e9, 'bi') : a >= 1e6 ? f(a / 1e6, 'mi') : fmt(v); };
 const valoresHud = () => ({
-  'hud-caixa': fmt(estado.dinheiro),
+  'hud-caixa': fmtHud(estado.dinheiro),
   'hud-dia': estado.dia,
   'hud-rep': Math.floor(estado.reputacao),
   'hud-energia': Math.round(estado.energia) + '%',
@@ -746,3 +749,17 @@ Iso.init($('cena'), {
 Iso.set({ andantes, bolhas });
 if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
 telaTitulo();
+
+// No celular o relógio ocupa a largura toda: os Objetivos ficam sempre logo abaixo dele,
+// qualquer que seja a altura do relógio (efeitos de campanha, fonte maior, tela estreita).
+(() => {
+  const reposicionar = window.reposicionarObjetivos = () => {
+    const rel = $('relogio'), obj = ui.objetivos;
+    if (!rel || !obj) return;
+    if (window.innerWidth > 760 || rel.classList.contains('oculto')) { obj.style.top = ''; return; }
+    obj.style.top = (rel.offsetTop + rel.offsetHeight + 8) + 'px';
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(reposicionar).observe($('relogio'));
+  window.addEventListener('resize', reposicionar);
+  new MutationObserver(reposicionar).observe($('relogio'), { attributes: true, attributeFilter: ['class'] });
+})();

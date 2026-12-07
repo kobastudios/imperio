@@ -10,8 +10,8 @@ const tut = () => (estado.tutorial = estado.tutorial || { vistos: [], off: false
 const PASSOS_TUTORIAL = [
   { id: 'camera', icone: toqueNaTela ? '👆' : '🖱️',
     texto: () => toqueNaTela
-      ? 'Arraste com um dedo para mover a câmera. Use dois dedos para aproximar e girar a sala.'
-      : 'Arraste para mover a câmera, use a roda do mouse para aproximar e o botão direito para girar.',
+      ? 'Arraste com um dedo para girar a sala. Use dois dedos para aproximar; com zoom, um dedo move a câmera.'
+      : 'Arraste para girar a sala, use a roda do mouse para aproximar (com zoom, arrastar move a câmera).',
     quando: () => true, alvo: '.camera-ctl' },
   { id: 'notebook', icone: '💻', texto: () => `${toqueNaTela ? 'Toque' : 'Clique'} no notebook brilhando em cima da mesa para pesquisar os segmentos de negócio.`,
     quando: () => !estado.segmento, feito: () => !!estado.segmento },

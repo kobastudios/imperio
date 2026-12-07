@@ -367,6 +367,13 @@ const Iso3D = (() => {
     faixa(0.009, D / 2, 0.3, D, 0.6, 0, Math.PI / 2, Math.PI, 0.22);            // pé da parede esquerda
     faixa(0.3, 0.01, H / 2, H, 0.6, 0, 0, Math.PI / 2, 0.22);                    // canto vertical (lado direito)
     faixa(0.01, 0.3, H / 2, H, 0.6, 0, Math.PI / 2, -Math.PI / 2, 0.22);        // canto vertical (lado esquerdo)
+    // rodapé e moldura do teto em relevo (a porta fica entre y 4,5 e 5,9 da parede esquerda)
+    const corRodape = rep('pintura') ? '#f3efe6' : '#6e5a44', semSombra = { sombra: false };
+    caixa(g, 0, 0, 0, W, 0.035, 0.18, corRodape, semSombra);
+    caixa(g, 0, 0, 0, 0.035, 4.5, 0.18, corRodape, semSombra);
+    if (D > 5.9) caixa(g, 0, 5.9, 0, 0.035, D - 5.9, 0.18, corRodape, semSombra);
+    caixa(g, 0, 0, H - 0.1, W, 0.045, 0.1, '#f6f1e6', semSombra);
+    caixa(g, 0, 0, H - 0.1, 0.045, D, 0.1, '#f6f1e6', semSombra);
 
     // janelas
     const janela = (x0, x1, z0, z1, limpa) => {
@@ -734,10 +741,19 @@ const Iso3D = (() => {
     planta({ C, S }) {
       C(0.5, 0.5, 0, 0.2, 0.4, '#e07a5f', { geo: GEO.cone });
       C(0.5, 0.5, 0.39, 0.17, 0.02, '#4b3826');
-      const folhas = [S(0.5, 0.5, 0.78, 0.26, '#3fa34d'), S(0.38, 0.45, 0.92, 0.17, '#57c065'), S(0.6, 0.58, 0.95, 0.15, '#4bb459'), S(0.52, 0.42, 1.08, 0.12, '#62cc70')];
-      folhas.forEach(f => { f.material.flatShading = true; f.geometry = GEO.esferaLow; });
+      C(0.5, 0.5, 0.36, 0.205, 0.05, '#c9654b', { geo: GEO.cone });   // borda do vaso
+      // folhas compridas abrindo em leque a partir do caule (tipo costela-de-adão)
+      const VERDES = ['#2f8f43', '#3fa34d', '#4bb459', '#57c065', '#62cc70'], folhas = [];
+      for (let i = 0; i < 11; i++) {
+        const a = i * 2.4, tilt = 0.25 + (i % 3) * 0.28, comp = 0.22 + (i % 4) * 0.03;
+        const f = S(0.5, 0.5, 0.4, 1, VERDES[i % VERDES.length], { rough: 0.5 });
+        f.scale.set(0.075, comp, 0.018);
+        f.rotation.order = 'YXZ'; f.rotation.set(tilt, a, 0);
+        f.position.x += Math.sin(a) * Math.sin(tilt) * comp; f.position.z += Math.cos(a) * Math.sin(tilt) * comp; f.position.y += Math.cos(tilt) * comp + 0.04;
+        f.userData.tilt = tilt; folhas.push(f);
+      }
       const seed = Math.random() * 6;
-      animar.push(() => folhas.forEach((f, i) => { f.rotation.z = Math.sin(t * 1.2 + seed + i) * 0.05; }));
+      animar.push(() => folhas.forEach((f, i) => { f.rotation.x = f.userData.tilt + Math.sin(t * 1.2 + seed + i) * 0.04; }));
     },
     luminaria({ C }) {
       C(0.5, 0.5, 0, 0.14, 0.03, '#333', { metal: 0.6 });
@@ -853,99 +869,155 @@ const Iso3D = (() => {
 
   // ---------- personagens ----------
   const ACESSORIO_TIPO = { exigente: 'oculos', apressado: 'relogio', influencer: 'celular', fiel: 'cachecol', simpatico: 'bochechas', indeciso: 'mao_queixo' };
-  // Estilo tycoon: cabeça grande e arredondada (~1/4 da altura), corpo magro,
-  // camiseta de manga curta, pernas finas, cabelo em volume único e rosto quase liso.
-  // As feições usam coordenadas de uma cabeça de raio 0,21 (o grupo da cabeça ajusta o tamanho).
-  const QUADRIL = 0.82, OMBRO = 1.34, TRONCO_Y = 1.1, PESCOCO_Y = 1.4, CABECA_Y = 1.62;
+  // ---------- personagens ----------
+  // Proporção de "boneco colecionável": cabeça grande, tronco moldado, pernas e braços cheios.
+  // A cabeça é modelada no raio 0,21 e o grupo inteiro é ampliado (acessórios acompanham).
+  const QUADRIL = 0.68, OMBRO = 1.19, TRONCO_Y = 0.94, PESCOCO_Y = 1.29, CABECA_Y = 1.54, CABECA_ESC = 1.2;
+  const perfil = pts => pts.map(([r, y]) => new T3.Vector2(r, y));
+  // tronco: cintura, peito e ombros arredondados (gira em volta do eixo vertical)
+  const PERFIL_TRONCO = perfil([[0, -0.25], [0.148, -0.25], [0.158, -0.2], [0.162, -0.1], [0.17, 0.02], [0.182, 0.13], [0.18, 0.2], [0.162, 0.26], [0.12, 0.305], [0.06, 0.322], [0, 0.325]]);
+  const GEO_P = {
+    tronco: compartilhar(new T3.LatheGeometry(PERFIL_TRONCO, 28)),
+    // avental: a mesma forma, só a parte da frente, um pouco maior e descendo até as coxas
+    avental: compartilhar(new T3.LatheGeometry(perfil([[0.168, -0.46], [0.175, -0.3], [0.17, -0.2], [0.174, -0.1], [0.181, 0.02], [0.192, 0.13], [0.19, 0.19]]), 14, -0.95, 1.9)),
+    camiseta: compartilhar(new T3.LatheGeometry(perfil([[0.16, -0.22], [0.165, -0.1], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.26, 0.52)),
+    quadril: compartilhar(new T3.LatheGeometry(perfil([[0, -0.1], [0.1, -0.1], [0.155, -0.06], [0.168, 0.0], [0.162, 0.06], [0.15, 0.09], [0, 0.09]]), 24)),
+    perna: compartilhar(new T3.CapsuleGeometry(0.072, 0.44, 6, 14)),
+    braco: compartilhar(new T3.CapsuleGeometry(0.043, 0.3, 6, 12)),
+    manga: compartilhar(new T3.CapsuleGeometry(0.06, 0.09, 6, 14)),
+    gola: compartilhar(new T3.TorusGeometry(0.066, 0.02, 8, 20)),
+    cabelo: compartilhar(new T3.SphereGeometry(0.226, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62)),
+    franja: compartilhar(new T3.SphereGeometry(0.222, 18, 8, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.2, Math.PI * 0.2)),
+  };
+
   function criarPessoa(o) {
-    const g = new T3.Group(), corpo = o.corpo || 1, prof = 0.62 * Math.max(1, corpo * 0.95);
-    const fosco = { rough: 0.88 };
-    const pele = material(o.pele, { rough: 0.7 }), roupa = material(o.camisa, fosco), calca = material(o.calca || '#2f3b52', fosco);
-    const sapato = material('#2a2420', { rough: 0.6 }), escuro = material('#1d1a18', { rough: 0.5 });
+    const g = new T3.Group(), corpo = o.corpo || 1, prof = 0.74 * Math.max(1, corpo * 0.95);
+    const fosco = { rough: 0.85 };
+    const pele = material(o.pele, { rough: 0.55 }), roupa = material(o.camisa, fosco), calca = material(o.calca || '#2f3b52', fosco);
+    const sapato = material('#33302d', { rough: 0.55 }), sola = material('#f2efe9', { rough: 0.7 }), escuro = material('#17120f', { rough: 0.15 });
+    const brilho = new T3.MeshBasicMaterial({ color: 0xffffff });
     const pernas = [-1, 1].map(s => {
-      const piv = new T3.Group(); piv.position.set(s * 0.07 * corpo, QUADRIL, 0); g.add(piv);
-      const p = malha(GEO.perna, calca, piv); p.position.y = -0.4;
-      const pe = malha(GEO.box, sapato, piv); pe.scale.set(0.09, 0.06, 0.18); pe.position.set(0, -0.79, 0.03);
+      const piv = new T3.Group(); piv.position.set(s * 0.085 * corpo, QUADRIL, 0); g.add(piv);
+      const p = malha(GEO_P.perna, calca, piv); p.position.y = -0.33; p.scale.set(Math.min(1.25, corpo), 1, Math.min(1.25, corpo));
+      // tênis: cabedal arredondado + sola clara
+      const pe = malha(GEO.esfera, sapato, piv); pe.scale.set(0.078, 0.062, 0.13); pe.position.set(0, -0.61, 0.035);
+      const so = malha(GEO.box, sola, piv); so.scale.set(0.15, 0.03, 0.26); so.position.set(0, -0.665, 0.035);
       return piv;
     });
-    const quadril = malha(GEO.esfera, calca, g); quadril.scale.set(0.14 * corpo, 0.1, 0.09 * prof / 0.62); quadril.position.y = QUADRIL + 0.02;
-    const tronco = malha(GEO.tronco, roupa, g); tronco.scale.set(corpo, 1, prof); tronco.position.y = TRONCO_Y;
-    const pescoco = malha(GEO.cil, pele, g); pescoco.scale.set(0.045, 0.1, 0.045); pescoco.position.y = PESCOCO_Y;
-    const frente = 0.13 * prof + 0.004;
-    if (o.jaqueta) {   // o protagonista: gola em V clara, como camiseta por baixo
-      const gola = malha(GEO.box, material('#f7f4ee', fosco), g); gola.scale.set(0.07, 0.1, 0.01); gola.position.set(0, 1.32, frente); gola.rotation.z = Math.PI / 4;
+    const quadril = malha(GEO_P.quadril, calca, g); quadril.scale.set(corpo, 1, prof); quadril.position.y = QUADRIL;
+    const tronco = malha(GEO_P.tronco, roupa, g); tronco.scale.set(corpo, 1, prof); tronco.position.y = TRONCO_Y;
+    const cinto = malha(GEO.cil, material('#2b2522', { rough: 0.5 }), g); cinto.scale.set(0.16 * corpo, 0.035, 0.16 * prof); cinto.position.y = 0.72;
+    const pescoco = malha(GEO.cil, pele, g); pescoco.scale.set(0.055, 0.12, 0.055); pescoco.position.y = PESCOCO_Y;
+    const gola = malha(GEO_P.gola, roupa, g); gola.rotation.x = Math.PI / 2; gola.scale.set(1, prof / 0.74, 1); gola.position.y = 1.25;
+    const frente = 0.182 * prof;   // superfície da frente do peito
+    if (o.jaqueta) {   // o protagonista: jaqueta aberta sobre camiseta clara
+      const tee = malha(GEO_P.camiseta, material('#f7f4ee', fosco), g); tee.scale.set(corpo, 1, prof); tee.position.y = TRONCO_Y;
+      const golaTee = malha(GEO_P.gola, material('#f7f4ee', fosco), g); golaTee.rotation.x = Math.PI / 2; golaTee.scale.set(0.92, prof / 0.74 * 0.92, 1); golaTee.position.y = 1.235;
     }
     if (o.avental) {
-      const av = malha(GEO.box, material('#fbfbf7', fosco), g);
-      av.scale.set(0.22 * corpo, 0.56, 0.015); av.position.set(0, 0.98, frente);
-      const alca = malha(GEO.box, material('#fbfbf7', fosco), g); alca.scale.set(0.16 * corpo, 0.03, 0.015); alca.position.set(0, 1.27, frente - 0.01);
-      if (o.crachaCor) { const c = malha(GEO.box, material(o.crachaCor), g); c.scale.set(0.045, 0.03, 0.008); c.position.set(0.06, 1.2, frente + 0.01); }
+      const branco = material('#fbfbf7', fosco);
+      const av = malha(GEO_P.avental, branco, g); av.scale.set(corpo, 1, prof); av.position.y = TRONCO_Y;
+      const bolso = malha(GEO.box, material('#e9e6de', fosco), g); bolso.scale.set(0.16 * corpo, 0.07, 0.01); bolso.position.set(0, 0.62, 0.172 * prof + 0.008);
+      if (o.crachaCor) { const c = malha(GEO.box, material(o.crachaCor), g); c.scale.set(0.05, 0.034, 0.01); c.position.set(0.075 * corpo, 1.09, frente + 0.012); c.rotation.x = -0.12; }
     }
     const bracos = [-1, 1].map(s => {
-      const piv = new T3.Group(); piv.position.set(s * (0.13 * corpo + 0.045), OMBRO, 0); g.add(piv);
-      const manga = malha(GEO.manga, roupa, piv); manga.position.y = -0.08;      // manga curta da camiseta
-      const b = malha(GEO.braco, pele, piv); b.position.y = -0.27;              // braço à mostra
-      const mao = malha(GEO.esfera, pele, piv); mao.scale.set(0.04, 0.05, 0.035); mao.position.y = -0.5;
-      piv.rotation.z = s * 0.06;
+      const piv = new T3.Group(); piv.position.set(s * (0.175 * corpo + 0.035), OMBRO, 0); g.add(piv);
+      const manga = malha(GEO_P.manga, roupa, piv); manga.position.y = -0.07;     // manga curta
+      const b = malha(GEO_P.braco, pele, piv); b.position.y = -0.25;
+      const mao = malha(GEO.esfera, pele, piv); mao.scale.set(0.05, 0.062, 0.045); mao.position.y = -0.47;
+      const ded = malha(GEO.esfera, pele, piv); ded.scale.set(0.02, 0.03, 0.02); ded.position.set(-s * 0.035, -0.45, 0.025);   // polegar
+      piv.rotation.z = s * 0.08;
       return piv;
     });
-    // cabeça grande, levemente "quadradinha"
-    const cabeca = new T3.Group(); cabeca.position.y = CABECA_Y; cabeca.scale.set(0.98, 1.02, 0.95); g.add(cabeca);
-    const cranio = malha(GEO.cabeca, pele, cabeca); cranio.scale.set(1, 1.04, 1);
-    const olhos = [-1, 1].map(s => { const e = malha(GEO.olho, escuro, cabeca, false); e.scale.set(0.62, 0.8, 0.5); e.position.set(s * 0.07, 0.0, 0.198); return e; });
+
+    // ---- cabeça (modelada no raio 0,21) ----
+    const cabeca = new T3.Group(); cabeca.position.y = CABECA_Y; cabeca.scale.setScalar(CABECA_ESC); g.add(cabeca);
+    const cranio = malha(GEO.esfera, pele, cabeca); cranio.scale.set(0.21, 0.205, 0.2);
+    [-1, 1].forEach(s => { const or = malha(GEO.esfera, pele, cabeca, false); or.scale.set(0.022, 0.04, 0.03); or.position.set(s * 0.205, -0.015, 0.0); });
+    const nariz = malha(GEO.esfera, pele, cabeca, false); nariz.scale.set(0.024, 0.02, 0.02); nariz.position.set(0, -0.035, 0.203);
+    // olhos brilhantes (grupo: piscar achata o olho e o reflexo juntos)
+    const olhos = [-1, 1].map(s => {
+      const e = new T3.Group(); e.position.set(s * 0.072, 0.005, 0.188); e.rotation.y = s * 0.36; cabeca.add(e);
+      const pupila = malha(GEO.esfera, escuro, e, false); pupila.scale.set(0.03, 0.042, 0.018);
+      const r1 = malha(GEO.esfera, brilho, e, false); r1.scale.setScalar(0.0105); r1.position.set(0.01, 0.016, 0.014);
+      const r2 = malha(GEO.esfera, brilho, e, false); r2.scale.setScalar(0.005); r2.position.set(-0.011, -0.014, 0.015);
+      return e;
+    });
     const sobrancelhas = [-1, 1].map(s => {
-      const b = malha(GEO.box, material(o.cabelo), cabeca, false); b.scale.set(0.05, 0.011, 0.012); b.position.set(s * 0.072, 0.05, 0.197);
+      const b = malha(GEO.esfera, material(o.cabelo, { rough: 0.8 }), cabeca, false); b.scale.set(0.034, 0.0095, 0.012); b.position.set(s * 0.074, 0.068, 0.19); b.rotation.y = s * 0.36;
       return b;
     });
-    const labio = material('#8a5146', { rough: 0.6 });
-    const bocaFeliz = malha(GEO.sorriso, labio, cabeca, false); bocaFeliz.position.set(0, -0.065, 0.2); bocaFeliz.rotation.z = Math.PI; bocaFeliz.scale.set(0.55, 0.4, 0.6);
-    const bocaTriste = malha(GEO.sorriso, labio, cabeca, false); bocaTriste.position.set(0, -0.095, 0.198); bocaTriste.scale.set(0.5, 0.35, 0.6);
-    const bocaReta = malha(GEO.box, labio, cabeca, false); bocaReta.scale.set(0.045, 0.01, 0.008); bocaReta.position.set(0, -0.08, 0.205);
+    const labio = material('#7a3e36', { rough: 0.5 });
+    const bocaFeliz = malha(GEO.sorriso, labio, cabeca, false); bocaFeliz.position.set(0, -0.072, 0.2); bocaFeliz.rotation.z = Math.PI; bocaFeliz.scale.set(0.5, 0.42, 0.6);
+    const bocaTriste = malha(GEO.sorriso, labio, cabeca, false); bocaTriste.position.set(0, -0.1, 0.196); bocaTriste.scale.set(0.42, 0.32, 0.6);
+    const bocaReta = malha(GEO.esfera, labio, cabeca, false); bocaReta.scale.set(0.022, 0.006, 0.008); bocaReta.position.set(0, -0.083, 0.2);
+    const corado = material('#ef7d7d', { opac: 0.28, depthWrite: false });
     const bochechas = [-1, 1].map(s => {
-      const b = malha(GEO.esfera, material('#e87f7f', { opac: 0.35 }), cabeca, false); b.scale.set(0.035, 0.022, 0.01); b.position.set(s * 0.12, -0.045, 0.172);
-      b.visible = false; return b;
+      const b = malha(GEO.esfera, corado, cabeca, false); b.scale.set(0.032, 0.02, 0.01); b.position.set(s * 0.118, -0.042, 0.168); b.rotation.y = s * 0.6;
+      return b;
     });
 
-    // cabelo: um volume só, que cobre o topo e desce pela nuca
-    const corCabelo = material(o.cabelo, { rough: 0.8 }), estilo = o.estilo || 'curto';
+    // cabelo: volume principal + franja + o que cada estilo pede
+    const corCabelo = material(o.cabelo, { rough: 0.55 }), estilo = o.estilo || 'curto';
+    const tufo = (x, y, z, sx, sy, sz, rx = 0, rz = 0) => { const t = malha(GEO.esfera, corCabelo, cabeca); t.scale.set(sx, sy, sz); t.position.set(x, y, z); t.rotation.set(rx, 0, rz); return t; };
     if (estilo !== 'careca') {
-      const cap = malha(GEO.cabeloVol, corCabelo, cabeca); cap.rotation.x = -0.95; cap.position.set(0, 0.02, -0.01);
-      if (estilo !== 'moicano') { const fr = malha(GEO.franja, corCabelo, cabeca); fr.scale.setScalar(1.04); fr.position.set(0, 0.012, 0.004); }
-      if (estilo === 'cacheado') { cap.scale.setScalar(1.12); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const c = malha(GEO.esfera, corCabelo, cabeca); c.scale.setScalar(0.085); c.position.set(Math.cos(a) * 0.2, 0.1 + Math.sin(i * 2) * 0.04, Math.sin(a) * 0.18 - 0.05); } }
-      if (estilo === 'longo') { const l = malha(GEO.box, corCabelo, cabeca); l.scale.set(0.46, 0.42, 0.16); l.position.set(0, -0.14, -0.1); }
-      if (estilo === 'coque') { const c = malha(GEO.esfera, corCabelo, cabeca); c.scale.setScalar(0.1); c.position.set(0, 0.2, -0.15); }
-      if (estilo === 'moicano') { cap.scale.set(0.97, 0.75, 0.97); const m = malha(GEO.box, corCabelo, cabeca); m.scale.set(0.07, 0.1, 0.4); m.position.set(0, 0.22, -0.02); }
+      const cap = malha(GEO_P.cabelo, corCabelo, cabeca); cap.rotation.x = -0.85; cap.position.set(0, 0.015, -0.012);
+      if (estilo !== 'moicano') { const fr = malha(GEO_P.franja, corCabelo, cabeca); fr.scale.setScalar(1.04); fr.position.set(0, 0.016, 0.004); }
+      if (estilo === 'curto') {
+        tufo(0.05, 0.17, 0.12, 0.12, 0.05, 0.08, -0.5, -0.35);          // topete de lado
+        [-1, 1].forEach(s => tufo(s * 0.19, 0.03, -0.02, 0.04, 0.08, 0.08)); // costeletas
+      }
+      if (estilo === 'cacheado') {
+        cap.scale.setScalar(1.1);
+        for (let i = 0; i < 16; i++) {
+          const a = i / 16 * Math.PI * 2, alto = i % 2 ? 0.14 : 0.06;
+          tufo(Math.cos(a) * 0.21, alto + Math.sin(i * 1.7) * 0.025, Math.sin(a) * 0.2 - 0.04, 0.072, 0.072, 0.072);
+        }
+        for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; tufo(Math.cos(a) * 0.1, 0.22, Math.sin(a) * 0.1 - 0.03, 0.08, 0.06, 0.08); }
+      }
+      if (estilo === 'longo') {
+        tufo(0, -0.13, -0.09, 0.22, 0.27, 0.13);                                 // cabelo descendo nas costas
+        [-1, 1].forEach(s => tufo(s * 0.175, -0.11, 0.05, 0.05, 0.17, 0.065, 0, s * 0.08)); // mechas na frente dos ombros
+      }
+      if (estilo === 'coque') {
+        tufo(0, 0.2, -0.14, 0.1, 0.095, 0.1);
+        const prende = malha(GEO.cil, material('#e6b8a2', fosco), cabeca); prende.scale.set(0.07, 0.02, 0.07); prende.position.set(0, 0.165, -0.12); prende.rotation.x = -0.7;
+      }
+      if (estilo === 'moicano') {
+        cap.scale.set(0.97, 0.7, 0.97);
+        for (let i = 0; i < 5; i++) tufo(0, 0.2 + Math.sin(i / 4 * Math.PI) * 0.035, 0.13 - i * 0.07, 0.035, 0.07, 0.05, -0.3 + i * 0.15);
+      }
     }
     // acessórios
     let celular = null;
     if (o.acessorio === 'oculos') {
       const aro = material('#222', { metal: 0.6, rough: 0.25 });
-      olhos.forEach(e => { const a = malha(GEO.aro, aro, cabeca, false); a.scale.setScalar(0.85); a.position.set(e.position.x, 0.0, 0.212); });
-      const ponte = malha(GEO.box, aro, cabeca, false); ponte.scale.set(0.05, 0.01, 0.01); ponte.position.set(0, 0.005, 0.214);
+      olhos.forEach(e => { const a = malha(GEO.aro, aro, cabeca, false); a.scale.setScalar(0.85); a.position.set(e.position.x, 0.005, 0.212); });
+      const ponte = malha(GEO.box, aro, cabeca, false); ponte.scale.set(0.05, 0.01, 0.01); ponte.position.set(0, 0.01, 0.214);
       cabeca.rotation.x = -0.1;   // nariz empinado
     }
-    if (o.acessorio === 'relogio') { const r = malha(GEO.box, material('#d4af37', { metal: 0.9, rough: 0.2 }), bracos[0]); r.scale.set(0.085, 0.03, 0.085); r.position.y = -0.43; }
-    if (o.acessorio === 'cachecol') { const c = malha(new T3.TorusGeometry(0.075, 0.035, 10, 20), material('#b8323f', fosco), g); c.rotation.x = Math.PI / 2; c.position.y = 1.42; }
+    if (o.acessorio === 'relogio') { const r = malha(GEO.box, material('#d4af37', { metal: 0.9, rough: 0.2 }), bracos[0]); r.scale.set(0.095, 0.03, 0.095); r.position.y = -0.4; }
+    if (o.acessorio === 'cachecol') { const c = malha(new T3.TorusGeometry(0.085, 0.04, 10, 20), material('#b8323f', fosco), g); c.rotation.x = Math.PI / 2; c.position.y = 1.27; }
     if (o.acessorio === 'celular') {
-      celular = malha(GEO.box, material('#111', { emis: 0x2266aa, emisI: 0.5, rough: 0.2 }), bracos[1]); celular.scale.set(0.06, 0.12, 0.012); celular.position.set(0, -0.54, 0.05);
-      const bone = malha(GEO.cabelo, material('#d9578f', fosco), cabeca); bone.rotation.x = -0.2; bone.position.y = 0.035; bone.scale.setScalar(1.08);
-      const aba = malha(GEO.box, material('#d9578f', fosco), cabeca); aba.scale.set(0.3, 0.02, 0.16); aba.position.set(0, 0.1, 0.22);
+      celular = malha(GEO.box, material('#111', { emis: 0x2266aa, emisI: 0.5, rough: 0.2 }), bracos[1]); celular.scale.set(0.065, 0.13, 0.014); celular.position.set(0, -0.52, 0.055);
+      const bone = malha(GEO_P.cabelo, material('#d9578f', fosco), cabeca); bone.rotation.x = -0.2; bone.position.y = 0.035; bone.scale.setScalar(1.06);
+      const aba = malha(GEO.esfera, material('#d9578f', fosco), cabeca); aba.scale.set(0.15, 0.012, 0.12); aba.position.set(0, 0.105, 0.2);
     }
     // detalhes de variedade dos clientes comuns
     if (o.extra) {
-      const cor = material(o.corExtra || '#2c3e50', fosco), costas = -(0.13 * prof + 0.04);
+      const cor = material(o.corExtra || '#2c3e50', fosco), costas = -(0.17 * prof + 0.05);
       if (o.extra === 'mochila') {
-        const mo = malha(GEO.box, cor, g); mo.scale.set(0.2 * corpo, 0.26, 0.1); mo.position.set(0, 1.08, costas);
-        const bolso = malha(GEO.box, cor, g); bolso.scale.set(0.14 * corpo, 0.1, 0.04); bolso.position.set(0, 1.0, costas - 0.06);
-        [-1, 1].forEach(s => { const al = malha(GEO.box, cor, g); al.scale.set(0.025, 0.3, 0.02); al.position.set(s * 0.07 * corpo, 1.12, 0.13 * prof); });
+        const mo = malha(geoArredondada(0.24 * corpo, 0.3, 0.12), cor, g); mo.position.set(0, 0.98, costas);
+        const bolso = malha(geoArredondada(0.16 * corpo, 0.11, 0.05), cor, g); bolso.position.set(0, 0.89, costas - 0.07);
+        [-1, 1].forEach(s => { const al = malha(GEO.box, cor, g); al.scale.set(0.03, 0.3, 0.02); al.position.set(s * 0.08 * corpo, 1.04, frente - 0.005); });
       }
       if (o.extra === 'bolsa') {
-        const bo = malha(GEO.box, cor, g); bo.scale.set(0.06, 0.13, 0.17); bo.position.set(0.17 * corpo + 0.05, 0.9, 0);
-        const al = malha(GEO.box, cor, g); al.scale.set(0.02, 0.5, 0.02); al.position.set(0.04, 1.15, 0); al.rotation.z = -0.55;
+        const bo = malha(geoArredondada(0.07, 0.15, 0.19), cor, g); bo.position.set(0.2 * corpo + 0.05, 0.79, 0);
+        const al = malha(GEO.box, cor, g); al.scale.set(0.02, 0.52, 0.02); al.position.set(0.05, 1.02, 0); al.rotation.z = -0.55;
       }
       if (o.extra === 'sacola') {
-        const sa = malha(GEO.box, material('#f5efe4', fosco), bracos[0]); sa.scale.set(0.15, 0.17, 0.07); sa.position.set(0, -0.66, 0);
-        const fx = malha(GEO.box, cor, bracos[0]); fx.scale.set(0.152, 0.04, 0.072); fx.position.set(0, -0.62, 0);
+        const sa = malha(GEO.box, material('#f5efe4', fosco), bracos[0]); sa.scale.set(0.16, 0.18, 0.08); sa.position.set(0, -0.62, 0);
+        const fx = malha(GEO.box, cor, bracos[0]); fx.scale.set(0.162, 0.045, 0.082); fx.position.set(0, -0.58, 0);
       }
       if (o.extra === 'chapeu') {
         const aba = malha(GEO.cil, cor, cabeca); aba.scale.set(0.3, 0.012, 0.3); aba.position.y = 0.15;
@@ -954,8 +1026,8 @@ const Iso3D = (() => {
       }
       if (o.extra === 'oculosSol') {
         const lente = material('#111318', { metal: 0.3, rough: 0.15 });
-        olhos.forEach(e => { const l = malha(GEO.box, lente, cabeca, false); l.scale.set(0.075, 0.05, 0.012); l.position.set(e.position.x, 0.005, 0.214); });
-        const ponte = malha(GEO.box, lente, cabeca, false); ponte.scale.set(0.05, 0.012, 0.01); ponte.position.set(0, 0.015, 0.215);
+        olhos.forEach(e => { const l = malha(GEO.esfera, lente, cabeca, false); l.scale.set(0.042, 0.03, 0.01); l.position.set(e.position.x, 0.008, 0.212); });
+        const ponte = malha(GEO.box, lente, cabeca, false); ponte.scale.set(0.05, 0.012, 0.01); ponte.position.set(0, 0.018, 0.215);
       }
       if (o.extra === 'fones') {
         const arco = malha(GEO.arcoFone, cor, cabeca); arco.position.y = 0.02;
@@ -967,9 +1039,10 @@ const Iso3D = (() => {
     [...g.children].forEach(c => ajuste.add(c));
     g.add(ajuste);
     // sombra de contato nos pés
-    const sombraPes = sombraContato(0, 0, 0.55, 0.45, 0.45);
+    const sombraPes = sombraContato(0, 0, 0.6, 0.5, 0.5);
     g.add(sombraPes);
-    const emPe = () => { ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.06; }); tronco.rotation.x = 0; };
+    const emPe = () => { ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; };
+    const subir = d => { tronco.position.y = TRONCO_Y + d; cabeca.position.y = CABECA_Y + d; pescoco.position.y = PESCOCO_Y + d; gola.position.y = 1.25 + d; };
 
     const m = {
       g, pernas, bracos, cabeca, tronco, celular, acessorio: o.acessorio, humorAtual: null,
@@ -977,16 +1050,15 @@ const Iso3D = (() => {
         if (h === m.humorAtual) return;
         m.humorAtual = h;
         bocaFeliz.visible = h === 'feliz'; bocaTriste.visible = h === 'bravo' || h === 'cansado'; bocaReta.visible = h === 'neutro' || !h;
-        sobrancelhas.forEach((b, i) => { b.rotation.z = h === 'bravo' ? (i ? 0.4 : -0.4) : h === 'cansado' ? (i ? -0.25 : 0.25) : 0; });
-        bochechas.forEach(b => { b.visible = h === 'feliz' && o.acessorio === 'bochechas'; });
+        sobrancelhas.forEach((b, i) => { b.rotation.z = h === 'bravo' ? (i ? 0.45 : -0.45) : h === 'cansado' ? (i ? -0.3 : 0.3) : 0; });
+        bochechas.forEach(b => { b.scale.x = h === 'feliz' && o.acessorio === 'bochechas' ? 0.045 : 0.032; });
       },
       andar(fase) {
         emPe();
         const a = Math.sin(fase) * 0.42;
         pernas[0].rotation.x = a; pernas[1].rotation.x = -a;
         bracos[0].rotation.x = -a * 0.7; bracos[1].rotation.x = m.acessorio === 'celular' ? -1.25 : a * 0.7;
-        const sobe = Math.abs(Math.cos(fase)) * 0.025;
-        tronco.position.y = TRONCO_Y + sobe; cabeca.position.y = CABECA_Y + sobe; pescoco.position.y = PESCOCO_Y + sobe;
+        subir(Math.abs(Math.cos(fase)) * 0.025);
         tronco.rotation.y = Math.sin(fase) * 0.06;
       },
       // sentado: quadril desce até o assento, pernas para frente, mãos no colo
@@ -1014,9 +1086,9 @@ const Iso3D = (() => {
       parado(tt, seed) {
         emPe();
         pernas[0].rotation.x = pernas[1].rotation.x = 0; tronco.rotation.y = 0; tronco.rotation.x = 0; cabeca.rotation.x = o.acessorio === 'oculos' ? -0.1 : 0;
-        const resp = Math.sin(tt * 1.6 + seed) * 0.006;
-        tronco.position.y = TRONCO_Y + resp; cabeca.position.y = CABECA_Y + resp; pescoco.position.y = PESCOCO_Y + resp;
+        subir(Math.sin(tt * 1.6 + seed) * 0.006);
         cabeca.rotation.y = Math.sin(tt * 0.45 + seed * 3) * 0.22;
+        cabeca.rotation.z = Math.sin(tt * 0.31 + seed * 5) * 0.04;
         bracos[0].rotation.x = Math.sin(tt * 1.1 + seed) * 0.03;
         bracos[1].rotation.x = m.acessorio === 'celular' ? -1.3 : m.acessorio === 'mao_queixo' ? -2.45 : -Math.sin(tt * 1.1 + seed) * 0.03;
         if (m.acessorio === 'mao_queixo') bracos[1].rotation.z = -0.35;
@@ -1536,7 +1608,7 @@ const Iso3D = (() => {
     });
     cv.addEventListener('mouseleave', () => { hoverId = null; st.tileHover = null; destacar(null); cb.hover && cb.hover(null); });
     // câmera: roda = zoom · botão direito (ou Shift) arrastando = girar · arrastar com zoom = mover
-    // toque: 1 dedo move, 2 dedos = pinça (zoom) e giro
+    // toque: 1 dedo gira (ou move, com zoom), 2 dedos = pinça (zoom) e giro
     cv.addEventListener('wheel', e => {
       if (!st.interativo || st.orbita) return;
       e.preventDefault();
@@ -1560,7 +1632,10 @@ const Iso3D = (() => {
         const [a, b] = [...toques.values()];
         const dist = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
         controleCamera('zoom', dist / gesto.dist, true);
-        controleCamera('girar', (ang - gesto.ang) * 0.8, true);
+        // diferença de ângulo sempre entre -180° e 180° (senão, ao passar da horizontal, a sala dava uma volta)
+        let dAng = ang - gesto.ang;
+        if (dAng > Math.PI) dAng -= 2 * Math.PI; else if (dAng < -Math.PI) dAng += 2 * Math.PI;
+        controleCamera('girar', dAng * 0.8, true);
         gesto = { dist, ang }; arrastou = true;
         return;
       }
@@ -1570,10 +1645,17 @@ const Iso3D = (() => {
       arrasto.x = e.clientX; arrasto.y = e.clientY;
       if (arrasto.total < 6) return;
       arrastou = true;
-      if (arrasto.girar) controleCamera('girar', -dx * 0.006, true);
+      // sem zoom, arrastar com um dedo gira a sala (não há o que mover); com zoom, move
+      if (arrasto.girar || cam.alvoZoom < 1.05) controleCamera('girar', -dx * 0.006, true);
       else { cam.panX -= dx / escala; cam.panY += dy / escala; camSuja = true; }
     });
-    const soltar = e => { toques.delete(e.pointerId); if (toques.size < 2) gesto = null; if (!toques.size) { arrasto = null; setTimeout(() => { arrastou = false; }, 0); } };
+    const soltar = e => {
+      if (!toques.delete(e.pointerId)) return;
+      if (toques.size < 2) gesto = null;
+      // tirou um dos dois dedos: o que ficou continua a partir de onde está (sem salto)
+      if (toques.size === 1 && arrastou) { const [r] = [...toques.values()]; arrasto = { x: r.x, y: r.y, girar: false, total: 6 }; }
+      if (!toques.size) { arrasto = null; setTimeout(() => { arrastou = false; }, 0); }
+    };
     window.addEventListener('pointerup', soltar);
     window.addEventListener('pointercancel', soltar);
     cv.addEventListener('click', e => {
@@ -1616,7 +1698,9 @@ const Iso3D = (() => {
     if (op === 'zoom') cam.alvoZoom = Math.max(1, Math.min(ZOOM_MAX, cam.alvoZoom * valor));
     else if (op === 'girar') cam.alvoAng = Math.max(-LIM_ANG, Math.min(LIM_ANG, cam.alvoAng + valor));
     else if (op === 'centro') { cam.alvoAng = 0; cam.alvoZoom = 1; cam.panX = cam.panY = 0; }
-    if (imediato) { cam.ang = cam.alvoAng; cam.zoom = cam.alvoZoom; }
+    // imediato: só o que mudou (girar não pode "puxar" um zoom que ainda está animando)
+    if (imediato && op === 'girar') cam.ang = cam.alvoAng;
+    if (imediato && op === 'zoom') cam.zoom = cam.alvoZoom;
     camSuja = true;
   }
 
