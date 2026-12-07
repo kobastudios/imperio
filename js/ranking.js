@@ -73,7 +73,7 @@ function minhaPontuacao() {
 }
 const campo = v => typeof v === 'number' ? (Number.isInteger(v) && Math.abs(v) < 9e15 ? { integerValue: String(v) } : { doubleValue: v }) : { stringValue: String(v) };
 async function enviarPontuacao() {
-  if (!rankingAtivo() || !logado() || !rk.apelido || !emJogo()) return false;
+  if (!rankingAtivo() || !logado() || !rk.apelido || estado.etapa !== 'jogo') return false;   // vale também na tela inicial (link aberto de fora)
   const p = minhaPontuacao(), fields = {};
   Object.entries(p).forEach(([k, v]) => { fields[k] = campo(v); });
   fields.pontos = { doubleValue: p.pontos };   // sempre número com vírgula: patrimônio pode passar de bilhões

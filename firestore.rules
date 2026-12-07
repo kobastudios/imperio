@@ -14,7 +14,7 @@ service cloud.firestore {
         && request.resource.data.apelido is string
         && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
         && request.resource.data.pontos is number
-        && request.resource.data.pontos >= 0 && request.resource.data.pontos < 1e15
+        && request.resource.data.pontos >= 0 && request.resource.data.pontos < 1000000000000000
         && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
         && request.resource.data.titulo is string && request.resource.data.titulo.size() <= 40
         && request.resource.data.icone is string && request.resource.data.icone.size() <= 8
