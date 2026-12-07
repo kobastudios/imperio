@@ -5,7 +5,7 @@
 //  Tudo é servido pelo próprio site: nenhum arquivo de terceiros.
 // =============================================================
 
-const VERSAO = 'dzi-v1.18.0';
+const VERSAO = 'dzi-v1.18.1';
 const ARQUIVOS = [
   './', 'index.html', 'politica-privacidade.html', 'manifest.webmanifest', 'css/style.css',
   'fontes/fredoka-latin.woff2', 'fontes/fredoka-latin-ext.woff2', 'js/vendor/three.min.js',

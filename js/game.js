@@ -441,7 +441,7 @@ function continuar() {
   fecharOverlay();
   if (estado.etapa === 'historia') { render(); tocarHistoria(); }
   else if (estado.etapa === 'nome') { render(); pedirNome(); }
-  else { Iso.set({ escuro: 0 }); render(); verificarAusencia(); }
+  else { Iso.set({ escuro: 0 }); render(); if (typeof verificarAusencia === 'function') verificarAusencia(); else window.addEventListener('load', () => verificarAusencia(), { once: true }); }
 }
 
 function tocarHistoria() {
