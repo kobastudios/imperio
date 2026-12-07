@@ -21,7 +21,7 @@ const Iso3D = (() => {
   const ray = new T3.Raycaster(), mouse = new T3.Vector2(), chao = new T3.Plane(new T3.Vector3(0, 1, 0), 0);
   const st = {
     conservacao: 5, escuro: 0.5, escuroAlvo: 0.5, marcador: null, nome: '', notificacao: false, interativo: false,
-    reparos: {}, corParede: null, piso: null, moveis: [],
+    reparos: {}, corParede: null, piso: null, moveis: [], tema: null,
     construcao: false, fantasma: null, tileHover: null,
     andantes: [], bolhas: [], funcionarios: [], letreiro: '', cartaz: '', alertas: [], poca: false, mapa: 0, medalhas: 0,
   };
@@ -1375,6 +1375,149 @@ const Iso3D = (() => {
     return m;
   }
 
+  // ---------- decorações temáticas (Natal, Festa Junina, Carnaval...) ----------
+  const GEO_DEC = {};
+  function geoDec() {
+    if (GEO_DEC.esf) return GEO_DEC;
+    GEO_DEC.esf = compartilhar(new T3.SphereGeometry(1, 8, 6));
+    GEO_DEC.cone = compartilhar(new T3.ConeGeometry(1, 1, 10));
+    GEO_DEC.toro = compartilhar(new T3.TorusGeometry(0.2, 0.065, 8, 20));
+    const tri = new T3.Shape(); tri.moveTo(-0.08, 0); tri.lineTo(0.08, 0); tri.lineTo(0, -0.17); tri.lineTo(-0.08, 0);
+    GEO_DEC.bandeira = compartilhar(new T3.ExtrudeGeometry(tri, { depth: 0.006, bevelEnabled: false }));
+    const cor = new T3.Shape(); cor.moveTo(0, -0.12);
+    cor.bezierCurveTo(-0.2, 0.02, -0.12, 0.17, 0, 0.08); cor.bezierCurveTo(0.12, 0.17, 0.2, 0.02, 0, -0.12);
+    GEO_DEC.coracao = compartilhar(new T3.ExtrudeGeometry(cor, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 2 }));
+    return GEO_DEC;
+  }
+  // percorre o alto das duas paredes do fundo; f(x, y, z, ang) a cada "passo"; devolve os pontos do varal (com barriga)
+  function varal(z, barriga, passo, f) {
+    const linhas = [];
+    [['dir', W], ['esq', D]].forEach(([lado, L]) => {
+      const vao = 1.6, pts = [];
+      const ponto = s => { const fr = (s % vao) / vao, zz = z - barriga * 4 * fr * (1 - fr);
+        return lado === 'dir' ? [s, 0.07, zz] : [0.07, s, zz]; };
+      for (let s = 0.15; s <= L - 0.15; s += 0.1) pts.push(V(...ponto(s)));
+      linhas.push(pts);
+      if (f) for (let s = 0.3; s <= L - 0.3; s += passo) { const [x, y, zz] = ponto(s); f(x, y, zz, lado === 'dir' ? 0 : Math.PI / 2, s); }
+    });
+    return linhas;
+  }
+  function decoracaoTema(tema) {
+    if (!tema) return;
+    const G = geoDec(), dec = new T3.Group(), soltos = [];
+    const peca = (geo, cor, x, y, z, esc, o = {}) => {
+      const m = malha(geo, material(cor, o), dec, false);
+      m.position.copy(V(x, y, z)); if (Array.isArray(esc)) m.scale.set(...esc); else m.scale.setScalar(esc);
+      return m;
+    };
+    const fio = (linhas, r, cor) => linhas.forEach(pts =>
+      malha(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts), pts.length * 2, r, 5, false), material(cor, { rough: 0.8 }), dec, false));
+    // luzinhas que piscam: uma malha instanciada por cor (poucas chamadas de desenho)
+    const luzinhas = (pontos, cores) => {
+      const mats = cores.map(c => new T3.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.8, roughness: 0.3 }));
+      cores.forEach((c, k) => {
+        const meus = pontos.filter((p, i) => i % cores.length === k);
+        const im = new T3.InstancedMesh(G.esf, mats[k], meus.length), mx = new T3.Matrix4();
+        meus.forEach((p, i) => { mx.makeScale(0.035, 0.05, 0.035).setPosition(p); im.setMatrixAt(i, mx); });
+        soltos.push(im);
+      });
+      animar.push(() => mats.forEach((m, k) => { m.emissiveIntensity = 0.25 + 1.1 * Math.max(0, Math.sin(t * 2.4 + k * 1.9)); }));
+    };
+    // em cima da mesa do tio (coordenadas locais da mesa: 0–3 × 0–2)
+    const naMesaTio = (lx, ly) => { const mt = mesaTioAtual(); if (!mt) return null; return mt.rot ? [mt.x + ly, mt.y + 3 - lx] : [mt.x + lx, mt.y + ly]; };
+    // enfeites de parede entre as janelas
+    const naParede = [['dir', 4.15], ['esq', 2.2], ...(W >= 12 ? [['dir', 8.3]] : [])].map(([lado, s]) => lado === 'dir' ? [s, 0.08, 0] : [0.08, s, Math.PI / 2]);
+    // escala de uma peça achatada contra a parede (largura, altura, espessura) — na parede da esquerda a espessura vai no eixo x
+    const chato = (ang, w, h, e) => ang ? [e, h, w] : [w, h, e];
+
+    if (tema === 'natal') {
+      const pontos = [];
+      fio(varal(3.2, 0.14, 0.3, (x, y, z, ang) => pontos.push(V(x + (ang ? 0.04 : 0), y + (ang ? 0 : 0.04), z - 0.05))), 0.045, '#2f6b3a');
+      luzinhas(pontos, ['#ff4d4d', '#ffd23f', '#4dd97a', '#4da6ff']);
+      naParede.forEach(([x, y, ang]) => {   // guirlanda com laço
+        const g = peca(G.toro, '#2f6b3a', x, y, 1.9, 1, { rough: 0.9 }); g.rotation.y = ang;
+        [[-0.12, 0.13], [0.15, 0.08], [0.05, -0.18], [-0.17, -0.06]].forEach(([a, b]) =>
+          peca(G.esf, '#d62828', x + (ang ? 0.04 : a), y + (ang ? a : 0.04), 1.9 + b, 0.035, { rough: 0.3 }));
+        peca(G.esf, '#c1121f', x + (ang ? 0.05 : -0.06), y + (ang ? -0.06 : 0.05), 1.68, chato(ang, 0.07, 0.05, 0.03));
+        peca(G.esf, '#c1121f', x + (ang ? 0.05 : 0.06), y + (ang ? 0.06 : 0.05), 1.68, chato(ang, 0.07, 0.05, 0.03));
+      });
+      const p = naMesaTio(2.2, 0.62);   // arvorezinha em cima da mesa do tio
+      if (p) {
+        [[1.02, 0.17, 0.2], [1.17, 0.13, 0.16], [1.3, 0.09, 0.12]].forEach(([z, r, h]) => peca(G.cone, '#2f7a3e', p[0], p[1], z + h / 2, [r, h, r], { rough: 0.8 }));
+        peca(G.esf, '#ffd23f', p[0], p[1], 1.45, 0.035, { emis: 0xffb000, emisI: 0.8 });
+        [[0.09, 0.03, 1.1], [-0.07, 0.07, 1.16], [0.02, -0.09, 1.08], [-0.05, -0.04, 1.24]].forEach(([a, b, z], i) =>
+          peca(G.esf, ['#d62828', '#ffd23f', '#4da6ff', '#d62828'][i], p[0] + a, p[1] + b, z, 0.022, { rough: 0.3 }));
+        cilindro(dec, p[0], p[1], 1.02, 0.04, 0.04, '#6b4423', { sombra: false });
+      }
+    }
+    if (tema === 'junina') {
+      const cores = ['#e63946', '#ffd166', '#118ab2', '#06d6a0', '#f77f00', '#ef476f'];
+      let i = 0;
+      fio(varal(3.22, 0.16, 0.24, (x, y, z, ang) => {
+        const b = peca(G.bandeira, cores[i++ % cores.length], x + (ang ? 0.01 : 0), y + (ang ? 0 : 0.01), z + 0.005, 1, { rough: 0.85 });
+        b.rotation.y = ang;
+      }), 0.008, '#8a6a43');
+      fio(varal(2.95, 0.12, 0.28, null), 0.006, '#8a6a43');   // um segundo varal mais embaixo, sem bandeiras para não pesar
+      naParede.forEach(([x, y, ang]) => {   // chapéu de palha pendurado
+        peca(G.esf, '#e9c46a', x + (ang ? 0.03 : 0), y + (ang ? 0 : 0.03), 1.85, chato(ang, 0.26, 0.26, 0.02), { rough: 0.9 });   // aba
+        peca(G.esf, '#d9b24c', x + (ang ? 0.06 : 0), y + (ang ? 0 : 0.06), 1.85, chato(ang, 0.13, 0.13, 0.07), { rough: 0.9 });   // copa
+        peca(G.esf, '#c1121f', x + (ang ? 0.07 : 0), y + (ang ? 0 : 0.07), 1.78, chato(ang, 0.13, 0.025, 0.04));                 // fita
+      });
+    }
+    if (tema === 'carnaval') {
+      const cores = ['#ff006e', '#ffbe0b', '#3a86ff', '#8338ec', '#06d6a0', '#fb5607'];
+      let i = 0;
+      varal(3.25, 0, 0.45, (x, y, z, ang) => {   // serpentinas enroladas caindo do teto
+        const c = cores[i++ % cores.length], comp = 0.5 + ((i * 37) % 5) * 0.12, pts = [];
+        for (let k = 0; k <= 16; k++) { const f = k / 16, a = f * 9 + i;
+          pts.push(V(x + (ang ? 0.04 + Math.sin(a) * 0.03 : Math.sin(a) * 0.05), y + (ang ? Math.sin(a) * 0.05 : 0.04 + Math.sin(a) * 0.03), z - f * comp)); }
+        malha(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts), 24, 0.012, 4, false), material(c, { rough: 0.6 }), dec, false);
+      });
+      naParede.forEach(([x, y, ang], k) => {   // máscara de baile com plumas
+        const m = peca(G.esf, cores[k % 6], x + (ang ? 0.02 : 0), y + (ang ? 0 : 0.02), 1.9, [0.2, 0.09, 0.03], { rough: 0.3, metal: 0.4 });
+        if (ang) m.rotation.y = ang;
+        [-0.08, 0.08].forEach(d => peca(G.esf, '#1b1b1b', x + (ang ? 0.045 : d), y + (ang ? d : 0.045), 1.91, chato(ang, 0.045, 0.03, 0.01)));
+        [-0.1, 0, 0.1].forEach((d, j) => peca(G.esf, cores[(k + j + 2) % 6], x + (ang ? 0.03 : d), y + (ang ? d : 0.03), 2.07, [0.03, 0.12, 0.02]));
+      });
+      // confete no chão (instanciado, uma chamada de desenho)
+      const n = 420, im = new T3.InstancedMesh(GEO.box, new T3.MeshStandardMaterial({ roughness: 0.7 }), n), mx = new T3.Matrix4(), q = new T3.Quaternion(), cor = new T3.Color();
+      for (let k = 0; k < n; k++) {
+        const a = Math.sin(k * 12.9898) * 43758.5453, b = Math.sin(k * 78.233) * 12345.678;
+        q.setFromAxisAngle(new T3.Vector3(0, 1, 0), (a % 1) * 6.28);
+        mx.compose(V(0.3 + Math.abs(a % 1) * (W - 0.6), 0.3 + Math.abs(b % 1) * (D - 0.6), 0.004), q, new T3.Vector3(0.08, 0.004, 0.08));
+        im.setMatrixAt(k, mx); im.setColorAt(k, cor.set(cores[k % cores.length]));
+      }
+      im.receiveShadow = true; soltos.push(im);
+    }
+    if (tema === 'maes') {
+      const cores = ['#ff8fab', '#ffffff', '#e63946', '#ffc8dd'];
+      let i = 0;
+      fio(varal(3.2, 0.14, 0.26, (x, y, z, ang) => {
+        const c = cores[i++ % cores.length], dx = ang ? 0.03 : 0, dy = ang ? 0 : 0.03;
+        peca(G.esf, c, x + dx, y + dy, z - 0.02, chato(ang, 0.06, 0.06, 0.025), { rough: 0.6 });
+        peca(G.esf, '#ffd166', x + dx * 1.6, y + dy * 1.6, z - 0.02, 0.022);
+      }), 0.02, '#4f8a4b');
+      naParede.forEach(([x, y, ang], k) => {
+        const h = peca(G.coracao, k % 2 ? '#ff8fab' : '#e63946', x, y, 1.85, 1.6, { rough: 0.35 });
+        h.rotation.y = ang ? Math.PI / 2 : 0;
+      });
+    }
+    if (tema === 'criancas') {
+      const cores = ['#ff595e', '#ffca3a', '#8ac926', '#1982c4', '#6a4c93', '#ff924c'];
+      let i = 0;
+      varal(2.9, 0, 1.7, (x, y, z, ang) => {   // cachos de três balões encostados na parede
+        [[-0.13, 0.12], [0.13, 0.05], [0, 0.28]].forEach(([d, dz]) => {
+          const c = cores[i++ % cores.length], bx = x + (ang ? 0.2 : d), by = y + (ang ? d : 0.2);
+          peca(G.esf, c, bx, by, z + dz, [0.15, 0.19, 0.15], { rough: 0.22 });
+          cilindro(dec, bx, by, z + dz - 0.75, 0.004, 0.58, '#dddddd', { sombra: false });
+        });
+      });
+    }
+    fundir(dec);
+    grupoSala.add(dec);
+    soltos.forEach(o => grupoSala.add(o));
+  }
+
   // ---------- cena estática (reconstruída quando o estado muda) ----------
   function reconstruir() {
     limparGrupo(grupoSala);
@@ -1405,6 +1548,7 @@ const Iso3D = (() => {
       g.position.set(mv.x, 0, mv.y); g.userData.id = 'm' + i;
       grupoSala.add(g); pickaveis.push(g);
     });
+    decoracaoTema(st.tema);
     // grade da obra
     limparGrupo(grupoGrade);
     const linhaGrade = { opac: 0.7, sombra: false, emis: 0xffffff, emisI: 0.5 };
@@ -1970,7 +2114,7 @@ const Iso3D = (() => {
   }
 
   // O que muda a cena estática (o resto é animado a cada quadro)
-  const CHAVES_ESTATICAS = ['sujeira', 'reparos', 'corParede', 'piso', 'moveis', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador'];
+  const CHAVES_ESTATICAS = ['sujeira', 'reparos', 'corParede', 'piso', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador'];
   function set(valores) {
     for (const k in valores) {
       if (k === 'escuro') st.escuroAlvo = valores[k];

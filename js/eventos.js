@@ -40,6 +40,11 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 const mesDoAno = () => Math.floor((estado.dia - 1) / 30) % 12;          // 0 = janeiro
 const diaDoMes = () => ((estado.dia - 1) % 30) + 1;
 const ehData = (mes, dia) => mesDoAno() === mes && diaDoMes() === dia;
+// temporada do ano: cada mês tem um ritmo de procura (ver SAZONALIDADE em data-rotina.js)
+const tabelaSazonal = () => SAZONALIDADE[estado.segmento] || (estado.segmento && op().presencial ? SAZONALIDADE.presencial : SAZONALIDADE.online);
+const multSazonal = (mes = mesDoAno()) => estado.segmento ? tabelaSazonal()[mes] : 1;
+// decoração temática ativa (Natal, Festa Junina...)
+const temaAtivo = () => { const m = modsDo('tema')[0]; return m ? m.tema : null; };
 
 const podeAcontecer = ev => {
   const visto = evs().vistos[ev.id];

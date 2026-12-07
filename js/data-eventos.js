@@ -211,8 +211,8 @@ const EVENTOS = [
       ? 'A cidade inteira já está enfeitada e as pessoas saem para comprar presentes e confraternizar. É a época mais movimentada do ano!'
       : 'Fim de ano: empresas querem fechar contratos antes do recesso e todo mundo está comprando presentes online.',
     escolhas: () => [
-      { rotulo: 'Caprichar na decoração e no clima natalino', dica: `${fmt(350)} · procura +45% por 15 dias · +1 ⭐`, custo: 350,
-        fazer: () => { pagar(350); mudarRep(1); addMod({ id: 'natal', tipo: 'procura', valor: 0.45, dias: 15, rotulo: 'Clima de Natal', icone: '🎄' });
+      { rotulo: 'Caprichar na decoração e no clima natalino', dica: `${fmt(350)} · árvore e pisca-pisca por 20 dias · procura +45% por 15 dias · +1 ⭐`, custo: 350,
+        fazer: () => { pagar(350); mudarRep(1); decorarTema('natal', 20); addMod({ id: 'natal', tipo: 'procura', valor: 0.45, dias: 15, rotulo: 'Clima de Natal', icone: '🎄' });
           return 'Pisca-pisca, música e um cheirinho de canela. Os clientes estão adorando!'; } },
       { rotulo: 'Só aproveitar o movimento', dica: 'procura +25% por 15 dias',
         fazer: () => { addMod({ id: 'natal', tipo: 'procura', valor: 0.25, dias: 15, rotulo: 'Movimento de fim de ano', icone: '🎄' });

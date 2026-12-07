@@ -19,8 +19,10 @@ const salarioMercado = hab => arred10(cargo().salario * (0.7 + hab * 0.15));
 
 function capFuncionario(f) {
   const mult = f.traco === 'rapido' ? 1.25 : f.traco === 'desastrado' ? 0.8 : 1;
-  return cargo().capacidade * (0.6 + f.hab * 0.15) * mult;
+  return cargo().capacidade * (0.6 + f.hab * 0.15) * mult * humorRende(f) * multAmbienteEquipe();
 }
+// quem está feliz rende mais; quem está insatisfeito faz corpo mole
+const humorRende = f => f.satisfacao >= 80 ? 1.05 : f.satisfacao >= 50 ? 1 : f.satisfacao >= 30 ? 0.9 : 0.8;
 const capacidadeEquipe = () => estado.segmento ? equipe().reduce((s, f) => s + capFuncionario(f), 0) : 0;
 const folhaMensal = () => equipe().reduce((s, f) => s + f.salario, 0) + salarioFaxineira() + (estado.gestao ? salariosGestao() : 0);
 
@@ -123,7 +125,9 @@ function atualizarEquipeDia(dia) {
       if (f.traco === 'pontual') somaNeg /= 2;
       if (ges().rh) somaNeg *= 0.7;               // o RH escuta e resolve antes de virar problema
       delta += somaNeg;
-      if (amb >= 0.1) delta += 0.2;
+      // decoração mexe no humor: sala vazia e sem graça desanima, sala caprichada anima
+      delta += amb < 0.05 ? -0.1 : amb * 1.2;
+      if (temaAtivo()) delta += 0.25;             // decoração temática deixa todo mundo no clima
       delta += conforto.pos;                      // ar-condicionado e café
       if (carga < 0.5) delta += 0.15;
       if (f.salario > salarioMercado(f.hab) * 1.1) delta += 0.3;
@@ -289,7 +293,7 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>
       ${bloqueio ? `<div class="aviso">${bloqueio}</div>` : ''}
       <div class="lista-cand">${candidatos || '<p class="sub-card">Nenhum candidato agora. Novos currículos chegam toda segunda-feira.</p>'}</div>
-      <p class="sub-card rodape-eq">Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com a rotina, excesso de trabalho, salário abaixo do mercado e calor no verão; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão. Só com o salário de mercado o máximo é 65%: salário acima do mercado (+10), ar-condicionado ou café (+10, os dois +5), sala decorada (+10) e um bônus, aumento ou treino nos últimos 90 dias (+10) liberam o resto.</p>
+      <p class="sub-card rodape-eq">🪴 Ambiente da sala: equipe rendendo <b>+${Math.round((multAmbienteEquipe() - 1) * 100)}%</b>${temaAtivo() ? ` (com a decoração de ${TEMAS[temaAtivo()].nome})` : ''}. Plantas, tapetes, quadros e decorações temáticas animam a equipe; sala sem decoração desanima. Gente feliz (80%+) rende 5% a mais; insatisfeita (abaixo de 50%) rende menos.<br>Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com a rotina, excesso de trabalho, salário abaixo do mercado e calor no verão; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão. Só com o salário de mercado o máximo é 65%: salário acima do mercado (+10), ar-condicionado ou café (+10, os dois +5), sala decorada (+10) e um bônus, aumento ou treino nos últimos 90 dias (+10) liberam o resto.</p>
     </div>`, 'fechavel');
 
   $('fechar-eq').onclick = fecharOverlay;

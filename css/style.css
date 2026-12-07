@@ -944,7 +944,7 @@ button { touch-action: manipulation; }
   .bolha strong { font-size: .8rem; white-space: nowrap; }
   .bolha-icone { width: auto; height: auto; font-size: .75rem; background: none !important; border: 0; box-shadow: none; }
   /* relógio no canto esquerdo, mais baixinho */
-  .relogio { top: .4rem; left: .6rem; transform: none; width: 330px; padding: .3rem .55rem .3rem; border-width: 2px; }
+  .relogio { top: .4rem; left: .6rem; transform: none; width: 344px; padding: .3rem .55rem .3rem; border-width: 2px; }
   .relogio-info { white-space: nowrap; }
   .relogio-info strong { font-size: .85rem; }
   .relogio-info span { font-size: 1rem; }
@@ -967,3 +967,46 @@ button { touch-action: manipulation; }
   .tutorial { bottom: 4.2rem; }
   .dialogo { bottom: 4.2rem; }
 }
+
+/* ---------- painel financeiro (Relatórios › Painel) ---------- */
+.abas-rel { padding: 0 0 .6rem; margin-bottom: .8rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin: .2rem 0 1rem; }
+.kpis > div { background: #fff; border: 2px solid #e2e5ee; border-radius: 12px; padding: .6rem .8rem; display: flex; flex-direction: column; gap: .15rem; min-width: 0; }
+.kpis small { color: var(--tinta-2); text-transform: uppercase; font-size: .64rem; letter-spacing: .05em; }
+.kpis strong { font-size: 1.15rem; color: var(--tinta); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kpis em { font-style: normal; font-size: .74rem; color: var(--tinta-2); }
+.kpis em.sobe { color: #006c10; }
+.kpis em.desce { color: #b42324; }
+.grafico { background: #fff; border: 2px solid #e2e5ee; border-radius: 12px; padding: .7rem .9rem .8rem; margin-bottom: .8rem; }
+.grafico h4 { margin: 0 0 .3rem; font-size: .95rem; }
+.sub-grafico { margin: 0 0 .6rem; font-size: .78rem; color: var(--tinta-2); }
+.legenda { display: flex; gap: 1rem; font-size: .78rem; color: var(--tinta-2); margin-bottom: .2rem; }
+.legenda span, .dica-grafico span { display: inline-flex; align-items: center; gap: .35rem; }
+.legenda i, .dica-grafico i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+.grafico-area { position: relative; }
+.grafico svg { width: 100%; height: auto; display: block; overflow: visible; }
+.grafico svg .eixo { font-size: 11px; fill: var(--tinta-2); font-family: var(--fonte); }
+.grafico svg .rotulo-direto { font-size: 12px; fill: var(--tinta); font-weight: 600; font-family: var(--fonte); }
+.grafico svg .alvo { cursor: crosshair; }
+.dica-grafico { position: absolute; top: 6px; background: #fff; border: 1px solid #ddd6c4; border-radius: 10px; padding: .45rem .6rem;
+  box-shadow: 0 6px 18px rgba(45, 42, 62, .14); font-size: .78rem; display: flex; flex-direction: column; gap: .15rem; pointer-events: none; white-space: nowrap; }
+.barras { display: flex; flex-direction: column; gap: 2px; }
+.barra-linha { display: grid; grid-template-columns: minmax(90px, 30%) 1fr auto; gap: .6rem; align-items: center; font-size: .8rem; padding: .15rem 0; }
+.barra-nome { color: var(--tinta); }
+.barra-trilho { height: 12px; }
+.barra-valor { display: block; height: 100%; background: #257de0; border-radius: 0 4px 4px 0; min-width: 2px; }
+.barra-num { text-align: right; white-space: nowrap; font-weight: 600; }
+.barra-num small { color: var(--tinta-2); font-weight: 400; margin-left: .2rem; }
+.barra-total { border-top: 1px solid #ebe6da; margin-top: .3rem; padding-top: .4rem; }
+.barra-num.pos { color: #006c10; } .barra-num.neg { color: #b42324; }
+.colunas { display: grid; grid-template-columns: repeat(12, 1fr); gap: 2px; align-items: end; }
+.coluna { display: flex; flex-direction: column; align-items: center; gap: .2rem; min-width: 0; }
+.coluna-trilho { height: 90px; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.coluna-valor { width: 70%; max-width: 26px; background: #84b9f3; border-radius: 4px 4px 0 0; }
+.coluna.atual .coluna-valor { background: #1b64be; }
+.coluna-num { font-size: .62rem; color: var(--tinta-2); }
+.coluna-nome { font-size: .7rem; color: var(--tinta-2); }
+.coluna.atual .coluna-nome, .coluna.atual .coluna-num { color: var(--tinta); font-weight: 700; }
+@media (max-width: 520px) { .coluna-num { display: none; } .barra-linha { grid-template-columns: 1fr auto; } .barra-trilho { grid-column: 1 / -1; order: 3; } }
+#rl-dia { white-space: nowrap; }
+@media (max-width: 420px) { #rl-dia { font-size: .78rem; letter-spacing: -.01em; } }

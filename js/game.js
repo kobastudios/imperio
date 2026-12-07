@@ -155,6 +155,7 @@ function render() {
     cartaz: jogando && mkt().ativas.length ? defCampanha(mkt().ativas[0].id).icone : '',
     alertas: jogando ? alertasNaSala() : [],
     poca: jogando && temMod('cano'),
+    tema: jogando ? temaAtivo() : null,
   });
   if (window.reposicionarObjetivos) requestAnimationFrame(window.reposicionarObjetivos);
 }

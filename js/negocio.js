@@ -44,10 +44,12 @@ function capacidade() {
 function ambiente() {
   const o = op();
   const v = estado.moveis.reduce((s, m) => s + (o.servico[m.tipo] ? 0 : (DECORACAO[m.tipo] || 0)), 0);
-  return Math.min(0.3, v);
+  return Math.min(0.3, v) + (temaAtivo() ? 0.05 : 0);   // decoração temática soma por cima
 }
+// ambiente agradável rende mais: até +15% no atendimento da equipe
+const multAmbienteEquipe = () => 1 + Math.min(0.35, ambiente()) * 0.45;
 function demandaEsperada() {
-  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao();
+  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal();
 }
 const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
 const prontoParaInaugurar = () =>
@@ -455,7 +457,7 @@ function atualizarRelogio() {
   if (!n || !n.aberto || ui.relogio.classList.contains('oculto')) return;
   const minutos = Math.floor(8 * 60 + n.progressoDia * 10 * 60);
   const hh = String(Math.floor(minutos / 60)).padStart(2, '0'), mm = String(Math.floor(minutos % 60 / 10) * 10).padStart(2, '0');
-  $('rl-dia').textContent = `${DIAS_SEMANA[(estado.dia - 1) % 7]} · Dia ${estado.dia}`;
+  $('rl-dia').textContent = `${DIAS_SEMANA[(estado.dia - 1) % 7]} ${diaDoMes()}/${MESES_CURTOS[mesDoAno()]} · Dia ${estado.dia}`;
   $('rl-hora').textContent = `${hh}:${mm}`;
   $('rl-prog').style.width = Math.min(100, n.progressoDia * 100) + '%';
   const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${diaAtual.atendidos} atendido(s)`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');
@@ -705,6 +707,7 @@ function mostrarRelatorioMes(r, quitado) {
   ligarImpostoRelatorio(r, () => mostrarRelatorioMes(r, quitado));
 }
 
+let abaRelatorio = 'painel';
 function abrirRelatorios() {
   if (!emJogo()) return;
   const n = estado.negocio, o = op(), cap = capacidade();
@@ -716,6 +719,11 @@ function abrirRelatorios() {
       <button class="nav-fechar canto" id="fechar-rel" aria-label="Fechar">✕</button>
       <h2>📊 Relatórios</h2>
       <p class="sub-card">${esc(estado.empresa.nome)} · ${n.totalClientes} cliente(s) desde a inauguração</p>
+      <div class="abas abas-rel">
+        <button class="aba ${abaRelatorio === 'painel' ? 'ativa' : ''}" data-aba-rel="painel">📈 Painel</button>
+        <button class="aba ${abaRelatorio === 'detalhes' ? 'ativa' : ''}" data-aba-rel="detalhes">📋 Detalhes</button>
+      </div>
+      ${abaRelatorio === 'painel' ? htmlPainel() : `
       <div class="detalhe-numeros">
         <div><small>Procura estimada</small><strong>${demandaEsperada().toFixed(1).replace('.', ',')}/dia</strong></div>
         <div><small>Capacidade dos móveis</small><strong>${cap.moveis}/dia</strong></div>
@@ -734,8 +742,11 @@ function abrirRelatorios() {
         ${hist.map(h => `<tr><td>${h.mes}</td><td>${fmt(h.receita)}</td><td class="${h.lucro >= 0 ? 'pos' : 'neg'}">${fmt(h.lucro)}</td><td>${h.clientes}</td></tr>`).join('')}
       </table>` : '<p class="sub-card">O primeiro fechamento acontece após 30 dias de operação.</p>'}
       <div class="aviso aviso-info">${dicaGestao(n.mes.perdidos)}</div>
+      `}
     </div>`, 'fechavel');
   $('fechar-rel').onclick = fecharOverlay;
+  ui.overlay.querySelectorAll('[data-aba-rel]').forEach(b => b.onclick = () => { abaRelatorio = b.dataset.abaRel; abrirRelatorios(); });
+  ligarPainel(ui.overlay);
 }
 
 function mostrarFalencia() {
