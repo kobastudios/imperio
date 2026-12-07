@@ -928,3 +928,42 @@ button { touch-action: manipulation; }
   .bolha-icone { font-size: .72rem; }
   .bolha strong { font-size: .8rem; }
 }
+
+/* ---------- celular deitado (tela baixa): tudo compacto, a sala no meio ---------- */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud { padding: .25rem .7rem; gap: .6rem; flex-wrap: nowrap; }
+  .hud-perfil { flex: 0 1 auto; min-width: 0; }
+  .hud-perfil > div:last-child { min-width: 0; }
+  .hud-avatar { width: 34px; height: 34px; font-size: 1.15rem; border-width: 2px; }
+  .hud-nome { font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hud-sub { font-size: .7rem; max-width: 170px; }
+  .hud-menu { width: 38px; height: 38px; font-size: 1.1rem; }
+  .hud-bolhas { display: flex; flex-wrap: nowrap; gap: .3rem; justify-content: flex-end; min-width: 0; order: 0; flex: 1 1 auto; flex-basis: auto; overflow: visible; }
+  .bolha { min-width: 0; gap: .2rem; padding: .2rem .5rem; border-width: 1.5px; }
+  .bolha small { display: none; }
+  .bolha strong { font-size: .8rem; white-space: nowrap; }
+  .bolha-icone { width: auto; height: auto; font-size: .75rem; background: none !important; border: 0; box-shadow: none; }
+  /* relógio no canto esquerdo, mais baixinho */
+  .relogio { top: .4rem; left: .6rem; transform: none; width: 330px; padding: .3rem .55rem .3rem; border-width: 2px; }
+  .relogio-info { white-space: nowrap; }
+  .relogio-info strong { font-size: .85rem; }
+  .relogio-info span { font-size: 1rem; }
+  .vel { min-width: 32px; min-height: 28px; height: 28px; }
+  .relogio-rodape span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .relogio-trilho { margin: .25rem 0 .2rem; }
+  .relogio-rodape { font-size: .66rem; }
+  /* objetivos fechadinhos no canto direito (abrem por cima da sala, com rolagem) */
+  .objetivos:not(.oculto) { display: block; }
+  .objetivos { top: .4rem; left: auto; right: .6rem; width: 240px; padding: .1rem .7rem .3rem; border-width: 2px; }
+  .objetivos[open] { max-height: calc(100% - 5.2rem); overflow-y: auto; }
+  /* barra de ações mais baixa */
+  .barra { bottom: .35rem; padding: .25rem; gap: .25rem; border-width: 2px; border-radius: 16px; }
+  .ferramenta { min-width: 52px; min-height: 44px; padding: .2rem .35rem; font-size: .66rem; border-radius: 11px; }
+  .ferramenta span { font-size: 1.1rem; }
+  .ferramenta em { display: none; }
+  /* câmera em coluna no lado direito, no meio da altura */
+  .camera-ctl { top: 50%; bottom: auto; right: .6rem; transform: translateY(-40%); flex-direction: column; gap: .2rem; }
+  .camera-ctl button { width: 34px; height: 34px; font-size: .9rem; border-radius: 10px; }
+  .tutorial { bottom: 4.2rem; }
+  .dialogo { bottom: 4.2rem; }
+}

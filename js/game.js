@@ -756,7 +756,8 @@ telaTitulo();
   const reposicionar = window.reposicionarObjetivos = () => {
     const rel = $('relogio'), obj = ui.objetivos;
     if (!rel || !obj) return;
-    if (window.innerWidth > 760 || rel.classList.contains('oculto')) { obj.style.top = ''; return; }
+    const deitado = window.matchMedia('(max-height: 500px) and (orientation: landscape)').matches;
+    if (window.innerWidth > 760 || deitado || rel.classList.contains('oculto')) { obj.style.top = ''; return; }
     obj.style.top = (rel.offsetTop + rel.offsetHeight + 8) + 'px';
   };
   if ('ResizeObserver' in window) new ResizeObserver(reposicionar).observe($('relogio'));

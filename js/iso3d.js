@@ -147,6 +147,57 @@ const Iso3D = (() => {
   }
   function limparGrupo(g) { [...g.children].forEach(c => { g.remove(c); descartar(c); }); }
 
+  // Junta as peças fixas de um grupo em poucas malhas (uma por textura/acabamento), com a cor de cada
+  // peça gravada nos vértices. Mesmo visual, bem menos chamadas de desenho: jogo leve em celular simples.
+  // Ficam de fora: peças com brilho próprio, transparentes, animadas (userData.anima) e as da lista "manter".
+  function fundir(grupo, manter) {
+    const lotes = new Map();
+    grupo.children.forEach(o => {
+      const m = o.material;
+      if (!o.isMesh || (manter && manter.has(o)) || o.userData.anima || !m || !m.isMeshStandardMaterial
+        || m.transparent || m.emissive.getHex() !== 0 || m.vertexColors) return;
+      const chave = [m.map ? m.map.uuid : '', m.bumpMap ? m.bumpMap.uuid + m.bumpScale : '', Math.round(m.roughness * 3), Math.round(m.metalness * 3), m.flatShading ? 1 : 0].join('|');
+      if (!lotes.has(chave)) lotes.set(chave, []);
+      lotes.get(chave).push(o);
+    });
+    lotes.forEach(lista => {
+      if (lista.length < 2) return;
+      let total = 0;
+      const partes = lista.map(o => {
+        o.updateMatrix();
+        const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+        geo.applyMatrix4(o.matrix);
+        total += geo.attributes.position.count;
+        return { geo, cor: o.material.color };
+      });
+      const pos = new Float32Array(total * 3), nor = new Float32Array(total * 3), uv = new Float32Array(total * 2), cor = new Float32Array(total * 3);
+      let i = 0;
+      partes.forEach(({ geo, cor: c }) => {
+        const n = geo.attributes.position.count;
+        pos.set(geo.attributes.position.array, i * 3);
+        if (geo.attributes.normal) nor.set(geo.attributes.normal.array, i * 3);
+        if (geo.attributes.uv) uv.set(geo.attributes.uv.array, i * 2);
+        for (let k = 0; k < n; k++) { cor[(i + k) * 3] = c.r; cor[(i + k) * 3 + 1] = c.g; cor[(i + k) * 3 + 2] = c.b; }
+        i += n; geo.dispose();
+      });
+      const geo = new T3.BufferGeometry();
+      geo.setAttribute('position', new T3.BufferAttribute(pos, 3));
+      geo.setAttribute('normal', new T3.BufferAttribute(nor, 3));
+      geo.setAttribute('uv', new T3.BufferAttribute(uv, 2));
+      geo.setAttribute('color', new T3.BufferAttribute(cor, 3));
+      geo.computeBoundingSphere();
+      const m0 = lista[0].material;
+      const mat = new T3.MeshStandardMaterial({
+        vertexColors: true, roughness: m0.roughness, metalness: m0.metalness, map: m0.map, envMapIntensity: m0.envMapIntensity,
+        bumpMap: m0.bumpMap, bumpScale: m0.bumpScale, flatShading: m0.flatShading,
+      });
+      const fundida = new T3.Mesh(geo, mat);
+      fundida.castShadow = lista.some(o => o.castShadow); fundida.receiveShadow = true;
+      lista.forEach(o => { grupo.remove(o); o.material.dispose(); });
+      grupo.add(fundida);
+    });
+  }
+
   // ---------- texturas procedurais ----------
   function novaTela(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
   function textura(c, rx = 1, ry = 1) {
@@ -862,7 +913,7 @@ const Iso3D = (() => {
       C(0.5, 0.9, 0.45, 0.27, 0.02, '#e3e8ed', { deitadoV: true });
       C(0.5, 0.91, 0.45, 0.23, 0.03, '#c0c4cc', { deitadoV: true, ...cromo });
       const vidro = C(0.5, 0.925, 0.45, 0.18, 0.02, '#3d6f99', { deitadoV: true, rough: 0.05, emis: 0x2b6f99, emisI: 0.3 });
-      const roupa = B(0.4, 0.915, 0.4, 0.2, 0.01, 0.1, '#e84a5f', { sombra: false });
+      const roupa = B(0.4, 0.915, 0.4, 0.2, 0.01, 0.1, '#e84a5f', { sombra: false }); roupa.userData.anima = true;
       animar.push(() => { vidro.rotation.y = t * 4; roupa.rotation.z = t * 3; });
       B(0.73, 0.92, 0.4, 0.04, 0.03, 0.1, '#c0c4cc', cromo);                   // puxador
       // cesto de roupa ao lado
@@ -940,10 +991,15 @@ const Iso3D = (() => {
         f.scale.set(0.075, comp, 0.018);
         f.rotation.order = 'YXZ'; f.rotation.set(tilt, a, 0);
         f.position.x += Math.sin(a) * Math.sin(tilt) * comp; f.position.z += Math.cos(a) * Math.sin(tilt) * comp; f.position.y += Math.cos(tilt) * comp + 0.04;
-        f.userData.tilt = tilt; folhas.push(f);
+        folhas.push(f);
       }
+      // a copa inteira vira uma malha só e balança junto (bem mais leve que folha por folha)
+      const copa = new T3.Group(), centro = new T3.Vector3(0.5, 0.4, 0.5);   // centro do vaso (igual com ou sem giro)
+      const g = folhas[0].parent; copa.position.copy(centro); g.add(copa);
+      folhas.forEach(f => { f.userData.anima = true; g.remove(f); f.position.sub(centro); copa.add(f); f.userData.anima = false; });
+      fundir(copa);
       const seed = Math.random() * 6;
-      animar.push(() => folhas.forEach((f, i) => { f.rotation.x = f.userData.tilt + Math.sin(t * 1.2 + seed + i) * 0.04; }));
+      animar.push(() => { copa.rotation.z = Math.sin(t * 1.2 + seed) * 0.03; copa.rotation.x = Math.sin(t * 0.9 + seed) * 0.03; });
     },
     luminaria({ C, S }) {
       C(0.5, 0.5, 0, 0.16, 0.035, '#2b2d31', { metal: 0.7, rough: 0.3 });
@@ -1061,6 +1117,7 @@ const Iso3D = (() => {
     };
     const S = (u, v, z, r, c, op = {}) => { const [x, y] = rot ? [v, u] : [u, v]; return esfera(g, x, y, z, r, c, aplicar(op)); };
     DESENHOS[tipo]({ B, C, S, L: def.w, D: def.d });
+    if (!o.fantasma) fundir(g);
     return g;
   }
 
@@ -1084,6 +1141,7 @@ const Iso3D = (() => {
     manga: compartilhar(new T3.CapsuleGeometry(0.06, 0.09, 6, 14)),
     gola: compartilhar(new T3.TorusGeometry(0.066, 0.02, 8, 20)),
     cabelo: compartilhar(new T3.SphereGeometry(0.226, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62)),
+    esf: compartilhar(new T3.SphereGeometry(1, 14, 10)),
     franja: compartilhar(new T3.SphereGeometry(0.222, 18, 8, Math.PI * 0.12, Math.PI * 0.76, Math.PI * 0.2, Math.PI * 0.2)),
   };
 
@@ -1097,7 +1155,7 @@ const Iso3D = (() => {
       const piv = new T3.Group(); piv.position.set(s * 0.085 * corpo, QUADRIL, 0); g.add(piv);
       const p = malha(GEO_P.perna, calca, piv); p.position.y = -0.33; p.scale.set(Math.min(1.25, corpo), 1, Math.min(1.25, corpo));
       // tênis: cabedal arredondado + sola clara
-      const pe = malha(GEO.esfera, sapato, piv); pe.scale.set(0.078, 0.062, 0.13); pe.position.set(0, -0.61, 0.035);
+      const pe = malha(GEO_P.esf, sapato, piv); pe.scale.set(0.078, 0.062, 0.13); pe.position.set(0, -0.61, 0.035);
       const so = malha(GEO.box, sola, piv); so.scale.set(0.15, 0.03, 0.26); so.position.set(0, -0.665, 0.035);
       return piv;
     });
@@ -1121,8 +1179,8 @@ const Iso3D = (() => {
       const piv = new T3.Group(); piv.position.set(s * (0.175 * corpo + 0.035), OMBRO, 0); g.add(piv);
       const manga = malha(GEO_P.manga, roupa, piv); manga.position.y = -0.07;     // manga curta
       const b = malha(GEO_P.braco, pele, piv); b.position.y = -0.25;
-      const mao = malha(GEO.esfera, pele, piv); mao.scale.set(0.05, 0.062, 0.045); mao.position.y = -0.47;
-      const ded = malha(GEO.esfera, pele, piv); ded.scale.set(0.02, 0.03, 0.02); ded.position.set(-s * 0.035, -0.45, 0.025);   // polegar
+      const mao = malha(GEO_P.esf, pele, piv); mao.scale.set(0.05, 0.062, 0.045); mao.position.y = -0.47;
+      const ded = malha(GEO_P.esf, pele, piv); ded.scale.set(0.02, 0.03, 0.02); ded.position.set(-s * 0.035, -0.45, 0.025);   // polegar
       piv.rotation.z = s * 0.08;
       return piv;
     });
@@ -1130,33 +1188,32 @@ const Iso3D = (() => {
     // ---- cabeça (modelada no raio 0,21) ----
     const cabeca = new T3.Group(); cabeca.position.y = CABECA_Y; cabeca.scale.setScalar(CABECA_ESC); g.add(cabeca);
     const cranio = malha(GEO.esfera, pele, cabeca); cranio.scale.set(0.21, 0.205, 0.2);
-    [-1, 1].forEach(s => { const or = malha(GEO.esfera, pele, cabeca, false); or.scale.set(0.022, 0.04, 0.03); or.position.set(s * 0.205, -0.015, 0.0); });
-    const nariz = malha(GEO.esfera, pele, cabeca, false); nariz.scale.set(0.024, 0.02, 0.02); nariz.position.set(0, -0.035, 0.203);
+    [-1, 1].forEach(s => { const or = malha(GEO_P.esf, pele, cabeca, false); or.scale.set(0.022, 0.04, 0.03); or.position.set(s * 0.205, -0.015, 0.0); });
+    const nariz = malha(GEO_P.esf, pele, cabeca, false); nariz.scale.set(0.024, 0.02, 0.02); nariz.position.set(0, -0.035, 0.203);
     // olhos brilhantes (grupo: piscar achata o olho e o reflexo juntos)
     const olhos = [-1, 1].map(s => {
       const e = new T3.Group(); e.position.set(s * 0.072, 0.005, 0.188); e.rotation.y = s * 0.36; cabeca.add(e);
-      const pupila = malha(GEO.esfera, escuro, e, false); pupila.scale.set(0.03, 0.042, 0.018);
-      const r1 = malha(GEO.esfera, brilho, e, false); r1.scale.setScalar(0.0105); r1.position.set(0.01, 0.016, 0.014);
-      const r2 = malha(GEO.esfera, brilho, e, false); r2.scale.setScalar(0.005); r2.position.set(-0.011, -0.014, 0.015);
+      const pupila = malha(GEO_P.esf, escuro, e, false); pupila.scale.set(0.03, 0.042, 0.018);
+      const r1 = malha(GEO_P.esf, brilho, e, false); r1.scale.setScalar(0.0105); r1.position.set(0.01, 0.016, 0.014);
       return e;
     });
     const sobrancelhas = [-1, 1].map(s => {
-      const b = malha(GEO.esfera, material(o.cabelo, { rough: 0.8 }), cabeca, false); b.scale.set(0.034, 0.0095, 0.012); b.position.set(s * 0.074, 0.068, 0.19); b.rotation.y = s * 0.36;
+      const b = malha(GEO_P.esf, material(o.cabelo, { rough: 0.8 }), cabeca, false); b.scale.set(0.034, 0.0095, 0.012); b.position.set(s * 0.074, 0.068, 0.19); b.rotation.y = s * 0.36;
       return b;
     });
     const labio = material('#7a3e36', { rough: 0.5 });
     const bocaFeliz = malha(GEO.sorriso, labio, cabeca, false); bocaFeliz.position.set(0, -0.072, 0.2); bocaFeliz.rotation.z = Math.PI; bocaFeliz.scale.set(0.5, 0.42, 0.6);
     const bocaTriste = malha(GEO.sorriso, labio, cabeca, false); bocaTriste.position.set(0, -0.1, 0.196); bocaTriste.scale.set(0.42, 0.32, 0.6);
-    const bocaReta = malha(GEO.esfera, labio, cabeca, false); bocaReta.scale.set(0.022, 0.006, 0.008); bocaReta.position.set(0, -0.083, 0.2);
+    const bocaReta = malha(GEO_P.esf, labio, cabeca, false); bocaReta.scale.set(0.022, 0.006, 0.008); bocaReta.position.set(0, -0.083, 0.2);
     const corado = material('#ef7d7d', { opac: 0.28, depthWrite: false });
     const bochechas = [-1, 1].map(s => {
-      const b = malha(GEO.esfera, corado, cabeca, false); b.scale.set(0.032, 0.02, 0.01); b.position.set(s * 0.118, -0.042, 0.168); b.rotation.y = s * 0.6;
+      const b = malha(GEO_P.esf, corado, cabeca, false); b.scale.set(0.032, 0.02, 0.01); b.position.set(s * 0.118, -0.042, 0.168); b.rotation.y = s * 0.6;
       return b;
     });
 
     // cabelo: volume principal + franja + o que cada estilo pede
     const corCabelo = material(o.cabelo, { rough: 0.55 }), estilo = o.estilo || 'curto';
-    const tufo = (x, y, z, sx, sy, sz, rx = 0, rz = 0) => { const t = malha(GEO.esfera, corCabelo, cabeca); t.scale.set(sx, sy, sz); t.position.set(x, y, z); t.rotation.set(rx, 0, rz); return t; };
+    const tufo = (x, y, z, sx, sy, sz, rx = 0, rz = 0) => { const t = malha(GEO_P.esf, corCabelo, cabeca); t.scale.set(sx, sy, sz); t.position.set(x, y, z); t.rotation.set(rx, 0, rz); return t; };
     if (estilo !== 'careca') {
       const cap = malha(GEO_P.cabelo, corCabelo, cabeca); cap.rotation.x = -0.85; cap.position.set(0, 0.015, -0.012);
       if (estilo !== 'moicano') { const fr = malha(GEO_P.franja, corCabelo, cabeca); fr.scale.setScalar(1.04); fr.position.set(0, 0.016, 0.004); }
@@ -1198,7 +1255,7 @@ const Iso3D = (() => {
     if (o.acessorio === 'celular') {
       celular = malha(GEO.box, material('#111', { emis: 0x2266aa, emisI: 0.5, rough: 0.2 }), bracos[1]); celular.scale.set(0.065, 0.13, 0.014); celular.position.set(0, -0.52, 0.055);
       const bone = malha(GEO_P.cabelo, material('#d9578f', fosco), cabeca); bone.rotation.x = -0.2; bone.position.y = 0.035; bone.scale.setScalar(1.06);
-      const aba = malha(GEO.esfera, material('#d9578f', fosco), cabeca); aba.scale.set(0.15, 0.012, 0.12); aba.position.set(0, 0.105, 0.2);
+      const aba = malha(GEO_P.esf, material('#d9578f', fosco), cabeca); aba.scale.set(0.15, 0.012, 0.12); aba.position.set(0, 0.105, 0.2);
     }
     // detalhes de variedade dos clientes comuns
     if (o.extra) {
@@ -1223,14 +1280,18 @@ const Iso3D = (() => {
       }
       if (o.extra === 'oculosSol') {
         const lente = material('#111318', { metal: 0.3, rough: 0.15 });
-        olhos.forEach(e => { const l = malha(GEO.esfera, lente, cabeca, false); l.scale.set(0.042, 0.03, 0.01); l.position.set(e.position.x, 0.008, 0.212); });
+        olhos.forEach(e => { const l = malha(GEO_P.esf, lente, cabeca, false); l.scale.set(0.042, 0.03, 0.01); l.position.set(e.position.x, 0.008, 0.212); });
         const ponte = malha(GEO.box, lente, cabeca, false); ponte.scale.set(0.05, 0.012, 0.01); ponte.position.set(0, 0.018, 0.215);
       }
       if (o.extra === 'fones') {
         const arco = malha(GEO.arcoFone, cor, cabeca); arco.position.y = 0.02;
-        [-1, 1].forEach(s => { const c = malha(GEO.esfera, cor, cabeca); c.scale.set(0.035, 0.06, 0.06); c.position.set(s * 0.215, 0.0, 0); });
+        [-1, 1].forEach(s => { const c = malha(GEO_P.esf, cor, cabeca); c.scale.set(0.035, 0.06, 0.06); c.position.set(s * 0.215, 0.0, 0); });
       }
     }
+    // junta as peças fixas: cada perna, cada braço e a cabeça viram poucas malhas
+    pernas.forEach(p => fundir(p)); bracos.forEach(b => fundir(b));
+    fundir(cabeca, new Set([bocaFeliz, bocaTriste, bocaReta, ...sobrancelhas]));
+    fundir(g, new Set([tronco, pescoco, gola]));
     // tudo num subgrupo, para poder "abaixar" o corpo ao sentar
     const ajuste = new T3.Group();
     [...g.children].forEach(c => ajuste.add(c));
@@ -1303,9 +1364,12 @@ const Iso3D = (() => {
     limparGrupo(grupoSala);
     pickaveis = []; animar = []; voce = null; luminarias = [];
     construirSala(grupoSala);
+    fundir(grupoSala);   // paredes, janelas e acabamentos viram poucas malhas
     OBJETOS.filter(o => !(o.tralha && rep('tralhas'))).forEach(o => {
       const g = new T3.Group(); g.userData.id = o.id; g.userData.fixo = !!o.fixo;
+      const nAnim = animar.length;
       o.d(g); grupoSala.add(g);
+      if (animar.length === nAnim) fundir(g);
       if (o.base) grupoSala.add(sombraContato(...o.base));
       if (!o.fixo) pickaveis.push(g);
     });
@@ -1973,7 +2037,9 @@ const Iso3D = (() => {
     };
   }
 
-  return { init, set, retrato, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  // estatística do último quadro (chamadas de desenho, triângulos), para medir o peso da cena
+  const estatisticas = () => renderer ? { ...renderer.info.render, geometrias: renderer.info.memory.geometries, malhas: (() => { const conta = g => { let n = 0, s = 0; g.traverse(o => { if (o.isMesh && o.visible) { n++; if (o.castShadow) s++; } }); return n + "/" + s; }; return { sala: conta(grupoSala), equipe: conta(grupoEquipe), clientes: conta(grupoClientes), resto: conta(scene) }; })() } : null;
+  return { init, set, retrato, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D
