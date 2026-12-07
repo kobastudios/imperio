@@ -442,7 +442,7 @@ p { margin: 0 0 .8em; }
 
 /* ---------- Relógio e velocidade ---------- */
 .relogio {
-  position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 3; width: 340px;
+  position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 3; width: 430px;
   background: var(--papel); border: 3px solid var(--borda); border-radius: 16px; box-shadow: var(--sombra);
   padding: .5rem .75rem .45rem;
 }
@@ -944,8 +944,9 @@ button { touch-action: manipulation; }
   .bolha strong { font-size: .8rem; white-space: nowrap; }
   .bolha-icone { width: auto; height: auto; font-size: .75rem; background: none !important; border: 0; box-shadow: none; }
   /* relógio no canto esquerdo, mais baixinho */
-  .relogio { top: .4rem; left: .6rem; transform: none; width: 344px; padding: .3rem .55rem .3rem; border-width: 2px; }
+  .relogio { top: .4rem; left: .6rem; transform: none; width: 384px; padding: .3rem .55rem .3rem; border-width: 2px; }
   .relogio-info { white-space: nowrap; }
+  .rl-num-dia { display: none; }
   .relogio-info strong { font-size: .85rem; }
   .relogio-info span { font-size: 1rem; }
   .vel { min-width: 32px; min-height: 28px; height: 28px; }
@@ -1028,3 +1029,6 @@ button { touch-action: manipulation; }
 .rk-nome strong, .rk-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .rk-nome small { color: var(--tinta-2); font-size: .78rem; }
 .rk-pontos { font-weight: 700; font-variant-numeric: tabular-nums; }
+/* celular em pé: o número do dia já aparece no HUD; sobra espaço para os 5 botões de velocidade */
+@media (max-width: 480px) { .rl-num-dia { display: none; } }
+@media (max-width: 359px) { .relogio-vel { gap: .1rem; } .relogio .vel { min-width: 31px; padding: 0 2px; } .relogio-linha { gap: .3rem; } }

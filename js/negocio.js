@@ -2,7 +2,7 @@
 //  NEGÓCIO — abertura, simulação dos dias, clientes e finanças
 // =============================================================
 
-const VELOCIDADES = [0, 1, 2, 3];         // ⏸ ▶ ▶▶ ▶▶▶
+const VELOCIDADES = [0, 1, 2, 3, 10];     // ⏸ ▶ ▶▶ ▶▶▶ ⏩ (o turbo = o "muito rápido" antigo: 2 s por dia)
 const DURACAO_DIA = 20;                   // segundos reais por dia em ▶ (no ▶▶▶, ~500 dias ≈ 1 h)
 const DIAS_SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const PELES = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
@@ -442,8 +442,8 @@ function renderRelogio() {
   ui.relogio.innerHTML = `
     <div class="relogio-linha">
       <div class="relogio-info"><strong id="rl-dia"></strong><span id="rl-hora"></span></div>
-      <div class="relogio-vel">${['⏸', '▶', '▶▶', '▶▶▶'].map((r, i) =>
-        `<button class="vel ${n.velocidade === i ? 'ativa' : ''}" data-vel="${i}" title="${['Pausar (espaço)', 'Normal (1)', 'Rápido (2)', 'Muito rápido (3)'][i]}">${r}</button>`).join('')}</div>
+      <div class="relogio-vel">${['⏸', '▶', '▶▶', '▶▶▶', '⏩'].map((r, i) =>
+        `<button class="vel ${n.velocidade === i ? 'ativa' : ''}" data-vel="${i}" title="${['Pausar (espaço)', 'Normal (1)', 'Rápido (2)', 'Muito rápido (3)', 'Turbo (4)'][i]}">${r}</button>`).join('')}</div>
     </div>
     <div class="relogio-trilho"><div id="rl-prog"></div></div>
     <div class="relogio-rodape"><span id="rl-status"></span><span id="rl-ontem"></span></div>
@@ -463,7 +463,7 @@ function atualizarRelogio() {
   if (!n || !n.aberto || ui.relogio.classList.contains('oculto')) return;
   const minutos = Math.floor(8 * 60 + n.progressoDia * 10 * 60);
   const hh = String(Math.floor(minutos / 60)).padStart(2, '0'), mm = String(Math.floor(minutos % 60 / 10) * 10).padStart(2, '0');
-  $('rl-dia').textContent = `${DIAS_SEMANA[(estado.dia - 1) % 7]} ${diaDoMes()}/${MESES_CURTOS[mesDoAno()]} · Dia ${estado.dia}`;
+  $('rl-dia').innerHTML = `${DIAS_SEMANA[(estado.dia - 1) % 7]} ${diaDoMes()}/${MESES_CURTOS[mesDoAno()]}<span class="rl-num-dia"> · Dia ${estado.dia}</span>`;
   $('rl-hora').textContent = `${hh}:${mm}`;
   $('rl-prog').style.width = Math.min(100, n.progressoDia * 100) + '%';
   const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${diaAtual.atendidos} atendido(s)`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');

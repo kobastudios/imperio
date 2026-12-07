@@ -101,7 +101,7 @@ function resumoBeta() {
   const fins = { falencia: 'faliu', trocou: 'recomeçou', apagou: 'apagou o save' };
   const linhas = [
     `🧪 Beta #${beta.id} · ${beta.sessoes} sessões em ${beta.datas.length} dia(s) diferentes (${dataCurta(beta.datas[0])} a ${dataCurta(beta.datas[beta.datas.length - 1])}) · ${hm(total)} jogando`,
-    `Velocidade: ⏸ ${pct(beta.vel[0])} · ▶ ${pct(beta.vel[1])} · ▶▶ ${pct(beta.vel[2])} · ▶▶▶ ${pct(beta.vel[3])}`,
+    `Velocidade: ⏸ ${pct(beta.vel[0])} · ▶ ${pct(beta.vel[1])} · ▶▶ ${pct(beta.vel[2])} · ▶▶▶ ${pct(beta.vel[3])} · ⏩ ${pct(beta.vel[4] || 0)}`,
   ];
   if (atual) {
     linhas.push(`Partida atual: ${linhaPartida(atual)}`);

@@ -372,7 +372,7 @@ document.addEventListener('keydown', e => {
   }
   if (emJogo() && estado.negocio.aberto && !ocupado()) {
     if (e.key === ' ') { e.preventDefault(); mudarVelocidade(estado.negocio.velocidade ? 0 : 1); }
-    if (['1', '2', '3'].includes(e.key)) mudarVelocidade(+e.key);
+    if (['1', '2', '3', '4'].includes(e.key)) mudarVelocidade(+e.key);
   }
 });
 
