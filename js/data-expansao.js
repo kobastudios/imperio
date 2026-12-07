@@ -9,11 +9,11 @@
 //  equipe:       máximo de funcionários que cabem
 //  req:          reputação mínima e meses de operação
 const PONTOS = [
-  { id: 'sala', icone: '🚪', nome: 'Sala do Tio Ernesto', tamanho: [9, 7], aluguel: 0, custo: 0, dias: 0, visibilidade: 0, equipe: 6,
+  { id: 'sala', icone: '🚪', nome: 'Sala do Tio Ernesto', tamanho: [10, 8], aluguel: 0, custo: 0, dias: 0, visibilidade: 0, equipe: 6,
     desc: 'Pequena, escondida no fundo do corredor, mas de graça. Onde tudo começou.' },
-  { id: 'loja', icone: '🏬', nome: 'Loja de rua no Centro', tamanho: [12, 8], aluguel: 1200, custo: 4000, dias: 3, visibilidade: 0.15, equipe: 9,
+  { id: 'loja', icone: '🏬', nome: 'Loja de rua no Centro', tamanho: [14, 10], aluguel: 1200, custo: 4000, dias: 3, visibilidade: 0.15, equipe: 9,
     req: { rep: 30, meses: 2 }, desc: 'Vitrine para a rua, muito mais espaço e gente passando na porta o dia todo.' },
-  { id: 'amplo', icone: '🏢', nome: 'Ponto comercial amplo', tamanho: [15, 9], aluguel: 2800, custo: 10000, dias: 5, visibilidade: 0.3, equipe: 12,
+  { id: 'amplo', icone: '🏢', nome: 'Ponto comercial amplo', tamanho: [18, 12], aluguel: 2800, custo: 10000, dias: 5, visibilidade: 0.3, equipe: 12,
     req: { rep: 55, meses: 5 }, desc: 'Esquina movimentada, pé-direito alto e espaço de sobra para crescer.' },
 ];
 

@@ -732,8 +732,8 @@ const ctlCamera = (() => {
   el.innerHTML = `
     <button data-cam="zoom" data-v="1.25" title="Aproximar (roda do mouse)">＋</button>
     <button data-cam="zoom" data-v="0.8" title="Afastar">－</button>
-    <button data-cam="girar" data-v="0.2" title="Girar (botão direito arrastando)">⟲</button>
-    <button data-cam="girar" data-v="-0.2" title="Girar para o outro lado">⟳</button>
+    <button data-cam="girar" data-v="0.785" title="Girar 45° (ou botão direito arrastando)">⟲</button>
+    <button data-cam="girar" data-v="-0.785" title="Girar 45° para o outro lado">⟳</button>
     <button data-cam="centro" title="Voltar à vista padrão">⌂</button>`;
   $('cena').parentElement.appendChild(el);
   el.querySelectorAll('button').forEach(b => b.onclick = () => Iso.camera(b.dataset.cam, +b.dataset.v || 0));

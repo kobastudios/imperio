@@ -5,7 +5,7 @@
 // =============================================================
 
 const Iso2D = (() => {
-  let W = 9, D = 7; const H = 3.4, ESP = 0.3;          // largura, profundidade, altura da parede, espessura
+  let W = 10, D = 8; const H = 3.4, ESP = 0.3;          // largura, profundidade, altura da parede, espessura
   let cv, ctx, dpr = 1, cw = 0, ch = 0, TW = 60, TH = 30, ZH = 35, ox = 0, oxBase = 0, oy = 0, desloc = 0;
   let t = 0, hoverId = null, bbox = null, glow = false;
   let alvos = [];
@@ -485,6 +485,19 @@ const Iso2D = (() => {
       Q([[0.1, 0.1, 0.01], [L - 0.1, 0.1, 0.01], [L - 0.1, D - 0.1, 0.01], [0.1, D - 0.1, 0.01]], glow ? '#e36f6c' : '#c0504d', glow ? '#ffcc33' : 'rgba(0,0,0,.25)');
       Q([[0.3, 0.3, 0.012], [L - 0.3, 0.3, 0.012], [L - 0.3, D - 0.3, 0.012], [0.3, D - 0.3, 0.012]], null, '#f0d9a8');
     },
+    divisoria({ B, L }) { B(0, 0.42, 0, L, 0.16, 2.4, '#b9c7b9'); },
+    divisoria_porta({ B, L }) {
+      B(0, 0.42, 0, 1, 0.16, 2.4, '#b9c7b9'); B(L - 1, 0.42, 0, 1, 0.16, 2.4, '#b9c7b9');
+      B(1, 0.42, 2.08, L - 2, 0.16, 0.32, '#b9c7b9');
+    },
+    divisoria_vidro({ B, L }) {
+      B(0, 0.43, 0, L, 0.14, 0.1, '#3d4047');
+      B(0.05, 0.48, 0.1, L - 0.1, 0.04, 2.2, '#bfe3f0');
+    },
+    mureta({ B, L }) {
+      B(0, 0.3, 0, L, 0.4, 0.85, '#b9c7b9');
+      B(0.06, 0.34, 0.85, L - 0.12, 0.32, 0.3, '#4bb459');
+    },
     trofeu({ B }) {
       B(0.2, 0.2, 0, 0.6, 0.6, 0.8, '#5b3a29');
       B(0.42, 0.42, 0.8, 0.16, 0.16, 0.25, '#e8b730');
@@ -522,13 +535,13 @@ const Iso2D = (() => {
   function desenharMovel(tipo, x, y, rot) {
     const def = defMovel(tipo);
     if (!def || !DESENHOS[tipo]) return;
-    const T = (u, v, z = 0) => rot ? P(x + v, y + u, z) : P(x + u, y + v, z);
-    const B = (u, v, z, lu, lv, h, c) => rot ? box(x + v, y + u, z, lv, lu, h, c) : box(x + u, y + v, z, lu, lv, h, c);
+    const T = (u, v, z = 0) => rot & 1 ? P(x + v, y + u, z) : P(x + u, y + v, z);
+    const B = (u, v, z, lu, lv, h, c) => rot & 1 ? box(x + v, y + u, z, lv, lu, h, c) : box(x + u, y + v, z, lu, lv, h, c);
     const Q = (pts, fill, stroke) => poly(pts.map(p => T(p[0], p[1], p[2] || 0)), fill, stroke);
     DESENHOS[tipo]({ B, T, Q, L: def.w, D: def.d });
   }
 
-  const tamanho = (def, rot) => rot ? [def.d, def.w] : [def.w, def.d];
+  const tamanho = (def, rot) => rot & 1 ? [def.d, def.w] : [def.w, def.d];
 
   // ---------- clientes ----------
   function desenharPessoa(a) {

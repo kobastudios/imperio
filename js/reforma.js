@@ -16,7 +16,18 @@ const OCUPADO_FIXO = [
 ];
 // a mesa do tio é um móvel (tipo 'mesaTio'); ao lado dela fica o seu lugar
 const MESA_TIO_INICIAL = { tipo: 'mesaTio', x: 3, y: 2, rot: 0 };
-const lugarVoce = (x, y, rot) => rot ? [x + 1, y + 3] : [x + 3, y + 1];
+// Ponto (u, v) "do móvel de frente" (0–L × 0–D, frente em v = D) → coordenadas da sala, para os 4 giros
+function localParaMundo(x, y, rot, L, D, u, v) {
+  switch (((rot || 0) % 4 + 4) % 4) {
+    case 1: return [x + v, y + L - u];
+    case 2: return [x + L - u, y + D - v];
+    case 3: return [x + D - v, y + u];
+    default: return [x + u, y + v];
+  }
+}
+// direção para onde a frente do móvel aponta (ângulo no padrão atan2(dx, dy) dos bonecos)
+const angFrente = rot => (((rot || 0) % 4) * Math.PI) / 2;
+const lugarVoce = (x, y, rot) => localParaMundo(x, y, rot, 3, 2, 3.5, 1.5).map(Math.floor);
 const OCUPADO_TRALHAS = [
   [0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1],   // caixas
   [8, 0],                                           // planta morta
@@ -25,7 +36,7 @@ const OCUPADO_TRALHAS = [
 ];
 
 const defMovel = id => MOVEIS.find(m => m.id === id);
-const tamanhoMovel = (def, rot) => rot ? [def.d, def.w] : [def.w, def.d];
+const tamanhoMovel = (def, rot) => rot & 1 ? [def.d, def.w] : [def.w, def.d];
 const reparoFeito = id => !!estado.sala.reparos[id];
 const reformaCompleta = () => REPAROS.every(r => reparoFeito(r.id));
 
@@ -44,7 +55,7 @@ function tilesOcupados() {
     const def = defMovel(m.tipo);
     if (!def || def.piso) return;
     const [w, d] = tamanhoMovel(def, m.rot);
-    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) s.add(`${m.x + i},${m.y + j}`);
+    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!(def.vao && (m.rot & 1 ? j : i) === 1)) s.add(`${m.x + i},${m.y + j}`);
     if (m.tipo === 'mesaTio') s.add(lugarVoce(m.x, m.y, m.rot).join(','));
   });
   return s;
@@ -277,7 +288,7 @@ function iniciarColocacao(tipo, original = null) {
 
 function girarColocacao() {
   if (!colocando) return;
-  colocando.rot ^= 1;
+  colocando.rot = ((colocando.rot || 0) + 1) % 4;
   Iso.set({ fantasma: { tipo: colocando.tipo, rot: colocando.rot } });
 }
 
@@ -303,6 +314,13 @@ function colocarMovel(tx, ty) {
     toast(`${def.nome} comprado!`, def.icone);
   }
   estado.moveis.push({ tipo: def.id, x: tx, y: ty, rot: colocando.rot });
+  if (def.divisoria) {   // parede no lugar errado pode isolar o atendimento: avisa (sem impedir)
+    const bloq = tilesLivresBase(), alcancados = new Set();
+    tilesAtendimentoBase().forEach(a => { const k = a.centro.join(','); if (!alcancados.has(k) && caminhoBFS([0, 5], a.tile, bloq)) alcancados.add(k); });
+    const isolados = estado.moveis.filter(m => op().servico[m.tipo]).length - alcancados.size;
+    if (isolados > 0) toast(isolados === 1 ? 'Atenção: um móvel de atendimento ficou sem caminho a partir da porta. Deixe uma passagem!'
+      : `Atenção: ${isolados} móveis de atendimento ficaram sem caminho a partir da porta. Deixe uma passagem!`, '🚧');
+  }
   colocando = null;
   Iso.set({ fantasma: null });
   ui.dicaObra.classList.add('oculto');

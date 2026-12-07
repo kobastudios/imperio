@@ -79,6 +79,11 @@ const MOVEIS = [
   { id: 'luminaria', nome: 'Luminária de pé', icone: '💡', preco: 90, w: 1, d: 1, segs: [] },
   { id: 'bebedouro', nome: 'Bebedouro', icone: '🚰', preco: 120, w: 1, d: 1, segs: ['academia', 'coworking'] },
   { id: 'tapete', nome: 'Tapete', icone: '🟥', preco: 120, w: 2, d: 2, piso: true, segs: [] },
+  // divisórias: paredes internas para separar ambientes (vao: o quadrado do meio fica livre para passar)
+  { id: 'divisoria', nome: 'Divisória de alvenaria', icone: '🧱', preco: 280, w: 2, d: 1, segs: [], divisoria: true },
+  { id: 'divisoria_porta', nome: 'Divisória com passagem', icone: '🚪', preco: 420, w: 3, d: 1, segs: [], divisoria: true, vao: true },
+  { id: 'divisoria_vidro', nome: 'Divisória de vidro', icone: '🪟', preco: 520, w: 2, d: 1, segs: [], divisoria: true },
+  { id: 'mureta', nome: 'Mureta com floreira', icone: '🌿', preco: 240, w: 2, d: 1, segs: [], divisoria: true },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },

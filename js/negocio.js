@@ -318,13 +318,14 @@ function lugaresParaFicar() {
     .filter(([a, b]) => a >= 0 && b >= 0 && a < Iso.W && b < Iso.D && !livres.has(`${a},${b}`));
   estado.moveis.forEach((m, idx) => {
     if (m.tipo === 'sofa') {
-      const [w, d] = tamanhoMovel(defMovel('sofa'), m.rot);
-      for (let i = 0; i < Math.max(w, d); i++) {
-        const [tx, ty] = m.rot ? [m.x, m.y + i] : [m.x + i, m.y];
-        lugares.push({ id: `${idx}-${i}`, tipo: 'sentar', altura: 0.46, x: m.rot ? tx + 0.62 : tx + 0.5, y: m.rot ? ty + 0.5 : ty + 0.62, ang: m.rot ? Math.PI / 2 : 0, acesso: vizinhos(tx, ty) });
+      const def = defMovel('sofa');
+      for (let i = 0; i < def.w; i++) {   // um lugar por quadrado, olhando para a frente do sofá
+        const [x, y] = localParaMundo(m.x, m.y, m.rot, def.w, def.d, i + 0.5, 0.62), tx = Math.floor(x), ty = Math.floor(y);
+        lugares.push({ id: `${idx}-${i}`, tipo: 'sentar', altura: 0.46, x, y, ang: angFrente(m.rot), acesso: vizinhos(tx, ty) });
       }
     } else if (m.tipo === 'cadeira') {
-      lugares.push({ id: `${idx}`, tipo: 'sentar', altura: 0.5, x: m.rot ? m.x + 0.42 : m.x + 0.5, y: m.rot ? m.y + 0.5 : m.y + 0.42, ang: m.rot ? -Math.PI / 2 : Math.PI, acesso: vizinhos(m.x, m.y) });
+      const [x, y] = localParaMundo(m.x, m.y, m.rot, 1, 1, 0.5, 0.42);
+      lugares.push({ id: `${idx}`, tipo: 'sentar', altura: 0.5, x, y, ang: angFrente(m.rot) + Math.PI, acesso: vizinhos(m.x, m.y) });
     } else if (m.tipo === 'mesinha') {
       vizinhos(m.x, m.y).forEach(([vx, vy], k) => {
         const ox = (m.x - vx) * 0.22, oy = (m.y - vy) * 0.22;

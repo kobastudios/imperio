@@ -11,7 +11,7 @@ const Iso3D = (() => {
   if (!window.THREE) return null;
   const T3 = THREE;
   if (T3.ColorManagement) T3.ColorManagement.legacyMode = false;   // cores em hex passam a ser tratadas como sRGB
-  let W = 9, D = 7; const H = 3.4, ESP = 0.3;
+  let W = 10, D = 8; const H = 3.4, ESP = 0.3;
   let cv, ctx, glc, renderer, scene, camera, cw = 0, ch = 0, dpr = 1, escala = 60;
   let t = 0, ultimoQuadro = 0, hoverId = null, cb = {}, desloc = 0, camSuja = false;
   let sujo = true, assinatura = '', assinaturaEquipe = '', assinaturaFantasma = '';
@@ -30,7 +30,7 @@ const Iso3D = (() => {
   const rnd = i => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
   const rep = id => !!st.reparos[id];
   const defMovel = id => MOVEIS.find(m => m.id === id);
-  const tamanho = (def, rot) => rot ? [def.d, def.w] : [def.w, def.d];
+  const tamanho = (def, rot) => rot & 1 ? [def.d, def.w] : [def.w, def.d];
   const V = (x, y, z = 0) => new T3.Vector3(x, z, y);
   const hashStr = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
 
@@ -389,7 +389,10 @@ const Iso3D = (() => {
   function construirSala(g) {
     const cp = st.corParede || { dir: '#b9c7b9', esq: '#97ad9f' };
     // base e piso
-    caixa(g, -ESP, -ESP, -0.45, W + ESP, D + ESP, 0.45, '#8a6e50', { sombra: false });
+    caixa(g, -ESP, -ESP, -0.45, W + 2 * ESP, D + 2 * ESP, 0.45, '#8a6e50', { sombra: false });
+    // cada parede num grupo próprio: a câmera gira 360° e esconde as que ficam entre ela e a sala
+    const gD = new T3.Group(), gE = new T3.Group(); g.add(gD, gE);
+    paredesVis = { dir: [gD], esq: [gE], frente: [], lado: [], tocos: {} };
     const piso = new T3.Mesh(new T3.PlaneGeometry(W, D), new T3.MeshStandardMaterial({
       roughness: st.piso && st.piso.id === 'porcelanato' ? 0.22 : st.piso && st.piso.tipo === 'madeira' ? 0.55 : 0.8,
     }));
@@ -397,60 +400,65 @@ const Iso3D = (() => {
     piso.rotation.x = -Math.PI / 2; piso.position.set(W / 2, 0.001, D / 2); piso.receiveShadow = true;
     g.add(piso);
     // paredes (corpo + superfície interna texturizada)
-    caixa(g, -ESP, -ESP, 0, W + ESP, ESP, H, '#7d8b80', { sombra: false });
-    caixa(g, -ESP, 0, 0, ESP, D, H, '#6a7a6f', { sombra: false });
-    caixa(g, -ESP, -ESP, H, W + ESP, ESP, 0.02, '#efe6d3', { sombra: false });
-    caixa(g, -ESP, 0, H, ESP, D, 0.02, '#e4dac4', { sombra: false });
+    caixa(gD, -ESP, -ESP, 0, W + ESP, ESP, H, '#7d8b80', { sombra: false });
+    caixa(gE, -ESP, 0, 0, ESP, D, H, '#6a7a6f', { sombra: false });
+    caixa(gD, -ESP, -ESP, H, W + ESP, ESP, 0.02, '#efe6d3', { sombra: false });
+    caixa(gE, -ESP, 0, H, ESP, D, 0.02, '#e4dac4', { sombra: false });
     const paredeMat = tex => { const m = new T3.MeshStandardMaterial({ map: tex, roughness: 0.92 }); m.bumpMap = tex; m.bumpScale = 0.006; return m; };
-    planoParede(g, 'dir', 0, W, 0, H, paredeMat(texParede(W, cp.dir, 'dir')));
-    const pe = planoParede(g, 'esq', 0, D, 0, H, paredeMat(texParede(D, cp.esq, 'esq')));
+    planoParede(gD, 'dir', 0, W, 0, H, paredeMat(texParede(W, cp.dir, 'dir')));
+    const pe = planoParede(gE, 'esq', 0, D, 0, H, paredeMat(texParede(D, cp.esq, 'esq')));
     pe.material.map.wrapS = T3.RepeatWrapping; pe.material.map.repeat.x = -1;   // a parede esquerda é vista "de trás"
     // oclusão de ambiente: cantos e encontro parede/chão ficam mais escuros, como numa sala real
     const ao = texAO();
-    const faixa = (x, y, z, w, h, rx, ry, rz, forca = 0.32) => {
+    const faixa = (x, y, z, w, h, rx, ry, rz, forca = 0.32, pai = g) => {
       const p = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0x000000, alphaMap: ao, transparent: true, opacity: forca, depthWrite: false }));
       p.rotation.set(rx, ry, rz); p.scale.set(w, h, 1); p.position.set(x, z, y); p.renderOrder = 1;
-      g.add(p);
+      pai.add(p);
     };
-    faixa(W / 2, 0.35, 0.004, W, 0.7, -Math.PI / 2, 0, 0);                       // chão junto à parede direita
-    faixa(0.35, D / 2, 0.004, D, 0.7, -Math.PI / 2, 0, Math.PI / 2);             // chão junto à parede esquerda
-    faixa(W / 2, 0.009, 0.3, W, 0.6, 0, 0, Math.PI, 0.22);                       // pé da parede direita
-    faixa(0.009, D / 2, 0.3, D, 0.6, 0, Math.PI / 2, Math.PI, 0.22);            // pé da parede esquerda
-    faixa(0.3, 0.01, H / 2, H, 0.6, 0, 0, Math.PI / 2, 0.22);                    // canto vertical (lado direito)
-    faixa(0.01, 0.3, H / 2, H, 0.6, 0, Math.PI / 2, -Math.PI / 2, 0.22);        // canto vertical (lado esquerdo)
+    faixa(W / 2, 0.35, 0.004, W, 0.7, -Math.PI / 2, 0, 0, 0.32, gD);             // chão junto à parede direita
+    faixa(0.35, D / 2, 0.004, D, 0.7, -Math.PI / 2, 0, Math.PI / 2, 0.32, gE);   // chão junto à parede esquerda
+    faixa(W / 2, 0.009, 0.3, W, 0.6, 0, 0, Math.PI, 0.22, gD);                   // pé da parede direita
+    faixa(0.009, D / 2, 0.3, D, 0.6, 0, Math.PI / 2, Math.PI, 0.22, gE);        // pé da parede esquerda
+    faixa(0.3, 0.01, H / 2, H, 0.6, 0, 0, Math.PI / 2, 0.22, gD);                // canto vertical (lado direito)
+    faixa(0.01, 0.3, H / 2, H, 0.6, 0, Math.PI / 2, -Math.PI / 2, 0.22, gE);    // canto vertical (lado esquerdo)
     // rodapé e moldura do teto em relevo (a porta fica entre y 4,5 e 5,9 da parede esquerda)
     const corRodape = rep('pintura') ? '#f3efe6' : '#6e5a44', semSombra = { sombra: false };
-    caixa(g, 0, 0, 0, W, 0.035, 0.18, corRodape, semSombra);
-    caixa(g, 0, 0, 0, 0.035, 4.5, 0.18, corRodape, semSombra);
-    if (D > 5.9) caixa(g, 0, 5.9, 0, 0.035, D - 5.9, 0.18, corRodape, semSombra);
-    caixa(g, 0, 0, H - 0.1, W, 0.045, 0.1, '#f6f1e6', semSombra);
-    caixa(g, 0, 0, H - 0.1, 0.045, D, 0.1, '#f6f1e6', semSombra);
+    caixa(gD, 0, 0, 0, W, 0.035, 0.18, corRodape, semSombra);
+    caixa(gE, 0, 0, 0, 0.035, 4.5, 0.18, corRodape, semSombra);
+    if (D > 5.9) caixa(gE, 0, 5.9, 0, 0.035, D - 5.9, 0.18, corRodape, semSombra);
+    caixa(gD, 0, 0, H - 0.1, W, 0.045, 0.1, '#f6f1e6', semSombra);
+    caixa(gE, 0, 0, H - 0.1, 0.045, D, 0.1, '#f6f1e6', semSombra);
 
     // janelas
     const janela = (x0, x1, z0, z1, limpa) => {
-      naDir(g, x0, x1, z0, z1, '#6d5236', 0.06, { map: texMadeira() });
-      naDir(g, x0 + 0.1, x1 - 0.1, z0 + 0.1, z1 - 0.1, limpa ? '#cdeaf3' : '#8a8a70', 0.07,
+      naDir(gD, x0, x1, z0, z1, '#6d5236', 0.06, { map: texMadeira() });
+      naDir(gD, x0 + 0.1, x1 - 0.1, z0 + 0.1, z1 - 0.1, limpa ? '#cdeaf3' : '#8a8a70', 0.07,
         { emis: limpa ? 0x7fb8d0 : 0x202015, emisI: limpa ? 0.55 : 0.4, rough: 0.15, metal: 0.1 });
       const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
-      naDir(g, xm - 0.03, xm + 0.03, z0 + 0.1, z1 - 0.1, '#6d5236', 0.09);
-      naDir(g, x0 + 0.1, x1 - 0.1, zm - 0.03, zm + 0.03, '#6d5236', 0.09);
-      naDir(g, x0 - 0.08, x1 + 0.08, z0 - 0.08, z0, '#efe6d3', 0.14);   // peitoril
+      naDir(gD, xm - 0.03, xm + 0.03, z0 + 0.1, z1 - 0.1, '#6d5236', 0.09);
+      naDir(gD, x0 + 0.1, x1 - 0.1, zm - 0.03, zm + 0.03, '#6d5236', 0.09);
+      naDir(gD, x0 - 0.08, x1 + 0.08, z0 - 0.08, z0, '#efe6d3', 0.14);   // peitoril
     };
     if (rep('janelas')) janela(1.5, 3.3, 1.4, 2.75, true);
     else {
-      naDir(g, 1.5, 3.3, 1.4, 2.75, '#6d5236', 0.06);
-      naDir(g, 1.6, 3.2, 1.5, 2.65, '#34434a', 0.07, { rough: 0.3 });
+      naDir(gD, 1.5, 3.3, 1.4, 2.75, '#6d5236', 0.06);
+      naDir(gD, 1.6, 3.2, 1.5, 2.65, '#34434a', 0.07, { rough: 0.3 });
       [[2.07, 0.3], [2.07, -0.3]].forEach(([zc, ang]) => {   // tábuas pregadas
-        const tab = caixa(g, 0, 0, 0, 2.1, 0.05, 0.22, '#a37c50', { map: texMadeira() });
+        const tab = caixa(gD, 0, 0, 0, 2.1, 0.05, 0.22, '#a37c50', { map: texMadeira() });
         tab.position.set(2.4, zc, 0.12); tab.rotation.z = ang;
       });
     }
     janela(5, 7.2, 1.3, 2.75, rep('janelas'));
     if (W >= 12) janela(9.4, 11.4, 1.3, 2.75, true);
     if (W >= 15) janela(12.6, 14.4, 1.3, 2.75, true);
+    for (let a = 15.8; a + 1.8 <= W - 0.4; a += 3.2) janela(a, a + 1.8, 1.3, 2.75, true);
     if (D >= 9) {
-      naEsq(g, 7.2, 8.6, 1.3, 2.75, '#6d5236', 0.06);
-      naEsq(g, 7.3, 8.5, 1.4, 2.65, '#cdeaf3', 0.07, { emis: 0x7fb8d0, emisI: 0.5, rough: 0.15 });
+      naEsq(gE, 7.2, 8.6, 1.3, 2.75, '#6d5236', 0.06);
+      naEsq(gE, 7.3, 8.5, 1.4, 2.65, '#cdeaf3', 0.07, { emis: 0x7fb8d0, emisI: 0.5, rough: 0.15 });
+    }
+    if (D >= 12) {
+      naEsq(gE, 10.2, 11.6, 1.3, 2.75, '#6d5236', 0.06);
+      naEsq(gE, 10.3, 11.5, 1.4, 2.65, '#cdeaf3', 0.07, { emis: 0x7fb8d0, emisI: 0.5, rough: 0.15 });
     }
 
     // feixe de luz da janela (no chão e "volume" no ar)
@@ -460,7 +468,7 @@ const Iso3D = (() => {
       geo.setAttribute('position', new T3.Float32BufferAttribute(pts.flatMap(p => [p[0], p[2], p[1]]), 3));
       geo.setIndex([0, 1, 2, 0, 2, 3]);
       const m = new T3.Mesh(geo, new T3.MeshBasicMaterial({ color: 0xfff1c8, transparent: true, opacity: op, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending }));
-      g.add(m);
+      gD.add(m);
     };
     quad([[5.1, 0.1, 0.01], [7.1, 0.1, 0.01], [7.9, 2.6, 0.01], [5.9, 2.6, 0.01]], fx * 0.8);
     quad([[5.1, 0.08, 2.6], [7.1, 0.08, 2.6], [7.9, 2.6, 0.02], [5.9, 2.6, 0.02]], fx * 0.25);
@@ -468,25 +476,25 @@ const Iso3D = (() => {
 
     // paredes estragadas: pôster rasgado / reformadas: quadro
     if (!rep('paredes')) {
-      naEsq(g, 1.8, 2.9, 1.3, 2.4, '#e6d3a3', 0.02);
-      naEsq(g, 1.95, 2.75, 1.75, 2.3, '#c86b4a', 0.025, { opac: 0.6 });
-      const ponta = naEsq(g, 2.5, 2.9, 2.25, 2.6, '#c4ae7c', 0.03);
+      naEsq(gE, 1.8, 2.9, 1.3, 2.4, '#e6d3a3', 0.02);
+      naEsq(gE, 1.95, 2.75, 1.75, 2.3, '#c86b4a', 0.025, { opac: 0.6 });
+      const ponta = naEsq(gE, 2.5, 2.9, 2.25, 2.6, '#c4ae7c', 0.03);
       ponta.rotation.x = 0.4;
     } else if (rep('pintura') && !st.mapa) {
-      naEsq(g, 1.7, 3.0, 1.4, 2.5, '#2d2a3e', 0.05);
-      planoParede(g, 'esq', 1.8, 2.9, 1.5, 2.4, new T3.MeshStandardMaterial({ map: texQuadro(), roughness: 0.6 }), 0.056);
+      naEsq(gE, 1.7, 3.0, 1.4, 2.5, '#2d2a3e', 0.05);
+      planoParede(gE, 'esq', 1.8, 2.9, 1.5, 2.4, new T3.MeshStandardMaterial({ map: texQuadro(), roughness: 0.6 }), 0.056);
     }
-    if (st.mapa > 0) construirMapa(g, st.mapa);
+    if (st.mapa > 0) construirMapa(gE, st.mapa);
     for (let i = 0; i < st.medalhas; i++) {   // placas douradas: uma por nível de carreira
       const y0 = 0.75 + i * 0.42;
-      naEsq(g, y0, y0 + 0.32, 2.62, 3.05, '#6d4c2a', 0.04);
-      naEsq(g, y0 + 0.05, y0 + 0.27, 2.68, 2.99, i === 4 ? '#ffd700' : '#e8b84a', 0.05, { metal: 0.7, rough: 0.3 });
-      esfera(g, 0.06, y0 + 0.16, 2.84, 0.04, '#fff3c4', { metal: 0.5, rough: 0.3 });
+      naEsq(gE, y0, y0 + 0.32, 2.62, 3.05, '#6d4c2a', 0.04);
+      naEsq(gE, y0 + 0.05, y0 + 0.27, 2.68, 2.99, i === 4 ? '#ffd700' : '#e8b84a', 0.05, { metal: 0.7, rough: 0.3 });
+      esfera(gE, 0.06, y0 + 0.16, 2.84, 0.04, '#fff3c4', { metal: 0.5, rough: 0.3 });
     }
 
     // porta (abre quando um cliente chega perto)
-    naEsq(g, 4.5, 5.9, 0, 2.45, '#5b3f27', 0.05);
-    porta = new T3.Group(); porta.position.set(0.06, 0, 4.6); g.add(porta);
+    naEsq(gE, 4.5, 5.9, 0, 2.45, '#5b3f27', 0.05);
+    porta = new T3.Group(); porta.position.set(0.06, 0, 4.6); gE.add(porta);
     const corPorta = rep('pintura') ? '#a0714a' : '#83603f';
     caixa(porta, 0, 0, 0, 0.05, 1.2, 2.35, corPorta, { map: texMadeira() });
     caixa(porta, 0.04, 0.15, 1.3, 0.02, 0.9, 0.85, '#000', { opac: 0.12 });
@@ -496,12 +504,12 @@ const Iso3D = (() => {
     caixa(g, 0.1, 4.7, 0, 0.7, 1.0, 0.02, '#6b5a45', { map: texTecido(), sombra: false });
 
     if (st.letreiro) {
-      naEsq(g, 4.25, 6.15, 2.58, 3.2, '#2b2d42', 0.06);
-      planoParede(g, 'esq', 4.3, 6.1, 2.62, 3.16, new T3.MeshBasicMaterial({ map: texTexto(st.letreiro, 1.8, 0.54, '#ffd27a', '#2b2d42') }), 0.062);
-      naEsq(g, 4.25, 6.15, 2.56, 2.6, '#ff9f1c', 0.07, { emis: 0xff9f1c, emisI: 0.8 });
+      naEsq(gE, 4.25, 6.15, 2.58, 3.2, '#2b2d42', 0.06);
+      planoParede(gE, 'esq', 4.3, 6.1, 2.62, 3.16, new T3.MeshBasicMaterial({ map: texTexto(st.letreiro, 1.8, 0.54, '#ffd27a', '#2b2d42') }), 0.062);
+      naEsq(gE, 4.25, 6.15, 2.56, 2.6, '#ff9f1c', 0.07, { emis: 0xff9f1c, emisI: 0.8 });
     }
     if (st.cartaz) {
-      const grupo = new T3.Group(); g.add(grupo);
+      const grupo = new T3.Group(); gD.add(grupo);
       naDir(grupo, 3.55, 4.85, 0.95, 2.2, '#ff9f1c', 0.03);
       planoParede(grupo, 'dir', 3.6, 4.8, 1.0, 2.15, new T3.MeshBasicMaterial({ map: texTexto(st.cartaz, 1.2, 0.8, '#fff', '#ff9f1c', 0.75) }), 0.036);
       planoParede(grupo, 'dir', 3.6, 4.8, 1.0, 1.35, new T3.MeshBasicMaterial({ map: texTexto('OFERTA!', 1.2, 0.35, '#fff', '#e8890c', 0.7) }), 0.037);
@@ -511,9 +519,9 @@ const Iso3D = (() => {
     // arandelas com luz de verdade (piscam até a elétrica ser refeita)
     luzesParede = [];
     const arandela = (lado, a) => {
-      if (lado === 'dir') { naDir(g, a - 0.1, a + 0.1, 2.5, 2.75, '#555', 0.08); } else naEsq(g, a - 0.1, a + 0.1, 2.5, 2.75, '#555', 0.08);
+      if (lado === 'dir') { naDir(gD, a - 0.1, a + 0.1, 2.5, 2.75, '#555', 0.08); } else naEsq(gE, a - 0.1, a + 0.1, 2.5, 2.75, '#555', 0.08);
       const pos = lado === 'dir' ? [a, 0.16, 2.48] : [0.16, a, 2.48];
-      const bulbo = esfera(g, pos[0], pos[1], pos[2], 0.09, '#fff3b0', { emis: 0xffd27a, emisI: 1, sombra: false });
+      const bulbo = esfera(lado === 'dir' ? gD : gE, pos[0], pos[1], pos[2], 0.09, '#fff3b0', { emis: 0xffd27a, emisI: 1, sombra: false });
       const luz = new T3.PointLight(0xffd9a0, 0.5, 6, 2);
       luz.position.copy(V(pos[0], pos[1] + 0.2, pos[2]));
       g.add(luz);
@@ -522,13 +530,14 @@ const Iso3D = (() => {
     arandela('dir', 4.2);
     if (rep('eletrica')) arandela('esq', 3.5);
     if (W >= 12) arandela('dir', 8.3);
+    if (W >= 16) arandela('dir', 15.1);
 
     if (!rep('faxina')) {   // teias de aranha nos cantos de cima
       const mt = new T3.MeshBasicMaterial({ map: texTeia(), transparent: true, depthWrite: false, opacity: 0.8 });
-      planoParede(g, 'dir', 0, 1.2, H - 1.2, H, mt, 0.01);
-      const teiaEsq = planoParede(g, 'esq', 0, 1.2, H - 1.2, H, mt.clone(), 0.01);
+      planoParede(gD, 'dir', 0, 1.2, H - 1.2, H, mt, 0.01);
+      const teiaEsq = planoParede(gE, 'esq', 0, 1.2, H - 1.2, H, mt.clone(), 0.01);
       teiaEsq.scale.x = -1;   // na parede esquerda o canto fica à direita de quem olha
-      const teiaFundo = planoParede(g, 'dir', W - 1, W, H - 1, H, mt.clone(), 0.01);
+      const teiaFundo = planoParede(gD, 'dir', W - 1, W, H - 1, H, mt.clone(), 0.01);
       teiaFundo.scale.x = -1;
     }
     // poeira dançando na luz
@@ -550,6 +559,62 @@ const Iso3D = (() => {
       const p = cilindro(g, x, y, 0.004, r, 0.01, '#5aaae6', { opac: 0.55, rough: 0.05, metal: 0.2, sombra: false });
       animar.push(() => { const s = r * (1 + Math.sin(t * 1.5 + i) * 0.04); p.scale.set(s, 0.01, s * 0.7); });
     });
+
+    // ---------- paredes da frente: só aparecem quando a câmera gira para o outro lado ----------
+    const gF = new T3.Group(), gL = new T3.Group(); g.add(gF, gL);
+    paredesVis.frente.push(gF); paredesVis.lado.push(gL);
+    caixa(gF, -ESP, D, 0, W + 2 * ESP, ESP, H, '#7d8b80', semSombra);
+    caixa(gF, -ESP, D, H, W + 2 * ESP, ESP, 0.02, '#efe6d3', semSombra);
+    caixa(gL, W, -ESP, 0, ESP, D + ESP, H, '#6a7a6f', semSombra);
+    caixa(gL, W, -ESP, H, ESP, D + ESP, 0.02, '#e4dac4', semSombra);
+    const pf = new T3.Mesh(new T3.PlaneGeometry(W, H), paredeMat(texParede(W, cp.dir, 'frente')));
+    pf.rotation.y = Math.PI; pf.position.set(W / 2, H / 2, D - 0.006); pf.receiveShadow = true; gF.add(pf);
+    const pl = new T3.Mesh(new T3.PlaneGeometry(D, H), paredeMat(texParede(D, cp.esq, 'lado')));
+    pl.rotation.y = -Math.PI / 2; pl.position.set(W - 0.006, H / 2, D / 2); pl.receiveShadow = true; gL.add(pl);
+    caixa(gF, 0, D - 0.035, 0, W, 0.035, 0.18, corRodape, semSombra);
+    caixa(gF, 0, D - 0.045, H - 0.1, W, 0.045, 0.1, '#f6f1e6', semSombra);
+    caixa(gL, W - 0.035, 0, 0, 0.035, D, 0.18, corRodape, semSombra);
+    caixa(gL, W - 0.045, 0, H - 0.1, 0.045, D, 0.1, '#f6f1e6', semSombra);
+    faixa(W / 2, D - 0.35, 0.004, W, 0.7, -Math.PI / 2, 0, Math.PI, 0.32, gF);
+    faixa(W - 0.35, D / 2, 0.004, D, 0.7, -Math.PI / 2, 0, -Math.PI / 2, 0.32, gL);
+    // janelas das paredes da frente (eixo 'x' = parede da frente, 'y' = parede do lado)
+    const janelaFrente = (pai, eixo, a0, a1) => {
+      const limpa = rep('janelas');
+      const peca = (a, b, z0, z1, esp, cor, o) => eixo === 'x'
+        ? caixa(pai, a, D - esp, z0, b - a, esp, z1 - z0, cor, o) : caixa(pai, W - esp, a, z0, esp, b - a, z1 - z0, cor, o);
+      peca(a0, a1, 1.3, 2.75, 0.06, '#6d5236', { map: texMadeira() });
+      peca(a0 + 0.1, a1 - 0.1, 1.4, 2.65, 0.07, limpa ? '#cdeaf3' : '#8a8a70', { emis: limpa ? 0x7fb8d0 : 0x202015, emisI: limpa ? 0.55 : 0.4, rough: 0.15, metal: 0.1 });
+      const m = (a0 + a1) / 2;
+      peca(m - 0.03, m + 0.03, 1.4, 2.65, 0.09, '#6d5236');
+      peca(a0 + 0.1, a1 - 0.1, 2.0, 2.06, 0.09, '#6d5236');
+      peca(a0 - 0.08, a1 + 0.08, 1.22, 1.3, 0.14, '#efe6d3');
+    };
+    for (let a = 1.5; a + 1.8 <= W - 1; a += 3.6) janelaFrente(gF, 'x', a, a + 1.8);
+    if (D >= 7) janelaFrente(gL, 'y', D / 2 - 0.9, D / 2 + 0.9);
+
+    // "tocos": quando uma parede some, fica a base dela, como numa maquete
+    const toco = (lado, partes) => {
+      const gt = new T3.Group(); g.add(gt); paredesVis.tocos[lado] = gt;
+      partes.forEach(([x, y, w, d]) => { caixa(gt, x, y, 0, w, d, 0.16, '#6f7d72', semSombra); caixa(gt, x, y, 0.16, w, d, 0.02, '#f1e9d8', semSombra); });
+      fundir(gt);
+    };
+    toco('dir', [[-ESP, -ESP, W + ESP, ESP]]);
+    toco('esq', [[-ESP, 0, ESP, 4.5], ...(D > 5.9 ? [[-ESP, 5.9, ESP, D - 5.9]] : [])]);
+    toco('frente', [[-ESP, D, W + 2 * ESP, ESP]]);
+    toco('lado', [[W, -ESP, ESP, D + ESP]]);
+    [gD, gE, gF, gL].forEach(p => fundir(p));
+  }
+
+  // mostra só as paredes que não ficam entre a câmera e a sala (as outras viram "toco")
+  let paredesVis = null;
+  function atualizarParedes() {
+    if (!paredesVis) return;
+    const dx = dirCamera.x, dy = dirCamera.z;   // direção da sala para a câmera (x e y do jogo)
+    const ver = { dir: dy >= 0, esq: dx >= 0, frente: dy < 0, lado: dx < 0 };
+    for (const lado in ver) {
+      paredesVis[lado].forEach(o => { o.visible = ver[lado]; });
+      if (paredesVis.tocos[lado]) paredesVis.tocos[lado].visible = !ver[lado];
+    }
   }
 
   function construirMapa(g, n) {
@@ -630,6 +695,13 @@ const Iso3D = (() => {
   ];
 
   // ---------- móveis comprados (coordenadas locais u, v, z; fundo em v = 0) ----------
+  // trecho de parede interna (de u0 a u1) no meio do quadrado, com rodapé e acabamento em cima
+  function paredeInterna(B, u0, u1) {
+    const cor = (st.corParede || { dir: '#b9c7b9' }).dir, rodape = rep('pintura') ? '#f3efe6' : '#6e5a44';
+    B(u0, 0.42, 0, u1 - u0, 0.16, 2.4, cor, { rough: 0.9 });
+    B(u0 - 0.005, 0.4, 2.4, u1 - u0 + 0.01, 0.2, 0.04, '#efe6d3');
+    B(u0, 0.4, 0, u1 - u0, 0.2, 0.14, rodape);
+  }
   const MADEIRA = '#d9b382';
   const DESENHOS = {
     // a mesa velha do tio (já vem na sala; dá para mover, não para vender)
@@ -1023,6 +1095,33 @@ const Iso3D = (() => {
     tapete({ B, L, D: P }) {
       B(0.1, 0.1, 0, L - 0.2, P - 0.2, 0.025, '#ffffff', { map: texTapete(), sombra: false, rough: 1 });
     },
+    // ---- divisórias (paredes internas): pintadas com a mesma cor das paredes da sala ----
+    divisoria({ B, L }) { paredeInterna(B, 0, L); },
+    divisoria_porta({ B, L }) {
+      paredeInterna(B, 0, 1); paredeInterna(B, L - 1, L);
+      const cor = (st.corParede || { dir: '#b9c7b9' }).dir, m = { map: texMadeira() };
+      B(1, 0.42, 2.08, L - 2, 0.16, 0.32, cor);                        // verga em cima da passagem
+      B(1, 0.4, 2.4, L - 2, 0.2, 0.04, '#efe6d3');
+      B(0.97, 0.39, 0, 0.06, 0.22, 2.1, '#8a6440', m); B(L - 1.03, 0.39, 0, 0.06, 0.22, 2.1, '#8a6440', m);   // batentes
+      B(0.97, 0.39, 2.05, L - 1.94, 0.22, 0.06, '#8a6440', m);
+    },
+    divisoria_vidro({ B, L }) {
+      const alu = { metal: 0.7, rough: 0.3 };
+      B(0, 0.43, 0, L, 0.14, 0.1, '#3d4047', alu);                                // trilho de baixo
+      B(0, 0.45, 2.3, L, 0.1, 0.06, '#3d4047', alu);                              // trilho de cima
+      for (let u = 0; u <= L; u += 1) B(Math.min(u, L - 0.05) - (u > 0 && u < L ? 0.025 : 0), 0.44, 0.1, 0.05, 0.12, 2.2, '#3d4047', alu);
+      B(0.05, 0.49, 0.1, L - 0.1, 0.02, 2.2, '#cfe8f0', { opac: 0.22, rough: 0.05, metal: 0.1, depthWrite: false, sombra: false });
+      B(0.05, 0.485, 1.05, L - 0.1, 0.03, 0.22, '#f3f7f8', { opac: 0.6, rough: 0.6, sombra: false });   // faixa jateada
+    },
+    mureta({ B, C, L }) {
+      const cor = (st.corParede || { dir: '#b9c7b9' }).dir;
+      B(0, 0.3, 0, L, 0.4, 0.85, cor);
+      B(-0.02, 0.28, 0.85, L + 0.04, 0.44, 0.05, '#efe6d3');
+      B(0.06, 0.34, 0.9, L - 0.12, 0.32, 0.18, '#7a5a3c', { map: texMadeira() });   // floreira
+      B(0.1, 0.38, 1.06, L - 0.2, 0.24, 0.03, '#4b3826');
+      for (let u = 0.2; u < L - 0.1; u += 0.2) C(u, 0.5 + Math.sin(u * 7) * 0.05, 1.08, 0.08 + (u * 13 % 3) * 0.015, 0.14 + (u * 17 % 4) * 0.04,
+        ['#3fa34d', '#57c065', '#2f8f43'][Math.round(u * 5) % 3], { geo: GEO.cone, rough: 0.6 });
+    },
     trofeu({ B, C, S }) {
       const ouro = { metal: 0.9, rough: 0.22, emis: 0x6b4a00, emisI: 0.25 };
       B(0.2, 0.2, 0, 0.6, 0.6, 0.75, '#5b3a29');
@@ -1105,21 +1204,29 @@ const Iso3D = (() => {
   };
 
   // Monta um móvel num grupo próprio (posição = canto do móvel no piso)
+  // Giro do móvel em 4 direções (0 = frente para +y, 1 = +x, 2 = −y, 3 = −x): o móvel é montado
+  // "de frente" num grupo interno, que gira em volta do eixo vertical e volta para o canto (0, 0).
+  function girarGrupo(interno, rot, L, D) {
+    rot = ((rot || 0) % 4 + 4) % 4;
+    interno.rotation.y = rot * Math.PI / 2;
+    interno.position.set(rot === 2 ? L : rot === 3 ? D : 0, 0, rot === 1 ? L : rot === 2 ? D : 0);
+  }
   function construirMovel(tipo, rot, o = {}) {
-    const def = defMovel(tipo), g = new T3.Group();
+    const def = defMovel(tipo), g = new T3.Group(), m0 = new T3.Group();
     if (!def || !DESENHOS[tipo]) return g;
+    g.add(m0);
     const aplicar = op => o.fantasma ? { ...op, opac: 0.6, depthWrite: false } : op;
-    const B = (u, v, z, lu, lv, h, c, op = {}) => rot ? caixa(g, v, u, z, lv, lu, h, c, aplicar(op)) : caixa(g, u, v, z, lu, lv, h, c, aplicar(op));
+    const B = (u, v, z, lu, lv, h, c, op = {}) => caixa(m0, u, v, z, lu, lv, h, c, aplicar(op));
     const C = (u, v, z, r, h, c, op = {}) => {
-      const [x, y] = rot ? [v, u] : [u, v], m = cilindro(g, x, y, z, r, h, c, aplicar(op));
-      const ao = (op.deitadoU && !rot) || (op.deitadoV && rot), av = (op.deitadoV && !rot) || (op.deitadoU && rot);
-      if (ao) { m.rotation.z = Math.PI / 2; m.position.y = z; m.scale.set(r, h, r); }
-      if (av) { m.rotation.x = Math.PI / 2; m.position.y = z; m.scale.set(r, h, r); }
+      const m = cilindro(m0, u, v, z, r, h, c, aplicar(op));
+      if (op.deitadoU) { m.rotation.z = Math.PI / 2; m.position.y = z; m.scale.set(r, h, r); }
+      if (op.deitadoV) { m.rotation.x = Math.PI / 2; m.position.y = z; m.scale.set(r, h, r); }
       return m;
     };
-    const S = (u, v, z, r, c, op = {}) => { const [x, y] = rot ? [v, u] : [u, v]; return esfera(g, x, y, z, r, c, aplicar(op)); };
+    const S = (u, v, z, r, c, op = {}) => esfera(m0, u, v, z, r, c, aplicar(op));
     DESENHOS[tipo]({ B, C, S, L: def.w, D: def.d });
-    if (!o.fantasma) fundir(g);
+    if (!o.fantasma) fundir(m0);
+    girarGrupo(m0, rot, def.w, def.d);
     return g;
   }
 
@@ -1415,16 +1522,17 @@ const Iso3D = (() => {
     // luzinhas que piscam: uma malha instanciada por cor (poucas chamadas de desenho)
     const luzinhas = (pontos, cores) => {
       const mats = cores.map(c => new T3.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.8, roughness: 0.3 }));
-      cores.forEach((c, k) => {
-        const meus = pontos.filter((p, i) => i % cores.length === k);
+      cores.forEach((c, k) => ['dir', 'esq'].forEach(lado => {   // uma por parede, para sumir junto com ela
+        const meus = pontos.filter((p, i) => i % cores.length === k && (p.z < 0.45) === (lado === 'dir'));
+        if (!meus.length) return;
         const im = new T3.InstancedMesh(G.esf, mats[k], meus.length), mx = new T3.Matrix4();
         meus.forEach((p, i) => { mx.makeScale(0.035, 0.05, 0.035).setPosition(p); im.setMatrixAt(i, mx); });
-        soltos.push(im);
-      });
+        im.userData.parede = lado; soltos.push(im);
+      }));
       animar.push(() => mats.forEach((m, k) => { m.emissiveIntensity = 0.25 + 1.1 * Math.max(0, Math.sin(t * 2.4 + k * 1.9)); }));
     };
     // em cima da mesa do tio (coordenadas locais da mesa: 0–3 × 0–2)
-    const naMesaTio = (lx, ly) => { const mt = mesaTioAtual(); if (!mt) return null; return mt.rot ? [mt.x + ly, mt.y + 3 - lx] : [mt.x + lx, mt.y + ly]; };
+    const naMesaTio = (lx, ly) => { const mt = mesaTioAtual(); return mt ? localParaMundo(mt.x, mt.y, mt.rot, 3, 2, lx, ly) : null; };
     // enfeites de parede entre as janelas
     const naParede = [['dir', 4.15], ['esq', 2.2], ...(W >= 12 ? [['dir', 8.3]] : [])].map(([lado, s]) => lado === 'dir' ? [s, 0.08, 0] : [0.08, s, Math.PI / 2]);
     // escala de uma peça achatada contra a parede (largura, altura, espessura) — na parede da esquerda a espessura vai no eixo x
@@ -1513,9 +1621,13 @@ const Iso3D = (() => {
         });
       });
     }
-    fundir(dec);
-    grupoSala.add(dec);
-    soltos.forEach(o => grupoSala.add(o));
+    // o que está encostado numa parede some junto com ela quando a câmera gira
+    const decD = new T3.Group(), decE = new T3.Group(), caixaB = new T3.Box3(), centro = new T3.Vector3();
+    const parede = o => { caixaB.setFromObject(o).getCenter(centro); return centro.z < 0.45 ? decD : centro.x < 0.45 ? decE : null; };
+    [...dec.children].forEach(o => { const p = parede(o); if (p) p.add(o); });
+    [dec, decD, decE].forEach(d => { fundir(d); grupoSala.add(d); });
+    paredesVis.dir.push(decD); paredesVis.esq.push(decE);
+    soltos.forEach(o => (o.userData.parede === "dir" ? decD : o.userData.parede === "esq" ? decE : grupoSala).add(o));
   }
 
   // ---------- cena estática (reconstruída quando o estado muda) ----------
@@ -1529,10 +1641,10 @@ const Iso3D = (() => {
       const nAnim = animar.length;
       o.d(g);
       if (o.naMesa) {   // acompanha a mesa do tio: leva da posição original para onde ela está agora
-        const mt = mesaTioAtual(), piv = new T3.Group();
-        g.position.set(-3, 0, -2); piv.add(g);
-        if (mt.rot) { piv.rotation.y = Math.PI / 2; piv.position.set(mt.x, 0, mt.y + 3); } else piv.position.set(mt.x, 0, mt.y);
-        grupoSala.add(piv);
+        const mt = mesaTioAtual(), giro = new T3.Group(), base = new T3.Group();
+        g.position.set(-3, 0, -2); giro.add(g); girarGrupo(giro, mt.rot, 3, 2);
+        base.add(giro); base.position.set(mt.x, 0, mt.y);
+        grupoSala.add(base);
       } else grupoSala.add(g);
       if (animar.length === nAnim) fundir(g);
       if (o.base) grupoSala.add(sombraContato(...o.base));
@@ -1543,12 +1655,13 @@ const Iso3D = (() => {
       if (def && !def.piso) { const [w, d] = tamanho(def, mv.rot); g.add(sombraContato(w / 2, d / 2, w + 0.35, d + 0.35, 0.5)); }
       if (mv.tipo === 'luminaria') {   // acende de verdade no fim do dia
         const luz = new T3.PointLight(0xffc77a, 0, 3.8, 2); luz.position.set(0.5, 1.32, 0.5); g.add(luz);
-        luminarias.push({ luz, cone: g.children.find(c => c.geometry === GEO.cone) });
+        luminarias.push({ luz, cone: g.children[0].children.find(c => c.geometry === GEO.cone) });
       }
       g.position.set(mv.x, 0, mv.y); g.userData.id = 'm' + i;
       grupoSala.add(g); pickaveis.push(g);
     });
     decoracaoTema(st.tema);
+    atualizarParedes();
     // grade da obra
     limparGrupo(grupoGrade);
     const linhaGrade = { opac: 0.7, sombra: false, emis: 0xffffff, emisI: 0.5 };
@@ -1664,10 +1777,10 @@ const Iso3D = (() => {
     if (!voce) return;
     const v = vocePos, mt = mesaTioAtual();
     if (!mt) { voce.parado(t, 0); voce.g.position.set(v.x, 0, v.y); return; }   // mesa sendo movida: espera parado
-    const CASA_VOCE = mt.rot ? [mt.x + 1.62, mt.y + 3.27] : [mt.x + 3.27, mt.y + 1.62];
+    const CASA_VOCE = localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.27, 1.62);
     const chave = `${mt.x},${mt.y},${mt.rot}`;
     if (casaVoce !== chave) {   // a mesa mudou de lugar: volta direto para o lado dela
-      v.x = CASA_VOCE[0]; v.y = CASA_VOCE[1]; v.pts = null; v.rot = mt.rot ? Math.PI / 4 + 0.2 : Math.PI / 4 - 0.2;
+      v.x = CASA_VOCE[0]; v.y = CASA_VOCE[1]; v.pts = null; v.rot = Math.PI / 4 - 0.2 + angFrente(mt.rot);
       casaVoce = chave;
     }
     if (!v.pts) {
@@ -1707,16 +1820,17 @@ const Iso3D = (() => {
   const DIR_CAMERA = new T3.Vector3(1, 0.92, 1).normalize();
   // giro (yaw, limitado para não mostrar as paredes "cortadas"), zoom e arrasto da câmera
   const cam = { ang: 0, zoom: 1, panX: 0, panY: 0, alvoAng: 0, alvoZoom: 1 };
-  const LIM_ANG = 0.62, ZOOM_MAX = 2.6, EIXO_Y = new T3.Vector3(0, 1, 0);
+  const VOLTA = Math.PI * 2, ZOOM_MAX = 2.6, EIXO_Y = new T3.Vector3(0, 1, 0);
   const dirCamera = new T3.Vector3();
   function ajustarCamera() {
     const alvo = V(W / 2 - 0.4, D / 2 - 0.4, 1.1);
     dirCamera.copy(DIR_CAMERA).applyAxisAngle(EIXO_Y, cam.ang);
+    atualizarParedes();
     camera.position.copy(alvo).addScaledVector(dirCamera, 60);
     camera.up.set(0, 1, 0); camera.lookAt(alvo); camera.updateMatrixWorld();
     const inv = camera.matrixWorldInverse;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const x of [-ESP, W]) for (const y of [-ESP, D]) for (const z of [-0.45, H]) {
+    for (const x of [-ESP, W + ESP]) for (const y of [-ESP, D + ESP]) for (const z of [-0.45, H]) {
       const p = V(x, y, z).applyMatrix4(inv);
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
@@ -1929,7 +2043,7 @@ const Iso3D = (() => {
     const alvoDesloc = st.construcao && cw > 1000 ? -Math.min(190, cw * 0.14) : 0;
     let mexeu = false;
     if (Math.abs(alvoDesloc - desloc) > 0.3) { desloc += (alvoDesloc - desloc) * 0.12; mexeu = true; }
-    if (st.orbita) { cam.alvoAng = Math.sin(t * 0.13) * 0.5; cam.alvoZoom = 1.12; cam.panX = cam.panY = 0; }
+    if (st.orbita) { cam.alvoAng = VOLTA * Math.round(cam.ang / VOLTA) + Math.sin(t * 0.13) * 0.5; cam.alvoZoom = 1.12; cam.panX = cam.panY = 0; }
     if (Math.abs(cam.alvoAng - cam.ang) > 0.0005) { cam.ang += (cam.alvoAng - cam.ang) * (st.orbita ? 0.03 : 0.15); mexeu = true; }
     if (Math.abs(cam.alvoZoom - cam.zoom) > 0.0005) { cam.zoom += (cam.alvoZoom - cam.zoom) * 0.18; mexeu = true; }
     if (mexeu || camSuja) { camSuja = false; ajustarCamera(); }
@@ -2133,8 +2247,8 @@ const Iso3D = (() => {
   let arrastou = false;
   function controleCamera(op, valor, imediato) {
     if (op === 'zoom') cam.alvoZoom = Math.max(1, Math.min(ZOOM_MAX, cam.alvoZoom * valor));
-    else if (op === 'girar') cam.alvoAng = Math.max(-LIM_ANG, Math.min(LIM_ANG, cam.alvoAng + valor));
-    else if (op === 'centro') { cam.alvoAng = 0; cam.alvoZoom = 1; cam.panX = cam.panY = 0; }
+    else if (op === "girar") cam.alvoAng += valor;   // volta completa: as paredes da frente somem sozinhas
+    else if (op === "centro") { cam.alvoAng = VOLTA * Math.round(cam.alvoAng / VOLTA); cam.alvoZoom = 1; cam.panX = cam.panY = 0; }
     // imediato: só o que mudou (girar não pode "puxar" um zoom que ainda está animando)
     if (imediato && op === 'girar') cam.ang = cam.alvoAng;
     if (imediato && op === 'zoom') cam.zoom = cam.alvoZoom;
