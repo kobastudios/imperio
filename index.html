@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <!-- segurança: só roda código e carrega arquivos do próprio site; nada de terceiros -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com; media-src 'self' blob:; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'">
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
   <meta name="theme-color" content="#ff9f1c">
@@ -75,6 +75,7 @@
   <script src="js/game.js"></script>
   <script src="js/backup.js"></script>
   <script src="js/ausencia.js"></script>
+  <script src="js/ranking.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/sobre.js"></script>
   <script src="js/pwa.js"></script>

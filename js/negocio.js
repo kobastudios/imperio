@@ -224,6 +224,7 @@ function fecharMes() {
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   registrarMesMetas(rel);
+  if (typeof rankingMes === 'function') rankingMes();   // atualiza o ranking online (se estiver conectado)
   n.historico.push(rel);
   n.melhorMes = Math.max(n.melhorMes, m.receita);
   n.mes = { receita: 0, insumos: 0, salarios: 0, marketing: 0, clientes: 0, perdidos: 0, repInicio: estado.reputacao, tipos: {}, gorjetas: 0 };

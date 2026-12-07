@@ -1,0 +1,30 @@
+rules_version = '2';
+// Regras do ranking online de Do Zero ao Império.
+// Cole este arquivo inteiro em Firestore Database › Regras no console do Firebase.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /ranking/{uid} {
+      // qualquer um pode ver o ranking (só tem apelido, nível e patrimônio)
+      allow read: if true;
+      // cada jogador só mexe na própria linha, e só depois de entrar pelo link do email
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true
+        && request.resource.data.keys().hasOnly(['apelido', 'pontos', 'nivel', 'titulo', 'icone', 'dificuldade', 'dia', 'atualizado'])
+        && request.resource.data.apelido is string
+        && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
+        && request.resource.data.pontos is number
+        && request.resource.data.pontos >= 0 && request.resource.data.pontos < 1e15
+        && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
+        && request.resource.data.titulo is string && request.resource.data.titulo.size() <= 40
+        && request.resource.data.icone is string && request.resource.data.icone.size() <= 8
+        && request.resource.data.dificuldade is string && request.resource.data.dificuldade.size() <= 12
+        && request.resource.data.dia is int
+        && request.resource.data.atualizado is timestamp;
+    }
+    // todo o resto fica fechado
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

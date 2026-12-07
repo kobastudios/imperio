@@ -1014,3 +1014,17 @@ button { touch-action: manipulation; }
 /* lives */
 .aviso-live { background: #ffe9ec; border-color: #f4a3b0; color: #9b1c31; font-weight: 600; animation: pulsoLive 1.4s ease-in-out infinite; }
 @keyframes pulsoLive { 50% { box-shadow: 0 0 0 4px rgba(226, 54, 82, .15); } }
+
+/* ranking online */
+.rk-form { display: flex; gap: .5rem; margin-top: .8rem; flex-wrap: wrap; }
+.rk-form input { flex: 1 1 12rem; min-width: 0; font: inherit; font-size: 1rem; padding: .55em .9em; border-radius: 12px; border: 2px solid var(--borda); background: var(--creme); color: var(--tinta); }
+.rk-form input:focus { outline: 3px solid var(--laranja); border-color: transparent; }
+.rk-letra { font-size: .82rem; color: var(--tinta-2); margin-top: .8rem; line-height: 1.4; }
+.rk-lista { list-style: none; padding: 0; margin: .8rem 0; display: grid; gap: .35rem; }
+.rk-lista li { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: 12px; background: #fff; border: 2px solid #e2e5ee; }
+.rk-lista li.eu { border-color: var(--laranja); background: #fff6ea; }
+.rk-pos { font-weight: 700; text-align: center; font-size: 1.05rem; }
+.rk-nome { display: flex; flex-direction: column; min-width: 0; }
+.rk-nome strong, .rk-nome small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rk-nome small { color: var(--tinta-2); font-size: .78rem; }
+.rk-pontos { font-weight: 700; font-variant-numeric: tabular-nums; }

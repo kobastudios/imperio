@@ -694,6 +694,7 @@ function abrirMenu() {
       <h2>☰ Menu</h2>
       <div class="acoes coluna" id="menu-acoes">
         <button class="btn btn-primario" id="m-voltar">Voltar ao jogo</button>
+        <button class="btn" id="m-ranking">🏆 Ranking</button>
         <button class="btn" id="m-personagem">✏️ Editar personagem</button>
         <button class="btn" id="m-config">⚙️ Configurações</button>
         <button class="btn btn-fundador" id="m-fundador">👑 Pacote Fundador</button>
@@ -703,6 +704,7 @@ function abrirMenu() {
       </div>
     </div>`, 'fechavel');
   $('m-voltar').onclick = fecharOverlay;
+  $('m-ranking').onclick = () => abrirRanking(abrirMenu);
   $('m-config').onclick = () => abrirConfiguracoes();
   $('m-sobre').onclick = () => abrirSobre(abrirMenu);
   $('m-fundador').onclick = () => abrirFundador(abrirMenu);
