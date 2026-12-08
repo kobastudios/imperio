@@ -35,17 +35,30 @@ const gastoEnergiaDia = () => Math.max(2, 7 - 2 * equipe().length);
 // ---------- postos de trabalho na sala ----------
 // Funcionários ficam nos quadrados de atendimento mais ao fundo,
 // sem nunca fechar o caminho da porta até os clientes.
-function postosEquipe() {
-  const base = tilesAtendimentoBase();
+function postosEquipe() { return postosDetalhados().map(p => p.tile); }
+// v1.29: cada um fica primeiro ao lado de um móvel que precisa de operador (olhando para ele);
+// quem sobrar ajuda nos outros quadrados de atendimento
+function postosDetalhados() {
+  if (!estado.segmento) return [];
+  const base = tilesAtendimentoBase(), total = equipe().length + freelasHoje();   // freelancers do dia também ocupam um posto
   const unicos = [...new Map(base.map(a => [a.tile.join(','), a.tile])).values()]
     .sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
   const livresBase = tilesLivresBase(), postos = [];
-  for (const t of unicos) {
-    if (postos.length >= equipe().length + freelasHoje()) break;   // freelancers do dia também ocupam um posto
-    const teste = [...postos, t];
+  const cabe = t => {
+    if (postos.some(p => p.tile === t)) return false;
+    const teste = [...postos.map(p => p.tile), t];
     const bloqueados = new Set([...livresBase, ...teste.map(p => p.join(','))]);
-    const restantes = unicos.filter(u => !teste.includes(u));
-    if (restantes.some(r => caminhoBFS([0, 5], r, bloqueados))) postos.push(t);
+    return unicos.filter(u => !teste.includes(u)).some(r => caminhoBFS([0, 5], r, bloqueados));
+  };
+  const tileUnico = a => unicos.find(u => u[0] === a.tile[0] && u[1] === a.tile[1]);
+  for (const m of moveisEmOperacao().operados) {
+    if (postos.length >= total) break;
+    const op = base.filter(a => a.movel === m).map(a => ({ tile: tileUnico(a), centro: a.centro })).find(a => cabe(a.tile));
+    if (op) postos.push(op);
+  }
+  for (const t of unicos) {
+    if (postos.length >= total) break;
+    if (cabe(t)) postos.push({ tile: t, centro: (base.find(a => a.tile[0] === t[0] && a.tile[1] === t[1]) || {}).centro });
   }
   return postos;
 }
@@ -57,9 +70,10 @@ const vagasNaSala = () => {
 
 function visuaisEquipe() {
   if (!estado.segmento || !estado.equipe) return [];
-  return postosEquipe().map((t, i) => {
+  return postosDetalhados().map(({ tile: t, centro }, i) => {
     const f = equipe()[i] || FREELA_VISUAIS[(i - equipe().length) % FREELA_VISUAIS.length];   // freela: colete laranja
-    return { x: t[0], y: t[1], pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30 };
+    const olha = centro ? Math.atan2(centro[0] - t[0] - 0.5, centro[1] - t[1] - 0.5) : null;   // de frente para o móvel
+    return { x: t[0], y: t[1], olha, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30 };
   });
 }
 
@@ -227,6 +241,7 @@ function abrirEquipe(manterConfirmacao = false) {
   verificarSemana();
   const c = cargo(), cap = capacidade(), proc = demandaEsperada(), bloqueio = motivoNaoContratar();
   const gargalo = !kitCompleto() ? 'estrutura essencial incompleta'
+    : cap.moveis <= cap.pessoas && cap.parados ? `${cap.parados} móvel(is) sem ninguém operando`
     : cap.moveis <= cap.pessoas ? 'móveis de atendimento' : 'pessoas para atender';
   const corSat = s => s >= 60 ? 'verde' : s >= 30 ? 'laranja' : 'vermelho';
   const chipTraco = t => `<span class="chip-traco" title="${TRACOS[t].desc}">${TRACOS[t].icone} ${TRACOS[t].nome}</span>`;
@@ -280,7 +295,7 @@ function abrirEquipe(manterConfirmacao = false) {
         <div><small>Procura estimada</small><strong>${num(proc)}/dia</strong></div>
         <div><small>Você atende</small><strong>${num(cap.solo)}/dia</strong></div>
         <div><small>Equipe atende</small><strong>${num(cap.equipe)}/dia</strong></div>
-        <div><small>Móveis comportam</small><strong>${num(cap.moveis)}/dia</strong></div>
+        <div><small>Móveis comportam</small><strong>${num(cap.moveis)}/dia</strong>${cap.parados ? `<small>${cap.parados} parado(s): falta gente</small>` : ''}</div>
         <div><small>Capacidade real</small><strong>${num(cap.efetiva)}/dia</strong></div>
         <div><small>Gargalo</small><strong class="gargalo">${gargalo}</strong></div>
       </div>

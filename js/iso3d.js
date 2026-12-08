@@ -23,7 +23,7 @@ const Iso3D = (() => {
     conservacao: 5, escuro: 0.5, escuroAlvo: 0.5, marcador: null, nome: '', notificacao: false, interativo: false,
     reparos: {}, corParede: null, piso: null, moveis: [], tema: null,
     construcao: false, fantasma: null, tileHover: null,
-    andantes: [], bolhas: [], funcionarios: [], letreiro: '', cartaz: '', alertas: [], poca: false, mapa: 0, medalhas: 0,
+    andantes: [], bolhas: [], funcionarios: [], rotinas: [], parados: [], letreiro: '', cartaz: '', alertas: [], poca: false, mapa: 0, medalhas: 0,
   };
 
   // ---------- utilidades ----------
@@ -637,15 +637,6 @@ const Iso3D = (() => {
       caixa(g, 2.0, 0.35, 0, 0.75, 0.75, 0.5, '#cfa569');
       caixa(g, 2.0, 0.7, 0.5, 0.75, 0.08, 0.005, '#ead7aa');
     } },
-    { id: 'estante', base: [0.35, 3.6, 0.9, 1.5, 0.45], d(g) {
-      const c = '#7b5a3c', m = texMadeira();
-      caixa(g, 0.05, 3.0, 0, 0.55, 0.08, 2.0, c, { map: m });
-      [0, 0.65, 1.3, 1.94].forEach(z => caixa(g, 0.05, 3.08, z, 0.55, 1.04, 0.06, '#8d6a48', { map: m }));
-      caixa(g, 0.05, 4.12, 0, 0.55, 0.08, 2.0, c, { map: m });
-      caixa(g, 0.12, 3.2, 0.71, 0.32, 0.12, 0.36, '#a23b3b');
-      const l = caixa(g, 0.12, 3.34, 0.71, 0.32, 0.1, 0.3, '#3b6aa2'); l.rotation.x = 0.2;
-      if (!rep('tralhas')) caixa(g, 0.15, 3.6, 0.06, 0.3, 0.3, 0.32, '#8c9aa6', { metal: 0.4, rough: 0.4 });
-    } },
     // notebook e celular ficam em cima da mesa do tio (desenhados na posição original, x 3–6 · y 2–4)
     { id: 'notebook', naMesa: true, d(g) {
       caixa(g, 3.9, 2.82, 1.02, 0.75, 0.48, 0.035, '#c8ced8', { metal: 0.5, rough: 0.35 });
@@ -705,6 +696,15 @@ const Iso3D = (() => {
   }
   const MADEIRA = '#d9b382';
   const DESENHOS = {
+    // a estante velha do tio (já vem na sala; dá para mover, não para vender)
+    estanteVelha({ B }) {
+      const c = '#7b5a3c', m = { map: texMadeira() };
+      B(0.4, 0.05, 0, 0.08, 0.55, 2.0, c, m); B(1.52, 0.05, 0, 0.08, 0.55, 2.0, c, m);       // laterais
+      [0, 0.65, 1.3, 1.94].forEach(z => B(0.48, 0.05, z, 1.04, 0.55, 0.06, '#8d6a48', m));   // prateleiras
+      B(1.28, 0.12, 0.71, 0.12, 0.32, 0.36, '#a23b3b');
+      B(1.14, 0.12, 0.71, 0.1, 0.32, 0.3, '#3b6aa2');
+      if (!rep('tralhas')) B(0.8, 0.15, 0.06, 0.3, 0.3, 0.32, '#8c9aa6', { metal: 0.4, rough: 0.4 });   // lata de tinta seca
+    },
     // a mesa velha do tio (já vem na sala; dá para mover, não para vender)
     mesaTio({ B }) {
       const c = '#8a6440', m = { map: texMadeira() };
@@ -1741,7 +1741,8 @@ const Iso3D = (() => {
       const h = hashStr(f.cabelo + f.camisa + i);
       const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, calca: CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[h % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06, avental: true, crachaCor: '#ff9f1c' });
       m.g.position.set(f.x + 0.5, 0, f.y + 0.5);
-      m.g.rotation.y = Math.PI / 4 + ((h % 5) - 2) * 0.15;
+      m.g.rotation.y = f.olha != null ? f.olha : Math.PI / 4 + ((h % 5) - 2) * 0.15;   // de frente para o móvel que opera
+      m.rotBase = m.g.rotation.y; m.posto = [f.x + 0.5, f.y + 0.5];
       m.g.userData.id = 'f' + i; m.fase = f.fase; m.triste = f.triste;
       m.humor(f.triste ? 'cansado' : 'feliz');
       grupoEquipe.add(m.g);
@@ -1809,7 +1810,7 @@ const Iso3D = (() => {
   function entregarPedido(a) {
     let melhor = null, dist = 3.2;
     modelosEquipe.forEach((m, i) => {
-      const f = st.funcionarios[i]; if (!f) return;
+      const f = st.funcionarios[i], r = st.rotinas[i]; if (!f || (r && (r.estado !== 'posto' || r.papo > 0))) return;   // quem está em pausa não atende
       const d = Math.hypot(f.x + 0.5 - a.x, f.y + 0.5 - a.y);
       if (d < dist && !(m.entrega && t < m.entrega.ate)) { dist = d; melhor = m; }
     });
@@ -1817,9 +1818,26 @@ const Iso3D = (() => {
   }
   function animarEquipe() {
     modelosEquipe.forEach((m, i) => {
-      m.parado(t, m.fase || i); m.piscar(t, i * 1.3);
-      const e = m.entrega, base = m.rotBase ?? (m.rotBase = m.g.rotation.y);
+      const r = st.rotinas[i], fora = !!r && r.estado === 'fora';
+      m.g.visible = !fora;   // almoçando fora da loja
+      const p = m.g.position, base = m.rotBase ?? (m.rotBase = m.g.rotation.y);
       let alvo = base;
+      if (r && r.estado !== 'posto') {
+        const dx = r.x - p.x, dy = r.y - p.z;
+        p.set(r.x, 0, r.y);
+        if (r.estado === 'indo' || r.estado === 'voltando') { m.andar(r.fase); alvo = Math.hypot(dx, dy) > 0.0005 ? Math.atan2(dx, dy) : m.g.rotation.y; }
+        else if (r.estado === 'pausa' && r.tipo === 'cafe') m.cafe(t, m.fase || i);
+        else m.parado(t, m.fase || i);
+        if (r.olha != null) alvo = r.olha;
+        m.piscar(t, i * 1.3);
+        let dif = alvo - m.g.rotation.y; while (dif > Math.PI) dif -= Math.PI * 2; while (dif < -Math.PI) dif += Math.PI * 2;
+        m.g.rotation.y += dif * 0.2;
+        return;
+      }
+      if (m.posto) p.set(m.posto[0], 0, m.posto[1]);
+      m.parado(t, m.fase || i); m.piscar(t, i * 1.3);
+      if (r && r.olha != null) alvo = r.olha;   // virado para o colega no papo
+      const e = m.entrega;
       if (e && t < e.ate) {
         const p = m.g.position;
         alvo = Math.atan2(e.x - p.x, e.y - p.z);
@@ -1973,11 +1991,22 @@ const Iso3D = (() => {
       pilula(x, y, st.nome, 'rgba(30,30,45,.78)');
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(st.nome, x, y + 1);
     }
-    st.funcionarios.forEach(f => {
-      if (!f.triste || st.construcao) return;
-      const [x, y] = tela(f.x + 0.5, f.y + 0.5, 2.1);
-      ctx.font = '18px "Segoe UI Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('💢', x + 14, y - 4 + Math.sin(t * 4) * 2);
+    if (!st.construcao) modelosEquipe.forEach((m, i) => {
+      const f = st.funcionarios[i], r = st.rotinas[i];
+      if (!f || !m.g.visible) return;
+      const [x, y] = tela(m.g.position.x, m.g.position.z, 2.1);
+      if (r && r.fala) balao(x, y - 6, r.fala, '');
+      else if (f.triste) {
+        ctx.font = '18px "Segoe UI Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('💢', x + 14, y - 4 + Math.sin(t * 4) * 2);
+      }
+    });
+    // móvel que precisa de alguém e está sem ninguém: soninho em cima
+    if (!st.construcao) st.parados.forEach((pm, i) => {
+      const [x, y] = tela(pm.x, pm.y, 1.45 + Math.sin(t * 2 + i) * 0.05);
+      ctx.globalAlpha = 0.85; pilula(x, y, '💤 sem ninguém', 'rgba(30,30,45,.7)', '#fff', 11);
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💤 sem ninguém', x, y + 1);
+      ctx.globalAlpha = 1;
     });
     st.andantes.forEach(a => {
       const [x, y] = tela(a.x, a.y, 2.12);

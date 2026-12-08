@@ -35,11 +35,32 @@ const temMovel = id => estado.moveis.some(m => m.tipo === id);
 const kitFaltando = () => op().kit.filter(id => !temMovel(id));
 const kitCompleto = () => !!estado.segmento && kitFaltando().length === 0;
 
+// v1.29: móveis que só rendem com alguém operando (balcão, estação, bancada, cadeira de salão...).
+// O resto é autoatendimento: mesinha, sofá, gôndola, geladeira, aparelhos de treino, lavadora.
+const OPERADOS = {
+  marketing: ['estacao', 'mesa'], ecommerce: ['estacao', 'bancada'], software: ['estacao'],
+  cafeteria: ['balcao', 'cafeteira'], marmitas: ['bancada', 'balcao'], petshop: ['banheira', 'balcao'],
+  estetica: ['cadeira_salao'], academia: ['balcao'], assistencia: ['bancada', 'balcao'],
+  educacao: ['estacao', 'podcast'], consultoria: ['reuniao', 'mesa'], estudio: ['podcast', 'estacao'],
+  solar: ['mesa', 'reuniao', 'bancada'], coworking: [], lavanderia: [],
+};
+const precisaOperador = tipo => (OPERADOS[estado.segmento] || []).includes(tipo);
+// quem pode operar um móvel: você, a equipe e os freelancers do dia
+const operadores = () => 1 + (estado.equipe ? equipe().length : 0) + freelasHoje();
+// móveis de atendimento: os de autoatendimento sempre rendem; dos que precisam de gente,
+// os que mais rendem ganham alguém primeiro e o que sobrar fica parado
+function moveisEmOperacao() {
+  const o = op(), servem = estado.moveis.filter(m => o.servico[m.tipo]);
+  const comGente = servem.filter(m => precisaOperador(m.tipo)).sort((a, b) => o.servico[b.tipo] - o.servico[a.tipo]);
+  const n = operadores(), operados = comGente.slice(0, n);
+  return { ativos: [...servem.filter(m => !precisaOperador(m.tipo)), ...operados], operados, parados: comGente.slice(n) };
+}
 function capacidade() {
-  const o = op();
-  const moveis = Math.max(0, estado.moveis.reduce((s, m) => s + (o.servico[m.tipo] || 0), 0) - menosMoveis());
+  const o = op(), mo = moveisEmOperacao(), soma = l => l.reduce((s, m) => s + o.servico[m.tipo], 0);
+  const moveis = Math.max(0, soma(mo.ativos) - menosMoveis());
+  const moveisTotal = Math.max(0, soma(mo.ativos) + soma(mo.parados) - menosMoveis());   // se todos tivessem alguém
   const eq = Math.max(0, capacidadeEquipe() * multOrganizacao() * multSupervisor() + freelasHoje() * capFreela() - menosPessoas()), pessoas = o.soloMax + eq;
-  return { moveis, solo: o.soloMax, equipe: eq, pessoas, efetiva: kitCompleto() ? Math.min(moveis, pessoas) : 0 };
+  return { moveis, moveisTotal, parados: mo.parados.length, solo: o.soloMax, equipe: eq, pessoas, efetiva: kitCompleto() ? Math.min(moveis, pessoas) : 0 };
 }
 function ambiente() {
   const o = op();
@@ -64,6 +85,7 @@ function tickNegocio(dt) {
   const pausado = !emJogo() || !n.aberto || n.velocidade === 0 || ocupado();
   const mult = pausado ? 0 : VELOCIDADES[n.velocidade];
   atualizarAndantes(dt * mult);
+  if (typeof atualizarRotinas === "function") atualizarRotinas(dt * mult);
   atualizarBolhas(dt);
   if (Iso.hora) Iso.hora(emJogo() && n.aberto ? n.progressoDia : 0.35);
   if (pausado) return;
@@ -253,8 +275,10 @@ function tilesLivres() {
   return ocupados;
 }
 function tilesAtendimento() {
-  const postos = new Set(postosEquipe().map(p => p.join(',')));
-  return tilesAtendimentoBase().filter(a => !postos.has(a.tile.join(',')));
+  const postos = new Set(postosEquipe().map(p => p.join(','))), ativos = new Set(moveisEmOperacao().ativos);
+  const livres = tilesAtendimentoBase().filter(a => !postos.has(a.tile.join(',')));
+  const comGente = livres.filter(a => ativos.has(a.movel));   // cliente vai até um móvel que tem alguém atendendo
+  return comGente.length ? comGente : livres;
 }
 
 function tilesAtendimentoBase() {
@@ -268,7 +292,7 @@ function tilesAtendimentoBase() {
       const borda = (i === -1 || i === w) !== (j === -1 || j === d);
       const tx = m.x + i, ty = m.y + j;
       if (!borda || tx < 0 || ty < 0 || tx >= Iso.W || ty >= Iso.D) continue;
-      if (!ocupados.has(`${tx},${ty}`)) alvos.push({ tile: [tx, ty], centro });
+      if (!ocupados.has(`${tx},${ty}`)) alvos.push({ tile: [tx, ty], centro, movel: m });
     }
   });
   return alvos;
@@ -423,7 +447,7 @@ function atualizarAndantes(dtJogo) {
 
 function bolhaEmMovel(texto) {
   const o = op();
-  const servem = estado.moveis.filter(m => o.servico[m.tipo]);
+  const servem = moveisEmOperacao().ativos;   // móvel parado (sem ninguém) não vende
   if (!servem.length || bolhas.filter(b => b.moedas).length >= 5) return;
   const m = sorteia(servem), [w, d] = tamanhoMovel(defMovel(m.tipo), m.rot);
   bolhas.push({ x: m.x + w / 2, y: m.y + d / 2, z: 1.5, texto, vida: 0, moedas: true });
@@ -692,6 +716,8 @@ function dicaGestao(perdidos) {
   if (dc && !perdidos) return dc;
   const cap = capacidade();
   if (perdidos > 0 && mkt().ativas.length) return `📣 Sua campanha está trazendo mais gente do que você consegue atender: ${perdidos} cliente(s) foram embora. Aumente a capacidade antes da próxima.`;
+  if (perdidos > 0 && cap.parados && cap.moveisTotal > cap.moveis && cap.moveis <= cap.pessoas)
+    return `🪑 Você perdeu ${perdidos} cliente(s) e ${cap.parados} móvel(is) ficaram parados porque não tem ninguém para operar. Contrate em 👥 Equipe ou chame freelancers.`;
   if (perdidos > 0 && equipe().length >= maxEquipe() && cap.moveis >= cap.pessoas)
     return `🏙️ Você perdeu ${perdidos} cliente(s) e a equipe já está no limite deste ponto. Hora de pensar em 🏙️ Expansão.`;
   if (perdidos > 0 && cap.moveis >= cap.pessoas) return equipe().length
@@ -740,7 +766,7 @@ function abrirRelatorios() {
       ${abaRelatorio === 'painel' ? htmlPainel() : `
       <div class="detalhe-numeros">
         <div><small>Procura estimada</small><strong>${demandaEsperada().toFixed(1).replace('.', ',')}/dia</strong></div>
-        <div><small>Capacidade dos móveis</small><strong>${cap.moveis}/dia</strong></div>
+        <div><small>Capacidade dos móveis</small><strong>${cap.moveis}/dia</strong>${cap.parados ? `<small>${cap.parados} parado(s) sem ninguém</small>` : ''}</div>
         <div><small>Atendimento (você + equipe)</small><strong>${cap.pessoas.toFixed(1).replace('.', ',').replace(',0', '')}/dia</strong></div>
         <div><small>Ambiente</small><strong>+${Math.round(ambiente() * 100)}%</strong></div>
         <div><small>Ticket médio</small><strong>${fmt(o.ticket)}</strong></div>

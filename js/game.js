@@ -133,6 +133,8 @@ function render() {
   if (typeof ctlCamera !== 'undefined' && ctlCamera) ctlCamera.classList.toggle('oculto', !jogando);
   if (jogando) { verificarConquistas(); renderHud(); renderObjetivos(); renderBarra(); }
   renderRelogio();
+  const visEq = jogando ? visuaisEquipe() : [];
+  if (typeof sincronizarRotinas === 'function') sincronizarRotinas(visEq);   // almoço, café e papo seguem o posto de cada um
   Iso.set({
     tamanho: pontoAtual().tamanho,
     mapa: jogando ? estado.filiais.length : 0,
@@ -150,7 +152,11 @@ function render() {
     piso: PISOS.find(p => p.id === (previaObra && previaObra.tipo === 'piso' ? previaObra.id : estado.sala.piso)) || null,
     moveis: estado.moveis,
     construcao: obraAberta,
-    funcionarios: jogando ? visuaisEquipe() : [],
+    funcionarios: visEq,
+    parados: jogando && estado.segmento ? moveisEmOperacao().parados.map(m => {
+      const [w, d] = tamanhoMovel(defMovel(m.tipo), m.rot);
+      return { x: m.x + w / 2, y: m.y + d / 2 };
+    }) : [],
     letreiro: jogando && temMelhoria('letreiro') ? (estado.empresa.nome || estado.nome) : '',
     cartaz: jogando && mkt().ativas.length ? defCampanha(mkt().ativas[0].id).icone : '',
     alertas: jogando ? alertasNaSala() : [],

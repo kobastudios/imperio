@@ -11,11 +11,12 @@ let previaObra = null;              // { reparo, tipo, id }: cor/piso em prévia
 
 // Quadrados ocupados pelo que já existe na sala
 const OCUPADO_FIXO = [
-  [0, 3], [0, 4],                                   // estante velha
   [0, 5],                                           // passagem da porta
 ];
 // a mesa do tio é um móvel (tipo 'mesaTio'); ao lado dela fica o seu lugar
 const MESA_TIO_INICIAL = { tipo: 'mesaTio', x: 3, y: 2, rot: 0 };
+// v1.29: a estante velha também virou móvel (encostada na parede da esquerda, como antes)
+const ESTANTE_VELHA_INICIAL = { tipo: 'estanteVelha', x: 0, y: 3, rot: 1 };
 // Ponto (u, v) "do móvel de frente" (0–L × 0–D, frente em v = D) → coordenadas da sala, para os 4 giros
 function localParaMundo(x, y, rot, L, D, u, v) {
   switch (((rot || 0) % 4 + 4) % 4) {
@@ -45,6 +46,7 @@ function garantirEstadoReforma() {
   estado.moveis = estado.moveis || [];
   // v1.19: a mesa do tio deixou de ser fixa e virou um móvel que dá para mover
   if (!estado.moveis.some(m => m.tipo === 'mesaTio')) estado.moveis.push({ ...MESA_TIO_INICIAL });
+  if (!estado.moveis.some(m => m.tipo === 'estanteVelha')) estado.moveis.push({ ...ESTANTE_VELHA_INICIAL });
 }
 
 // ---------- ocupação do piso ----------
@@ -208,7 +210,7 @@ function htmlMoveis() {
         ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : rec ? '<span class="rec">Recomendado</span>' : ''}
         <span class="item-icone">${m.icone}</span>
         <span class="item-nome">${m.nome}</span>
-        <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b>${categoriaBem(m.id) ? ` <span class="item-bem" title="Bem-estar da equipe: ${categoriaBem(m.id).nome}">💚</span>` : ''}</span>
+        <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b>${categoriaBem(m.id) ? ` <span class="item-bem" title="Bem-estar da equipe: ${categoriaBem(m.id).nome}">💚</span>` : ''}${seg && precisaOperador(m.id) ? ' <span class="item-bem" title="Só atende com alguém operando: você, um funcionário ou um freelancer">👤</span>' : ''}</span>
       </button>`;
     }).join('')}</div>`;
 }

@@ -1,0 +1,136 @@
+// =============================================================
+//  ROTINA DA EQUIPE — almoço, cafezinho e papo entre colegas (v1.29)
+//  É a parte visual do dia: a capacidade diária já conta essas pausas.
+// =============================================================
+
+const rotinas = [];   // uma por posto, na mesma ordem de visuaisEquipe()
+const ROTINA = { vel: 1.7, almoco: 5, cafe: 3, papo: 4.5, chancePapo: 0.14 };
+const COPA_TIPOS = ['cafeteira', 'frigobar', 'bebedouro', 'geladeira'];
+const DESCANSO_TIPOS = ['sofa', 'puff', 'mesinha', 'pingpong', 'videogame'];
+const FALAS_ALMOCO = ['Hora do almoço! 🍱', 'Bateu a fome 😋', 'Vou comer e já volto'];
+const FALAS_ALMOCO_FORA = ['Vou almoçar ali fora 🍱', 'Já volto, vou comer!'];
+const FALAS_CAFE = ['Cafezinho ☕', 'Pausa pro café ☕', 'Preciso de cafeína!'];
+const FALAS_PAPO = ['Viu o jogo ontem? ⚽', 'Hahaha 😂', 'Que dia corrido!', 'Bora almoçar junto?', 'Esse último cliente... 😅',
+  'Fim de semana chegando 🙌', 'Sério?! 😮', '👍', 'Me passa aquele pedido?', 'Hoje tá rendendo!', 'Kkkkk', 'Bom dia! ☀️'];
+let diaRotina = -1;
+
+// chamado no render: mantém uma rotina por posto (quem mudou de posto volta para o lugar novo)
+function sincronizarRotinas(vis) {
+  rotinas.length = Math.min(rotinas.length, vis.length);
+  vis.forEach((v, i) => {
+    const r = rotinas[i];
+    if (!r || r.px !== v.x || r.py !== v.y) rotinas[i] = { px: v.x, py: v.y, estado: 'posto', x: v.x + 0.5, y: v.y + 0.5,
+      pts: null, k: 0, fase: 0, espera: 0, papo: 0, tipo: null, destino: null, alvo: null, olha: null, fala: null, falaVida: 0, ...planoDia(i) };
+  });
+}
+// cada um almoça numa hora (em turnos, para a loja não esvaziar) e às vezes toma um café
+function planoDia(i) {
+  const cafe = Math.random() < 0.6 ? (Math.random() < 0.5 ? 0.1 + Math.random() * 0.2 : 0.66 + Math.random() * 0.18) : 2;
+  return { almocoEm: 0.4 + (i % 4) * 0.05 + Math.random() * 0.03, almocou: false, cafeEm: cafe, tomouCafe: false };
+}
+function falarRotina(r, texto, dur = 2) { r.fala = texto; r.falaVida = dur; }
+
+// quadrados livres em volta dos móveis pedidos (copa ou canto de descanso)
+function lugaresPausa(tipos) {
+  const livres = tilesLivres(), reservados = new Set(rotinas.filter(r => r.destino).map(r => r.destino.join(','))), lugares = [];
+  estado.moveis.forEach(m => {
+    if (!tipos.includes(m.tipo)) return;
+    const [w, d] = tamanhoMovel(defMovel(m.tipo), m.rot), centro = [m.x + w / 2, m.y + d / 2];
+    for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) {
+      const borda = (i === -1 || i === w) !== (j === -1 || j === d), tx = m.x + i, ty = m.y + j, k = `${tx},${ty}`;
+      if (!borda || tx < 0 || ty < 0 || tx >= Iso.W || ty >= Iso.D || livres.has(k) || reservados.has(k)) continue;
+      lugares.push({ tile: [tx, ty], centro });
+    }
+  });
+  return lugares;
+}
+const centrosRota = cam => cam.map(([x, y]) => [x + 0.5, y + 0.5]);
+
+function sairParaPausa(r, tipo) {
+  const bloq = tilesLivresBase();   // entre colegas dá para passar
+  bloq.delete(`${r.px},${r.py}`);
+  const lugares = lugaresPausa(tipo === 'cafe' ? COPA_TIPOS : [...COPA_TIPOS, ...DESCANSO_TIPOS])
+    .map(l => ({ ...l, dist: Math.abs(l.tile[0] - r.px) + Math.abs(l.tile[1] - r.py) + Math.random() * 3 })).sort((a, b) => a.dist - b.dist);   // o canto mais perto, com um pouco de variação
+  for (const l of lugares) {
+    const cam = caminhoBFS([r.px, r.py], l.tile, bloq);
+    if (!cam) continue;
+    Object.assign(r, { estado: 'indo', tipo, pts: [[r.x, r.y], ...centrosRota(cam.slice(1))], k: 0, destino: l.tile, alvo: l.centro, olha: null, papo: 0 });
+    falarRotina(r, sorteia(tipo === 'cafe' ? FALAS_CAFE : FALAS_ALMOCO), 1.8);
+    return;
+  }
+  if (tipo !== 'almoco') return;
+  // sem copa na sala: almoça fora e volta depois
+  const cam = caminhoBFS([r.px, r.py], [0, 5], bloq);
+  if (!cam) return;
+  Object.assign(r, { estado: 'indo', tipo: 'fora', pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), [-0.3, 5.3]], k: 0, destino: null, alvo: null, olha: null, papo: 0 });
+  falarRotina(r, sorteia(FALAS_ALMOCO_FORA), 1.8);
+}
+
+function voltarAoPosto(r) {
+  const deFora = r.estado === 'fora', inicio = deFora ? [0, 5] : [Math.floor(r.x), Math.floor(r.y)];
+  const bloq = tilesLivresBase();   // entre colegas dá para passar
+  bloq.delete(inicio.join(',')); bloq.delete(`${r.px},${r.py}`);
+  const cam = caminhoBFS(inicio, [r.px, r.py], bloq);
+  r.destino = null; r.alvo = null; r.olha = null;
+  if (!cam) return voltarJa(r);
+  if (deFora) { r.x = -0.3; r.y = 5.3; }
+  r.pts = [[r.x, r.y], ...centrosRota(deFora ? cam : cam.slice(1))];
+  r.k = 0; r.estado = 'voltando';
+}
+function voltarJa(r) { Object.assign(r, { estado: 'posto', x: r.px + 0.5, y: r.py + 0.5, pts: null, destino: null, alvo: null, olha: null, papo: 0 }); }
+
+function andarRotina(r, dt) {
+  let passo = ROTINA.vel * dt;
+  while (passo > 0 && r.k < r.pts.length - 1) {
+    const [tx, ty] = r.pts[r.k + 1], dx = tx - r.x, dy = ty - r.y, dist = Math.hypot(dx, dy);
+    if (dist <= passo) { r.x = tx; r.y = ty; r.k++; passo -= dist; }
+    else { r.x += dx / dist * passo; r.y += dy / dist * passo; passo = 0; }
+  }
+  r.fase += dt * ROTINA.vel * 4;
+  if (r.k < r.pts.length - 1) return;
+  if (r.estado === 'voltando') return voltarJa(r);
+  if (r.tipo === 'fora') { r.estado = 'fora'; r.espera = ROTINA.almoco; return; }
+  r.estado = 'pausa'; r.espera = r.tipo === 'cafe' ? ROTINA.cafe : ROTINA.almoco;
+  if (r.alvo) r.olha = Math.atan2(r.alvo[0] - r.x, r.alvo[1] - r.y);
+}
+
+// de vez em quando dois colegas perto um do outro param para conversar
+function puxarPapo(dt) {
+  if (Math.random() > dt * ROTINA.chancePapo) return;
+  const livres = rotinas.filter(r => (r.estado === 'posto' || r.estado === 'pausa') && r.papo <= 0);
+  const pares = [];
+  livres.forEach((a, i) => livres.slice(i + 1).forEach(b => { if (Math.hypot(a.x - b.x, a.y - b.y) <= 2.3) pares.push([a, b]); }));
+  if (!pares.length) return;
+  const [a, b] = sorteia(pares);
+  a.papo = b.papo = ROTINA.papo;
+  a.olha = Math.atan2(b.x - a.x, b.y - a.y); b.olha = Math.atan2(a.x - b.x, a.y - b.y);
+  falarRotina(a, sorteia(FALAS_PAPO), 1.6);
+  b.falaVida = -0.9;   // o outro responde logo depois
+}
+
+function atualizarRotinas(dt) {
+  if (!rotinas.length || !estado || !estado.negocio) return;
+  const n = estado.negocio, aberto = !!diaAtual && !diaAtual.fechado && emJogo() && n.aberto && !obraAberta;
+  if (estado.dia !== diaRotina) { diaRotina = estado.dia; rotinas.forEach((r, i) => Object.assign(r, planoDia(i))); }
+  rotinas.forEach(r => {
+    if (!aberto) { if (r.estado !== 'posto' || r.papo > 0) voltarJa(r); r.fala = null; return; }   // loja fechada: todo mundo no lugar
+    if (dt <= 0) return;
+    if (r.falaVida > 0) { r.falaVida -= dt; if (r.falaVida <= 0) { r.fala = null; r.falaVida = 0; } }
+    else if (r.falaVida < 0) { r.falaVida += dt; if (r.falaVida >= 0) falarRotina(r, sorteia(FALAS_PAPO), 1.6); }
+    if (r.papo > 0) {
+      r.papo -= dt;
+      if (!r.fala && r.falaVida === 0 && Math.random() < dt * 0.5) falarRotina(r, sorteia(FALAS_PAPO), 1.6);
+      if (r.papo <= 0 && r.estado === 'posto') r.olha = null;
+      if (r.papo > 0) return;
+    }
+    const p = n.progressoDia;
+    if (r.estado === 'posto') {
+      if (!r.almocou && p >= r.almocoEm) { r.almocou = true; sairParaPausa(r, 'almoco'); }
+      else if (!r.tomouCafe && p >= r.cafeEm) { r.tomouCafe = true; sairParaPausa(r, 'cafe'); }
+    } else if (r.estado === 'indo' || r.estado === 'voltando') andarRotina(r, dt);
+    else if ((r.espera -= dt) <= 0) voltarAoPosto(r);
+  });
+  if (aberto && dt > 0) puxarPapo(dt);
+}
+
+Iso.set({ rotinas });

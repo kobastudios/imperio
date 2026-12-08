@@ -72,7 +72,7 @@ function chamarFreelas(demanda) {
   const n = estado.negocio;
   n.freelasHoje = 0;
   if (!estado.freelas.auto || !estado.empresa.cnpj || !estado.segmento) return;
-  const cap = capacidade(), falta = demanda - cap.efetiva, folgaMoveis = cap.moveis - cap.pessoas;
+  const cap = capacidade(), falta = demanda - cap.efetiva, folgaMoveis = cap.moveisTotal - cap.pessoas;   // freelancer também opera móvel parado
   if (falta <= 0.5 || folgaMoveis <= 0.5) return;
   const k = Math.min(estado.freelas.max, lugaresFreela(), Math.ceil(Math.min(falta, folgaMoveis) / Math.max(0.1, capFreela())));
   if (k <= 0) return;
