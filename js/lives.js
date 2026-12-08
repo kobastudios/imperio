@@ -28,10 +28,16 @@ function garantirEstadoLives() {
 // atende dezenas por dia; uma empresa de energia solar, um cliente a cada dois dias).
 // Na tela, tudo é multiplicado por escalaPublico() para virar "gente".
 const escalaPublico = () => Math.max(1, 30 / op().demanda);
+// v1.30: o público tem teto (antes crescia sem fim e passava da população do planeta).
+// Uma loja chega a uns 5 milhões de seguidores; cada filial soma mais um pouco, até 20 milhões.
+const tetoSeguidores = () => Math.min(20e6, 5e6 * (1 + 0.25 * ((estado.filiais || []).length))) / escalaPublico();
 function seguidores() {
   if (!lv().seguidores) lv().seguidores = op().demanda * 6;   // começa com amigos, família e clientes antigos
+  if (lv().seguidores > tetoSeguidores()) lv().seguidores = tetoSeguidores();
   return lv().seguidores;
 }
+// quanto mais perto do teto, mais devagar cresce
+const folgaSeguidores = () => Math.max(0, 1 - seguidores() / tetoSeguidores());
 const gente = v => Math.round(v * escalaPublico());
 
 // ---------- números ----------
@@ -111,8 +117,8 @@ function terminarLive(l) {
   d.receita += receita;
   d.custo += vendas * o.ticket * o.custoVar;
   estado.dinheiro += receita;
-  const novos = espect * f.ganho + vendas * 0.05, pessoas = Math.max(1, gente(espect)), novosVis = gente(novos);
-  lv().seguidores = seguidores() + novos;
+  const novos = (espect * f.ganho + vendas * 0.05) * folgaSeguidores(), pessoas = Math.max(1, gente(espect)), novosVis = gente(novos);
+  lv().seguidores = Math.min(tetoSeguidores(), seguidores() + novos);
   let rep = f.rep * (1 - estado.reputacao / 110);
   if (atrasados) rep -= Math.min(2, atrasados / Math.max(1, pedidos) * 3);
   estado.reputacao = Math.max(0, Math.min(100, estado.reputacao + rep));
@@ -142,15 +148,20 @@ function liveNoFimDoDia() {
 function livesDia() {
   if (!lv() || !estado.negocio.aberto) return;
   const ultima = lv().feitas.length ? estado.dia - lv().feitas[lv().feitas.length - 1] : 0;   // quem nunca fez live não perde ninguém
-  const s = seguidores(), ganho = s * (0.002 * estado.reputacao / 50 + boostCampanhas() * 0.01), perda = ultima > 14 ? s * 0.004 : 0;
-  lv().seguidores = Math.max(op().demanda * 2, s + ganho - perda);
+  const s = seguidores(), ganho = s * (0.002 * estado.reputacao / 50 + boostCampanhas() * 0.01) * folgaSeguidores(), perda = ultima > 14 ? s * 0.004 : 0;
+  lv().seguidores = Math.min(tetoSeguidores(), Math.max(op().demanda * 2, s + ganho - perda));
 }
 
 // ---------- painel (aba dentro do Marketing) ----------
 function htmlLives() {
   const n = estado.negocio, l = liveHoje(), ag = lv().agendada, num = v => Math.round(v).toLocaleString('pt-BR');
   const marcada = (l && l.fase < 2) || ag;
-  const fmtPrev = f => { const p = previsaoLive(f); return `👀 ~${num(gente(p.espect))} assistindo · 🛒 ~${num(p.vendas)} venda(s) · ${fmt(p.receita)}`; };
+  // a previsão já respeita o que a equipe consegue entregar (o resto vira atraso, como na live de verdade)
+  const limiteLive = Math.max(1, Math.round(capacidade().efetiva * LIVE.capacidade));
+  const fmtPrev = f => {
+    const p = previsaoLive(f), v = Math.min(p.vendas, limiteLive), sobra = p.vendas - v;
+    return `👀 ≈${num(gente(p.espect))} assistindo · 🛒 ≈${num(v)} venda(s) · ${fmt(p.vendas ? p.receita * v / p.vendas : 0)}${sobra >= 1 ? ` · 📦 ≈${num(sobra)} pedido(s) a mais que a equipe aguenta` : ''}`;
+  };
   const estadoAtual = l && l.fase === 1 ? '<div class="aviso aviso-live">🔴 AO VIVO agora! As vendas entram quando a live terminar.</div>'
     : l && l.fase === 0 ? `<div class="aviso aviso-info">🔴 ${defFormato(l.formato).icone} ${defFormato(l.formato).nome} marcada para hoje às 18h. <button class="btn-mini" id="live-cancelar">Desmarcar</button></div>`
     : ag ? `<div class="aviso aviso-info">🔴 ${defFormato(ag.formato).icone} ${defFormato(ag.formato).nome} marcada para o próximo dia aberto, às 18h. <button class="btn-mini" id="live-cancelar">Desmarcar</button></div>`
@@ -164,7 +175,7 @@ function htmlLives() {
         <div class="mkt-tags">
           <span class="chip-traco">${fmtPrev(f)}</span>
           ${f.desconto ? `<span class="chip-traco">🏷️ −${Math.round(f.desconto * 100)}% no preço</span>` : ''}
-          <span class="chip-traco">👥 ~+${num(gente(previsaoLive(f).espect * f.ganho))} seguidores</span>
+          <span class="chip-traco">👥 ≈+${num(gente(previsaoLive(f).espect * f.ganho * folgaSeguidores()))} seguidores</span>
         </div>
       </div>
       <button class="btn btn-primario btn-contratar" data-live="${f.id}" ${!n.aberto || marcada || estado.energia < LIVE.energia ? 'disabled' : ''}>Marcar live</button>
@@ -180,7 +191,7 @@ function htmlLives() {
       <div><small>Pedidos que a equipe aguenta</small><strong>${num(capacidade().efetiva * LIVE.capacidade)}</strong></div>
     </div>
     ${!n.aberto ? '<div class="aviso aviso-info">🚀 As lives começam depois da inauguração.</div>' : ''}
-    ${!temKitLive() ? '<div class="aviso aviso-info">📱 Você está fazendo live só com o celular. O <strong>Kit de live</strong> (🛠️ Reforma › Móveis) melhora a transmissão e atrai mais gente.</div>' : ''}
+    ${!temKitLive() ? `<div class="aviso aviso-info">📱 Você está fazendo live só com o celular. O <strong>Kit de live</strong> (🛠️ Reforma › Móveis) melhora a transmissão e atrai mais gente. <button class="btn-mini" id="comprar-kit-live" ${estado.dinheiro < precoMovel(defMovel('kitLive')) ? 'disabled' : ''}>🛒 Comprar e posicionar · ${fmt(precoMovel(defMovel('kitLive')))}</button></div>` : ''}
     ${fad < 1 ? `<div class="aviso">😴 Muitas lives seguidas: o público está cansado (audiência −${Math.round((1 - fad) * 100)}%). Até ${LIVE.livresSemana} por semana não cansa.</div>` : ''}
     ${estado.energia < LIVE.energia ? '<div class="aviso">😴 Você está sem energia para entrar ao vivo.</div>' : ''}
     ${estadoAtual}
@@ -195,4 +206,7 @@ function ligarLives(raiz) {
   raiz.querySelectorAll('[data-live]').forEach(b => b.onclick = () => agendarLive(b.dataset.live));
   const c = raiz.querySelector('#live-cancelar');
   if (c) c.onclick = cancelarLive;
+  const k = raiz.querySelector('#comprar-kit-live');
+  // vai direto para a Reforma com o kit na mão, pronto para tocar no chão
+  if (k) k.onclick = () => { fecharOverlay(); abaObra = 'moveis'; abrirObra(); if (obraAberta) iniciarColocacao('kitLive'); };
 }

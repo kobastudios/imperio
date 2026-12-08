@@ -176,7 +176,7 @@ function abrirImperio(aba) {
       const regs = c.regioes.map(([nome, mult], r) => {
         const n = unidadesDe(c, r).length, cheia = n >= c.unidades, custo = custoUnidade(c, r), conf = confirmandoImp === `un:${c.id}:${r}`;
         return `<div class="imp-regiao">
-          <div class="imp-info"><strong>${nome}</strong><small>${n}/${c.unidades} un. · ~${fmt(lucroMaduroRegiao(c, r))}/mês cada${mult > 1 ? ' · 🔥 mercado quente' : mult < 1 ? ' · mercado fraco' : ''}</small></div>
+          <div class="imp-info"><strong>${nome}</strong><small>${n}/${c.unidades} un. · ≈${fmt(lucroMaduroRegiao(c, r))}/mês cada${mult > 1 ? ' · 🔥 mercado quente' : mult < 1 ? ' · mercado fraco' : ''}</small></div>
           ${cheia ? '<span class="imp-cheia">✓ Completa</span>'
             : `<button class="btn-mini ${conf ? 'confirmar' : ''}" data-unidade="${c.id}:${r}" ${estado.dinheiro < custo ? 'disabled' : ''}>${conf ? `Confirmar ${fmt(custo)}?` : `➕ ${fmt(custo)}`}</button>`}
         </div>`;
@@ -213,7 +213,7 @@ function abrirImperio(aba) {
       if (!temVantagem(d.nivel)) return `<div class="imp-camada bloqueada"><div class="imp-topo"><span>${d.icone}</span><div><strong>${d.nome}</strong><small>🔒 Nível ${d.nivel} · ${d.desc}</small></div></div></div>`;
       const saldo = impe().invest[d.id];
       return `<div class="imp-camada">
-        <div class="imp-topo"><span>${d.icone}</span><div><strong>${d.nome} · ${fmt(saldo)}</strong><small>${d.desc} Rende ~${(taxaInvest(d) * 100).toFixed(1).replace('.', ',')}% ao mês.</small></div></div>
+        <div class="imp-topo"><span>${d.icone}</span><div><strong>${d.nome} · ${fmt(saldo)}</strong><small>${d.desc} Rende ≈${(taxaInvest(d) * 100).toFixed(1).replace('.', ',')}% ao mês.</small></div></div>
         <div class="imp-acoes">
           ${[10, 25, 50].map(p => `<button class="btn-mini" data-aplicar="${d.id}:${p / 100}" ${estado.dinheiro < 1000 ? 'disabled' : ''}>Aplicar ${p}% do caixa</button>`).join('')}
           <button class="btn-mini" data-resgatar="${d.id}:0.5" ${!saldo ? 'disabled' : ''}>Resgatar metade</button>

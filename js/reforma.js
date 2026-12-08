@@ -205,12 +205,13 @@ function htmlMoveis() {
       const bloqueado = m.fundador && !Fundador.ativo();
       const travaNivel = !movelLiberado(m);
       const semCaixa = !bloqueado && !travaNivel && precoMovel(m) > estado.dinheiro;
+      const semGente = !bloqueado && !travaNivel && semGenteParaMovel(m.id);
       const rec = m.segs.includes(seg);
-      return `<button class="item-movel ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa ? 'disabled' : ''}>
+      return `<button class="item-movel ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
         ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : rec ? '<span class="rec">Recomendado</span>' : ''}
         <span class="item-icone">${m.icone}</span>
         <span class="item-nome">${m.nome}</span>
-        <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b>${categoriaBem(m.id) ? ` <span class="item-bem" title="Bem-estar da equipe: ${categoriaBem(m.id).nome}">💚</span>` : ''}${seg && precisaOperador(m.id) ? ' <span class="item-bem" title="Só atende com alguém operando: você, um funcionário ou um freelancer">👤</span>' : ''}</span>
+        <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b>${categoriaBem(m.id) ? ` <span class="item-bem" title="Bem-estar da equipe: ${categoriaBem(m.id).nome}">💚</span>` : ''}${seg && precisaOperador(m.id) ? ` <span class="item-bem" title="Só atende com alguém operando: você, um funcionário ou um freelancer">👤${semGente ? ' contrate antes' : ''}</span>` : ''}</span>
       </button>`;
     }).join('')}</div>`;
 }
@@ -273,6 +274,7 @@ function iniciarColocacao(tipo, original = null) {
   const def = defMovel(tipo);
   if (!original && def.fundador && !Fundador.ativo()) { abrirFundador(); return; }
   if (!original && !movelLiberado(def)) { toast(`Prêmio do nível ${def.nivel}: ${NIVEIS[def.nivel].nome}`, '🔒'); return; }
+  if (!original && semGenteParaMovel(tipo)) { avisoSemGente(def); return; }
   if (!original && precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
   colocando = { tipo, rot: original ? original.rot : 0, original };
   ui.menuMovel.classList.add('oculto');
@@ -286,6 +288,12 @@ function iniciarColocacao(tipo, original = null) {
   $('girar').onclick = girarColocacao;
   $('cancelar-col').onclick = cancelarColocacao;
   if (abaObra === 'moveis') renderObra();
+}
+
+// v1.30: móvel de trabalho só com gente para operar
+function avisoSemGente(def) {
+  som('erro');
+  toast(`Sem ninguém para operar outro(a) ${def.nome.toLowerCase()}: você tem ${limiteMoveisTrabalho()} pessoa(s) para ${moveisTrabalho()} móvel(is) de trabalho. Contrate em 👥 Equipe primeiro.`, '👤');
 }
 
 function girarColocacao() {
@@ -312,6 +320,7 @@ function colocarMovel(tx, ty) {
   if (!podeColocar(tx, ty, w, d)) { som('erro'); toast('Não cabe aí!', '🚫'); return; }
   if (!colocando.original) {
     if (precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
+    if (semGenteParaMovel(def.id)) { avisoSemGente(def); return; }
     estado.dinheiro -= precoMovel(def);
     toast(`${def.nome} comprado!`, def.icone);
   }

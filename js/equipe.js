@@ -279,7 +279,7 @@ function abrirEquipe(manterConfirmacao = false) {
       <div class="func-avatar" style="background:${k.camisa}">${c.icone}</div>
       <div class="func-info">
         <strong>${esc(k.nome)}</strong>
-        <small><span class="estrelas">${estrelas(k.hab)}</span> · atende ~${num(capFuncionario(k))}/dia</small>
+        <small><span class="estrelas">${estrelas(k.hab)}</span> · atende ≈${num(capFuncionario(k))}/dia</small>
         ${chipTraco(k.traco)}
       </div>
       <div class="func-salario"><strong>${fmt(k.salario)}</strong><small>por mês</small></div>
@@ -297,6 +297,7 @@ function abrirEquipe(manterConfirmacao = false) {
         <div><small>Equipe atende</small><strong>${num(cap.equipe)}/dia</strong></div>
         <div><small>Móveis comportam</small><strong>${num(cap.moveis)}/dia</strong>${cap.parados ? `<small>${cap.parados} parado(s): falta gente</small>` : ''}</div>
         <div><small>Capacidade real</small><strong>${num(cap.efetiva)}/dia</strong></div>
+        <div><small>Móveis de trabalho</small><strong>${moveisTrabalho()} de ${limiteMoveisTrabalho()}</strong><small>você + equipe + freelancers</small></div>
         <div><small>Gargalo</small><strong class="gargalo">${gargalo}</strong></div>
       </div>
       ${equipe().length ? `<h4>Sua equipe</h4><div class="lista-func">${cards}</div>`

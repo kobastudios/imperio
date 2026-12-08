@@ -180,7 +180,7 @@ function htmlInvasoes() {
     const max = Math.floor(maximoDe(a) * PVP.planos[pvpPlano].parte), bloqueio = protegido(a) ? `🛡️ protegido(a) por ${horas(a.protegidoAte - Date.now())}` : '';
     return `<li class="pvp-alvo">
       <span class="pvp-on ${alvoOnline(a) ? 'sim' : ''}" title="${alvoOnline(a) ? 'Jogando agora: o dono vai sair na mão com você' : 'Fora do jogo'}"></span>
-      <span class="rk-nome"><strong>${esc(a.apelido || '?')}</strong><small>Nível ${a.nivel || 0} · caixa ~${fmt(a.caixa || 0)} · ${rotuloDefesa(a.defesa || 0)}${a.cofre ? ' · 🔐 cofre' : ''}${alvoOnline(a) ? ' · 🥊 na loja agora' : ''}</small></span>
+      <span class="rk-nome"><strong>${esc(a.apelido || '?')}</strong><small>Nível ${a.nivel || 0} · caixa ≈${fmt(a.caixa || 0)} · ${rotuloDefesa(a.defesa || 0)}${a.cofre ? ' · 🔐 cofre' : ''}${alvoOnline(a) ? ' · 🥊 na loja agora' : ''}</small></span>
       ${bloqueio ? `<small class="pvp-bloq">${bloqueio}</small>`
         : `<button class="btn-mini" data-pvp-invadir="${esc(a.id)}" ${espera > 0 ? 'disabled' : ''}>🦹 Levar até ${fmt(max)}</button>`}
     </li>`;

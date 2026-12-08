@@ -277,7 +277,7 @@ function htmlGrupo() {
     const s = defSeg(e.seg), amp = custoAmpliar(e), tr = custoTreinoGerente(e), venda = Math.round((e.investido || investidoAte(e.porte)) * GRUPO.venda);
     return `<div class="imp-camada grupo-emp">
       <div class="imp-topo"><span>${s.icone}</span><div><strong>${esc(e.nome)} · ${GRUPO.portes[e.porte].nome}</strong>
-        <small>Gerente ${'★'.repeat(e.ger)}${'☆'.repeat(5 - e.ger)} · ~${fmt(lucroEmpresa(e))}/mês madura${e.m < 2 ? ` (${e.m ? '2º' : '1º'} mês: ${pctG(GRUPO.maturidade[e.m])})` : ''}</small>
+        <small>Gerente ${'★'.repeat(e.ger)}${'☆'.repeat(5 - e.ger)} · ≈${fmt(lucroEmpresa(e))}/mês madura${e.m < 2 ? ` (${e.m ? '2º' : '1º'} mês: ${pctG(GRUPO.maturidade[e.m])})` : ''}</small>
         <small class="grupo-sin">🔗 ${textoSinergia(e.seg, e.porte)}</small></div></div>
       <div class="imp-acoes">
         ${amp ? `<button class="btn-mini ${c('ampliar:' + i) ? 'confirmar' : ''}" data-g-ampliar="${i}" ${estado.dinheiro < amp ? 'disabled' : ''}>${c('ampliar:' + i) ? `Confirmar ${fmt(amp)}?` : `📈 Virar ${GRUPO.portes[e.porte + 1].nome} · ${fmt(amp)}`}</button>` : '<span class="imp-cheia">✓ Porte máximo</span>'}
@@ -319,7 +319,7 @@ function htmlIlegais() {
   const itens = ILEGAIS.map(d => {
     const ativo = !!g.ilegais[d.id], conf = confirmandoGrupo === 'ilegal:' + d.id;
     return `<div class="ben-card ${ativo ? 'ativo' : ''}"><span class="ben-icone">${d.icone}</span>
-      <div class="ben-info"><strong>${d.nome}</strong><small>${d.desc} ${d.lucro ? `~${fmt(d.lucro)}/mês · ` : ''}suspeita +${d.suspeita}/mês${d.custo ? ` · entrada ${fmt(d.custo)}` : ''}</small></div>
+      <div class="ben-info"><strong>${d.nome}</strong><small>${d.desc} ${d.lucro ? `≈${fmt(d.lucro)}/mês · ` : ''}suspeita +${d.suspeita}/mês${d.custo ? ` · entrada ${fmt(d.custo)}` : ''}</small></div>
       <button class="btn-mini ${ativo ? 'perigo' : ''} ${conf ? 'confirmar' : ''}" data-g-ilegal="${d.id}" ${!ativo && estado.dinheiro < d.custo ? 'disabled' : ''}>${ativo ? 'Sair' : conf ? 'Tem certeza?' : 'Entrar'}</button></div>`;
   }).join('');
   return `

@@ -79,8 +79,8 @@ function marketingDia(d) {
     mkt().historico.unshift({ id: a.id, nome: def.nome, icone: def.icone, custo: def.custo, clientes: Math.round(a.extraClientes), retorno, fim: estado.dia });
     mkt().historico = mkt().historico.slice(0, 8);
     mkt().ultimaVez[a.id] = estado.dia;
-    registrar(`Campanha encerrada: ${def.nome} trouxe ~${Math.round(a.extraClientes)} cliente(s) a mais.`);
-    toast(`${def.nome} terminou: ~${Math.round(a.extraClientes)} cliente(s) a mais`, '📣');
+    registrar(`Campanha encerrada: ${def.nome} trouxe ≈${Math.round(a.extraClientes)} cliente(s) a mais.`);
+    toast(`${def.nome} terminou: ≈${Math.round(a.extraClientes)} cliente(s) a mais`, '📣');
   });
   mkt().ativas = ativas.filter(a => a.restantes > 0);
 }
@@ -161,7 +161,7 @@ function abrirMarketing() {
       ${hist.length ? `<h4>Resultados das últimas campanhas</h4>
         <table class="tabela tabela-hist">
           <tr><th>Campanha</th><th>Clientes extras</th><th>Retorno estimado</th></tr>
-          ${hist.map(h => `<tr><td>${h.icone} ${h.nome}</td><td>~${h.clientes}</td><td class="${h.retorno >= 0 ? 'pos' : 'neg'}">${h.retorno >= 0 ? '+' : '−'}${fmt(Math.abs(h.retorno))}</td></tr>`).join('')}
+          ${hist.map(h => `<tr><td>${h.icone} ${h.nome}</td><td>≈${h.clientes}</td><td class="${h.retorno >= 0 ? 'pos' : 'neg'}">${h.retorno >= 0 ? '+' : '−'}${fmt(Math.abs(h.retorno))}</td></tr>`).join('')}
         </table>
         <p class="sub-card rodape-eq">Retorno = lucro dos clientes extras − custo da campanha − descontos dados.</p>` : ''}`}
     </div>`, 'fechavel');

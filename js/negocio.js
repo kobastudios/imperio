@@ -45,8 +45,15 @@ const OPERADOS = {
   solar: ['mesa', 'reuniao', 'bancada'], coworking: [], lavanderia: [],
 };
 const precisaOperador = tipo => (OPERADOS[estado.segmento] || []).includes(tipo);
+// no começo você se vira sozinho em toda a estrutura essencial (ex.: balcão + cafeteira);
+// cada móvel de trabalho além disso precisa de mais uma pessoa
+const vagasDono = () => Math.max(1, (op().kit || []).filter(precisaOperador).length);
 // quem pode operar um móvel: você, a equipe e os freelancers do dia
-const operadores = () => 1 + (estado.equipe ? equipe().length : 0) + freelasHoje();
+const operadores = () => vagasDono() + (estado.equipe ? equipe().length : 0) + freelasHoje();
+// v1.30: só dá para comprar móvel de trabalho até ter gente para todos (equipe + freelancers que você deixou chamar)
+const limiteMoveisTrabalho = () => vagasDono() + (estado.equipe ? equipe().length : 0) + (estado.freelas && estado.freelas.auto ? estado.freelas.max : 0);
+const moveisTrabalho = () => estado.moveis.filter(m => precisaOperador(m.tipo)).length;
+const semGenteParaMovel = tipo => !!estado.segmento && precisaOperador(tipo) && moveisTrabalho() >= limiteMoveisTrabalho();
 // móveis de atendimento: os de autoatendimento sempre rendem; dos que precisam de gente,
 // os que mais rendem ganham alguém primeiro e o que sobrar fica parado
 function moveisEmOperacao() {
@@ -550,7 +557,7 @@ function abrirAbertura() {
       </ul>
       <div class="previsao">
         📈 <b>Previsão inicial:</b> cerca de ${clientesDia.toFixed(1).replace('.', ',')} cliente(s)/dia ·
-        ~${fmt(fatMes)} de faturamento por mês · contas fixas de ${fmt(o.fixo)}/mês
+        ≈${fmt(fatMes)} de faturamento por mês · contas fixas de ${fmt(o.fixo)}/mês
       </div>
       <div class="acoes">
         <button class="btn btn-primario btn-grande" id="inaugurar" ${prontoParaInaugurar() ? '' : 'disabled'}>🎉 Inaugurar!</button>
