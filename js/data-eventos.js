@@ -40,9 +40,10 @@ const EVENTOS = [
     escolhas: () => [
       { rotulo: 'Receber o fiscal', dica: 'O resultado depende do estado da sala',
         fazer: () => {
-          if (estado.sala.conservacao >= 85) { mudarRep(2); return 'Tudo em ordem! O fiscal até elogiou o capricho. ⭐ +2 de reputação.'; }
+          const ext = temMovel('extintor'), minimo = ext ? 75 : 85;   // v1.34: com extintor na sala o fiscal é mais tolerante
+          if (estado.sala.conservacao >= minimo) { mudarRep(2); return `Tudo em ordem! O fiscal até elogiou o capricho${ext ? ' e o extintor no lugar' : ''}. ⭐ +2 de reputação.`; }
           pagar(300);
-          return `O fiscal encontrou problemas (sala com ${estado.sala.conservacao}%). Multa de ${fmt(300)}. Manter a sala acima de 85% evita isso.`;
+          return `O fiscal encontrou problemas (sala com ${estado.sala.conservacao}%). Multa de ${fmt(300)}. Manter a sala acima de ${minimo}% evita isso${ext ? '' : ' (com um 🧯 extintor, basta 75%)'}.`;
         } },
     ],
   },

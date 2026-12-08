@@ -1460,6 +1460,409 @@ const Iso3D = (() => {
         B(u + 0.08, 0.74, 0.35, 0.11, 0.02, 0.11, '#ffffff', { rough: 0.6 });       // etiqueta
       });
     },
+    // ---- v1.34 · Pack Escritório Completo ----
+    quadroBranco({ B, C, L }) {   // quadro branco com rodinhas, gráfico e anotações
+      const alu = { metal: 0.6, rough: 0.35 }, cores = ['#2b5fa8', '#2fb36d', '#e84a5f', '#f2c14e'];
+      [0.14, L - 0.14].forEach(u => {
+        C(u, 0.5, 0, 0.035, 0.05, '#2b2d31');                                          // rodinha
+        B(u - 0.12, 0.47, 0.05, 0.24, 0.06, 0.04, '#9aa1ad', alu);                     // pé
+        C(u, 0.5, 0.09, 0.022, 1.7, '#9aa1ad', alu);                                    // haste
+      });
+      B(0.1, 0.46, 0.72, L - 0.2, 0.06, 1.0, '#c3c8cf', alu);                           // moldura
+      B(0.14, 0.525, 0.76, L - 0.28, 0.01, 0.92, '#fbfbf8', { rough: 0.2 });            // superfície
+      [0.25, 0.4, 0.55, 0.7].forEach((h, i) => B(0.3 + i * 0.16, 0.536, 0.88, 0.1, 0.004, h, cores[i], { sombra: false }));   // gráfico
+      B(0.26, 0.536, 0.86, 0.72, 0.004, 0.015, '#2b2d31', { sombra: false });
+      for (let k = 0; k < 4; k++) B(1.1, 0.536, 1.48 - k * 0.12, 0.6 - (k % 2) * 0.2, 0.004, 0.025, '#2b5fa8', { sombra: false });   // anotações
+      B(0.14, 0.5, 0.7, L - 0.28, 0.08, 0.025, '#9aa1ad', alu);                          // apoio das canetas
+      [0.4, 0.52, 0.64].forEach((u, i) => B(u, 0.53, 0.725, 0.09, 0.02, 0.02, cores[i], { sombra: false }));
+    },
+    arquivo({ B }) {   // arquivo de aço com quatro gavetas
+      const aco = { metal: 0.5, rough: 0.4 };
+      B(0.2, 0.12, 0, 0.6, 0.72, 1.32, '#7d8794', aco);
+      for (let i = 0; i < 4; i++) {
+        const z = 0.05 + i * 0.32;
+        B(0.23, 0.84, z, 0.54, 0.02, 0.28, '#939caa', aco);
+        B(0.42, 0.86, z + 0.17, 0.16, 0.025, 0.03, '#d9dde3', { metal: 0.8, rough: 0.25 });   // puxador
+        B(0.45, 0.86, z + 0.06, 0.1, 0.005, 0.06, '#f6f3ee', { sombra: false });        // etiqueta
+      }
+      B(0.28, 0.3, 1.32, 0.34, 0.26, 0.12, '#c9a46a', { rough: 1 });                    // caixa de pastas
+    },
+    cabineFoco({ B, C }) {   // cabine acústica para ligações e trabalho focado
+      const fel = { map: texTecido(), rough: 0.95 }, esc = '#2b2d31';
+      B(0.04, 0.04, 0, 0.92, 0.92, 0.06, esc);                                          // base
+      B(0.04, 0.04, 0.06, 0.92, 0.06, 2.1, '#3a7d6b', fel);                             // fundo
+      [0.04, 0.9].forEach(u => B(u, 0.1, 0.06, 0.06, 0.82, 2.1, '#3a7d6b', fel));       // laterais
+      B(0.02, 0.02, 2.16, 0.96, 0.96, 0.08, esc);                                       // teto
+      B(0.12, 0.1, 0.95, 0.76, 0.32, 0.04, '#c99c64', { map: texMadeira() });           // bancada
+      B(0.3, 0.14, 0.99, 0.36, 0.24, 0.02, '#9aa1ad', { metal: 0.6 });                 // notebook
+      B(0.3, 0.13, 1.01, 0.36, 0.02, 0.24, '#1d2127');
+      B(0.32, 0.155, 1.03, 0.32, 0.005, 0.2, '#3a6ea8', { emis: 0x3a6ea8, emisI: 0.5, sombra: false });
+      C(0.5, 0.58, 0, 0.13, 0.6, '#e8b85a', { map: texTecido() });                      // banqueta
+      B(0.1, 0.12, 1.9, 0.8, 0.02, 0.12, '#fff6d8', { emis: 0xffe8a0, emisI: 0.9, sombra: false });   // luz
+      B(0.1, 0.92, 0.06, 0.8, 0.02, 2.1, '#cfe8f0', { opac: 0.22, rough: 0.05, depthWrite: false, sombra: false });   // porta de vidro
+      B(0.8, 0.95, 0.9, 0.03, 0.04, 0.4, '#9aa1ad', { metal: 0.8 });                   // puxador
+    },
+    mesaEmPe({ B, C, L }) {   // mesa de trabalho em pé, com monitor no braço e tapete antifadiga
+      const metal = { metal: 0.6, rough: 0.35 };
+      B(0.4, 0.55, 0, L - 0.8, 0.42, 0.015, '#3b414c', { rough: 1 });                   // tapete antifadiga
+      [0.18, L - 0.26].forEach(u => {
+        B(u - 0.06, 0.12, 0, 0.2, 0.72, 0.04, '#2b2d31', metal);                        // pé
+        B(u, 0.4, 0.04, 0.08, 0.12, 1.0, '#3d4047', metal);                             // coluna telescópica
+      });
+      B(0.05, 0.08, 1.04, L - 0.1, 0.8, 0.04, '#e3c79c', { map: texMadeira() });        // tampo
+      B(L / 2 - 0.03, 0.14, 1.08, 0.06, 0.06, 0.28, '#2b2d31', metal);                 // braço do monitor
+      B(L / 2 - 0.42, 0.16, 1.28, 0.84, 0.04, 0.46, '#1d2127');                        // monitor
+      B(L / 2 - 0.39, 0.205, 1.31, 0.78, 0.005, 0.4, '#3a6ea8', { emis: 0x3a6ea8, emisI: 0.45, sombra: false });
+      B(L / 2 - 0.26, 0.5, 1.08, 0.52, 0.16, 0.02, '#2b2d31');                          // teclado
+      B(L / 2 + 0.36, 0.52, 1.08, 0.08, 0.12, 0.025, '#2b2d31');                        // mouse
+      C(0.3, 0.6, 1.08, 0.045, 0.14, '#2ea8e6');                                        // garrafinha
+    },
+    rack({ B }) {   // rack de servidores com luzinhas piscando
+      B(0.14, 0.1, 0, 0.72, 0.78, 1.96, '#1d2127', { rough: 0.5 });
+      const leds = [];
+      for (let i = 0; i < 9; i++) {
+        const z = 0.12 + i * 0.19;
+        B(0.18, 0.86, z, 0.64, 0.02, 0.15, '#2b2f37', { metal: 0.4 });
+        B(0.5, 0.875, z + 0.04, 0.28, 0.008, 0.07, '#11141a', { sombra: false });       // baias
+        for (let k = 0; k < 3; k++) {
+          const azul = k === 2, cor = azul ? 0x2ea8e6 : 0x2fb36d;
+          leds.push(B(0.24 + k * 0.06, 0.875, z + 0.06, 0.03, 0.01, 0.03, azul ? '#2ea8e6' : '#2fb36d', { emis: cor, emisI: 1, sombra: false }));
+        }
+      }
+      B(0.14, 0.885, 0, 0.72, 0.01, 1.96, '#9fc4d8', { opac: 0.16, rough: 0.05, depthWrite: false, sombra: false });   // porta de vidro
+      const seed = Math.random() * 10;
+      animar.push(() => leds.forEach((m, i) => { m.material.emissiveIntensity = Math.sin(t * (2 + (i % 5)) + i * 1.7 + seed) > 0.1 ? 1.2 : 0.12; }));
+    },
+    telao({ B, L }) {   // TV grande no rack, mostrando o gráfico de vendas
+      const mad = { map: texMadeira(), rough: 0.5 };
+      B(0.08, 0.2, 0, L - 0.16, 0.55, 0.45, '#4a3424', mad);                            // rack baixo
+      [0.14, L / 2 + 0.03].forEach(u => B(u, 0.745, 0.08, L / 2 - 0.17, 0.01, 0.3, '#5b4030', mad));   // portas
+      B(L / 2 - 0.4, 0.55, 0.45, 0.8, 0.12, 0.08, '#2b2d31');                           // soundbar
+      B(L / 2 - 0.06, 0.26, 0.45, 0.12, 0.08, 0.45, '#2b2d31', { metal: 0.5 });         // suporte
+      B(0.1, 0.24, 0.85, L - 0.2, 0.06, 1.0, '#15171b', { rough: 0.3 });                // TV
+      B(0.14, 0.302, 0.89, L - 0.28, 0.005, 0.92, '#1f4f7a', { emis: 0x1f4f7a, emisI: 0.55, sombra: false });
+      [0.25, 0.38, 0.33, 0.52, 0.66].forEach((h, i) => B(0.35 + i * 0.26, 0.306, 1.0, 0.16, 0.004, h, '#2fb36d', { emis: 0x2fb36d, emisI: 0.8, sombra: false }));
+      B(0.3, 0.306, 1.72, 0.5, 0.004, 0.04, '#ffffff', { emis: 0xffffff, emisI: 0.6, sombra: false });   // título
+    },
+    pia({ B, C, L }) {   // pia da copa com armário, escorredor e detergente
+      const inox = { metal: 0.75, rough: 0.22 };
+      B(0.06, 0.1, 0, L - 0.12, 0.78, 0.88, '#cfd8dc', { rough: 0.5 });                 // armário
+      [0.55, 1.0, 1.45].forEach(u => B(u, 0.87, 0.1, 0.02, 0.02, 0.7, '#b0bac0'));      // divisões das portas
+      [0.45, 0.65, 1.35, 1.55].forEach(u => B(u, 0.89, 0.62, 0.025, 0.02, 0.12, '#8a8f98', inox));   // puxadores
+      B(0.03, 0.06, 0.88, L - 0.06, 0.86, 0.05, '#ebe6dc', { rough: 0.3 });              // tampo
+      B(0.03, 0.03, 0.93, L - 0.06, 0.03, 0.42, '#dfeaf0', { rough: 0.3 });              // revestimento atrás
+      B(0.3, 0.24, 0.93, 0.74, 0.52, 0.02, '#c3cad1', inox);                             // cuba
+      B(0.36, 0.3, 0.935, 0.62, 0.4, 0.02, '#6f7882', inox);
+      C(0.67, 0.14, 0.93, 0.03, 0.34, '#c3cad1', inox);                                  // torneira
+      B(0.645, 0.14, 1.24, 0.05, 0.22, 0.04, '#c3cad1', inox);
+      B(1.2, 0.3, 0.93, 0.6, 0.42, 0.03, '#9aa1ad', inox);                                // escorredor
+      [1.3, 1.4, 1.5, 1.6, 1.7].forEach((u, i) => C(u, 0.51, 1.08, 0.12, 0.014, i % 2 ? '#f6f3ee' : '#bfe3f2', { deitadoU: true }));   // pratos em pé
+      C(1.08, 0.24, 0.93, 0.035, 0.16, '#2fb36d', { rough: 0.3 });                       // detergente
+      C(1.08, 0.24, 1.09, 0.012, 0.04, '#ffffff');
+    },
+    fruteira({ C, S }) {   // mesinha com fruteira cheia
+      const mad = { map: texMadeira() };
+      C(0.5, 0.5, 0, 0.18, 0.03, '#3d2b1e'); C(0.5, 0.5, 0.03, 0.035, 0.62, '#6b4a2e', mad);
+      C(0.5, 0.5, 0.65, 0.32, 0.04, '#c99c64', mad);
+      C(0.5, 0.5, 0.69, 0.2, 0.08, '#efe3cc', { rough: 0.6 });                           // fruteira
+      [[0.42, 0.44, '#d9342b'], [0.58, 0.45, '#f29a1f'], [0.5, 0.58, '#d9342b'], [0.4, 0.58, '#9cc93a'], [0.6, 0.58, '#f29a1f'], [0.5, 0.48, '#9cc93a']]
+        .forEach(([u, v, c], i) => S(u, v, 0.8 + (i > 4 ? 0.07 : 0), 0.065, c, { rough: 0.45 }));
+      S(0.5, 0.5, 0.92, 0.045, '#f2d04e', { sx: 2.6, rough: 0.5 });                     // banana
+    },
+    rede({ B, S, L }) {   // rede de descanso num suporte de madeira
+      const mad = { map: texMadeira(), rough: 0.6 }, cor = '#8a5a34';
+      B(0.06, 0.42, 0, L - 0.12, 0.16, 0.08, cor, mad);                                  // base
+      [0.12, L - 0.12].forEach(u => { B(u - 0.05, 0.45, 0.08, 0.1, 0.1, 1.25, cor, mad); B(u - 0.12, 0.38, 0, 0.24, 0.24, 0.06, cor, mad); });
+      const listras = ['#e84a5f', '#f2c14e', '#2ea8e6', '#2fb36d'], n = 28, u0 = 0.2, u1 = L - 0.2, curva = k => 1.15 - Math.sin(Math.PI * k) * 0.45;
+      for (let i = 0; i < n; i++) {
+        const k0 = i / n, k1 = (i + 1) / n, z0 = curva(k0), z1 = curva(k1);
+        const ua = u0 + k0 * (u1 - u0), ub = u0 + k1 * (u1 - u0), comp = Math.hypot(ub - ua, z1 - z0);
+        const seg = B((ua + ub) / 2 - comp / 2 - 0.005, 0.22, (z0 + z1) / 2 - 0.015, comp + 0.01, 0.56, 0.03, listras[Math.floor(i / 3) % 4], { map: texTecido(), rough: 0.95, arred: false });
+        seg.rotation.z = Math.atan2(z1 - z0, ub - ua);
+      }
+      S(0.58, 0.5, 0.9, 0.13, "#f6f3ee", { sz: 0.5, sy: 1.6, rough: 0.9 });           // travesseiro
+    },
+    pebolim({ B, C, L }) {   // mesa de pebolim com os dois times
+      const mad = { map: texMadeira(), rough: 0.5 };
+      [[0.15, 0.2], [L - 0.25, 0.2], [0.15, 0.7], [L - 0.25, 0.7]].forEach(([u, v]) => B(u, v, 0, 0.1, 0.1, 0.62, '#3d2b1e', mad));
+      B(0.1, 0.15, 0.62, L - 0.2, 0.7, 0.28, '#1f5fa8', { rough: 0.45 });                // caixa
+      B(0.16, 0.21, 0.86, L - 0.32, 0.58, 0.02, '#3fa34d', { rough: 0.9, sombra: false });   // campo
+      B(L / 2 - 0.005, 0.21, 0.882, 0.01, 0.58, 0.003, '#ffffff', { sombra: false });
+      const n = 8, timeA = [0, 1, 3, 5];
+      for (let i = 0; i < n; i++) {
+        const u = 0.28 + i * (L - 0.56) / (n - 1), cor = timeA.includes(i) ? '#e84a5f' : '#f2c14e';
+        C(u, 0.5, 0.97, 0.012, 1.0, '#c3cad1', { deitadoV: true, metal: 0.8, rough: 0.25 });
+        C(u, 1.02, 0.97, 0.03, 0.08, '#2b2d31', { deitadoV: true });                    // pegador
+        const bonecos = i === 0 || i === n - 1 ? 1 : i % 2 ? 3 : 2;
+        for (let k = 0; k < bonecos; k++) B(u - 0.025, 0.5 + (k - (bonecos - 1) / 2) * 0.18 - 0.025, 0.86, 0.05, 0.05, 0.14, cor, { rough: 0.5 });
+      }
+      C(L / 2 + 0.12, 0.42, 0.88, 0.03, 0.03, '#ffffff');                                 // bolinha
+    },
+    dardos({ B, C }) {   // alvo de dardos num suporte de pé
+      const mad = { map: texMadeira(), rough: 0.5 };
+      B(0.25, 0.3, 0, 0.5, 0.4, 0.05, '#3d2b1e', mad);
+      B(0.45, 0.36, 0.05, 0.1, 0.08, 1.3, '#3d2b1e', mad);
+      B(0.18, 0.44, 1.05, 0.64, 0.04, 0.64, '#5b4030', mad);                              // tábua
+      [[0.27, '#1d1d1d'], [0.24, '#f0e6c8'], [0.19, '#d9342b'], [0.15, '#1d1d1d'], [0.1, '#2f8f43'], [0.045, '#d9342b'], [0.02, '#2f8f43']]
+        .forEach(([r, c], i) => C(0.5, 0.49 + i * 0.004, 1.37, r, 0.02, c, { deitadoV: true, rough: 0.8, sombra: i === 0 }));
+      [[0.44, 1.42], [0.56, 1.33], [0.52, 1.47]].forEach(([u, z], i) => B(u, 0.5, z, 0.014, 0.12, 0.014, ['#2ea8e6', '#f2c14e', '#e84a5f'][i], { sombra: false }));   // dardos
+    },
+    esteira({ B, L }) {   // esteira ergométrica com painel aceso
+      const esc = '#2b2d31', met = { metal: 0.6, rough: 0.3 };
+      B(0.1, 0.25, 0, L - 0.2, 0.5, 0.16, esc, { rough: 0.5 });                          // base
+      B(0.16, 0.3, 0.16, L - 0.55, 0.4, 0.02, '#15171b', { rough: 0.95 });                // lona
+      [0.25, 0.69].forEach(v => B(0.1, v, 0.16, L - 0.2, 0.06, 0.03, '#9aa1ad', met));   // bordas
+      [0.27, 0.68].forEach(v => {
+        B(L - 0.3, v, 0.16, 0.05, 0.05, 1.12, '#9aa1ad', met);                           // hastes
+        B(L - 0.72, v, 1.0, 0.45, 0.05, 0.04, '#3d4047', { rough: 0.5 });                 // corrimão
+      });
+      B(L - 0.38, 0.25, 1.25, 0.16, 0.5, 0.26, esc, { rough: 0.4 });                      // painel
+      B(L - 0.385, 0.32, 1.3, 0.005, 0.36, 0.16, '#2ea8e6', { emis: 0x2ea8e6, emisI: 0.7, sombra: false });
+    },
+    bicicleta({ B, C }) {   // bicicleta ergométrica
+      const esc = '#2b2d31', met = { metal: 0.6, rough: 0.3 };
+      B(0.12, 0.38, 0, 0.76, 0.24, 0.05, esc);                                            // base
+      C(0.68, 0.5, 0.35, 0.22, 0.08, '#d9342b', { deitadoV: true, metal: 0.4, rough: 0.35 });   // volante
+      B(0.64, 0.47, 0.05, 0.07, 0.06, 0.95, '#9aa1ad', met);                              // coluna da frente
+      B(0.6, 0.3, 1.0, 0.06, 0.4, 0.04, esc);                                              // guidão
+      B(0.6, 0.42, 1.04, 0.1, 0.16, 0.1, '#15171b');                                       // painel
+      B(0.595, 0.45, 1.06, 0.005, 0.1, 0.06, '#2fb36d', { emis: 0x2fb36d, emisI: 0.8, sombra: false });
+      B(0.25, 0.46, 0.05, 0.08, 0.08, 0.7, '#9aa1ad', met);                                // canote
+      B(0.18, 0.42, 0.75, 0.22, 0.16, 0.06, '#15171b', { rough: 0.8 });                    // selim
+      B(0.3, 0.47, 0.3, 0.36, 0.06, 0.06, '#9aa1ad', met);                                 // quadro
+      C(0.45, 0.5, 0.3, 0.07, 0.2, esc, { deitadoV: true });                               // pedivela
+    },
+    caixa({ B, C }) {   // balcãozinho com caixa registradora e maquininha
+      const mad = { map: texMadeira(), rough: 0.5 };
+      B(0.05, 0.1, 0, 0.9, 0.8, 0.95, '#2f4858', { rough: 0.5 });                         // balcão
+      B(0.05, 0.89, 0.1, 0.9, 0.02, 0.75, '#c99c64', mad);                                // frente de madeira
+      B(0.02, 0.07, 0.95, 0.96, 0.86, 0.05, '#ebe6dc', { rough: 0.3 });                   // tampo
+      B(0.2, 0.25, 1.0, 0.5, 0.4, 0.12, '#3d4047', { rough: 0.4 });                       // gaveta
+      B(0.25, 0.28, 1.12, 0.4, 0.3, 0.16, '#2b2d31', { rough: 0.4 });                     // corpo
+      B(0.28, 0.3, 1.28, 0.34, 0.12, 0.14, '#1d2127');                                     // visor
+      B(0.3, 0.42, 1.31, 0.3, 0.005, 0.08, '#7fd1f0', { emis: 0x4fb4f0, emisI: 0.6, sombra: false });
+      B(0.72, 0.55, 1.0, 0.1, 0.16, 0.03, '#2b2d31');                                      // maquininha
+      B(0.735, 0.58, 1.03, 0.07, 0.06, 0.003, '#2fb36d', { emis: 0x2fb36d, emisI: 0.6, sombra: false });
+      C(0.82, 0.25, 1.0, 0.06, 0.12, '#f2c14e', { opac: 0.7, rough: 0.1 });                // pote de gorjeta
+    },
+    arara({ B, C, L }) {   // arara de roupas passadas com cabides
+      const met = { metal: 0.7, rough: 0.3 }, cores = ['#2ea8e6', '#f6f3ee', '#e84a5f', '#2b2d42', '#f2c14e', '#7b61ff', '#2fb36d', '#f472b6'];
+      [0.12, L - 0.12].forEach(u => { B(u - 0.1, 0.3, 0, 0.2, 0.4, 0.04, '#9aa1ad', met); C(u, 0.5, 0.04, 0.02, 1.55, '#c3cad1', met); });
+      C(L / 2, 0.5, 1.58, 0.018, L - 0.2, '#c3cad1', { deitadoU: true, ...met });
+      for (let i = 0; i < 8; i++) {
+        const u = 0.3 + i * (L - 0.6) / 7, h = 0.7 + (i % 3) * 0.08;
+        B(u - 0.015, 0.3, 1.5 - h, 0.03, 0.4, h, cores[i], { map: texTecido(), rough: 0.95 });   // peça pendurada
+        B(u - 0.012, 0.46, 1.5, 0.024, 0.08, 0.08, '#8a6440');                             // cabide
+      }
+    },
+    fogao({ B, C, L }) {   // fogão industrial de 6 bocas com panelas
+      const inox = { metal: 0.75, rough: 0.25 };
+      B(0.05, 0.1, 0, L - 0.1, 0.8, 0.85, '#c3cad1', inox);                               // corpo
+      [0.12, L / 2 + 0.05].forEach(u => B(u, 0.89, 0.12, L / 2 - 0.17, 0.02, 0.45, '#9aa1ad', inox));   // fornos
+      [0.3, L / 2 + 0.22].forEach(u => B(u, 0.91, 0.52, 0.4, 0.02, 0.03, '#2b2d31'));     // puxadores
+      for (let i = 0; i < 6; i++) C(0.2 + i * (L - 0.4) / 5, 0.9, 0.72, 0.035, 0.03, '#2b2d31', { deitadoV: true });   // botões
+      B(0.05, 0.1, 0.85, L - 0.1, 0.8, 0.03, '#1d2127', { rough: 0.6 });                  // chapa
+      const chamas = [];
+      for (let r = 0; r < 2; r++) for (let c = 0; c < 3; c++) {
+        const u = 0.38 + c * (L - 0.76) / 2, v = 0.32 + r * 0.38;
+        C(u, v, 0.88, 0.13, 0.025, '#3d4047', { metal: 0.5 });
+        if ((r + c) % 2 === 0) chamas.push(C(u, v, 0.905, 0.08, 0.01, '#2e7bff', { emis: 0x2e7bff, emisI: 1, sombra: false }));
+      }
+      C(0.38, 0.32, 0.93, 0.15, 0.24, '#d9dde3', inox);                                    // panelão
+      C(0.38, 0.32, 1.17, 0.155, 0.02, '#b8c0c8', inox);
+      C(L - 0.38, 0.7, 0.93, 0.16, 0.05, '#2b2d31', { metal: 0.4 });                       // frigideira
+      B(L - 0.4, 0.84, 0.95, 0.04, 0.2, 0.03, '#2b2d31');
+      C(L / 2, 0.7, 0.93, 0.12, 0.14, '#d9573b', { rough: 0.35 });                         // panela
+      const seed = Math.random() * 6;
+      animar.push(() => chamas.forEach((b, i) => { b.material.emissiveIntensity = 0.8 + Math.sin(t * 9 + i * 2 + seed) * 0.25; }));
+    },
+    maca({ B, C, S, L }) {   // maca de estética com toalha e carrinho auxiliar
+      const met = { metal: 0.6, rough: 0.3 };
+      [[0.2, 0.25], [L - 0.5, 0.25], [0.2, 0.7], [L - 0.5, 0.7]].forEach(([u, v]) => C(u, v, 0, 0.03, 0.6, '#c3cad1', met));
+      B(0.1, 0.18, 0.6, L - 0.48, 0.64, 0.14, '#f2ede6', { map: texTecido(), rough: 0.9 });   // colchonete
+      B(0.13, 0.24, 0.74, 0.26, 0.52, 0.07, '#ffffff', { rough: 0.9 });                     // apoio de cabeça
+      B(0.62, 0.17, 0.74, 0.62, 0.66, 0.02, '#f4b6c2', { map: texTecido(), rough: 0.95 });  // toalha
+      [[L - 0.3, 0.32], [L - 0.1, 0.32], [L - 0.3, 0.66], [L - 0.1, 0.66]].forEach(([u, v]) => C(u, v, 0, 0.012, 0.85, '#c3cad1', met));
+      [0.3, 0.85].forEach(z => B(L - 0.32, 0.3, z, 0.24, 0.4, 0.02, '#e9ecef', met));       // carrinho
+      C(L - 0.24, 0.42, 0.87, 0.04, 0.12, '#f472b6'); C(L - 0.17, 0.56, 0.87, 0.03, 0.09, '#ffffff');   // cremes
+      S(L - 0.2, 0.48, 0.36, 0.06, '#f6f3ee', { sz: 0.6, sy: 1.6 });                        // toalha enrolada
+    },
+    vitrine({ B, C, S, L }) {   // vitrine refrigerada com bolos e doces
+      const vidro = { opac: 0.22, rough: 0.05, depthWrite: false, sombra: false };
+      B(0.05, 0.12, 0, L - 0.1, 0.76, 0.85, '#efe6d3', { rough: 0.45 });
+      B(0.05, 0.87, 0.1, L - 0.1, 0.02, 0.65, '#c99c64', { map: texMadeira() });
+      B(0.08, 0.15, 0.85, L - 0.16, 0.7, 0.03, '#fff6e0', { emis: 0xfff0c8, emisI: 0.35 });   // base iluminada
+      ['#7a4a2a', '#f4b6c2', '#f2d04e', '#fff3e0'].forEach((c, i) => {
+        const u = 0.3 + i * (L - 0.6) / 3;
+        C(u, 0.42, 0.88, 0.15, 0.02, '#ffffff'); C(u, 0.42, 0.9, 0.12, 0.16, c, { rough: 0.6 }); S(u, 0.42, 1.08, 0.025, '#d9342b');
+      });
+      for (let i = 0; i < 6; i++) S(0.25 + i * (L - 0.5) / 5, 0.72, 0.92, 0.045, ['#d99a4e', '#f472b6', '#7a4a2a'][i % 3], { sz: 0.6 });   // docinhos
+      B(0.05, 0.12, 1.28, L - 0.1, 0.76, 0.02, '#cfe8f0', vidro);                         // tampo de vidro
+      B(0.06, 0.87, 0.88, L - 0.12, 0.01, 0.4, '#cfe8f0', vidro);                          // vidro da frente
+      [0.06, L - 0.07].forEach(u => B(u, 0.13, 0.88, 0.01, 0.74, 0.4, '#cfe8f0', vidro));
+      B(0.05, 0.12, 1.28, L - 0.1, 0.02, 0.03, '#c3cad1', { metal: 0.6 });                  // friso
+    },
+    biombo({ B, L }) {   // biombo de três folhas em zigue-zague
+      const mad = { map: texMadeira(), rough: 0.6 }, a = 0.42, larg = (L - 0.1) / 3 / Math.cos(a), passo = (L - 0.1) / 3;
+      ['#c8d8c4', '#e9dcc4', '#c8d8c4'].forEach((tela, i) => {
+        const uc = 0.05 + (i + 0.5) * passo, giro = i % 2 ? a : -a;
+        const p = [B(uc - larg / 2, 0.47, 0, larg, 0.06, 1.8, '#6b4a2e', mad),
+          B(uc - larg / 2 + 0.06, 0.465, 0.14, larg - 0.12, 0.07, 1.54, tela, { map: texTecido(), rough: 0.95 })];
+        p.forEach(m => { m.rotation.y = giro; });
+      });
+    },
+    escultura({ B, C, S }) {   // escultura moderna em espiral num pedestal
+      B(0.22, 0.22, 0, 0.56, 0.56, 0.9, '#f1eee8', { rough: 0.35 });
+      B(0.2, 0.2, 0.9, 0.6, 0.6, 0.04, '#d9d4c7');
+      C(0.5, 0.5, 0.94, 0.03, 0.85, '#2b2d31', { metal: 0.6 });
+      for (let i = 0; i < 26; i++) {
+        const ang = i * 0.55, r = 0.17 - i * 0.004;
+        S(0.5 + Math.cos(ang) * r, 0.5 + Math.sin(ang) * r, 1.0 + i * 0.03, 0.045, i % 2 ? '#e8b730' : '#2b2d31', i % 2 ? { metal: 0.9, rough: 0.2 } : { rough: 0.3 });
+      }
+      S(0.5, 0.5, 1.84, 0.07, '#e84a5f', { rough: 0.25 });
+    },
+    vitrola({ B, C }) {   // vitrola num móvel retrô, com discos guardados embaixo
+      const mad = { map: texMadeira(), rough: 0.45 }, cor = '#8a5a34';
+      [[0.2, 0.26], [0.8, 0.26], [0.2, 0.74], [0.8, 0.74]].forEach(([u, v]) => C(u, v, 0, 0.025, 0.3, '#3d2b1e'));
+      B(0.12, 0.18, 0.3, 0.76, 0.64, 0.04, cor, mad); B(0.12, 0.18, 0.76, 0.76, 0.64, 0.04, cor, mad);   // fundo e tampo
+      [0.12, 0.84].forEach(u => B(u, 0.18, 0.3, 0.04, 0.64, 0.5, cor, mad));            // laterais
+      B(0.12, 0.18, 0.3, 0.76, 0.03, 0.5, cor, mad);                                       // costas
+      for (let i = 0; i < 9; i++) B(0.2 + i * 0.065, 0.24, 0.34, 0.035, 0.52, 0.38, ['#2b2d31', '#d9342b', '#2b5fa8', '#f2c14e', '#7b61ff'][i % 5]);   // discos
+      B(0.18, 0.24, 0.8, 0.64, 0.52, 0.08, '#2b2d31', { rough: 0.4 });                    // toca-discos
+      C(0.45, 0.5, 0.88, 0.2, 0.015, '#4b4f57', { metal: 0.6 });
+      C(0.45, 0.5, 0.895, 0.18, 0.01, '#15171b', { rough: 0.2 });                         // disco
+      C(0.45, 0.5, 0.905, 0.055, 0.008, '#e84a5f');
+      B(0.7, 0.3, 0.9, 0.03, 0.32, 0.03, '#c3cad1', { metal: 0.8 });                       // braço da agulha
+      C(0.71, 0.3, 0.88, 0.04, 0.04, '#c3cad1', { metal: 0.8 });
+    },
+    piano({ B, C }) {   // piano de cauda com a tampa aberta e banqueta
+      const laca = { rough: 0.12, metal: 0.1 }, preto = '#141518';
+      [[0.3, 1.38], [1.5, 1.38], [0.65, 0.28]].forEach(([u, v]) => C(u, v, 0, 0.05, 0.62, preto, laca));   // pernas
+      C(0.72, 0.5, 0.62, 0.4, 0.3, preto, laca);                                            // curva da cauda
+      B(0.2, 0.5, 0.62, 0.92, 0.6, 0.3, preto, laca);
+      B(0.2, 0.9, 0.62, 1.4, 0.6, 0.3, preto, laca);                                        // corpo
+      B(0.2, 1.5, 0.62, 1.4, 0.24, 0.12, preto, laca);                                      // teclado (caixa)
+      B(0.25, 1.53, 0.74, 1.3, 0.18, 0.025, '#f8f6f0', { rough: 0.3 });                     // teclas brancas
+      for (let i = 0; i < 18; i++) if (i % 7 !== 2 && i % 7 !== 6) B(0.29 + i * 0.07, 1.53, 0.765, 0.035, 0.1, 0.03, preto, { sombra: false });   // teclas pretas
+      B(0.22, 1.47, 0.92, 1.36, 0.04, 0.2, preto, laca);                                    // estante da partitura
+      B(0.6, 1.465, 0.96, 0.32, 0.01, 0.14, '#f8f6f0', { sombra: false });
+      const tampa = B(0.29, 0.12, 1.27, 1.4, 1.36, 0.03, preto, { ...laca, arred: false });   // tampa aberta, presa do lado direito
+      tampa.rotation.z = -0.5;
+      C(0.55, 0.9, 0.92, 0.015, 0.36, "#c9a24a", { metal: 0.8 });                           // vareta da tampa
+      B(0.55, 1.8, 0, 0.6, 0.18, 0.44, preto, laca);                                         // banqueta
+      B(0.53, 1.78, 0.44, 0.64, 0.22, 0.06, '#2b2d31', { map: texTecido() });
+    },
+    sofaL({ B, C, L, D }) {   // sofá de canto em L com almofadas
+      const o = { map: texTecido(), rough: 0.95 }, cor = '#5b7fa8', claro = '#7d9cc2';
+      [[0.14, 0.14], [L - 0.2, 0.14], [0.14, D - 0.2], [0.94, 0.94]].forEach(([u, v]) => C(u, v, 0, 0.03, 0.07, '#3d2b1e'));
+      B(0.08, 0.08, 0.07, L - 0.16, 0.82, 0.28, cor, o);                                   // assento do fundo
+      B(0.08, 0.9, 0.07, 0.82, D - 0.98, 0.28, cor, o);                                    // assento do lado
+      B(0.08, 0.08, 0.35, L - 0.16, 0.2, 0.48, cor, o);                                    // encosto do fundo
+      B(0.08, 0.28, 0.35, 0.2, D - 0.36, 0.48, cor, o);                                    // encosto do lado
+      B(L - 0.24, 0.28, 0.35, 0.16, 0.62, 0.18, cor, o);                                   // braço direito
+      B(0.28, D - 0.24, 0.35, 0.62, 0.16, 0.18, cor, o);                                   // braço da frente
+      [[0.3, 0.3, 0.6, 0.6], [0.92, 0.3, 0.8, 0.6], [0.3, 0.92, 0.6, 0.8]].forEach(([u, v, lu, lv]) => B(u, v, 0.35, lu, lv, 0.07, claro, o));   // almofadas do assento
+      B(0.32, 0.3, 0.42, 0.3, 0.12, 0.3, '#f2c14e', o); B(1.3, 0.3, 0.42, 0.3, 0.12, 0.3, '#e84a5f', o);   // almofadas de encosto
+      B(0.3, 1.3, 0.42, 0.12, 0.3, 0.3, '#f6f3ee', o);
+    },
+    lareira({ B, C, L }) {   // lareira elétrica com chamas que dançam
+      B(0.05, 0.08, 0, L - 0.1, 0.42, 1.1, '#f1eee8', { rough: 0.4 });                    // moldura
+      B(0.0, 0.05, 1.1, L, 0.48, 0.06, '#d9d4c7', { rough: 0.35 });                       // prateleira
+      B(0.35, 0.49, 0.16, L - 0.7, 0.02, 0.62, '#15171b');                                // boca
+      B(0.4, 0.512, 0.2, L - 0.8, 0.004, 0.08, '#5b3a24', { sombra: false });             // lenha
+      const chamas = [];
+      for (let i = 0; i < 7; i++) {
+        const u = 0.45 + i * (L - 0.9) / 6, cor = i % 2 ? 0xffb02e : 0xff6a1f;
+        chamas.push(B(u - 0.04, 0.513, 0.26, 0.08, 0.004, 0.26 + (i % 3) * 0.08, i % 2 ? '#ffb02e' : '#ff6a1f', { emis: cor, emisI: 1.1, sombra: false, arred: false }));
+      }
+      C(0.3, 0.3, 1.16, 0.06, 0.22, '#2a9d8f', { rough: 0.3 });                            // vaso
+      B(L - 0.55, 0.12, 1.16, 0.3, 0.04, 0.36, '#c9a24a', { metal: 0.7, rough: 0.3 });    // porta-retrato
+      B(L - 0.52, 0.16, 1.19, 0.24, 0.005, 0.3, '#7fb3d5', { sombra: false });
+      const base = chamas.map(m => ({ h: m.scale.y, z: m.position.y - m.scale.y / 2 })), seed = Math.random() * 6;
+      animar.push(() => chamas.forEach((m, i) => {
+        const k = 0.75 + Math.sin(t * 6 + i * 1.9 + seed) * 0.2 + Math.sin(t * 13 + i) * 0.08;
+        m.scale.y = base[i].h * k; m.position.y = base[i].z + m.scale.y / 2;
+        m.material.emissiveIntensity = 0.9 + k * 0.3;
+      }));
+    },
+    extintor({ B, C, S }) {   // extintor com placa de sinalização
+      B(0.46, 0.12, 0, 0.05, 0.05, 1.4, '#9aa1ad', { metal: 0.6 });                        // haste da placa
+      B(0.33, 0.17, 1.1, 0.3, 0.02, 0.32, '#d9342b');                                      // placa
+      B(0.37, 0.19, 1.14, 0.22, 0.004, 0.24, '#ffffff', { sombra: false });
+      B(0.44, 0.195, 1.18, 0.08, 0.004, 0.16, '#d9342b', { sombra: false });
+      B(0.3, 0.35, 0, 0.4, 0.34, 0.05, '#2b2d31');                                          // suporte de chão
+      C(0.5, 0.52, 0.05, 0.11, 0.55, '#d9342b', { rough: 0.3 });                            // cilindro
+      S(0.5, 0.52, 0.6, 0.11, '#d9342b', { sz: 0.5, rough: 0.3 });
+      C(0.5, 0.52, 0.62, 0.035, 0.1, '#2b2d31');
+      B(0.47, 0.46, 0.72, 0.15, 0.12, 0.03, '#2b2d31');                                     // gatilho
+      C(0.62, 0.6, 0.3, 0.016, 0.42, '#1d1d1d');                                            // mangueira
+      B(0.43, 0.63, 0.25, 0.14, 0.005, 0.18, '#ffffff', { sombra: false });                 // etiqueta
+    },
+    mesaCentro({ B, C }) {   // mesa de centro com revistas e um vasinho
+      const mad = { map: texMadeira(), rough: 0.45 };
+      [[0.14, 0.14], [0.8, 0.14], [0.14, 0.8], [0.8, 0.8]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.4, '#3d2b1e', mad));
+      B(0.1, 0.1, 0.4, 0.8, 0.8, 0.05, '#c99c64', mad);
+      B(0.16, 0.16, 0.12, 0.68, 0.68, 0.03, '#a77b4f', mad);                                // prateleira de baixo
+      [['#2ea8e6', 0], ['#f2c14e', 0.3], ['#e84a5f', -0.2]].forEach(([c, g], i) => {
+        const m = B(0.22, 0.42, 0.45 + i * 0.012, 0.3, 0.38, 0.012, c, { sombra: false });   // revistas
+        m.rotation.y = g;
+      });
+      B(0.25, 0.25, 0.15, 0.4, 0.3, 0.12, '#6b7a8a');                                       // livros embaixo
+      C(0.7, 0.32, 0.45, 0.06, 0.14, '#f2efe8', { rough: 0.4 });                            // vasinho
+      C(0.7, 0.32, 0.59, 0.07, 0.1, '#3fa34d', { geo: GEO.cone, rough: 0.6 });
+    },
+    globo({ C, S }) {   // globo terrestre num tripé de madeira
+      const mad = { map: texMadeira(), rough: 0.5 }, ouro = { metal: 0.85, rough: 0.25 };
+      [[0.3, 0.3], [0.7, 0.3], [0.5, 0.75]].forEach(([u, v]) => C(u, v, 0, 0.03, 0.82, '#6b4a2e', mad));
+      C(0.5, 0.5, 0.8, 0.36, 0.05, '#6b4a2e', mad);                                          // aro
+      S(0.5, 0.5, 1.15, 0.3, '#3a7fc0', { rough: 0.5 });                                     // oceano
+      for (let i = 0; i < 12; i++) {
+        const lat = (rnd(i * 5 + 1) - 0.5) * 1.8, lon = i * 0.9 + rnd(i) * 0.5;
+        S(0.5 + Math.cos(lat) * Math.cos(lon) * 0.25, 0.5 + Math.cos(lat) * Math.sin(lon) * 0.25, 1.15 + Math.sin(lat) * 0.25, 0.08 + rnd(i * 3) * 0.04, '#5aa04a', { rough: 0.7 });
+      }
+      C(0.5, 0.5, 1.43, 0.012, 0.1, '#c9a24a', ouro);
+      C(0.5, 0.5, 0.85, 0.012, 0.03, '#c9a24a', ouro);
+    },
+    massagem({ B }) {   // poltrona de massagem reclinada
+      const o = { map: texTecido(), rough: 0.85 }, couro = '#3d3f46', esc = '#2b2d31';
+      B(0.15, 0.1, 0, 0.7, 0.78, 0.12, esc);                                                  // base
+      B(0.18, 0.18, 0.12, 0.64, 0.58, 0.35, couro, o);                                        // assento
+      B(0.22, 0.22, 0.47, 0.56, 0.5, 0.08, '#5a5d66', o);                                     // almofada
+      const enc = B(0.2, 0.1, 0.5, 0.6, 0.16, 0.95, couro, o); enc.rotation.x = -0.3;        // encosto reclinado
+      const cab = B(0.28, 0.0, 1.38, 0.44, 0.14, 0.2, '#5a5d66', o); cab.rotation.x = -0.3;  // apoio de cabeça
+      const pernas = B(0.25, 0.74, 0.1, 0.5, 0.18, 0.42, couro, o); pernas.rotation.x = 0.4;   // apoio das pernas
+      [0.08, 0.8].forEach(u => B(u, 0.18, 0.3, 0.12, 0.62, 0.38, esc, { rough: 0.5 }));      // braços
+      B(0.82, 0.55, 0.69, 0.07, 0.12, 0.02, '#2ea8e6', { emis: 0x2ea8e6, emisI: 0.6, sombra: false });   // controle
+    },
+    bonsai({ B, C, S }) {   // bonsai num vaso raso sobre um pedestal
+      B(0.25, 0.25, 0, 0.5, 0.5, 0.55, '#2b2d31', { rough: 0.5 });                             // pedestal
+      B(0.2, 0.3, 0.55, 0.6, 0.4, 0.1, '#6b3f2a', { rough: 0.6 });                              // vaso
+      B(0.23, 0.33, 0.64, 0.54, 0.34, 0.02, '#4b3826');
+      [[0.3, 0.38], [0.66, 0.6]].forEach(([u, v]) => S(u, v, 0.67, 0.03, '#9aa1ad', { sz: 0.6 }));   // pedrinhas
+      C(0.47, 0.5, 0.66, 0.04, 0.2, '#5b4030', { rough: 0.9 });                                 // tronco
+      const galho = C(0.54, 0.5, 0.8, 0.03, 0.22, '#5b4030', { rough: 0.9 }); galho.rotation.z = -0.6;
+      const galho2 = C(0.42, 0.5, 0.86, 0.025, 0.18, '#5b4030', { rough: 0.9 }); galho2.rotation.z = 0.7;
+      const folha = { geo: GEO.esferaLow, flat: true, rough: 0.7 };
+      [[0.33, 0.5, 0.98, 0.12, '#3f7a3a'], [0.66, 0.48, 0.95, 0.12, '#4a8a42'], [0.5, 0.52, 1.1, 0.11, '#3f7a3a'], [0.58, 0.4, 1.02, 0.08, '#57994d']]
+        .forEach(([u, v, z, r, c]) => S(u, v, z, r, c, { ...folha, sz: 0.55 }));
+    },
+    sinuca({ B, C, S, L, D }) {   // mesa de sinuca com bolas arrumadas e um taco
+      const mad = { map: texMadeira(), rough: 0.45 }, borda = '#6b4a2e';
+      [[0.3, 0.3], [L - 0.42, 0.3], [0.3, D - 0.42], [L - 0.42, D - 0.42], [L / 2 - 0.06, 0.3], [L / 2 - 0.06, D - 0.42]].forEach(([u, v]) => B(u, v, 0, 0.12, 0.12, 0.62, '#4a3424', mad));
+      B(0.2, 0.2, 0.62, L - 0.4, D - 0.4, 0.16, '#5b3a24', mad);                               // caixa
+      B(0.32, 0.32, 0.78, L - 0.64, D - 0.64, 0.02, '#1f7a4a', { map: texTecido(), rough: 1 });   // feltro
+      B(0.2, 0.2, 0.78, L - 0.4, 0.12, 0.06, borda, mad); B(0.2, D - 0.32, 0.78, L - 0.4, 0.12, 0.06, borda, mad);
+      B(0.2, 0.32, 0.78, 0.12, D - 0.64, 0.06, borda, mad); B(L - 0.32, 0.32, 0.78, 0.12, D - 0.64, 0.06, borda, mad);
+      [[0.34, 0.34], [L / 2, 0.33], [L - 0.34, 0.34], [0.34, D - 0.34], [L / 2, D - 0.33], [L - 0.34, D - 0.34]].forEach(([u, v]) => C(u, v, 0.79, 0.055, 0.02, '#15171b', { sombra: false }));   // caçapas
+      const cores = ['#f2c14e', '#2b5fa8', '#d9342b', '#7b61ff', '#ff9f1c', '#2fb36d', '#15171b', '#8a1f2b', '#f2c14e', '#2b5fa8'];
+      let k = 0;
+      for (let fila = 0; fila < 4; fila++) for (let j = 0; j <= fila; j++) {
+        S(L - 0.9 + fila * 0.055, D / 2 + (j - fila / 2) * 0.064, 0.83, 0.03, cores[k++ % cores.length], { rough: 0.2 });
+      }
+      S(0.9, D / 2, 0.83, 0.03, '#fbfbf8', { rough: 0.2 });                                        // bola branca
+      const taco = B(0.5, D / 2 + 0.3, 0.82, 1.4, 0.025, 0.025, '#c99c64', { map: texMadeira(), arred: false });
+      taco.rotation.y = 0.12;
+    },
     // ---- divisórias (paredes internas): pintadas com a mesma cor das paredes da sala ----
     divisoria({ B, L }) { paredeInterna(B, 0, L); },
     divisoria_porta({ B, L }) {

@@ -548,11 +548,13 @@ const Iso2D = (() => {
 
   function desenharMovel(tipo, x, y, rot) {
     const def = defMovel(tipo);
-    if (!def || !DESENHOS[tipo]) return;
+    if (!def) return;
     const T = (u, v, z = 0) => rot & 1 ? P(x + v, y + u, z) : P(x + u, y + v, z);
     const B = (u, v, z, lu, lv, h, c) => rot & 1 ? box(x + v, y + u, z, lv, lu, h, c) : box(x + u, y + v, z, lu, lv, h, c);
     const Q = (pts, fill, stroke) => poly(pts.map(p => T(p[0], p[1], p[2] || 0)), fill, stroke);
-    DESENHOS[tipo]({ B, T, Q, L: def.w, D: def.d });
+    // modo simples (sem 3D): móvel sem desenho próprio vira um bloco discreto do tamanho certo
+    if (DESENHOS[tipo]) DESENHOS[tipo]({ B, T, Q, L: def.w, D: def.d });
+    else B(0.1, 0.1, 0, def.w - 0.2, def.d - 0.2, 0.75, '#9c8a76');
   }
 
   const tamanho = (def, rot) => rot & 1 ? [def.d, def.w] : [def.w, def.d];
