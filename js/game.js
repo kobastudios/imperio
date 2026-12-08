@@ -84,7 +84,7 @@ function salvar() {
 let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
-  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives(); garantirEstadoFreelas(); garantirEstadoGrupo(); if (typeof garantirEstadoPvp === 'function') garantirEstadoPvp();   // invasao.js carrega depois do game.js
+  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives(); garantirEstadoFreelas(); garantirEstadoGrupo(); if (typeof garantirEstadoBolsa === 'function') garantirEstadoBolsa(); if (typeof garantirEstadoPvp === 'function') garantirEstadoPvp();   // invasao.js carrega depois do game.js
   garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
 }
 garantirTudo();

@@ -31,7 +31,9 @@ function patrimonio() {
   const moveis = estado.moveis.reduce((s, m) => s + ((defMovel(m.tipo) || {}).preco || 0) * 0.5, 0);
   const filiais = (estado.filiais || []).reduce((s, f) => s + defBairro(f.id).custo * 0.5, 0);
   const e = estado.negocio.emprestimo, divida = e ? e.parcela * e.restantes : 0;
-  return Math.round(estado.dinheiro + moveis + filiais + valorImperio() + valorGrupo() - divida);
+  const fatia = typeof fatiaAcionistas === "function" ? fatiaAcionistas() : 0;   // v1.36: a parte dos acionistas não é sua
+  const inv = valorInvestimentos();   // aplicações são caixa seu: ficam fora da parte dos acionistas
+  return Math.round(estado.dinheiro + inv + (moveis + filiais + valorImperio() - inv + valorGrupo()) * (1 - fatia) - divida);
 }
 
 // parte do nível atual: perder depois um requisito antigo (ex.: resgatar investimentos) não trava a escada

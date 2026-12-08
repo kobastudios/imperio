@@ -165,8 +165,8 @@ function resgatar(id, frac) {
 // ---------- painel ----------
 function abrirImperio(aba) {
   if (!emJogo()) return;
-  if (aba) { abaImperio = aba; confirmandoImp = null; confirmandoGrupo = null; }
-  const abas = [['regioes', '🗺️ Regiões'], ['grupo', '🏢 Grupo'], ['pvp', '🦹 Invasões'], ['franquias', '🤝 Franquias'], ['invest', '💰 Investimentos']];
+  if (aba) { abaImperio = aba; confirmandoImp = null; confirmandoGrupo = null; if (typeof confirmandoBolsa !== 'undefined') confirmandoBolsa = null; }
+  const abas = [['regioes', '🗺️ Regiões'], ['grupo', '🏢 Grupo'], ['pvp', '🦹 Invasões'], ['franquias', '🤝 Franquias'], ['invest', '💰 Investimentos'], ['bolsa', '📈 Bolsa e vendas']];
   const trava = n => `<div class="aviso">🔒 Libera no nível ${n} da carreira (${NIVEIS[n].nome}). Você está no nível ${estado.metas.nivel}.</div>`;
   let corpo = '';
 
@@ -177,8 +177,10 @@ function abrirImperio(aba) {
         const n = unidadesDe(c, r).length, cheia = n >= c.unidades, custo = custoUnidade(c, r), conf = confirmandoImp === `un:${c.id}:${r}`;
         return `<div class="imp-regiao">
           <div class="imp-info"><strong>${nome}</strong><small>${n}/${c.unidades} un. · ≈${fmt(lucroMaduroRegiao(c, r))}/mês cada${mult > 1 ? ' · 🔥 mercado quente' : mult < 1 ? ' · mercado fraco' : ''}</small></div>
+          <span class="imp-botoes">${n ? (() => { const cv = typeof confirmandoBolsa !== 'undefined' && confirmandoBolsa === `vun:${c.id}:${r}`, u = unidadesDe(c, r)[n - 1];
+            return `<button class="btn-mini perigo ${cv ? 'confirmar' : ''}" data-vender-un="${c.id}:${r}" title="Vender uma unidade (devolve ${Math.round(VENDA.unidade * 100)}% do que custou)">${cv ? `Vender por ${fmt(valorVendaUnidade(u))}?` : '➖'}</button>`; })() : ''}
           ${cheia ? '<span class="imp-cheia">✓ Completa</span>'
-            : `<button class="btn-mini ${conf ? 'confirmar' : ''}" data-unidade="${c.id}:${r}" ${estado.dinheiro < custo ? 'disabled' : ''}>${conf ? `Confirmar ${fmt(custo)}?` : `➕ ${fmt(custo)}`}</button>`}
+            : `<button class="btn-mini ${conf ? 'confirmar' : ''}" data-unidade="${c.id}:${r}" ${estado.dinheiro < custo ? 'disabled' : ''}>${conf ? `Confirmar ${fmt(custo)}?` : `➕ ${fmt(custo)}`}</button>`}</span>
         </div>`;
       }).join('');
       return `<div class="imp-camada"><div class="imp-topo"><span>${c.icone}</span><div><strong>${c.nome}</strong><small>${c.desc} Unidade madura em 3 meses.</small></div></div>${regs}</div>`;
@@ -186,6 +188,8 @@ function abrirImperio(aba) {
     corpo = `<p class="sub-card">Unidades próprias: <b>${unidadesProprias()}</b> · lucro regional cai com reputação baixa.</p>${corpo}`;
   } else if (abaImperio === 'pvp') {
     corpo = htmlInvasoes();
+  } else if (abaImperio === 'bolsa') {
+    corpo = htmlBolsa();
   } else if (abaImperio === 'grupo') {
     corpo = htmlGrupo();
   } else if (abaImperio === 'franquias') {
@@ -235,6 +239,7 @@ function abrirImperio(aba) {
   $('fechar-imp').onclick = fecharOverlay;
   ui.overlay.querySelectorAll('[data-aba-imp]').forEach(b => b.onclick = () => abrirImperio(b.dataset.abaImp));
   ui.overlay.querySelectorAll('[data-unidade]').forEach(b => b.onclick = () => { const [c, r] = b.dataset.unidade.split(':'); comprarUnidade(c, +r); });
+  ui.overlay.querySelectorAll('[data-vender-un]').forEach(b => b.onclick = () => { const [c, r] = b.dataset.venderUn.split(':'); venderUnidade(c, +r); });
   ui.overlay.querySelectorAll('[data-aplicar]').forEach(b => b.onclick = () => { const [id, f] = b.dataset.aplicar.split(':'); aplicar(id, +f); });
   ui.overlay.querySelectorAll('[data-resgatar]').forEach(b => b.onclick = () => { const [id, f] = b.dataset.resgatar.split(':'); resgatar(id, +f); });
   const f = $('imp-franquia'), m = $('imp-manual');
@@ -242,4 +247,5 @@ function abrirImperio(aba) {
   if (m) m.onclick = comprarManual;
   if (abaImperio === 'grupo') ligarGrupo();
   if (abaImperio === 'pvp') ligarInvasoes();
+  if (abaImperio === 'bolsa') ligarBolsa();
 }

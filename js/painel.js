@@ -85,7 +85,7 @@ function graficoLinhas(meses) {
 function graficoCustos(r) {
   const itens = [
     ['Insumos e produtos', r.insumos], ['Salários', r.salarios], ['Contas e aluguel', r.contas], ['Marketing', r.marketing],
-    ['Impostos', r.imposto || 0], ['Benefícios', r.beneficios || 0], ['Parcela do empréstimo', r.parcela || 0], ['Sócio investidor', r.socio || 0], ['Estrutura corporativa', r.estrutura || 0], ['Refeição da equipe', r.refeicao || 0],
+    ['Impostos', r.imposto || 0], ['Benefícios', r.beneficios || 0], ['Parcela do empréstimo', r.parcela || 0], ['Sócio investidor', r.socio || 0], ['Estrutura corporativa', r.estrutura || 0], ['Refeição da equipe', r.refeicao || 0], ['Acionistas', r.dividendos || 0],
   ].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   if (!r.receita || !itens.length) return '';
   const max = Math.max(...itens.map(([, v]) => v));

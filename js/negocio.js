@@ -257,6 +257,7 @@ function fecharMes() {
   fecharMesImperio(rel); fecharMesPorte(rel); fecharMesGrupo(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
+  if (typeof fecharMesBolsa === 'function') fecharMesBolsa(rel);   // v1.36: parte dos acionistas e cotação
   registrarMesMetas(rel);
   if (typeof rankingMes === 'function') rankingMes();   // atualiza o ranking online (se estiver conectado)
   n.historico.push(rel);
@@ -700,6 +701,7 @@ function linhasRelatorio(r) {
     ${linhasImposto(r)}
     ${r.parcela ? linha('Parcela do empréstimo', '− ' + fmt(r.parcela), 'neg') : ''}
     ${r.socio ? linha('Parte do sócio investidor', '− ' + fmt(r.socio), 'neg') : ''}
+    ${r.dividendos ? linha('📈 Parte dos acionistas', '− ' + fmt(r.dividendos), 'neg') : ''}
     ${linha(r.lucro >= 0 ? 'Lucro' : 'Prejuízo', fmt(r.lucro), 'total ' + (r.lucro >= 0 ? 'pos' : 'neg'))}
   </table>`;
 }
