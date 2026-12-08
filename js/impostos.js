@@ -29,9 +29,9 @@ function garantirEstadoImpostos() {
 function regimeImposto(fat) {
   if (fat <= 0) return { valor: 0, nome: 'sem faturamento' };
   const m = dif().imposto;
-  if (fat <= IMPOSTO.mei.teto) return { valor: Math.round(IMPOSTO.mei.valor * m), nome: 'MEI, taxa fixa' };
+  if (fat <= IMPOSTO.mei.teto) return { valor: Math.round(IMPOSTO.mei.valor * m), nome: 'MEI, taxa fixa' };   // MEI é fixo: contador não muda
   const [, aliq] = IMPOSTO.faixas.find(([teto]) => fat <= teto);
-  const efetiva = aliq * m;
+  const efetiva = aliq * m * (1 - descontoContador());   // contador(a) faz o planejamento tributário
   return { valor: Math.round(fat * efetiva), nome: `Simples ${(Math.round(efetiva * 1000) / 10).toString().replace(".", ",")}%` };
 }
 const cobraImposto = mes => estado.empresa.cnpj && mes >= imp().inicio;

@@ -41,7 +41,7 @@ function postosEquipe() {
     .sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
   const livresBase = tilesLivresBase(), postos = [];
   for (const t of unicos) {
-    if (postos.length >= equipe().length) break;
+    if (postos.length >= equipe().length + freelasHoje()) break;   // freelancers do dia também ocupam um posto
     const teste = [...postos, t];
     const bloqueados = new Set([...livresBase, ...teste.map(p => p.join(','))]);
     const restantes = unicos.filter(u => !teste.includes(u));
@@ -58,7 +58,7 @@ const vagasNaSala = () => {
 function visuaisEquipe() {
   if (!estado.segmento || !estado.equipe) return [];
   return postosEquipe().map((t, i) => {
-    const f = equipe()[i];
+    const f = equipe()[i] || FREELA_VISUAIS[(i - equipe().length) % FREELA_VISUAIS.length];   // freela: colete laranja
     return { x: t[0], y: t[1], pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30 };
   });
 }
@@ -100,7 +100,7 @@ function motivosTeto(f) {
     ['Salário acima do mercado', f.salario > salarioMercado(f.hab) * 1.1, 10],
     ['Ar-condicionado ou café', confortoSatisfacao().pos > 0, 10],
     ['Os dois benefícios', temBeneficio('ar') && temBeneficio('cafe'), 5],
-    ['Sala bem decorada', ambiente() >= 0.2, 10],
+    ...(b => [[`Bem-estar da sala (${b}/100)`, b >= 7, Math.round(b * 0.15)]])(bemEstar().total),
     ['Reconhecimento recente (bônus, aumento ou treino)', estado.dia - (f.agrado ?? f.desde ?? 0) < 90, 10],
   ];
 }
@@ -109,7 +109,7 @@ function atualizarEquipeDia(dia) {
   if (!equipe().length) return;
   const cap = capacidade();
   const carga = dia.fechado ? 0 : (dia.atendidos + dia.perdidos) / Math.max(1, cap.pessoas);
-  const amb = ambiente(), conforto = confortoSatisfacao();
+  const bem = bemEstar().total, conforto = confortoSatisfacao();
   const saidas = [];
   equipe().forEach(f => {
     let delta = 0;
@@ -125,8 +125,8 @@ function atualizarEquipeDia(dia) {
       if (f.traco === 'pontual') somaNeg /= 2;
       if (ges().rh) somaNeg *= 0.7;               // o RH escuta e resolve antes de virar problema
       delta += somaNeg;
-      // decoração mexe no humor: sala vazia e sem graça desanima, sala caprichada anima
-      delta += amb < 0.05 ? -0.1 : amb * 1.2;
+      // bem-estar mexe no humor: sala sem descanso, copa nem verde desanima; sala bem cuidada anima
+      delta += bem < 10 ? -0.12 : bem / 100 * 0.45;
       if (temaAtivo()) delta += 0.25;             // decoração temática deixa todo mundo no clima
       delta += conforto.pos;                      // ar-condicionado e café
       if (carga < 0.5) delta += 0.15;
@@ -285,6 +285,8 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>
       ${equipe().length ? `<h4>Sua equipe</h4><div class="lista-func">${cards}</div>`
         : '<div class="aviso aviso-info">💡 Sozinho você tem um limite de atendimento e se cansa todo dia. Cada funcionário aumenta a capacidade e poupa sua energia.</div>'}
+      ${htmlBemEstar()}
+      ${htmlFreelas()}
       ${htmlGestaoEquipe()}
       ${htmlConfortoEquipe()}
       <div class="titulo-cand">
@@ -293,13 +295,14 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>
       ${bloqueio ? `<div class="aviso">${bloqueio}</div>` : ''}
       <div class="lista-cand">${candidatos || '<p class="sub-card">Nenhum candidato agora. Novos currículos chegam toda segunda-feira.</p>'}</div>
-      <p class="sub-card rodape-eq">🪴 Ambiente da sala: equipe rendendo <b>+${Math.round((multAmbienteEquipe() - 1) * 100)}%</b>${temaAtivo() ? ` (com a decoração de ${TEMAS[temaAtivo()].nome})` : ''}. Plantas, tapetes, quadros e decorações temáticas animam a equipe; sala sem decoração desanima. Gente feliz (80%+) rende 5% a mais; insatisfeita (abaixo de 50%) rende menos.<br>Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com a rotina, excesso de trabalho, salário abaixo do mercado e calor no verão; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão. Só com o salário de mercado o máximo é 65%: salário acima do mercado (+10), ar-condicionado ou café (+10, os dois +5), sala decorada (+10) e um bônus, aumento ou treino nos últimos 90 dias (+10) liberam o resto.</p>
+      <p class="sub-card rodape-eq">💚 Bem-estar da sala: equipe rendendo <b>+${Math.round((multAmbienteEquipe() - 1) * 100)}%</b>${temaAtivo() ? ` (com a decoração de ${TEMAS[temaAtivo()].nome})` : ''}. Canto de descanso, copa, plantas, lazer, luz e armários animam a equipe; sala sem nada disso desanima. Gente feliz (80%+) rende 5% a mais; insatisfeita (abaixo de 50%) rende menos.<br>Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com a rotina, excesso de trabalho, salário abaixo do mercado e calor no verão; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão. Só com o salário de mercado o máximo é 65%: salário acima do mercado (+10), ar-condicionado ou café (+10, os dois +5), bem-estar da sala (até +15) e um bônus, aumento ou treino nos últimos 90 dias (+10) liberam o resto.</p>
     </div>`, 'fechavel');
 
   $('fechar-eq').onclick = fecharOverlay;
   $('anunciar').onclick = anunciarVaga;
   ligarConfortoEquipe();
   ligarGestaoEquipe();
+  ligarFreelas();
   ui.overlay.querySelectorAll('[data-contratar]').forEach(b => b.onclick = () => contratar(b.dataset.contratar));
   ui.overlay.querySelectorAll('[data-acao]').forEach(b => b.onclick = () => acaoFuncionario(b.dataset.id, b.dataset.acao));
 }

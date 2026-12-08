@@ -38,7 +38,7 @@ const kitCompleto = () => !!estado.segmento && kitFaltando().length === 0;
 function capacidade() {
   const o = op();
   const moveis = Math.max(0, estado.moveis.reduce((s, m) => s + (o.servico[m.tipo] || 0), 0) - menosMoveis());
-  const eq = Math.max(0, capacidadeEquipe() * multOrganizacao() - menosPessoas()), pessoas = o.soloMax + eq;
+  const eq = Math.max(0, capacidadeEquipe() * multOrganizacao() * multSupervisor() + freelasHoje() * capFreela() - menosPessoas()), pessoas = o.soloMax + eq;
   return { moveis, solo: o.soloMax, equipe: eq, pessoas, efetiva: kitCompleto() ? Math.min(moveis, pessoas) : 0 };
 }
 function ambiente() {
@@ -46,8 +46,8 @@ function ambiente() {
   const v = estado.moveis.reduce((s, m) => s + (o.servico[m.tipo] ? 0 : (DECORACAO[m.tipo] || 0)), 0);
   return Math.min(0.3, v) + (temaAtivo() ? 0.05 : 0);   // decoração temática soma por cima
 }
-// ambiente agradável rende mais: até +15% no atendimento da equipe
-const multAmbienteEquipe = () => 1 + Math.min(0.35, ambiente()) * 0.45;
+// equipe bem cuidada rende mais: até +12% pelo bem-estar da sala e +3% com decoração temática
+const multAmbienteEquipe = () => 1 + bemEstar().total / 100 * 0.12 + (temaAtivo() ? 0.03 : 0);
 function demandaEsperada() {
   return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal();
 }
@@ -88,9 +88,12 @@ function iniciarDia() {
   else if (estado.energia < 15) motivo = 'Exausto: dia de descanso';
   n.folgaAmanha = false;
   verificarSemana();
-  if (motivo) { diaAtual = { fechado: true, motivo }; agenda = []; return; }
+  if (motivo) { diaAtual = { fechado: true, motivo }; agenda = []; if (freelasHoje()) { n.freelasHoje = 0; render(); } return; }
 
   const demanda = arredondaSorte(demandaEsperada() * (0.75 + Math.random() * 0.5));
+  const freelasAntes = freelasHoje();
+  chamarFreelas(demanda);
+  if (freelasHoje() !== freelasAntes) render();   // freelancers aparecem (ou somem) nos postos da sala
   const atender = Math.min(demanda, arredondaSorte(capacidade().efetiva));
   const efetiva = capacidade().efetiva;
   diaAtual = { fechado: false, demanda, perdidos: demanda - atender, atendidos: 0, receita: 0, custo: 0, gorjetas: 0, repClientes: 0,
@@ -150,6 +153,7 @@ function encerrarDia() {
   liveNoFimDoDia();
   const n = estado.negocio, o = op(), d = diaAtual;
   n.mes.salarios = (n.mes.salarios || 0) + folhaMensal() / 30;   // salário corre todo dia, aberto ou não
+  pagarFreelas();                                                 // diária de quem veio ajudar hoje
   if (d.fechado) {
     estado.energia = Math.min(100, estado.energia + 40);
     n.ontem = { fechado: true, motivo: d.motivo };
@@ -219,6 +223,7 @@ function fecharMes() {
     filiais: fil.total, detalheFiliais: fil.detalhes,
     lucro: m.receita - m.insumos - salarios - marketing - contas - parcela - beneficios + fil.total, clientes: m.clientes, perdidos: m.perdidos,
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, lives: m.lives || null,
+    freelas: m.freelas || 0, freelaDias: m.freelaDias || 0,
   };
   fecharMesImperio(rel);                       // regiões, franquias e investimentos
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
@@ -469,7 +474,7 @@ function atualizarRelogio() {
   const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${diaAtual.atendidos} atendido(s)`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');
   const camp = estado.marketing && estado.marketing.ativas.length;
   const live = liveHoje(), rotLive = live && live.fase === 1 ? ' · 🔴 AO VIVO' : live && live.fase === 0 ? ' · 🔴 live às 18h' : '';
-  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${camp} campanha(s)` : '') + rotLive;
+  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${camp} campanha(s)` : '') + rotLive + (freelasHoje() && diaAtual && !diaAtual.fechado ? ` · 🧑‍💻 ${freelasHoje()} freela(s)` : '');
   const efeitos = estado.eventos ? evs().mods : [];
   const sinal = m => m.tipo === 'procura' ? ` ${m.valor > 0 ? '+' : '−'}${Math.round(Math.abs(m.valor) * 100)}%`
     : m.tipo === 'insumos' ? ` insumos +${Math.round(m.valor * 100)}%` : '';
@@ -648,6 +653,7 @@ function linhasRelatorio(r) {
     ${r.lives && r.lives.receita ? linha(`↳ 🔴 vindo de ${r.lives.n} live(s)`, fmt(r.lives.receita), 'neutro') : ''}
     ${linha('Insumos e produtos', '− ' + fmt(r.insumos), 'neg')}
     ${r.salarios ? linha(r.parcial ? 'Salários (acumulados)' : 'Salários da equipe', '− ' + fmt(r.salarios), 'neg') : ''}
+    ${r.freelas ? linha(`↳ 🧑‍💻 freelancers (${r.freelaDias} diária${r.freelaDias > 1 ? 's' : ''})`, fmt(r.freelas), 'neutro') : ''}
     ${r.marketing ? linha('Marketing', '− ' + fmt(r.marketing), 'neg') : ''}
     ${r.parcial ? '' : linha(aluguelPonto() ? 'Contas fixas + aluguel' : 'Contas fixas', '− ' + fmt(r.contas), 'neg')}
     ${(r.detalheFiliais || []).map(d => linha(`${d.icone} Filial ${d.nome}`, (d.lucro >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.lucro)), d.lucro >= 0 ? 'pos' : 'neg')).join('')}
@@ -720,7 +726,7 @@ function abrirRelatorios() {
   if (!emJogo()) return;
   const n = estado.negocio, o = op(), cap = capacidade();
   const sal = Math.round(n.mes.salarios || 0), mk = n.mes.marketing || 0;
-  const parcial = { parcial: true, lives: n.mes.lives, receita: n.mes.receita, insumos: n.mes.insumos, salarios: sal, marketing: mk, contas: 0, parcela: 0, lucro: n.mes.receita - n.mes.insumos - sal - mk };
+  const parcial = { parcial: true, lives: n.mes.lives, freelas: n.mes.freelas || 0, freelaDias: n.mes.freelaDias || 0, receita: n.mes.receita, insumos: n.mes.insumos, salarios: sal, marketing: mk, contas: 0, parcela: 0, lucro: n.mes.receita - n.mes.insumos - sal - mk };
   const hist = n.historico.slice(-6).reverse();
   abrirOverlay(`
     <div class="card card-largo card-relatorios">

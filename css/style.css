@@ -305,6 +305,14 @@ p { margin: 0 0 .8em; }
 .org-card small { color: var(--tinta-2); font-size: .78rem; }
 .org-acoes { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; }
 .org-ok { font-size: .78rem; color: var(--verde); font-weight: 600; }
+.bem-lista { list-style: none; margin: .1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: .15rem .8rem; font-size: .8rem; }
+.bem-lista li { color: var(--tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bem-lista li.ok { color: var(--tinta); }
+.bem-lista li small { font-size: .72rem; }
+.freela-chave { display: flex; align-items: center; gap: .3rem; font-size: .78rem; font-weight: 600; cursor: pointer; }
+.org-acoes > span { font-size: .78rem; color: var(--tinta-2); }
+.org-acoes .btn-mini.ativo { background: var(--laranja); color: #fff; border-color: var(--laranja); }
+.item-bem { font-size: .8em; }
 .obra.recolhida { bottom: auto; height: auto !important; }
 .obra.recolhida > :not(.obra-topo) { display: none; }
 .obra.recolhida .obra-topo { padding-bottom: .8rem; }

@@ -1096,6 +1096,55 @@ const Iso3D = (() => {
     tapete({ B, L, D: P }) {
       B(0.1, 0.1, 0, L - 0.2, P - 0.2, 0.025, '#ffffff', { map: texTapete(), sombra: false, rough: 1 });
     },
+    // ---- bem-estar da equipe ----
+    puff({ C }) {
+      const tx = texTecido();
+      C(0.5, 0.5, 0, 0.3, 0.34, '#f08a3c', { map: tx, rough: 0.95 });
+      C(0.5, 0.5, 0.34, 0.27, 0.06, '#f6a35e', { map: tx, rough: 0.95 });
+      C(0.5, 0.5, 0.155, 0.305, 0.03, '#d9702a', { rough: 0.9 });   // costura
+    },
+    frigobar({ B }) {
+      const inox = { rough: 0.3, metal: 0.3 };
+      B(0.18, 0.18, 0, 0.64, 0.6, 0.86, '#e9edf2', inox);
+      B(0.2, 0.78, 0.04, 0.6, 0.02, 0.8, '#f4f6f9', inox);                 // porta
+      B(0.7, 0.81, 0.45, 0.04, 0.03, 0.3, '#8a8f98', { metal: 0.85, rough: 0.2 });
+      B(0.2, 0.2, 0, 0.6, 0.56, 0.04, '#3a3d44');
+      // em cima: garrafinhas e uma caneca
+      [[0.3, '#2fb36d'], [0.42, '#ff9f1c'], [0.54, '#2ea8e6']].forEach(([u, c]) => B(u, 0.4, 0.86, 0.07, 0.07, 0.2, c, { rough: 0.3 }));
+      B(0.64, 0.38, 0.86, 0.1, 0.1, 0.1, '#ffffff');
+    },
+    armario({ B }) {
+      const azul = '#4f6d8a', claro = '#5f7fa0';
+      B(0.1, 0.12, 0, 0.8, 0.5, 1.85, azul, { metal: 0.35, rough: 0.5 });
+      [0.12, 0.38, 0.64].forEach((u, i) => {                                // três portinhas com ventilação
+        B(u, 0.625, 0.06, 0.24, 0.015, 1.73, claro, { metal: 0.35, rough: 0.45 });
+        [1.55, 1.6, 1.65].forEach(z => B(u + 0.05, 0.64, z, 0.14, 0.005, 0.02, '#2f4255'));
+        B(u + 0.19, 0.64, 0.95, 0.025, 0.02, 0.1, '#c9ced6', { metal: 0.8, rough: 0.25 });
+        B(u + 0.06, 0.641, 1.3, 0.1, 0.004, 0.06, ['#ffd166', '#ef476f', '#06d6a0'][i]);   // plaquinha do nome
+      });
+    },
+    videogame({ B }) {
+      const m = texMadeira();
+      B(0.08, 0.15, 0, 0.84, 0.45, 0.45, '#6b4a2f', { map: m });            // rack
+      B(0.18, 0.58, 0.12, 0.3, 0.03, 0.08, '#1d1f24');                      // console
+      B(0.22, 0.61, 0.15, 0.06, 0.002, 0.012, '#4fd1ff', { emis: 0x4fd1ff, emisI: 1, sombra: false });
+      B(0.47, 0.32, 0.45, 0.06, 0.06, 0.18, '#22252b');                     // pé da TV
+      B(0.1, 0.3, 0.6, 0.8, 0.05, 0.5, '#15161a', { rough: 0.25 });          // TV
+      const tela = B(0.13, 0.355, 0.63, 0.74, 0.005, 0.44, '#5ad1a0', { emis: 0x46c08d, emisI: 0.8, sombra: false });
+      B(0.55, 0.58, 0.45, 0.16, 0.1, 0.03, '#2b2d31');                      // controle
+      animar.push(() => {
+        const k = (Math.sin(t * 1.7) + 1) / 2;
+        tela.material.emissive.setRGB(0.25 + k * 0.35, 0.6 - k * 0.2, 0.5 + k * 0.3);
+      });
+    },
+    pingpong({ B, L }) {
+      [[0.15, 0.15], [L - 0.21, 0.15], [0.15, 0.79], [L - 0.21, 0.79]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.72, '#2b2d31', { metal: 0.5 }));
+      B(0.05, 0.08, 0.72, L - 0.1, 0.84, 0.04, '#1f6f4a', { rough: 0.6 });   // tampo verde
+      B(0.05, 0.495, 0.761, L - 0.1, 0.01, 0.002, '#ffffff', { sombra: false });
+      B(0.05, 0.08, 0.761, L - 0.1, 0.012, 0.002, '#ffffff', { sombra: false }); B(0.05, 0.908, 0.761, L - 0.1, 0.012, 0.002, '#ffffff', { sombra: false });
+      B(L / 2 - 0.01, 0.06, 0.76, 0.02, 0.88, 0.14, '#f4f4f4', { opac: 0.7 });   // rede
+      B(0.4, 0.3, 0.765, 0.16, 0.16, 0.015, '#d9534f'); B(L - 0.55, 0.6, 0.765, 0.16, 0.16, 0.015, '#2b2d31');   // raquetes
+    },
     // ring light com celular no tripé: acende forte quando você está ao vivo
     kitLive({ B, C, S }) {
       const preto = '#2b2d31', metal = { metal: 0.7, rough: 0.3 };

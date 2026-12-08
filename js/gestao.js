@@ -8,8 +8,15 @@ const GESTAO = {
     desc: 'Organiza a equipe todo dia, segura a insatisfação e evita processo trabalhista' },
   comercial: { nome: 'Vendedor(a) comercial', icone: '🤝', salario: 1300, procura: 0.08, procuraB2B: 0.15,
     desc: 'Vai atrás de clientes: mais procura todo dia' },
+  supervisor: { nome: 'Supervisor(a) de equipe', icone: '🧑‍🏫', salario: 1700, minEquipe: 3, capacidade: 0.1,
+    desc: 'Coordena o time no salão: +10% no atendimento da equipe e a organização cai pela metade' },
+  seguranca: { nome: 'Segurança', icone: '💂', salario: 1100, procura: 0.03,
+    desc: 'Acaba com furtos e confusão; cliente que se sente seguro volta (+3% de procura)' },
+  contador: { nome: 'Contador(a)', icone: '🧮', salario: 1500, imposto: 0.12,
+    desc: 'Planejamento tributário: −12% no imposto do Simples (no MEI a taxa já é fixa)' },
+  apoios: ['rh', 'comercial', 'supervisor', 'seguranca', 'contador'],
   b2b: ['marketing', 'software', 'consultoria', 'solar', 'educacao', 'estudio', 'coworking'],
-  nomes: ['Renata', 'Márcio', 'Patrícia', 'Fábio', 'Simone', 'Leandro', 'Vanessa', 'Otávio', 'Cristina', 'Gustavo'],
+  nomes: ['Renata', 'Márcio', 'Patrícia', 'Fábio', 'Simone', 'Leandro', 'Vanessa', 'Otávio', 'Cristina', 'Gustavo', 'Sérgio', 'Débora', 'Wagner', 'Elaine'],
   sistema: 900,                    // sistema de gestão (compra única): bagunça cresce pela metade
   reuniao: { energia: 12, ganho: 18, intervalo: 7 },
   orgAviso: 50,                    // abaixo disso começam os erros
@@ -22,8 +29,7 @@ function garantirEstadoGestao() {
   const g = estado.gestao;
   if (!g || typeof g !== 'object') estado.gestao = {};
   const e = estado.gestao;
-  e.rh = e.rh || null;
-  e.comercial = e.comercial || null;
+  GESTAO.apoios.forEach(t => { e[t] = e[t] || null; });
   e.org = Number.isFinite(e.org) ? Math.max(0, Math.min(100, e.org)) : 100;
   e.sistema = !!e.sistema;
   e.reuniao = Number.isFinite(e.reuniao) ? e.reuniao : -99;
@@ -32,8 +38,12 @@ function garantirEstadoGestao() {
 }
 
 // ---------- números ----------
-const salariosGestao = () => (ges().rh ? ges().rh.salario : 0) + (ges().comercial ? ges().comercial.salario : 0);
-const multComercial = () => ges() && ges().comercial ? 1 + (ehB2B() ? GESTAO.comercial.procuraB2B : GESTAO.comercial.procura) : 1;
+const salariosGestao = () => GESTAO.apoios.reduce((s, t) => s + (ges()[t] ? ges()[t].salario : 0), 0);
+const multComercial = () => !ges() ? 1
+  : (ges().comercial ? 1 + (ehB2B() ? GESTAO.comercial.procuraB2B : GESTAO.comercial.procura) : 1) * (ges().seguranca ? 1 + GESTAO.seguranca.procura : 1);
+// supervisor só faz diferença com time de verdade no salão
+const multSupervisor = () => ges() && ges().supervisor && equipe().length >= 2 ? 1 + GESTAO.supervisor.capacidade : 1;
+const descontoContador = () => ges() && ges().contador ? GESTAO.contador.imposto : 0;
 const organizacaoConta = () => equipe().length >= 2;
 // equipe desorganizada atende menos: até −20% na capacidade da equipe
 const multOrganizacao = () => ges() && organizacaoConta() ? 0.8 + 0.2 * ges().org / 100 : 1;
@@ -42,6 +52,7 @@ const quedaOrgDia = () => {
   if (n < 2) return 0;
   let q = 0.14 * (n - 1);
   if (estado.sala.sujeira >= LIMPEZA.aviso) q += 0.1;
+  if (ges().supervisor) q /= 2;
   return ges().sistema ? q / 2 : q;
 };
 const reuniaoPronta = () => estado.dia - ges().reuniao >= GESTAO.reuniao.intervalo;
@@ -116,19 +127,40 @@ EVENTOS.push(
         fazer: () => { mudarRep(-3); return 'O cliente foi embora bravo e deixou uma avaliação de uma estrela (−3 de reputação).'; } },
     ],
   },
+  {
+    // com segurança contratado(a), não acontece
+    id: 'furto', icone: '🦹', titulo: 'Furto na empresa!', peso: () => !ges().seguranca && estado.empresa.cnpj && estado.negocio.totalClientes > 30 ? 1.5 : 0,
+    repetirApos: 35, cond: () => !ges().seguranca && !!estado.empresa.cnpj && estado.dinheiro > 300,
+    preparar: () => ({ valor: arred10(Math.max(150, Math.min(estado.dinheiro * 0.04, ticketAtual() * 12 + 200))) }),
+    texto: c => `Na correria do fim do dia, alguém aproveitou um descuido e levou ${fmt(c.valor)} ${op().presencial ? 'do caixa' : 'em equipamento e estoque'}. Ninguém viu nada...`,
+    escolhas: c => {
+      const def = GESTAO.seguranca, podeContratar = !def.minEquipe || equipe().length >= def.minEquipe;
+      return [
+        { rotulo: 'Registrar o B.O. e seguir', dica: `−${fmt(c.valor)}`, custo: c.valor,
+          fazer: () => { pagar(c.valor); return `Prejuízo de ${fmt(c.valor)}. Um(a) segurança evitaria isso (👥 Equipe › Gestão e apoio).`; } },
+        ...(podeContratar ? [{ rotulo: 'Contratar um(a) segurança agora', dica: `−${fmt(c.valor)} · ${fmt(def.salario)}/mês daqui em diante`, custo: c.valor,
+          fazer: () => { pagar(c.valor); const nome = novoApoio('seguranca'); return nome ? `Prejuízo de ${fmt(c.valor)}, mas ${nome} já começa amanhã: furto aqui, nunca mais.` : `Prejuízo de ${fmt(c.valor)}.`; } }] : []),
+      ];
+    },
+  },
 );
 
 // ---------- ações ----------
-function contratarApoio(tipo) {
+// coloca a pessoa no cargo (sem mexer na tela); devolve o nome ou null
+function novoApoio(tipo) {
   const g = ges(), def = GESTAO[tipo];
-  if (g[tipo] || !estado.empresa.cnpj) return;
-  if (tipo === 'rh' && equipe().length < def.minEquipe) return;
-  const usados = new Set([...equipe().map(f => f.nome.split(' ')[0]), g.rh && g.rh.nome, g.comercial && g.comercial.nome]);
+  if (g[tipo] || !estado.empresa.cnpj) return null;
+  if (def.minEquipe && equipe().length < def.minEquipe) return null;
+  const usados = new Set([...equipe().map(f => f.nome.split(' ')[0]), ...GESTAO.apoios.map(t => g[t] && g[t].nome)]);
   const nome = sorteia(GESTAO.nomes.filter(n => !usados.has(n)));
   g[tipo] = { nome, salario: def.salario, desde: estado.dia };
   stat('contratados');
   registrar(`${nome} foi contratado(a) como ${def.nome}.`);
   toast(`${nome} chegou: ${def.nome}!`, def.icone);
+  return nome;
+}
+function contratarApoio(tipo) {
+  if (!novoApoio(tipo)) return;
   salvar(); render(); abrirEquipe();
 }
 function dispensarApoio(tipo) {
@@ -168,12 +200,12 @@ function htmlGestaoEquipe() {
   const card = tipo => {
     const def = GESTAO[tipo], p = g[tipo], conf = confirmando === 'apoio:' + tipo;
     const extra = tipo === 'comercial' ? ` (+${Math.round((ehB2B() ? def.procuraB2B : def.procura) * 100)}% de procura)` : '';
+    const trava = def.minEquipe && n < def.minEquipe ? `a partir de ${def.minEquipe} funcionários` : '';
     if (p) return `<div class="ben-card ativo">
         <span class="ben-icone">${def.icone}</span>
         <div class="ben-info"><strong>${esc(p.nome)} · ${def.nome}</strong><small>${def.desc}${extra} · ${fmt(p.salario)}/mês</small></div>
         <button class="btn-mini perigo ${conf ? 'confirmar' : ''}" data-dispensar-apoio="${tipo}">${conf ? `Confirmar? −${fmt(p.salario)}` : 'Dispensar'}</button>
       </div>`;
-    const trava = tipo === 'rh' && n < def.minEquipe ? `a partir de ${def.minEquipe} funcionários` : '';
     return `<div class="ben-card">
         <span class="ben-icone">${def.icone}</span>
         <div class="ben-info"><strong>${def.nome}</strong><small>${def.desc}${extra} · ${fmt(def.salario)}/mês${trava ? ' · ' + trava : ''}</small></div>
@@ -192,7 +224,7 @@ function htmlGestaoEquipe() {
           : `<button class="btn-mini" id="org-sistema" ${estado.dinheiro < GESTAO.sistema ? 'disabled' : ''} title="A bagunça cresce pela metade">💻 Sistema de gestão · ${fmt(GESTAO.sistema)}</button>`}
       </div>
     </div>` : '';
-  return `<h4>Gestão</h4>${bloco}<div class="lista-ben">${card('rh')}${card('comercial')}</div>`;
+  return `<h4>Gestão e apoio</h4>${bloco}<div class="lista-ben">${GESTAO.apoios.map(card).join('')}</div>`;
 }
 function ligarGestaoEquipe() {
   ui.overlay.querySelectorAll('[data-contratar-apoio]').forEach(b => b.onclick = () => contratarApoio(b.dataset.contratarApoio));

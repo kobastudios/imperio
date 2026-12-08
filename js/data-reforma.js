@@ -77,7 +77,13 @@ const MOVEIS = [
   { id: 'podcast', nome: 'Mesa de podcast', icone: '🎙️', preco: 950, w: 1, d: 1, segs: ['estudio', 'educacao'] },
   { id: 'planta', nome: 'Planta decorativa', icone: '🪴', preco: 60, w: 1, d: 1, segs: [] },
   { id: 'luminaria', nome: 'Luminária de pé', icone: '💡', preco: 90, w: 1, d: 1, segs: [] },
-  { id: 'bebedouro', nome: 'Bebedouro', icone: '🚰', preco: 120, w: 1, d: 1, segs: ['academia', 'coworking'] },
+  { id: 'bebedouro', nome: 'Bebedouro', icone: '🚰', preco: 120, w: 1, d: 1, segs: [] },
+  // bem-estar da equipe (descanso, copa, lazer, armários)
+  { id: 'puff', nome: 'Puff de descanso', icone: '🟠', preco: 150, w: 1, d: 1, segs: [] },
+  { id: 'frigobar', nome: 'Frigobar da equipe', icone: '🧃', preco: 380, w: 1, d: 1, segs: [] },
+  { id: 'armario', nome: 'Armário da equipe', icone: '🗄️', preco: 320, w: 1, d: 1, segs: [] },
+  { id: 'videogame', nome: 'Canto do videogame', icone: '🎮', preco: 650, w: 1, d: 1, segs: [] },
+  { id: 'pingpong', nome: 'Mesa de pingue-pongue', icone: '🏓', preco: 800, w: 2, d: 1, segs: [] },
   { id: 'tapete', nome: 'Tapete', icone: '🟥', preco: 120, w: 2, d: 2, piso: true, segs: [] },
   { id: 'kitLive', nome: 'Kit de live (ring light + tripé)', icone: '📱', preco: 450, w: 1, d: 1, segs: [] },
   // divisórias: paredes internas para separar ambientes (vao: o quadrado do meio fica livre para passar)
