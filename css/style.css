@@ -890,6 +890,23 @@ button { touch-action: manipulation; }
 .imp-topo { display: flex; gap: .6rem; align-items: flex-start; }
 .imp-topo > span { font-size: 1.6rem; line-height: 1; }
 .imp-topo div { display: flex; flex-direction: column; gap: .1rem; }
+/* grupo de empresas */
+.grupo-nome-linha { display: flex; gap: .4rem; margin-bottom: .5rem; }
+.grupo-nome-linha input { flex: 1; min-width: 0; font: inherit; font-weight: 800; font-size: 1.05rem; padding: .35rem .6rem; border: 2px solid var(--borda); border-radius: 10px; background: #fff; color: var(--tinta); }
+.grupo-sin { color: var(--azul) !important; }
+.grupo-opcoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: .5rem; margin-bottom: .8rem; }
+.grupo-opcao { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; column-gap: .5rem; text-align: left; background: #fff; border: 2px solid #e2e5ee; border-radius: 14px; padding: .55rem .65rem; font: inherit; color: var(--tinta); cursor: pointer; }
+.grupo-opcao:hover:not(:disabled) { border-color: var(--laranja); }
+.grupo-opcao.sel { border-color: var(--laranja); background: #fff6ea; }
+.grupo-opcao:disabled { opacity: .5; cursor: not-allowed; }
+.grupo-op-ic { grid-row: 1 / 4; font-size: 1.5rem; line-height: 1; }
+.grupo-opcao strong { font-size: .85rem; }
+.grupo-opcao small { font-size: .72rem; color: var(--tinta-2); }
+.grupo-opcao em { font-style: normal; font-weight: 800; font-size: .8rem; color: var(--laranja); margin-top: .25rem; }
+.grupo-ilegal { margin: .4rem 0 .6rem; }
+.grupo-ilegal summary { cursor: pointer; font-weight: 800; padding: .4rem 0; }
+.grupo-alerta { font-size: .7rem; background: var(--vermelho); color: #fff; border-radius: 99px; padding: .1rem .45rem; margin-left: .3rem; vertical-align: middle; }
+.grupo-sombra { font-style: italic; }
 .imp-topo small { color: var(--tinta-2); font-size: .78rem; }
 .imp-regiao { display: flex; justify-content: space-between; align-items: center; gap: .5rem; border-top: 1px dashed #e7e2d6; padding-top: .45rem; }
 .imp-info { display: flex; flex-direction: column; min-width: 0; }

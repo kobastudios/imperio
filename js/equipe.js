@@ -129,6 +129,7 @@ function atualizarEquipeDia(dia) {
       delta += bem < 10 ? -0.12 : bem / 100 * 0.45;
       if (temaAtivo()) delta += 0.25;             // decoração temática deixa todo mundo no clima
       delta += conforto.pos;                      // ar-condicionado e café
+      delta += humorGrupoDia();                   // parcerias com empresas do grupo (academia, salão...)
       if (carga < 0.5) delta += 0.15;
       if (f.salario > salarioMercado(f.hab) * 1.1) delta += 0.3;
     }
@@ -191,7 +192,7 @@ function acaoFuncionario(id, acao) {
     f.satisfacao = Math.min(100, f.satisfacao + 15); f.agrado = estado.dia;
     toast(`${f.nome} agora ganha ${fmt(f.salario)}/mês`, '📈');
   } else if (acao === 'treinar') {
-    const custo = EQUIPE_CONFIG.custoTreino * f.hab;
+    const custo = Math.round(EQUIPE_CONFIG.custoTreino * f.hab * multGrupoTreino());
     if (f.hab >= 5 || estado.dinheiro < custo) return;
     estado.dinheiro -= custo;
     f.hab++;
@@ -232,7 +233,7 @@ function abrirEquipe(manterConfirmacao = false) {
   const num = v => v.toFixed(1).replace('.', ',').replace(',0', '');
 
   const cards = equipe().map(f => {
-    const mercado = salarioMercado(f.hab), custoTreino = EQUIPE_CONFIG.custoTreino * f.hab, bonus = Math.round(f.salario * 0.5);
+    const mercado = salarioMercado(f.hab), custoTreino = Math.round(EQUIPE_CONFIG.custoTreino * f.hab * multGrupoTreino()), bonus = Math.round(f.salario * 0.5);
     const conf = confirmando === f.id;
     return `
       <div class="func-card">

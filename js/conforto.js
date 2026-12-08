@@ -108,10 +108,10 @@ function confortoSatisfacao() {
 function custoBeneficios() {
   let v = 0;
   if (temBeneficio('ar')) v += BENEFICIOS[0].mensal;
-  if (temBeneficio('cafe')) v += BENEFICIOS[1].porPessoa * (equipe().length + (conf().faxineira ? 1 : 0));
+  if (temBeneficio('cafe')) v += Math.round(BENEFICIOS[1].porPessoa * (equipe().length + (conf().faxineira ? 1 : 0)) * multGrupoCafe());
   return v;
 }
-const salarioFaxineira = () => conf().faxineira ? conf().faxineira.salario : 0;
+const salarioFaxineira = () => conf().faxineira ? Math.round(conf().faxineira.salario * multGrupoLimpeza()) : 0;   // lavanderia do grupo barateia
 
 // ---------- ações do painel ----------
 function contratarFaxineira() {

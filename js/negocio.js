@@ -49,7 +49,7 @@ function ambiente() {
 // equipe bem cuidada rende mais: até +12% pelo bem-estar da sala e +3% com decoração temática
 const multAmbienteEquipe = () => 1 + bemEstar().total / 100 * 0.12 + (temaAtivo() ? 0.03 : 0);
 function demandaEsperada() {
-  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal();
+  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal() * multGrupoProcura();
 }
 const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
 const prontoParaInaugurar = () =>
@@ -207,7 +207,7 @@ function encerrarDia() {
 
 function fecharMes() {
   const n = estado.negocio, o = op(), m = n.mes;
-  const contas = Math.round((o.fixo + aluguelPonto()) * dif().contas);
+  const contas = Math.round((o.fixo * multGrupoContas() + aluguelPonto() * multGrupoAluguel()) * dif().contas);   // solar e coworking do grupo ajudam
   let parcela = 0, quitado = false;
   if (n.emprestimo) {
     parcela = n.emprestimo.parcela;
@@ -225,7 +225,7 @@ function fecharMes() {
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, lives: m.lives || null,
     freelas: m.freelas || 0, freelaDias: m.freelaDias || 0,
   };
-  fecharMesImperio(rel);                       // regiões, franquias e investimentos
+  fecharMesImperio(rel); fecharMesGrupo(rel);                       // regiões, franquias e investimentos
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   registrarMesMetas(rel);

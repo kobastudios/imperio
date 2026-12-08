@@ -31,7 +31,7 @@ function patrimonio() {
   const moveis = estado.moveis.reduce((s, m) => s + ((defMovel(m.tipo) || {}).preco || 0) * 0.5, 0);
   const filiais = (estado.filiais || []).reduce((s, f) => s + defBairro(f.id).custo * 0.5, 0);
   const e = estado.negocio.emprestimo, divida = e ? e.parcela * e.restantes : 0;
-  return Math.round(estado.dinheiro + moveis + filiais + valorImperio() - divida);
+  return Math.round(estado.dinheiro + moveis + filiais + valorImperio() + valorGrupo() - divida);
 }
 
 // parte do nível atual: perder depois um requisito antigo (ex.: resgatar investimentos) não trava a escada
@@ -45,7 +45,7 @@ const nivelAtual = () => NIVEIS[estado.metas ? estado.metas.nivel : 0];
 // ---------- prêmios de nível ----------
 // vantagens permanentes: valem a partir do nível que as dá
 const temVantagem = n => !!estado && !!estado.metas && estado.metas.nivel >= n;
-const precoMovel = def => temVantagem(2) ? Math.round(def.preco * 0.9 / 10) * 10 : def.preco;
+const precoMovel = def => Math.round(def.preco * (temVantagem(2) ? 0.9 : 1) * multGrupoMoveis() / 10) * 10;
 const multProcuraNivel = () => temVantagem(10) ? 1.05 : 1;
 const multCustoFilial = () => temVantagem(14) ? 0.9 : 1;
 const movelLiberado = def => !def.nivel || temVantagem(def.nivel);

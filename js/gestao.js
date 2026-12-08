@@ -53,6 +53,7 @@ const quedaOrgDia = () => {
   let q = 0.14 * (n - 1);
   if (estado.sala.sujeira >= LIMPEZA.aviso) q += 0.1;
   if (ges().supervisor) q /= 2;
+  q *= multGrupoOrg();   // sistemas da software house do grupo
   return ges().sistema ? q / 2 : q;
 };
 const reuniaoPronta = () => estado.dia - ges().reuniao >= GESTAO.reuniao.intervalo;
