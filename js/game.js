@@ -94,7 +94,8 @@ let filtros = { ordem: 'padrao', cabeNoCaixa: false };
 // ---------- Utilidades ----------
 const fmt = n => `${CONFIG.moeda} ${Math.round(n).toLocaleString('pt-BR')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const barra = (n, tipo) => `<span class="barra barra-${tipo}">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span>`;
+const GRAUS = ['muito baixo', 'baixo', 'médio', 'alto', 'muito alto'];
+const barra = (n, tipo) => `<span class="nota nota-${tipo}" title="${n} de 5"><span class="nota-pts">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span><em>${GRAUS[n - 1] || ''}</em></span>`;
 const segAtual = () => SEGMENTOS.find(s => s.id === estado.segmento);
 const emJogo = () => !naTitulo && estado.etapa === 'jogo';
 const ocupado = () => !ui.overlay.classList.contains('oculto') || !ui.dialogo.classList.contains('oculto');
@@ -151,6 +152,7 @@ function render() {
     corParede: CORES_PAREDE.find(c => c.id === (previaObra && previaObra.tipo === 'parede' ? previaObra.id : estado.sala.parede)) || null,
     piso: PISOS.find(p => p.id === (previaObra && previaObra.tipo === 'piso' ? previaObra.id : estado.sala.piso)) || null,
     moveis: estado.moveis,
+    porta: portaY(),
     construcao: obraAberta,
     funcionarios: visEq,
     parados: jogando && estado.segmento ? moveisEmOperacao().parados.map(m => {
@@ -555,6 +557,11 @@ function aoClicar(id, x, y) {
     else toast('Abra 🔨 Reforma para mover ou vender móveis', '💡');
     return;
   }
+  if (id === 'porta') {
+    if (obraAberta) abrirMenuPorta(x, y);
+    else toast('Abra 🔨 Reforma para mudar a porta de lugar', '💡');
+    return;
+  }
   if (/^f\d+$/.test(id)) return abrirEquipe();
   if (id === 'notebook') return abrirNotebook();
   if (id === 'celular') return abrirCelular();
@@ -566,9 +573,10 @@ function aoClicar(id, x, y) {
 function aoPassar(id, x, y) {
   if (!id || !emJogo() || ocupado()) { ui.tooltip.classList.add('oculto'); return; }
   let texto = id === 'voce' ? estado.nome : ROTULOS_OBJETOS[id];
+  if (id === 'porta') texto = obraAberta ? 'Porta de entrada — clique para mudar de lugar' : 'Porta de entrada';
   if (/^m\d+$/.test(id)) {
     const m = estado.moveis[+id.slice(1)];
-    texto = m ? defMovel(m.tipo).nome + (obraAberta ? (defMovel(m.tipo).fixa ? ' — clique para mover' : ' — clique para mover ou vender') : '') : '';
+    texto = m ? nomeMovel(m) + (obraAberta ? (podeVender(defMovel(m.tipo)) ? ' — clique para mover ou vender' : defMovel(m.tipo).troca && !m.estilo ? ' — clique para mover ou trocar' : ' — clique para mover') : '') : '';
   }
   if (/^f\d+$/.test(id)) {
     const f = equipe()[+id.slice(1)];
@@ -744,22 +752,89 @@ function telaPainel() {
 }
 
 // ---------- Celular ----------
+// Conversa com o tio: a última mensagem dele ganha respostas prontas, e ele responde de volta.
+// O assunto da mensagem escolhe as respostas (a primeira regra que casar vale).
+const CONVERSAS = [
+  { assunto: /esquema|histórias|não gostei|Operação/i, opcoes: [
+    ['Calma, tio, tá tudo sob controle.', 'Controle de quem, criança? Polícia não avisa antes. Pensa bem no que tá fazendo.'],
+    ['O senhor tem razão. Vou cortar isso.', 'Isso me deixa em paz. Nome limpo vale mais que qualquer lucro rápido. 🙏'],
+  ] },
+  { assunto: /sozinho|Contrat/i, opcoes: [
+    ['Tô de olho nos candidatos, tio.', 'Contrata gente melhor que você. Esse é o truque que ninguém conta.'],
+    ['Ainda não cabe no caixa…', 'Então começa com um. Um bom funcionário paga o próprio salário rapidinho.'],
+  ] },
+  { assunto: /verão|ar-condicionado|calor|frio/i, opcoes: [
+    ['Vou ver um ar-condicionado já!', 'Faz isso. Equipe derretendo não atende ninguém direito. 🥵'],
+    ['Dá pra aguentar mais um pouco…', 'Aguentar dá. Render é que não rende. Depois não diz que não avisei!'],
+  ] },
+  { assunto: /bate-cabeça|ninguém sabe|quem cuida/i, opcoes: [
+    ['Preciso organizar isso, né?', 'Precisa! Cada um com sua tarefa e alguém olhando o todo. Dá uma olhada na gestão.'],
+    ['Eles vão se entender sozinhos.', 'Hmm… em trinta anos de comércio, nunca vi isso acontecer. 😅'],
+  ] },
+  { assunto: /sala|reforma|dá um jeito|teia/i, opcoes: [
+    ['Pode deixar, já tô arregaçando as mangas!', 'Esse é o espírito! Começa pela faxina que o resto vem. 🧹'],
+    ['Tá feia assim mesmo, tio? 😅', 'Feia não, tá… "com potencial". Uma pintura e ninguém reconhece!'],
+  ] },
+  { assunto: /chave|capricha/i, opcoes: [
+    ['Achei a chave! Obrigado(a) pela chance, tio.', 'Obrigado nada, faz render! Qualquer coisa me chama aqui. 😉'],
+    ['Que sala é essa, tio? Tá cheia de tralha!', 'Hahaha! Tralha com história. Joga fora o que não presta e fica com o que serve.'],
+  ] },
+  { assunto: /prêmio|nível|subido/i, opcoes: [
+    ['Valeu, tio! Bora pro próximo nível.', 'É assim que se fala! Degrau por degrau. 🪜'],
+    ['Nem acredito que cheguei aqui.', 'Eu acredito. Sempre acreditei, desde a salinha.'],
+  ] },
+  { assunto: /parab|orgulho|inaugura|reconheci|Gostei|jornal|Magnata|FILIAL|Bilion|Outro país|TV|cidade/i, opcoes: [
+    ['Valeu, tio! Sem o senhor nada disso existia. 🙏', 'Que nada! O mérito é todo seu. Mas aceito um cafezinho de graça aí. ☕'],
+    ['Obrigado(a)! Ainda tem muito chão pela frente.', 'Isso! Pé no chão e olho no caixa. Esse é o segredo.'],
+    ['Vem conhecer pessoalmente!', 'Vou sim! Domingo passo aí com a sua tia. 😄'],
+  ] },
+];
+const CONVERSA_PADRAO = [
+  ['Valeu pela força, tio! 💪', 'Tô sempre aqui. Qualquer coisa, me liga.'],
+  ['Pode deixar, vou ficar de olho.', 'Bom! Quem cuida do próprio negócio não precisa de sorte.'],
+];
+const doTio = m => !m.de || m.de === 'Tio Ernesto';
+const opcoesConversa = m => ((CONVERSAS.find(c => c.assunto.test(m.texto)) || {}).opcoes || CONVERSA_PADRAO).map(([eu, tio]) => [flex(eu), flex(tio)]);
+let tioDigitando = false;
+
 function abrirCelular() {
   estado.naoLidas = 0;
   salvar();
   render();
+  const msgs = estado.mensagens;
+  // só a última mensagem do tio espera resposta; as antigas ficam como "vistas"
+  const ultima = msgs.length && doTio(msgs[msgs.length - 1]) && !msgs[msgs.length - 1].resposta ? msgs[msgs.length - 1] : null;
+  const opcoes = ultima ? opcoesConversa(ultima) : [];
+  const html = msgs.map(m => `
+    <div class="msg">${doTio(m) ? '' : `<b class="msg-de">${esc(m.de)}</b>`}${esc(m.texto)}</div>
+    ${m.resposta ? `<div class="msg msg-minha">${esc(m.resposta)}</div>` : ''}
+    ${m.volta ? `<div class="msg">${esc(m.volta)}</div>` : ''}`).join('');
   abrirOverlay(`
     <div class="celular-ui">
       <div class="cel-topo"><span>9:41</span><span>📶 🔋</span></div>
       <div class="cel-contato">
         <span class="cel-avatar">👴</span>
-        <div><strong>Tio Ernesto</strong><small>online</small></div>
+        <div><strong>Tio Ernesto</strong><small>${tioDigitando ? 'digitando…' : 'online'}</small></div>
         <button class="nav-fechar" id="fechar-cel" aria-label="Fechar">✕</button>
       </div>
-      <div class="cel-msgs">${estado.mensagens.map(m => `<div class="msg">${esc(m.texto)}</div>`).join('')}</div>
+      <div class="cel-msgs" id="cel-msgs">${html}${tioDigitando ? '<div class="msg msg-digitando"><i></i><i></i><i></i></div>' : ''}</div>
+      ${opcoes.length && !tioDigitando ? `<div class="cel-respostas">${opcoes.map(([eu], i) => `<button class="cel-resposta" data-resp="${i}">${esc(eu)}</button>`).join('')}</div>` : ''}
       <div class="cel-barra"></div>
     </div>`, 'fechavel');
+  const caixa = $('cel-msgs'); caixa.scrollTop = caixa.scrollHeight;   // conversa sempre aberta no fim
   $('fechar-cel').onclick = fecharOverlay;
+  ui.overlay.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => {
+    const [eu, tio] = opcoes[+b.dataset.resp];
+    ultima.resposta = eu;
+    tioDigitando = true;
+    abrirCelular();
+    setTimeout(() => {
+      tioDigitando = false;
+      ultima.volta = tio;
+      salvar();
+      if (ui.overlay.querySelector('.celular-ui')) { abrirCelular(); som('notificacao'); }
+    }, 1400 + Math.random() * 900);
+  });
 }
 
 // ---------- Menu ----------
@@ -769,7 +844,7 @@ function abrirMenu() {
       <h2>☰ Menu</h2>
       <div class="acoes coluna" id="menu-acoes">
         <button class="btn btn-primario" id="m-voltar">Voltar ao jogo</button>
-        <button class="btn" id="m-ranking">🏆 Ranking</button>
+        <button class="btn" id="m-ranking">🏆 Ranking${rankingLiberado() ? "" : ` <small>🔒 nível ${RANKING_NIVEL}</small>`}</button>
         <button class="btn" id="m-personagem">✏️ Editar personagem</button>
         <button class="btn" id="m-config">⚙️ Configurações</button>
         <button class="btn btn-fundador" id="m-fundador">👑 Pacote Fundador</button>

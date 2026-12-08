@@ -48,7 +48,7 @@ function postosDetalhados() {
     if (postos.some(p => p.tile === t)) return false;
     const teste = [...postos.map(p => p.tile), t];
     const bloqueados = new Set([...livresBase, ...teste.map(p => p.join(','))]);
-    return unicos.filter(u => !teste.includes(u)).some(r => caminhoBFS([0, 5], r, bloqueados));
+    return unicos.filter(u => !teste.includes(u)).some(r => caminhoBFS(PORTA(), r, bloqueados));
   };
   const tileUnico = a => unicos.find(u => u[0] === a.tile[0] && u[1] === a.tile[1]);
   for (const m of moveisEmOperacao().operados) {

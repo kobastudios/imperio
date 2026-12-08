@@ -141,7 +141,7 @@ function celebrarNivel(i) {
   salvar(); render();
   abrirOverlay(`
     <div class="card card-nivel">
-      <div class="nivel-raios"></div>
+      <div class="nivel-fundo"><div class="nivel-raios"></div></div>
       <div class="evento-selo selo-ouro">Novo nível · ${i}</div>
       <div class="nivel-icone">${n.icone}</div>
       <h2>${n.nome}</h2>

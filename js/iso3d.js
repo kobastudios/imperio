@@ -503,8 +503,9 @@ const Iso3D = (() => {
     // rodapé e moldura do teto em relevo (a porta fica entre y 4,5 e 5,9 da parede esquerda)
     const corRodape = rep('pintura') ? '#f3efe6' : '#6e5a44', semSombra = { sombra: false };
     caixa(gD, 0, 0, 0, W, 0.035, 0.18, corRodape, semSombra);
-    caixa(gE, 0, 0, 0, 0.035, 4.5, 0.18, corRodape, semSombra);
-    if (D > 5.9) caixa(gE, 0, 5.9, 0, 0.035, D - 5.9, 0.18, corRodape, semSombra);
+    const py = Number.isInteger(st.porta) ? st.porta : 5, p0 = py - 0.5, p1 = py + 0.9;   // trecho da porta na parede
+    caixa(gE, 0, 0, 0, 0.035, p0, 0.18, corRodape, semSombra);
+    if (D > p1) caixa(gE, 0, p1, 0, 0.035, D - p1, 0.18, corRodape, semSombra);
     caixa(gD, 0, 0, H - 0.1, W, 0.045, 0.1, '#f6f1e6', semSombra);
     caixa(gE, 0, 0, H - 0.1, 0.045, D, 0.1, '#f6f1e6', semSombra);
 
@@ -553,39 +554,53 @@ const Iso3D = (() => {
     quad([[5.1, 0.08, 2.6], [7.1, 0.08, 2.6], [7.9, 2.6, 0.02], [5.9, 2.6, 0.02]], fx * 0.25);
     if (rep('janelas')) quad([[1.6, 0.1, 0.01], [3.2, 0.1, 0.01], [4.0, 2.7, 0.01], [2.4, 2.7, 0.01]], fx * 0.6);
 
-    // paredes estragadas: pôster rasgado / reformadas: quadro
+    // paredes estragadas: pôster rasgado / reformadas: quadro. Se a porta mudou para cima deles, vão para depois dela
+    const gDeco = new T3.Group(); gE.add(gDeco);
+    if (p0 < 3.1 && p1 > 0.9) gDeco.position.z = p1 + 0.4 - 1.0;
     if (!rep('paredes')) {
-      naEsq(gE, 1.8, 2.9, 1.3, 2.4, '#e6d3a3', 0.02);
-      naEsq(gE, 1.95, 2.75, 1.75, 2.3, '#c86b4a', 0.025, { opac: 0.6 });
-      const ponta = naEsq(gE, 2.5, 2.9, 2.25, 2.6, '#c4ae7c', 0.03);
+      naEsq(gDeco, 1.8, 2.9, 1.3, 2.4, '#e6d3a3', 0.02);
+      naEsq(gDeco, 1.95, 2.75, 1.75, 2.3, '#c86b4a', 0.025, { opac: 0.6 });
+      const ponta = naEsq(gDeco, 2.5, 2.9, 2.25, 2.6, '#c4ae7c', 0.03);
       ponta.rotation.x = 0.4;
     } else if (rep('pintura') && !st.mapa) {
-      naEsq(gE, 1.7, 3.0, 1.4, 2.5, '#2d2a3e', 0.05);
-      planoParede(gE, 'esq', 1.8, 2.9, 1.5, 2.4, new T3.MeshStandardMaterial({ map: texQuadro(), roughness: 0.6 }), 0.056);
+      naEsq(gDeco, 1.7, 3.0, 1.4, 2.5, '#2d2a3e', 0.05);
+      planoParede(gDeco, 'esq', 1.8, 2.9, 1.5, 2.4, new T3.MeshStandardMaterial({ map: texQuadro(), roughness: 0.6 }), 0.056);
     }
-    if (st.mapa > 0) construirMapa(gE, st.mapa);
-    for (let i = 0; i < st.medalhas; i++) {   // placas douradas: uma por nível de carreira
-      const y0 = 0.75 + i * 0.42;
-      naEsq(gE, y0, y0 + 0.32, 2.62, 3.05, '#6d4c2a', 0.04);
-      naEsq(gE, y0 + 0.05, y0 + 0.27, 2.68, 2.99, i === 4 ? '#ffd700' : '#e8b84a', 0.05, { metal: 0.7, rough: 0.3 });
-      esfera(gE, 0.06, y0 + 0.16, 2.84, 0.04, '#fff3c4', { metal: 0.5, rough: 0.3 });
+    if (st.mapa > 0) construirMapa(gDeco, st.mapa);
+    // placas douradas: uma por nível de carreira. Cabem sempre na parede (antes passavam do fim dela nos níveis altos)
+    // e pulam o trecho do letreiro em cima da porta.
+    {
+      const n = st.medalhas || 0, pula = st.letreiro ? [py - 0.8, py + 1.2] : null;
+      const livre = D - 1.0 - (pula ? 2.0 : 0), passo = n ? Math.min(0.42, livre / n) : 0.42, larg = Math.min(0.32, passo * 0.82);
+      let y0 = 0.75;
+      for (let i = 0; i < n; i++) {
+        if (pula && y0 + larg > pula[0] && y0 < pula[1]) y0 = pula[1];
+        naEsq(gE, y0, y0 + larg, 2.62, 3.05, '#6d4c2a', 0.04);
+        naEsq(gE, y0 + larg * 0.16, y0 + larg * 0.84, 2.68, 2.99, i === 4 ? '#ffd700' : '#e8b84a', 0.05, { metal: 0.7, rough: 0.3 });
+        esfera(gE, 0.06, y0 + larg / 2, 2.84, Math.min(0.04, larg * 0.14), '#fff3c4', { metal: 0.5, rough: 0.3 });
+        y0 += passo;
+      }
     }
 
-    // porta (abre quando um cliente chega perto)
-    naEsq(gE, 4.5, 5.9, 0, 2.45, '#5b3f27', 0.05);
-    porta = new T3.Group(); porta.position.set(0.06, 0, 4.6); gE.add(porta);
+    // porta (abre quando um cliente chega perto). Na reforma dá para clicar nela e mudar de lugar.
+    const gPorta = new T3.Group(); gPorta.userData.id = 'porta'; gE.add(gPorta);
+    naEsq(gPorta, p0, p1, 0, 2.45, '#5b3f27', 0.05);
+    porta = new T3.Group(); porta.position.set(0.06, 0, py - 0.4); gPorta.add(porta);
     const corPorta = rep('pintura') ? '#a0714a' : '#83603f';
     caixa(porta, 0, 0, 0, 0.05, 1.2, 2.35, corPorta, { map: texMadeira() });
     caixa(porta, 0.04, 0.15, 1.3, 0.02, 0.9, 0.85, '#000', { opac: 0.12 });
     caixa(porta, 0.04, 0.15, 0.2, 0.02, 0.9, 0.9, '#000', { opac: 0.12 });
     esfera(porta, 0.1, 1.08, 1.15, 0.045, '#e0b84a', { metal: 0.8, rough: 0.25 });
-    // capacho
-    caixa(g, 0.1, 4.7, 0, 0.7, 1.0, 0.02, '#6b5a45', { map: texTecido(), sombra: false });
+    // capacho: borda de borracha escura e miolo listrado, para não parecer um pedaço de piso sem reforma
+    caixa(g, 0.1, py - 0.3, 0, 0.7, 1.0, 0.022, '#2f2b28', { rough: 0.95, sombra: false });
+    caixa(g, 0.16, py - 0.24, 0.004, 0.58, 0.88, 0.022, '#b8874f', { map: texTecido(), rough: 1, sombra: false });
+    for (let k = 0; k < 4; k++) caixa(g, 0.16 + 0.07 + k * 0.13, py - 0.24, 0.006, 0.05, 0.88, 0.022, '#8f6438', { rough: 1, sombra: false });
+    pickaveis.push(gPorta);
 
     if (st.letreiro) {
-      naEsq(gE, 4.25, 6.15, 2.58, 3.2, '#2b2d42', 0.06);
-      planoParede(gE, 'esq', 4.3, 6.1, 2.62, 3.16, new T3.MeshBasicMaterial({ map: texTexto(st.letreiro, 1.8, 0.54, '#ffd27a', '#2b2d42') }), 0.062);
-      naEsq(gE, 4.25, 6.15, 2.56, 2.6, '#ff9f1c', 0.07, { emis: 0xff9f1c, emisI: 0.8 });
+      naEsq(gE, py - 0.75, py + 1.15, 2.58, 3.2, '#2b2d42', 0.06);
+      planoParede(gE, 'esq', py - 0.7, py + 1.1, 2.62, 3.16, new T3.MeshBasicMaterial({ map: texTexto(st.letreiro, 1.8, 0.54, '#ffd27a', '#2b2d42') }), 0.062);
+      naEsq(gE, py - 0.75, py + 1.15, 2.56, 2.6, '#ff9f1c', 0.07, { emis: 0xff9f1c, emisI: 0.8 });
     }
     if (st.cartaz) {
       const grupo = new T3.Group(); gD.add(grupo);
@@ -607,7 +622,7 @@ const Iso3D = (() => {
       luzesParede.push({ luz, bulbo });
     };
     arandela('dir', 4.2);
-    if (rep('eletrica')) arandela('esq', 3.5);
+    if (rep('eletrica')) arandela('esq', 3.6 > py - 0.85 && 3.4 < py + 1.25 ? (py - 1.25 >= 0.6 ? py - 1.25 : py + 1.6) : 3.5);   // desvia da porta e do letreiro
     if (W >= 12) arandela('dir', 8.3);
     if (W >= 16) arandela('dir', 15.1);
 
@@ -805,7 +820,23 @@ const Iso3D = (() => {
       if (!rep('tralhas')) B(0.8, 0.15, 0.06, 0.3, 0.3, 0.32, '#8c9aa6', { metal: 0.4, rough: 0.4 });   // lata de tinta seca
     },
     // a mesa velha do tio (já vem na sala; dá para mover, não para vender)
-    mesaTio({ B }) {
+    mesaTio({ B, C, mv }) {
+      if (mv.estilo === 'executiva') {   // v1.33: trocada por uma mesa nova (o tampo fica na mesma altura do antigo)
+        const nogueira = '#4a3122', mad = { map: texMadeira(), rough: 0.35 }, metal = { metal: 0.75, rough: 0.28 };
+        B(0.25, 0.25, 0.94, 2.3, 1.3, 0.08, nogueira, mad);                          // tampo, topo em 1,02
+        B(0.24, 0.24, 0.915, 2.32, 1.32, 0.03, '#c9a24a', metal);                    // filete dourado
+        B(0.34, 0.36, 0, 0.07, 1.08, 0.915, '#2b2d31', metal);                       // painel lateral esquerdo
+        B(0.41, 0.36, 0.2, 1.3, 0.05, 0.7, nogueira, mad);                           // painel de fundo
+        B(1.72, 0.36, 0, 0.72, 1.12, 0.915, '#5a3c29', mad);                          // gaveteiro
+        [0.12, 0.42, 0.7].forEach(z => {
+          B(1.75, 1.47, z, 0.66, 0.02, 0.24, '#6b4a33', mad);                        // frentes das gavetas
+          B(1.98, 1.49, z + 0.1, 0.2, 0.025, 0.03, '#c9a24a', metal);                // puxadores
+        });
+        B(0.5, 0.45, 1.02, 0.5, 0.35, 0.012, '#2a2c33', { rough: 0.8 });             // descanso de couro
+        C(2.25, 0.5, 1.02, 0.07, 0.24, '#2b2d31', metal);                             // luminária de mesa: base
+        C(2.25, 0.5, 1.26, 0.11, 0.1, '#c9a24a', { geo: GEO.cone, ...metal });
+        return;
+      }
       const c = '#8a6440', m = { map: texMadeira() };
       [[0.45, 0.45], [2.25, 0.45], [0.45, 1.25], [2.25, 1.25]].forEach(([u, v]) => B(u, v, 0, 0.1, 0.1, 0.92, c, m));
       B(0.45, 0.5, 0.35, 1.9, 0.05, 0.57, '#76532f', m);
@@ -1362,6 +1393,73 @@ const Iso3D = (() => {
         else B(u0, 0.14, z0, larg - 0.1, 0.3, 0.22, '#c9a46a', { rough: 1 });
       }
     },
+    // ---- v1.33: copa, verde e escritório ----
+    mesaAlmoco({ B, C, S }) {   // mesa comprida de refeitório com dois bancos, pratos e uma jarra
+      const mad = { map: texMadeira() }, metal = { metal: 0.6, rough: 0.35 };
+      [[0.35, 0.65], [2.6, 0.65], [0.35, 1.3], [2.6, 1.3]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.72, '#3d4047', metal));
+      B(0.25, 0.55, 0.72, 2.5, 0.9, 0.06, '#e3c79c', mad);                       // tampo
+      [[0.08, 0.2], [0.08, 1.6]].forEach(([u, v]) => {                            // bancos dos dois lados
+        B(u + 0.25, v + 0.05, 0, 0.05, 0.05, 0.42, '#3d4047', metal); B(u + 2.45, v + 0.05, 0, 0.05, 0.05, 0.42, '#3d4047', metal);
+        B(u + 0.1, v, 0.42, 2.7, 0.22, 0.05, '#c99c64', mad);
+      });
+      [[0.7, 0.75], [1.5, 0.75], [2.3, 0.75], [0.7, 1.2], [1.5, 1.2], [2.3, 1.2]].forEach(([u, v], k) => {
+        C(u, v, 0.78, 0.13, 0.015, '#f6f3ee', { rough: 0.3 });                   // prato
+        S(u, v, 0.8, 0.06, ['#e8a23a', '#7cb85a', '#d9573b'][k % 3], { rough: 0.6 }).scale.y *= 0.4;   // comida
+      });
+      C(1.1, 0.97, 0.78, 0.06, 0.18, '#bfe3f2', { opac: 0.55, rough: 0.05 });     // jarra de suco
+      C(1.9, 0.97, 0.78, 0.04, 0.1, '#ffffff', { rough: 0.4 });                    // copo
+    },
+    microondas({ B, C, L }) {   // bancada com armário, micro-ondas e chaleira
+      const mad = { map: texMadeira() }, inox = { metal: 0.7, rough: 0.25 };
+      B(0.06, 0.1, 0, L - 0.12, 0.78, 0.88, '#f1ede4', { rough: 0.5 });            // armário
+      B(L / 2 - 0.02, 0.87, 0.1, 0.04, 0.02, 0.7, '#d8d2c6');                      // divisão das portas
+      [L / 2 - 0.2, L / 2 + 0.12].forEach(u => B(u, 0.89, 0.6, 0.08, 0.02, 0.025, '#8a8f98', inox));   // puxadores
+      B(0.03, 0.06, 0.88, L - 0.06, 0.86, 0.05, '#4b4f57', { rough: 0.35 });        // tampo de granito
+      B(0.2, 0.18, 0.93, 0.75, 0.5, 0.42, '#e9ecef', inox);                         // micro-ondas
+      B(0.24, 0.69, 0.98, 0.5, 0.01, 0.32, '#1d2127', { rough: 0.1 });              // porta de vidro escura
+      B(0.8, 0.69, 1.0, 0.1, 0.01, 0.28, '#3b414c');                                // painel
+      C(1.45, 0.45, 0.93, 0.12, 0.2, '#d9573b', { rough: 0.35 });                   // chaleira
+      C(1.45, 0.45, 1.13, 0.05, 0.04, '#2b2d31');
+      C(1.75, 0.4, 0.93, 0.05, 0.11, '#ffffff');                                    // canecas
+      C(1.85, 0.55, 0.93, 0.05, 0.11, '#2ea8e6');
+    },
+    bistro({ B, C, S }) {   // mesinha redonda alta com duas banquetas e um café
+      const metal = { metal: 0.7, rough: 0.3 };
+      C(0.5, 0.5, 0, 0.18, 0.03, '#2b2d31', metal); C(0.5, 0.5, 0.03, 0.025, 0.95, '#2b2d31', metal);
+      C(0.5, 0.5, 0.98, 0.3, 0.04, '#e9e2d6', { rough: 0.3 });
+      C(0.45, 0.45, 1.02, 0.045, 0.08, '#ffffff'); S(0.62, 0.56, 1.04, 0.05, '#d99a4e').scale.y *= 0.5;   // xícara e croissant
+      [[0.12, 0.85], [0.88, 0.15]].forEach(([u, v]) => {
+        C(u, v, 0, 0.11, 0.02, '#2b2d31', metal); C(u, v, 0.02, 0.02, 0.62, '#2b2d31', metal);
+        C(u, v, 0.64, 0.14, 0.05, '#c9a24a', { map: texTecido() });
+      });
+    },
+    jardim({ B, S, L }) {   // painel de plantas encostado na parede, com regador no pé
+      B(0.08, 0.06, 0, L - 0.16, 0.14, 2.2, '#5b4532', { map: texMadeira() });
+      const verdes = ['#2f8f43', '#3fa34d', '#4bb459', '#57c065', '#2d7a3e'];
+      for (let i = 0; i < 9; i++) for (let k = 0; k < 7; k++) {
+        const u = 0.2 + i * (L - 0.4) / 8 + (k % 2) * 0.06, z = 0.25 + k * 0.28;
+        S(u, 0.22, z, 0.11 + rnd(i * 7 + k) * 0.05, verdes[(i + k) % verdes.length], { rough: 0.6 }).scale.y *= 0.85;
+      }
+      [0.55, 1.35].forEach((u, k) => S(u, 0.28, 0.9 + k * 0.7, 0.05, k ? '#f2c14e' : '#e84a5f'));   // florzinhas
+      B(L - 0.45, 0.45, 0, 0.22, 0.16, 0.18, '#2ea8e6', { rough: 0.4 });           // regador
+    },
+    impressora({ B, C }) {   // impressora grande sobre um gabinete, com papel saindo
+      B(0.12, 0.15, 0, 0.76, 0.7, 0.55, '#3b414c', { rough: 0.5 });                // gabinete
+      B(0.15, 0.84, 0.12, 0.7, 0.02, 0.15, '#4b525e'); B(0.15, 0.84, 0.32, 0.7, 0.02, 0.15, '#4b525e');   // bandejas
+      B(0.1, 0.12, 0.55, 0.8, 0.76, 0.45, '#eceff3', { rough: 0.4 });              // corpo
+      B(0.14, 0.16, 1.0, 0.72, 0.68, 0.08, '#d9dde3', { rough: 0.4 });             // scanner
+      B(0.6, 0.85, 1.0, 0.25, 0.04, 0.08, '#1d2127', { emis: 0x4fb4f0, emisI: 0.6 });   // telinha
+      B(0.25, 0.7, 0.78, 0.45, 0.25, 0.01, '#ffffff');                              // folha saindo
+      C(0.82, 0.88, 0.87, 0.02, 0.01, '#2fb36d', { emis: 0x2fb36d, emisI: 1, deitadoV: true });   // luz verde
+    },
+    reciclagem({ B }) {   // três lixeiras coloridas lado a lado
+      [['#2ea8e6', '📄'], ['#e84a5f', ''], ['#f2c14e', '']].forEach(([cor], k) => {
+        const u = 0.06 + k * 0.3;
+        B(u, 0.25, 0, 0.27, 0.5, 0.62, cor, { rough: 0.45 });
+        B(u - 0.01, 0.24, 0.62, 0.29, 0.52, 0.05, '#2b2d31', { rough: 0.5 });
+        B(u + 0.08, 0.74, 0.35, 0.11, 0.02, 0.11, '#ffffff', { rough: 0.6 });       // etiqueta
+      });
+    },
     // ---- divisórias (paredes internas): pintadas com a mesma cor das paredes da sala ----
     divisoria({ B, L }) { paredeInterna(B, 0, L); },
     divisoria_porta({ B, L }) {
@@ -1487,7 +1585,7 @@ const Iso3D = (() => {
       return m;
     };
     const S = (u, v, z, r, c, op = {}) => esfera(m0, u, v, z, r, c, aplicar(op));
-    DESENHOS[tipo]({ B, C, S, L: def.w, D: def.d });
+    DESENHOS[tipo]({ B, C, S, L: def.w, D: def.d, mv: o.mv || {} });
     if (!o.fantasma) fundir(m0);
     girarGrupo(m0, rot, def.w, def.d);
     return g;
@@ -1506,7 +1604,8 @@ const Iso3D = (() => {
     tronco: compartilhar(new T3.LatheGeometry(PERFIL_TRONCO, 28)),
     // avental: a mesma forma, só a parte da frente, um pouco maior e descendo até as coxas
     avental: compartilhar(new T3.LatheGeometry(perfil([[0.168, -0.46], [0.175, -0.3], [0.17, -0.2], [0.174, -0.1], [0.181, 0.02], [0.192, 0.13], [0.19, 0.19]]), 14, -0.95, 1.9)),
-    saia: compartilhar(new T3.LatheGeometry(perfil([[0, 0.02], [0.15, 0.02], [0.17, -0.06], [0.205, -0.2], [0.245, -0.34], [0.25, -0.37], [0, -0.37]]), 24)),
+    // perfil de baixo para cima (como o tronco): de cima para baixo as faces ficavam do avesso e a saia "sumia" de um lado
+    saia: compartilhar(new T3.LatheGeometry(perfil([[0, -0.37], [0.25, -0.37], [0.245, -0.34], [0.205, -0.2], [0.17, -0.06], [0.15, 0.02], [0, 0.02]]), 24)),
     camiseta: compartilhar(new T3.LatheGeometry(perfil([[0.16, -0.22], [0.165, -0.1], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.26, 0.52)),
     quadril: compartilhar(new T3.LatheGeometry(perfil([[0, -0.1], [0.1, -0.1], [0.155, -0.06], [0.168, 0.0], [0.162, 0.06], [0.15, 0.09], [0, 0.09]]), 24)),
     perna: compartilhar(new T3.CapsuleGeometry(0.072, 0.44, 6, 14)),
@@ -1624,7 +1723,7 @@ const Iso3D = (() => {
         const prende = malha(GEO.cil, material('#e6b8a2', fosco), cabeca); prende.scale.set(0.07, 0.02, 0.07); prende.position.set(0, 0.165, -0.12); prende.rotation.x = -0.7;
       }
       if (estilo === 'moicano') {
-        cap.scale.set(0.97, 0.7, 0.97);
+        cap.scale.set(0.975, 0.95, 0.975);   // raspado rente, mas cobrindo a cabeça toda (achatado demais, a pele "vazava" por cima)
         for (let i = 0; i < 5; i++) tufo(0, 0.2 + Math.sin(i / 4 * Math.PI) * 0.035, 0.13 - i * 0.07, 0.035, 0.07, 0.05, -0.3 + i * 0.15);
       }
     }
@@ -1914,7 +2013,7 @@ const Iso3D = (() => {
       if (!o.fixo) pickaveis.push(g);
     });
     st.moveis.forEach((mv, i) => {
-      const g = construirMovel(mv.tipo, mv.rot), def = defMovel(mv.tipo);
+      const g = construirMovel(mv.tipo, mv.rot, { mv }), def = defMovel(mv.tipo);
       if (def && !def.piso && !def.divisoria) {   // parede já tem sombra própria (fica na borda, não no meio)
       const [w, d] = tamanho(def, mv.rot); g.add(sombraContato(w / 2, d / 2, w + 0.35, d + 0.35, 0.5)); }
       if (mv.tipo === 'luminaria') {   // acende de verdade no fim do dia
@@ -1931,7 +2030,8 @@ const Iso3D = (() => {
     const linhaGrade = { opac: 0.7, sombra: false, emis: 0xffffff, emisI: 0.5 };
     for (let gx = 0; gx <= W; gx++) caixa(grupoGrade, gx - 0.015, 0, 0.008, 0.03, D, 0.004, '#ffffff', linhaGrade);
     for (let gy = 0; gy <= D; gy++) caixa(grupoGrade, 0, gy - 0.015, 0.008, W, 0.03, 0.004, '#ffffff', linhaGrade);
-    [[0, 4], [0, 5]].forEach(([gx, gy]) => caixa(grupoGrade, gx, gy, 0.012, 1, 1, 0.005, '#ff9f1c', { opac: 0.45, sombra: false }));
+    const pyG = Number.isInteger(st.porta) ? st.porta : 5;
+    [[0, pyG - 1], [0, pyG]].forEach(([gx, gy]) => caixa(grupoGrade, gx, gy, 0.012, 1, 1, 0.005, '#ff9f1c', { opac: 0.45, sombra: false }));
     sujo = false;
   }
 
@@ -1962,7 +2062,7 @@ const Iso3D = (() => {
     if (chave !== assinaturaFantasma) {
       assinaturaFantasma = chave;
       limparGrupo(grupoFantasma);
-      grupoFantasma.add(construirMovel(f.tipo, f.rot, { fantasma: true }));
+      grupoFantasma.add(construirMovel(f.tipo, f.rot, { fantasma: true, mv: { estilo: f.estilo } }));
       (typeof quadradosMovel === "function" ? quadradosMovel(def, f.rot) : [[0, 0]]).forEach(([i, j]) =>   // só os quadrados que a peça usa (L, passagem)
         caixa(grupoFantasma, i + 0.04, j + 0.04, 0.015, 0.92, 0.92, 0.01, ok ? '#2fb36d' : '#e84a5f', { opac: 0.55, sombra: false, emis: ok ? 0x2fb36d : 0xe84a5f, emisI: 0.4 }));
     }
@@ -2001,7 +2101,7 @@ const Iso3D = (() => {
       else if (parado && a.assento) m.sentar(t, m.seed, a.assento.altura);
       else m.parado(t, m.seed);
       m.piscar(t, m.seed);
-      if (a.x < 1.3 && Math.abs(a.y - 5.2) < 1.3) pertoDaPorta = true;
+      if (a.x < 1.3 && Math.abs(a.y - ((Number.isInteger(st.porta) ? st.porta : 5) + 0.2)) < 1.3) pertoDaPorta = true;
     });
     for (const [a, m] of modelosClientes) if (!vistos.has(a)) { grupoClientes.remove(m.g); descartar(m.g); modelosClientes.delete(a); }
     if (porta) porta.rotation.y += ((pertoDaPorta ? 1.25 : 0) - porta.rotation.y) * 0.15;
@@ -2059,8 +2159,11 @@ const Iso3D = (() => {
     if (!voce) return;
     const v = vocePos, mt = mesaTioAtual();
     if (!mt) { voce.parado(t, 0); voce.g.position.set(v.x, 0, v.y); return; }   // mesa sendo movida: espera parado
-    const CASA_VOCE = localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.27, 1.62);
-    const chave = `${mt.x},${mt.y},${mt.rot}`;
+    // com cadeira no seu lugar ao lado da mesa, a "casa" é a cadeira: senta de frente para a mesa
+    const [lx, ly] = localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.5, 1.5).map(Math.floor);
+    const cadeiraCasa = (st.moveis || []).some(m => m.tipo === 'cadeira' && m.x === lx && m.y === ly);
+    const CASA_VOCE = cadeiraCasa ? [lx + 0.5, ly + 0.5] : localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.27, 1.62);
+    const chave = `${mt.x},${mt.y},${mt.rot},${cadeiraCasa}`;
     if (casaVoce !== chave) {   // a mesa mudou de lugar: volta direto para o lado dela
       v.x = CASA_VOCE[0]; v.y = CASA_VOCE[1]; v.pts = null; v.rot = Math.PI / 4 - 0.2 + angFrente(mt.rot);
       casaVoce = chave;
@@ -2068,7 +2171,7 @@ const Iso3D = (() => {
     if (!v.pts) {
       v.espera -= dt;
       if (v.espera <= 0 && cb.caminho && !st.construcao && st.interativo) {
-        v.espera = 5 + Math.random() * 7;
+        v.espera = (cadeiraCasa ? 12 : 5) + Math.random() * 7;   // sentado, demora mais para levantar
         // na maior parte do tempo volta para perto da mesa; às vezes dá uma volta pela sala
         const destino = Math.random() < 0.45 ? [Math.floor(CASA_VOCE[0]), Math.floor(CASA_VOCE[1])]
           : [1 + Math.floor(Math.random() * (W - 2)), 1 + Math.floor(Math.random() * (D - 2))];
@@ -2080,7 +2183,8 @@ const Iso3D = (() => {
           v.i = 0;
         }
       }
-      voce.parado(t, 0);
+      const sentado = cadeiraCasa && Math.hypot(v.x - CASA_VOCE[0], v.y - CASA_VOCE[1]) < 0.05;
+      if (sentado) { v.rot = -Math.PI / 2 + angFrente(mt.rot); voce.sentar(t, 0, 0.5); } else voce.parado(t, 0);
     } else {
       let passo = 1.5 * dt;
       while (passo > 0 && v.i < v.pts.length - 1) {
@@ -2379,7 +2483,7 @@ const Iso3D = (() => {
   function idNoPonto(e) {
     if (!st.interativo || st.fantasma) return null;
     apontar(e);
-    const alvos = [...pickaveis.filter(p => !st.construcao || p.userData.id.startsWith('m')), ...(st.construcao ? [] : modelosEquipe.map(m => m.g))];
+    const alvos = [...pickaveis.filter(p => !st.construcao || p.userData.id.startsWith('m') || p.userData.id === 'porta'), ...(st.construcao ? [] : modelosEquipe.map(m => m.g))];
     const hit = ray.intersectObjects(alvos, true).find(h => h.object.visible);
     if (!hit) return null;
     for (let o = hit.object; o; o = o.parent) if (o.userData.id) return o.userData.id;
@@ -2521,7 +2625,7 @@ const Iso3D = (() => {
   }
 
   // O que muda a cena estática (o resto é animado a cada quadro)
-  const CHAVES_ESTATICAS = ['sujeira', 'reparos', 'corParede', 'piso', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador'];
+  const CHAVES_ESTATICAS = ['sujeira', 'reparos', 'corParede', 'piso', 'porta', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador'];
   function set(valores) {
     for (const k in valores) {
       if (k === 'escuro') st.escuroAlvo = valores[k];

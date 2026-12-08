@@ -5,7 +5,7 @@
 
 const rotinas = [];   // uma por posto, na mesma ordem de visuaisEquipe()
 const ROTINA = { vel: 1.7, almoco: 5, cafe: 3, papo: 4.5, chancePapo: 0.14 };
-const COPA_TIPOS = ['cafeteira', 'frigobar', 'bebedouro', 'geladeira', 'snacks'];
+const COPA_TIPOS = ['cafeteira', 'frigobar', 'bebedouro', 'geladeira', 'snacks', 'mesaAlmoco', 'microondas', 'bistro'];
 const DESCANSO_TIPOS = ['sofa', 'puff', 'poltrona', 'mesinha', 'pingpong', 'videogame'];
 const FALAS_ALMOCO = ['Hora do almoço! 🍱', 'Bateu a fome 😋', 'Vou comer e já volto'];
 const FALAS_ALMOCO_FORA = ['Vou almoçar ali fora 🍱', 'Já volto, vou comer!'];
@@ -60,14 +60,14 @@ function sairParaPausa(r, tipo) {
   }
   if (tipo !== 'almoco') return;
   // sem copa na sala: almoça fora e volta depois
-  const cam = caminhoBFS([r.px, r.py], [0, 5], bloq);
+  const cam = caminhoBFS([r.px, r.py], PORTA(), bloq);
   if (!cam) return;
-  Object.assign(r, { estado: 'indo', tipo: 'fora', pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), [-0.3, 5.3]], k: 0, destino: null, alvo: null, olha: null, papo: 0 });
+  Object.assign(r, { estado: 'indo', tipo: 'fora', pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), [-0.3, portaY() + 0.3]], k: 0, destino: null, alvo: null, olha: null, papo: 0 });
   falarRotina(r, sorteia(FALAS_ALMOCO_FORA), 1.8);
 }
 
 function voltarAoPosto(r) {
-  const deFora = r.estado === 'fora', inicio = deFora ? [0, 5] : [Math.floor(r.x), Math.floor(r.y)];
+  const deFora = r.estado === 'fora', inicio = deFora ? PORTA() : [Math.floor(r.x), Math.floor(r.y)];
   const bloq = tilesLivresBase();   // entre colegas dá para passar
   bloq.delete(inicio.join(',')); bloq.delete(`${r.px},${r.py}`);
   const cam = caminhoBFS(inicio, [r.px, r.py], bloq);

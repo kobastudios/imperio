@@ -6,7 +6,6 @@
 const PRONOMES = [
   { id: 'ele', rotulo: 'Ele', exemplo: 'Empresário de sucesso' },
   { id: 'ela', rotulo: 'Ela', exemplo: 'Empresária de sucesso' },
-  { id: 'elu', rotulo: 'Elu (neutro)', exemplo: 'Empresárie de sucesso' },
 ];
 const OPC_PELE = ['#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a1e'];
 const OPC_CABELO = ['#1c1c1c', '#3d2817', '#6b4423', '#a0522d', '#d4a017', '#b03a2e', '#9a9a9a', '#e8e1d0'];
@@ -55,38 +54,53 @@ function abrirCriacao(aoConcluir, editando = false) {
   let nome = editando ? estado.nome : '';
   const swatches = (lista, campo) => lista.map(c =>
     `<button type="button" class="swatch ${p[campo] === c ? 'ativo' : ''}" data-campo="${campo}" data-valor="${c}" style="--cor:${c}" aria-label="${c}"></button>`).join('');
+  // Uma coluna só, centralizada: o boneco fica fixo em cima e as escolhas vêm em páginas
+  // que se trocam para o lado (Você · Cabelo · Roupa), sem precisar rolar a tela.
+  const PAGINAS = ['🪪 Você', '💇 Cabelo', '👕 Roupa'];
+  let pagina = 0;
   abrirOverlay(`
     <div class="card card-criacao">
+      <h2>${editando ? '✏️ Editar personagem' : '🪪 Quem é você?'}</h2>
       <div class="criacao-previa">
         <canvas id="previa-personagem"></canvas>
         <button type="button" class="btn-mini" id="cri-aleatorio">🎲 Aleatório</button>
       </div>
-      <form class="criacao-form" id="form-criacao">
-        <h2>${editando ? '✏️ Editar personagem' : '🪪 Quem é você?'}</h2>
-        <label class="cri-rotulo">Nome</label>
-        <input id="cri-nome" maxlength="20" placeholder="Seu nome" autocomplete="off" required value="${esc(nome)}">
-        <label class="cri-rotulo">Como quer ser chamado(a)?</label>
-        <div class="cri-opcoes" id="cri-pronome">${PRONOMES.map(o => `
-          <button type="button" class="cri-opcao ${p.pronome === o.id ? 'ativo' : ''}" data-campo="pronome" data-valor="${o.id}">
-            <strong>${o.rotulo}</strong><small>${o.exemplo}</small></button>`).join('')}</div>
-        <label class="cri-rotulo">Tom de pele</label>
-        <div class="cri-swatches">${swatches(OPC_PELE, 'pele')}</div>
-        <label class="cri-rotulo">Cabelo</label>
-        <div class="cri-opcoes cri-opcoes-mini">${OPC_ESTILO.map(o => `
-          <button type="button" class="cri-opcao ${p.estilo === o.id ? 'ativo' : ''}" data-campo="estilo" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
-        <div class="cri-swatches">${swatches(OPC_CABELO, 'cabelo')}</div>
-        <label class="cri-rotulo">Roupa</label>
-        <div class="cri-opcoes cri-opcoes-mini">${OPC_ROUPA.map(o => `
-          <button type="button" class="cri-opcao ${p.roupa === o.id ? 'ativo' : ''}" data-campo="roupa" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
-        <label class="cri-rotulo" id="cri-rot-camisa">Cor da camiseta</label>
-        <div class="cri-swatches">${swatches(OPC_CAMISA, 'camisa')}</div>
-        <div id="cri-bloco-calca">
-          <label class="cri-rotulo">Cor da calça</label>
-          <div class="cri-swatches">${swatches(OPC_CALCA, 'calca')}</div>
-        </div>
+      <div class="cri-passos" role="tablist">${PAGINAS.map((t, i) => `<button type="button" class="cri-passo" data-pagina="${i}">${t}</button>`).join('')}</div>
+      <form class="criacao-form" id="form-criacao" novalidate>
+        <div class="cri-paginas"><div class="cri-trilho" id="cri-trilho">
+          <section class="cri-pagina">
+            <label class="cri-rotulo" for="cri-nome">Nome</label>
+            <input id="cri-nome" maxlength="20" placeholder="Seu nome" autocomplete="off" value="${esc(nome)}">
+            <label class="cri-rotulo">Como quer ser chamado(a)?</label>
+            <div class="cri-opcoes" id="cri-pronome">${PRONOMES.map(o => `
+              <button type="button" class="cri-opcao ${p.pronome === o.id ? 'ativo' : ''}" data-campo="pronome" data-valor="${o.id}">
+                <strong>${o.rotulo}</strong><small>${o.exemplo}</small></button>`).join('')}</div>
+            <label class="cri-rotulo">Tom de pele</label>
+            <div class="cri-swatches">${swatches(OPC_PELE, 'pele')}</div>
+          </section>
+          <section class="cri-pagina">
+            <label class="cri-rotulo">Estilo</label>
+            <div class="cri-opcoes cri-opcoes-mini">${OPC_ESTILO.map(o => `
+              <button type="button" class="cri-opcao ${p.estilo === o.id ? 'ativo' : ''}" data-campo="estilo" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
+            <label class="cri-rotulo">Cor do cabelo</label>
+            <div class="cri-swatches">${swatches(OPC_CABELO, 'cabelo')}</div>
+          </section>
+          <section class="cri-pagina">
+            <div class="cri-opcoes cri-opcoes-2">${OPC_ROUPA.map(o => `
+              <button type="button" class="cri-opcao ${p.roupa === o.id ? 'ativo' : ''}" data-campo="roupa" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
+            <label class="cri-rotulo" id="cri-rot-camisa">Cor da camiseta</label>
+            <div class="cri-swatches">${swatches(OPC_CAMISA, 'camisa')}</div>
+            <div id="cri-bloco-calca">
+              <label class="cri-rotulo">Cor da calça</label>
+              <div class="cri-swatches">${swatches(OPC_CALCA, 'calca')}</div>
+            </div>
+          </section>
+        </div></div>
+        <p class="cri-erro" id="cri-erro" hidden>Escreva seu nome para começar.</p>
         <div class="acoes">
-          ${editando ? '<button type="button" class="btn" id="cri-cancelar">Cancelar</button>' : ''}
-          <button class="btn btn-primario" type="submit">${editando ? 'Salvar' : 'Começar a jornada'}</button>
+          <button type="button" class="btn" id="cri-voltar">${editando ? 'Cancelar' : '‹ Voltar'}</button>
+          <button type="button" class="btn btn-primario" id="cri-proximo">Próximo ›</button>
+          <button class="btn btn-primario" type="submit" id="cri-fim">${editando ? 'Salvar' : 'Começar a jornada'}</button>
         </div>
       </form>
     </div>`);
@@ -94,6 +108,22 @@ function abrirCriacao(aoConcluir, editando = false) {
   const canvas = $('previa-personagem');
   const previa = Iso.retrato ? Iso.retrato(canvas) : null;
   if (!previa) canvas.parentElement.classList.add('sem-previa');
+  const irPara = i => {
+    pagina = Math.max(0, Math.min(PAGINAS.length - 1, i));
+    $('cri-trilho').style.transform = `translateX(${-pagina * 100}%)`;
+    ui.overlay.querySelectorAll('.cri-pagina').forEach((s, k) => s.inert = k !== pagina);
+    ui.overlay.querySelectorAll('.cri-passo').forEach((b, k) => b.classList.toggle('ativo', k === pagina));
+    const ultima = pagina === PAGINAS.length - 1;
+    $('cri-proximo').hidden = ultima && !editando;
+    $('cri-fim').hidden = !ultima && !editando;
+    $('cri-voltar').hidden = pagina === 0 && !editando;
+    $('cri-voltar').textContent = editando ? 'Cancelar' : '‹ Voltar';
+    if (editando) $('cri-proximo').hidden = true;
+  };
+  ui.overlay.querySelectorAll('.cri-passo').forEach(b => b.onclick = () => irPara(+b.dataset.pagina));
+  $('cri-proximo').onclick = () => irPara(pagina + 1);
+  $('cri-voltar').onclick = () => { if (editando) { fechar(); fecharOverlay(); } else irPara(pagina - 1); };
+  irPara(0);
   const atualizar = () => {
     ui.overlay.querySelectorAll('[data-campo]').forEach(b => b.classList.toggle('ativo', p[b.dataset.campo] === b.dataset.valor));
     const vestido = p.roupa === 'vestido';
@@ -107,15 +137,16 @@ function abrirCriacao(aoConcluir, editando = false) {
     p.pele = sorteia(OPC_PELE); p.cabelo = sorteia(OPC_CABELO); p.camisa = sorteia(OPC_CAMISA); p.estilo = sorteia(OPC_ESTILO).id; p.calca = sorteia(OPC_CALCA);
     if (typeof som === 'function') som('clique'); atualizar();
   };
-  const fechar = () => { if (previa) previa.parar(); };
-  const c = $('cri-cancelar');
-  if (c) c.onclick = () => { fechar(); fecharOverlay(); };
+  function fechar() { if (previa) previa.parar(); }
   const input = $('cri-nome');
   if (!editando) input.focus();
+  input.oninput = () => { $('cri-erro').hidden = true; };
   $('form-criacao').onsubmit = e => {
     e.preventDefault();
     const n = input.value.trim();
-    if (!n) return;
+    // Enter no nome (ou em qualquer página antes da última) só avança
+    if (!editando && pagina < PAGINAS.length - 1 && e.submitter !== $('cri-fim')) { if (n) irPara(pagina + 1); else $('cri-erro').hidden = false; return; }
+    if (!n) { irPara(0); $('cri-erro').hidden = false; input.focus(); return; }
     estado.nome = n;
     estado.perfil = p;
     fechar();

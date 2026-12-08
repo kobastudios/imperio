@@ -10,9 +10,17 @@ const escolhaVariante = {};        // reparo id → id da cor/piso escolhido
 let previaObra = null;              // { reparo, tipo, id }: cor/piso em prévia na sala, ainda não pago
 
 // Quadrados ocupados pelo que já existe na sala
-const OCUPADO_FIXO = [
-  [0, 5],                                           // passagem da porta
-];
+// v1.33: a porta de entrada pode mudar de lugar ao longo da parede da esquerda (estado.sala.porta = quadrado y).
+// A folha da porta ocupa de y-0,5 a y+0,9 na parede; não pode cair em cima de janela.
+const PORTA_PADRAO = 5;
+const portaY = () => (estado && estado.sala && Number.isInteger(estado.sala.porta)) ? estado.sala.porta : PORTA_PADRAO;
+const PORTA = () => [0, portaY()];                 // quadrado de passagem da porta (precisa ficar livre)
+const JANELAS_ESQ = () => [...(Iso.D >= 9 ? [[7.2, 8.6]] : []), ...(Iso.D >= 12 ? [[10.2, 11.6]] : [])];
+function portaCabe(y) {
+  if (y < 1 || y + 0.9 > Iso.D - 0.3) return false;
+  return !JANELAS_ESQ().some(([a, b]) => y - 0.5 < b + 0.1 && y + 0.9 > a - 0.1);
+}
+const OCUPADO_FIXO = () => [PORTA()];
 // a mesa do tio é um móvel (tipo 'mesaTio'); ao lado dela fica o seu lugar
 const MESA_TIO_INICIAL = { tipo: 'mesaTio', x: 3, y: 2, rot: 0 };
 // v1.29: a estante velha também virou móvel (encostada na parede da esquerda, como antes)
@@ -54,18 +62,19 @@ function garantirEstadoReforma() {
   estado.moveis = estado.moveis || [];
   // v1.19: a mesa do tio deixou de ser fixa e virou um móvel que dá para mover
   if (!estado.moveis.some(m => m.tipo === 'mesaTio')) estado.moveis.push({ ...MESA_TIO_INICIAL });
-  if (!estado.moveis.some(m => m.tipo === 'estanteVelha')) estado.moveis.push({ ...ESTANTE_VELHA_INICIAL });
+  if (!estado.sala.semEstanteVelha && !estado.moveis.some(m => m.tipo === 'estanteVelha')) estado.moveis.push({ ...ESTANTE_VELHA_INICIAL });
 }
 
 // ---------- ocupação do piso ----------
-function tilesOcupados() {
-  const s = new Set(OCUPADO_FIXO.map(p => p.join(',')));
+// semLugarVoce: o seu lugar ao lado da mesa do tio aceita uma cadeira (v1.33)
+function tilesOcupados(semLugarVoce = false) {
+  const s = new Set(OCUPADO_FIXO().map(p => p.join(',')));
   if (!reparoFeito('tralhas')) OCUPADO_TRALHAS.forEach(p => s.add(p.join(',')));
   estado.moveis.forEach(m => {
     const def = defMovel(m.tipo);
     if (!def || def.piso) return;
     quadradosMovel(def, m.rot).forEach(([i, j]) => s.add(`${m.x + i},${m.y + j}`));
-    if (m.tipo === 'mesaTio') s.add(lugarVoce(m.x, m.y, m.rot).join(','));
+    if (m.tipo === 'mesaTio' && !semLugarVoce) s.add(lugarVoce(m.x, m.y, m.rot).join(','));
   });
   return s;
 }
@@ -73,7 +82,7 @@ function tilesOcupados() {
 function podeColocar(tx, ty, w, d) {
   if (tx < 0 || ty < 0 || tx + w > Iso.W || ty + d > Iso.D) return false;
   if (colocando && defMovel(colocando.tipo).piso) return true;
-  const ocupados = tilesOcupados();
+  const ocupados = tilesOcupados(!!colocando && colocando.tipo === 'cadeira');
   // peça em L ou com passagem: só os quadrados que ela usa de verdade precisam estar livres
   const quadrados = colocando ? quadradosMovel(defMovel(colocando.tipo), colocando.rot) : [];
   if (quadrados.length) { if (quadrados.some(([i, j]) => ocupados.has(`${tx + i},${ty + j}`))) return false; }
@@ -126,6 +135,8 @@ function fecharObra() {
 function renderObra() {
   if (!obraAberta) return;
   const pct = estado.sala.conservacao;
+  // redesenhar (comprar, escolher amostra, confirmar um reparo) não volta a lista para o topo
+  const listaAntes = $("obra-lista"), rolagem = listaAntes && listaAntes.dataset.aba === abaObra ? listaAntes.scrollTop : 0;
   ui.obra.innerHTML = `
     <div class="obra-topo">
       <h2>🔨 Reforma</h2>
@@ -142,9 +153,10 @@ function renderObra() {
       <button class="aba ${abaObra === 'reparos' ? 'ativa' : ''}" data-aba="reparos">🧹 Reparos</button>
       <button class="aba ${abaObra === 'moveis' ? 'ativa' : ''}" data-aba="moveis">🛋️ Móveis</button>
     </div>
-    <div class="obra-lista" id="obra-lista">${abaObra === 'reparos' ? htmlReparos() : htmlMoveis()}</div>`;
+    <div class="obra-lista" id="obra-lista" data-aba="${abaObra}">${abaObra === 'reparos' ? htmlReparos() : htmlMoveis()}</div>`;
 
   ui.obra.classList.toggle('recolhida', obraRecolhida);
+  if (rolagem) $("obra-lista").scrollTop = rolagem;
   $('fechar-obra').onclick = fecharObra;
   $('recolher-obra').onclick = () => { obraRecolhida = !obraRecolhida; renderObra(); };
   ui.obra.querySelectorAll('.aba').forEach(b => b.onclick = () => { abaObra = b.dataset.aba; cancelarColocacao(); renderObra(); });
@@ -288,7 +300,7 @@ function iniciarColocacao(tipo, original = null) {
   if (!original && precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
   colocando = { tipo, rot: original ? original.rot : 0, original };
   ui.menuMovel.classList.add('oculto');
-  Iso.set({ fantasma: { tipo, rot: colocando.rot } });
+  Iso.set({ fantasma: { tipo, rot: colocando.rot, estilo: original && original.estilo } });
   ui.dicaObra.innerHTML = `${def.icone} <b>${def.nome}</b>${original ? '' : ' · ' + fmt(precoMovel(def))}
     <span>${toqueNaTela ? 'Toque' : 'Clique'} no chão para posicionar</span>
     <button class="btn-mini" id="girar">↻ Girar${toqueNaTela ? '' : ' (R)'}</button>
@@ -309,7 +321,7 @@ function avisoSemGente(def) {
 function girarColocacao() {
   if (!colocando) return;
   colocando.rot = ((colocando.rot || 0) + 1) % 4;
-  Iso.set({ fantasma: { tipo: colocando.tipo, rot: colocando.rot } });
+  Iso.set({ fantasma: { tipo: colocando.tipo, rot: colocando.rot, estilo: colocando.original && colocando.original.estilo } });
 }
 
 function cancelarColocacao() {
@@ -334,10 +346,13 @@ function colocarMovel(tx, ty) {
     estado.dinheiro -= precoMovel(def);
     toast(`${def.nome} comprado!`, def.icone);
   }
-  estado.moveis.push({ tipo: def.id, x: tx, y: ty, rot: colocando.rot });
+  // cadeira no seu lugar ao lado da mesa do tio: já vira de frente para a mesa (e você senta nela)
+  const mt = estado.moveis.find(m => m.tipo === 'mesaTio');
+  if (def.id === 'cadeira' && mt && lugarVoce(mt.x, mt.y, mt.rot).join() === [tx, ty].join()) colocando.rot = ((mt.rot || 0) + 1) % 4;
+  estado.moveis.push({ tipo: def.id, x: tx, y: ty, rot: colocando.rot, ...(colocando.original && colocando.original.estilo ? { estilo: colocando.original.estilo } : {}) });
   if (def.divisoria) {   // parede no lugar errado pode isolar o atendimento: avisa (sem impedir)
     const bloq = tilesLivresBase(), alcancados = new Set();
-    tilesAtendimentoBase().forEach(a => { const k = a.centro.join(','); if (!alcancados.has(k) && caminhoBFS([0, 5], a.tile, bloq)) alcancados.add(k); });
+    tilesAtendimentoBase().forEach(a => { const k = a.centro.join(','); if (!alcancados.has(k) && caminhoBFS(PORTA(), a.tile, bloq)) alcancados.add(k); });
     const isolados = estado.moveis.filter(m => op().servico[m.tipo]).length - alcancados.size;
     if (isolados > 0) toast(isolados === 1 ? 'Atenção: um móvel de atendimento ficou sem caminho a partir da porta. Deixe uma passagem!'
       : `Atenção: ${isolados} móveis de atendimento ficaram sem caminho a partir da porta. Deixe uma passagem!`, '🚧');
@@ -349,27 +364,77 @@ function colocarMovel(tx, ty) {
   salvar(); render(); renderObra();
 }
 
+// nome/ícone de um móvel já colocado (a mesa do tio pode ter virado mesa executiva)
+const nomeMovel = m => { const d = defMovel(m.tipo); return m.estilo && d.troca ? d.troca.nome : d.nome; };
+const iconeMovel = m => { const d = defMovel(m.tipo); return m.estilo && d.troca ? d.troca.icone : d.icone; };
+const podeVender = def => !def.fixa || !!def.revenda;
+
 function abrirMenuMovel(i, x, y) {
-  const m = estado.moveis[i], def = defMovel(m.tipo), valor = Math.round(def.preco / 2);
+  const m = estado.moveis[i], def = defMovel(m.tipo), valor = def.fixa ? def.revenda || 0 : Math.round(def.preco / 2);
+  const troca = def.troca && !m.estilo ? def.troca : null;
   ui.menuMovel.innerHTML = `
-    <div class="menu-movel-titulo">${def.icone} ${def.nome}</div>
+    <div class="menu-movel-titulo">${iconeMovel(m)} ${nomeMovel(m)}</div>
     <button class="btn-mini" id="mm-mover">↔️ Mover</button>
-    ${def.fixa ? '' : `<button class="btn-mini" id="mm-vender">💰 Vender por ${fmt(valor)}</button>`}`;
-  ui.menuMovel.style.left = Math.min(x, window.innerWidth - 220) + 'px';
-  ui.menuMovel.style.top = Math.min(y, window.innerHeight - 140) + 'px';
+    ${troca ? `<button class="btn-mini" id="mm-trocar" ${troca.preco > estado.dinheiro ? 'disabled' : ''}>✨ Trocar por ${troca.nome.toLowerCase()} · ${fmt(troca.preco)}</button>` : ''}
+    ${podeVender(def) ? `<button class="btn-mini" id="mm-vender">💰 Vender por ${fmt(valor)}</button>` : ''}`;
+  ui.menuMovel.style.left = Math.min(x, window.innerWidth - 240) + 'px';
+  ui.menuMovel.style.top = Math.min(y, window.innerHeight - 160) + 'px';
   ui.menuMovel.classList.remove('oculto');
   $('mm-mover').onclick = () => {
     const [orig] = estado.moveis.splice(i, 1);
     render();
     iniciarColocacao(orig.tipo, orig);
   };
-  if (!def.fixa) $('mm-vender').onclick = () => {
+  if (troca) $('mm-trocar').onclick = () => {
+    if (troca.preco > estado.dinheiro) return;
+    estado.dinheiro -= troca.preco;
+    m.estilo = 'executiva';
+    som('obra');
+    ui.menuMovel.classList.add('oculto');
+    salvar(); render(); renderObra();
+    toast(`Mesa nova! O notebook e o celular já estão em cima dela.`, troca.icone);
+  };
+  if (podeVender(def)) $('mm-vender').onclick = () => {
     estado.moveis.splice(i, 1);
+    if (m.tipo === 'estanteVelha') estado.sala.semEstanteVelha = true;   // não volta sozinha ao carregar o jogo
     estado.dinheiro += valor;
     ui.menuMovel.classList.add('oculto');
     salvar(); render(); renderObra();
-    toast(`${def.nome} vendido por ${fmt(valor)}`, '💰');
+    toast(`${nomeMovel(m)} vendido(a) por ${fmt(valor)}`, '💰');
   };
+}
+
+// ---------- porta de entrada: desliza pela parede da esquerda ----------
+// Procura, na direção pedida, o próximo lugar onde ela cabe (sem janela e com o quadrado livre de móveis).
+function proximaPorta(dir) {
+  const ocup = tilesOcupados();
+  for (let y = portaY() + dir; y >= 1 && y <= Iso.D - 2; y += dir) if (portaCabe(y) && !ocup.has(`0,${y}`)) return y;
+  return null;
+}
+function abrirMenuPorta(x, y) {
+  const ant = proximaPorta(-1), prox = proximaPorta(1);
+  ui.menuMovel.innerHTML = `
+    <div class="menu-movel-titulo">🚪 Porta de entrada</div>
+    <small class="menu-movel-dica">Os clientes entram por aqui. Deixe o quadrado da frente livre.</small>
+    <div class="menu-movel-linha">
+      <button class="btn-mini" id="mp-ant" ${ant === null ? 'disabled' : ''} title="Mais para o fundo">◀ Mover</button>
+      <button class="btn-mini" id="mp-prox" ${prox === null ? 'disabled' : ''} title="Mais para a frente">Mover ▶</button>
+    </div>`;
+  ui.menuMovel.style.left = Math.min(x, window.innerWidth - 240) + 'px';
+  ui.menuMovel.style.top = Math.min(y, window.innerHeight - 150) + 'px';
+  ui.menuMovel.classList.remove('oculto');
+  const mover = novo => {
+    if (novo === null) return;
+    estado.sala.porta = novo;
+    som('porta');
+    salvar(); render();
+    const bloq = tilesLivresBase();
+    const semCaminho = estado.segmento && tilesAtendimentoBase().some(a => !caminhoBFS(PORTA(), a.tile, bloq));
+    if (semCaminho) toast('Atenção: algum móvel de atendimento ficou sem caminho até a porta nova. Deixe uma passagem!', '🚧');
+    abrirMenuPorta(x, y);
+  };
+  $('mp-ant').onclick = e => { e.stopPropagation(); mover(ant); };
+  $('mp-prox').onclick = e => { e.stopPropagation(); mover(prox); };
 }
 
 document.addEventListener('click', e => {

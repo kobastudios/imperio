@@ -9,8 +9,8 @@
 // de 4 em diante, são precisos 2 itens para valer o total.
 const BEM_ESTAR = [
   { id: 'descanso', icone: '🛋️', nome: 'Canto de descanso', tipos: ['sofa', 'puff', 'poltrona'], max: 20 },
-  { id: 'copa', icone: '🧃', nome: 'Copa', tipos: ['frigobar', 'bebedouro', 'geladeira', 'cafeteira', 'snacks'], max: 20 },
-  { id: 'verde', icone: '🪴', nome: 'Verde', tipos: ['planta', 'mureta', 'aquario', 'costela'], max: 15 },
+  { id: 'copa', icone: '🧃', nome: 'Copa', tipos: ['frigobar', 'bebedouro', 'geladeira', 'cafeteira', 'snacks', 'mesaAlmoco', 'microondas', 'bistro'], max: 20 },
+  { id: 'verde', icone: '🪴', nome: 'Verde', tipos: ['planta', 'mureta', 'aquario', 'costela', 'jardim'], max: 15 },
   { id: 'lazer', icone: '🎮', nome: 'Lazer', tipos: ['videogame', 'pingpong'], max: 15 },
   { id: 'luz', icone: '💡', nome: 'Boa iluminação', tipos: ['luminaria', 'neon', 'arco'], max: 10 },
   { id: 'arte', icone: '🖼️', nome: 'Capricho na decoração', tipos: ['tapete', 'estante', 'trofeu', 'placa', 'estatua', 'coroa', 'relogio', 'lousa', 'nichos'], max: 10 },

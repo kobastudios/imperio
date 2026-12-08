@@ -97,7 +97,7 @@ const EXTRAS = {
 // prêmios: dinheiro em todo nível; vantagens e móveis em alguns
 const VANTAGENS = {
   2: 'Móveis 10% mais baratos', 5: 'Candidatos melhores: ninguém de 1 estrela', 8: 'Libera investir em renda fixa (🌎 Império)',
-  10: '+5% de procura todo dia', 12: 'Libera investir em imóveis', 14: 'Custos fixos das filiais 10% menores',
+  10: '+5% de procura todo dia · libera o 🏆 Ranking e as invasões', 12: 'Libera investir em imóveis', 14: 'Custos fixos das filiais 10% menores',
   15: 'Libera o fundo de ações', 18: 'Libera vender franquias da marca', 20: 'Libera expandir para cidades vizinhas',
   24: 'Libera abrir em capitais', 25: 'Royalties das franquias +20%', 30: 'Libera as metrópoles',
   33: 'Lucro das unidades regionais +5%', 35: 'Libera abrir no exterior', 38: 'Renda fixa rende +0,2% ao mês',

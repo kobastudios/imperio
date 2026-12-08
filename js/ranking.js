@@ -106,12 +106,20 @@ async function apagarMeusDados(conta) {
 }
 
 // ---------- tela ----------
+// O ranking abre junto com as invasões (nível 10): antes disso o jogador ainda está aprendendo.
+// Quem já tinha entrado no ranking antes desta regra continua dentro.
+const RANKING_NIVEL = 10;
+const rankingLiberado = () => temVantagem(RANKING_NIVEL) || (logado() && !!rk.apelido);
 let rkLista = null, rkErro = '', rkCarregando = false;
 function abrirRanking(voltar) {
   const fechar = voltar || fecharOverlay;
   let corpo;
   if (!rankingAtivo()) {
     corpo = '<div class="aviso aviso-info">🏗️ O ranking online ainda está sendo preparado. Volte numa próxima atualização!</div>';
+  } else if (!rankingLiberado()) {
+    const nv = (estado && estado.metas && estado.metas.nivel) || 0;
+    corpo = `<div class="aviso aviso-info">🔒 O ranking abre no <strong>nível ${RANKING_NIVEL}: ${NIVEIS[RANKING_NIVEL].icone} ${NIVEIS[RANKING_NIVEL].nome}</strong>, junto com as invasões entre jogadores. Primeiro firme o seu negócio; depois é hora de medir forças com os outros.</div>
+      <p class="sub-card">Você está no nível ${nv}${nv && NIVEIS[nv] ? ` (${NIVEIS[nv].icone} ${NIVEIS[nv].nome})` : ""}. Faltam ${Math.max(0, RANKING_NIVEL - nv)} nível(is).</p>`;
   } else if (!logado()) {
     corpo = `
       <p class="sub-card">Entre com seu email para aparecer no ranking. Não tem senha: chega um link no seu email e pronto.</p>

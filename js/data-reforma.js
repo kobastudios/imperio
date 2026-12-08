@@ -70,9 +70,9 @@ const PISOS = [
 //  segs: segmentos para os quais o móvel é "Recomendado"
 //  piso: true → fica no chão e não bloqueia outros móveis (ex.: tapete)
 const MOVEIS = [
-  // fixa: já vem na sala, não aparece na loja e não pode ser vendida (só movida)
-  { id: 'mesaTio', nome: 'Mesa do tio', icone: '🗄️', preco: 0, w: 3, d: 2, segs: [], fixa: true },
-  { id: 'estanteVelha', nome: 'Estante velha do tio', icone: '📚', preco: 0, w: 2, d: 1, segs: [], fixa: true },
+  // fixa: já vem na sala e não aparece na loja. revenda: dá para vender por esse valor; troca: dá para trocar por uma versão nova
+  { id: 'mesaTio', nome: 'Mesa do tio', icone: '🗄️', preco: 0, w: 3, d: 2, segs: [], fixa: true, troca: { nome: 'Mesa executiva', icone: '🪵', preco: 900 } },
+  { id: 'estanteVelha', nome: 'Estante velha do tio', icone: '📚', preco: 0, w: 2, d: 1, segs: [], fixa: true, revenda: 40 },
   { id: 'mesa', nome: 'Mesa de escritório', icone: '🗄️', preco: 350, w: 2, d: 1, segs: ['marketing', 'software', 'consultoria', 'educacao', 'ecommerce', 'solar'] },
   { id: 'cadeira', nome: 'Cadeira giratória', icone: '💺', preco: 180, w: 1, d: 1, segs: ['marketing', 'software', 'consultoria', 'educacao', 'ecommerce', 'solar', 'coworking'] },
   { id: 'estacao', nome: 'Estação com computador', icone: '🖥️', preco: 1200, w: 2, d: 1, segs: ['marketing', 'software', 'estudio', 'educacao', 'ecommerce', 'coworking'] },
@@ -109,6 +109,13 @@ const MOVEIS = [
   { id: 'relogio', nome: 'Relógio de pé', icone: '🕰️', preco: 380, w: 1, d: 1, segs: [] },
   { id: 'lousa', nome: 'Quadro de recados', icone: '📋', preco: 160, w: 1, d: 1, segs: [] },
   { id: 'nichos', nome: 'Estante de nichos', icone: '🧺', preco: 480, w: 2, d: 1, segs: [] },
+  // v1.33: copa de verdade (mesa de almoço), mais verde e itens de escritório
+  { id: 'mesaAlmoco', nome: 'Mesa de refeitório', icone: '🍽️', preco: 650, w: 3, d: 2, segs: [] },
+  { id: 'microondas', nome: 'Bancada da copa com micro-ondas', icone: '🍲', preco: 520, w: 2, d: 1, segs: [] },
+  { id: 'bistro', nome: 'Mesa bistrô com banquetas', icone: '🥐', preco: 300, w: 1, d: 1, segs: [] },
+  { id: 'jardim', nome: 'Jardim vertical', icone: '🌿', preco: 640, w: 2, d: 1, segs: [] },
+  { id: 'impressora', nome: 'Impressora multifuncional', icone: '🖨️', preco: 450, w: 1, d: 1, segs: [] },
+  { id: 'reciclagem', nome: 'Lixeiras de reciclagem', icone: '♻️', preco: 95, w: 1, d: 1, segs: [] },
   // v1.30: recomendado para todo mundo (as lives valem em qualquer ramo)
   { id: 'kitLive', nome: 'Kit de live (ring light + tripé)', icone: '📱', preco: 450, w: 1, d: 1, segs: ['marketing', 'ecommerce', 'software', 'cafeteria', 'marmitas', 'petshop', 'estetica', 'academia', 'assistencia', 'educacao', 'consultoria', 'estudio', 'solar', 'coworking', 'lavanderia'] },
   // divisórias: paredes internas para separar ambientes (vao: o quadrado do meio fica livre para passar).

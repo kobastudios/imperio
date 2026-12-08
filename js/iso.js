@@ -148,28 +148,30 @@ const Iso2D = (() => {
       poly([L(7.3, 1.4), L(8.5, 1.4), L(8.5, 2.65), L(7.3, 2.65)], '#cdeaf3');
     if (st.mapa > 0) desenharMapa(st.mapa);
     // placas douradas: uma por nível de carreira conquistado
+    const passoP = st.medalhas ? Math.min(0.42, (D - 1.0) / st.medalhas) : 0.42, kP = Math.min(1, passoP / 0.42);   // sempre cabem na parede
     for (let i = 0; i < st.medalhas; i++) {
-      const y0 = 0.75 + i * 0.42;
-      poly([L(y0, 2.62), L(y0 + 0.32, 2.62), L(y0 + 0.32, 3.05), L(y0, 3.05)], '#6d4c2a', '#4a321b', 1);
-      poly([L(y0 + 0.05, 2.68), L(y0 + 0.27, 2.68), L(y0 + 0.27, 2.99), L(y0 + 0.05, 2.99)], i === 4 ? '#ffd700' : '#e8b84a');
-      const [mx, my] = L(y0 + 0.16, 2.84); circulo(mx, my, Math.max(2, TW * 0.035), '#fff3c4');
+      const y0 = 0.75 + i * passoP;
+      poly([L(y0, 2.62), L(y0 + 0.32 * kP, 2.62), L(y0 + 0.32 * kP, 3.05), L(y0, 3.05)], '#6d4c2a', '#4a321b', 1);
+      poly([L(y0 + 0.05 * kP, 2.68), L(y0 + 0.27 * kP, 2.68), L(y0 + 0.27 * kP, 2.99), L(y0 + 0.05 * kP, 2.99)], i === 4 ? '#ffd700' : '#e8b84a');
+      const [mx, my] = L(y0 + 0.16 * kP, 2.84); circulo(mx, my, Math.max(2, TW * 0.035), '#fff3c4');
     }
     if (!rep('janelas')) {
       linha([R(6.6, 2.4), R(6.85, 2.2), R(6.75, 2.0)], 'rgba(255,255,255,.8)', 1);
       linha([R(6.6, 2.4), R(6.4, 2.55)], 'rgba(255,255,255,.8)', 1);
     }
 
-    // porta
-    poly([L(4.5, 0), L(5.9, 0), L(5.9, 2.45), L(4.5, 2.45)], '#5b3f27');
-    poly([L(4.6, 0), L(5.8, 0), L(5.8, 2.35), L(4.6, 2.35)], rep('pintura') ? '#a0714a' : '#83603f');
-    poly([L(4.75, 1.3), L(5.65, 1.3), L(5.65, 2.15), L(4.75, 2.15)], null, 'rgba(0,0,0,.25)');
-    poly([L(4.75, 0.2), L(5.65, 0.2), L(5.65, 1.1), L(4.75, 1.1)], null, 'rgba(0,0,0,.25)');
-    const [kx, ky] = L(5.68, 1.15); circulo(kx, ky, Math.max(2, TW * 0.04), '#e0b84a');
+    // porta (pode ter mudado de lugar na reforma: dp = deslocamento ao longo da parede)
+    const dp = (Number.isInteger(st.porta) ? st.porta : 5) - 5;
+    poly([L(4.5 + dp, 0), L(5.9 + dp, 0), L(5.9 + dp, 2.45), L(4.5 + dp, 2.45)], '#5b3f27');
+    poly([L(4.6 + dp, 0), L(5.8 + dp, 0), L(5.8 + dp, 2.35), L(4.6 + dp, 2.35)], rep('pintura') ? '#a0714a' : '#83603f');
+    poly([L(4.75 + dp, 1.3), L(5.65 + dp, 1.3), L(5.65 + dp, 2.15), L(4.75 + dp, 2.15)], null, 'rgba(0,0,0,.25)');
+    poly([L(4.75 + dp, 0.2), L(5.65 + dp, 0.2), L(5.65 + dp, 1.1), L(4.75 + dp, 1.1)], null, 'rgba(0,0,0,.25)');
+    const [kx, ky] = L(5.68 + dp, 1.15); circulo(kx, ky, Math.max(2, TW * 0.04), '#e0b84a');
 
     // letreiro com o nome da empresa (melhoria de marketing)
     if (st.letreiro) {
-      poly([L(4.25, 2.58), L(6.15, 2.58), L(6.15, 3.2), L(4.25, 3.2)], '#2b2d42', '#ff9f1c', 2);
-      textoNaParede(st.letreiro, L(5.2, 2.89), 1, -0.5, TW * 0.82, TW * 0.22, '#ffd27a', true);
+      poly([L(4.25 + dp, 2.58), L(6.15 + dp, 2.58), L(6.15 + dp, 3.2), L(4.25 + dp, 3.2)], '#2b2d42', '#ff9f1c', 2);
+      textoNaParede(st.letreiro, L(5.2 + dp, 2.89), 1, -0.5, TW * 0.82, TW * 0.22, '#ffd27a', true);
     }
     // cartaz de campanha no ar
     if (st.cartaz) {
@@ -268,7 +270,8 @@ const Iso2D = (() => {
     for (let gx = 0; gx <= W; gx++) linha([P(gx, 0), P(gx, D)], 'rgba(255,255,255,.45)');
     for (let gy = 0; gy <= D; gy++) linha([P(0, gy), P(W, gy)], 'rgba(255,255,255,.45)');
     // área da porta (precisa ficar livre)
-    [[0, 4], [0, 5]].forEach(([gx, gy]) => poly([P(gx, gy), P(gx + 1, gy), P(gx + 1, gy + 1), P(gx, gy + 1)], 'rgba(255,159,28,.3)'));
+    const pyG = Number.isInteger(st.porta) ? st.porta : 5;
+    [[0, pyG - 1], [0, pyG]].forEach(([gx, gy]) => poly([P(gx, gy), P(gx + 1, gy), P(gx + 1, gy + 1), P(gx, gy + 1)], 'rgba(255,159,28,.3)'));
   }
 
   // ---------- objetos originais da sala ----------
