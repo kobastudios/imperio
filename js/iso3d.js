@@ -687,12 +687,33 @@ const Iso3D = (() => {
   ];
 
   // ---------- móveis comprados (coordenadas locais u, v, z; fundo em v = 0) ----------
-  // trecho de parede interna (de u0 a u1) no meio do quadrado, com rodapé e acabamento em cima
-  function paredeInterna(B, u0, u1) {
-    const cor = (st.corParede || { dir: '#b9c7b9' }).dir, rodape = rep('pintura') ? '#f3efe6' : '#6e5a44';
-    B(u0, 0.42, 0, u1 - u0, 0.16, 2.4, cor, { rough: 0.9 });
-    B(u0 - 0.005, 0.4, 2.4, u1 - u0 + 0.01, 0.2, 0.04, '#efe6d3');
-    B(u0, 0.4, 0, u1 - u0, 0.2, 0.14, rodape);
+  // v1.31: trecho de parede interna em cima da borda de trás do quadrado (linha v = 0), de u0 a u1.
+  // Fica centrada na linha e passa um pouco das pontas (ESP_DIV), para duas paredes emendarem no canto.
+  const ESP_DIV = 0.08;
+  function paredeInterna(B, u0, u1, ponta0 = true, ponta1 = true) {
+    const cor = (st.corParede || { dir: '#b9c7b9' }).dir, rodape = rep('pintura') ? '#f3efe6' : '#6e5a44', e = ESP_DIV;
+    const a = u0 - (ponta0 ? e : 0), b = u1 + (ponta1 ? e : 0);
+    B(a, -e, 0, b - a, 2 * e, 2.4, cor, { rough: 0.9 });
+    B(a - 0.005, -e - 0.02, 2.4, b - a + 0.01, 2 * e + 0.04, 0.04, '#efe6d3');
+    B(a, -e - 0.02, 0, b - a, 2 * e + 0.04, 0.14, rodape);
+  }
+  // o mesmo trecho na borda da esquerda (linha u = 0), de v0 a v1: o outro lado das peças em L
+  function paredeInternaLado(B, v0, v1) {
+    const cor = (st.corParede || { dir: '#b9c7b9' }).dir, rodape = rep('pintura') ? '#f3efe6' : '#6e5a44', e = ESP_DIV;
+    B(-e, v0, 0, 2 * e, v1 - v0 + e, 2.4, cor, { rough: 0.9 });
+    B(-e - 0.02, v0, 2.4, 2 * e + 0.04, v1 - v0 + e + 0.005, 0.04, '#efe6d3');
+    B(-e - 0.02, v0, 0, 2 * e + 0.04, v1 - v0 + e, 0.14, rodape);
+  }
+  // vidro com perfil de alumínio na borda de trás (ao longo de u) ou, com lado, na da esquerda (ao longo de v)
+  function vidroInterno(B, L, lado) {
+    const alu = { metal: 0.7, rough: 0.3 }, e = ESP_DIV;
+    const P = (u, v, z, lu, lv, h, c, o) => lado ? B(v, u, z, lv, lu, h, c, o) : B(u, v, z, lu, lv, h, c, o);
+    const ini = lado ? e : -e;   // no lado da peça em L o canto já tem o perfil da outra parte
+    P(ini, -0.07, 0, L + e - ini, 0.14, 0.1, '#3d4047', alu);                     // trilho de baixo
+    P(ini, -0.05, 2.3, L + e - ini, 0.1, 0.06, '#3d4047', alu);                   // trilho de cima
+    for (let u = lado ? 1 : 0; u <= L; u += 1) P(u - 0.025, -0.06, 0.1, 0.05, 0.12, 2.2, '#3d4047', alu);
+    P(ini + 0.03, -0.01, 0.1, L - ini - 0.06, 0.02, 2.2, '#cfe8f0', { opac: 0.22, rough: 0.05, metal: 0.1, depthWrite: false, sombra: false });
+    P(ini + 0.03, -0.015, 1.05, L - ini - 0.06, 0.03, 0.22, '#f3f7f8', { opac: 0.6, rough: 0.6, sombra: false });   // faixa jateada
   }
   const MADEIRA = '#d9b382';
   const DESENHOS = {
@@ -1162,21 +1183,17 @@ const Iso3D = (() => {
     // ---- divisórias (paredes internas): pintadas com a mesma cor das paredes da sala ----
     divisoria({ B, L }) { paredeInterna(B, 0, L); },
     divisoria_porta({ B, L }) {
-      paredeInterna(B, 0, 1); paredeInterna(B, L - 1, L);
+      paredeInterna(B, 0, 1, true, false); paredeInterna(B, L - 1, L, false, true);
       const cor = (st.corParede || { dir: '#b9c7b9' }).dir, m = { map: texMadeira() };
-      B(1, 0.42, 2.08, L - 2, 0.16, 0.32, cor);                        // verga em cima da passagem
-      B(1, 0.4, 2.4, L - 2, 0.2, 0.04, '#efe6d3');
-      B(0.97, 0.39, 0, 0.06, 0.22, 2.1, '#8a6440', m); B(L - 1.03, 0.39, 0, 0.06, 0.22, 2.1, '#8a6440', m);   // batentes
-      B(0.97, 0.39, 2.05, L - 1.94, 0.22, 0.06, '#8a6440', m);
+      B(1, -0.08, 2.08, L - 2, 0.16, 0.32, cor);                        // verga em cima da passagem
+      B(1, -0.1, 2.4, L - 2, 0.2, 0.04, '#efe6d3');
+      B(0.97, -0.11, 0, 0.06, 0.22, 2.1, '#8a6440', m); B(L - 1.03, -0.11, 0, 0.06, 0.22, 2.1, '#8a6440', m);   // batentes
+      B(0.97, -0.11, 2.05, L - 1.94, 0.22, 0.06, '#8a6440', m);
     },
-    divisoria_vidro({ B, L }) {
-      const alu = { metal: 0.7, rough: 0.3 };
-      B(0, 0.43, 0, L, 0.14, 0.1, '#3d4047', alu);                                // trilho de baixo
-      B(0, 0.45, 2.3, L, 0.1, 0.06, '#3d4047', alu);                              // trilho de cima
-      for (let u = 0; u <= L; u += 1) B(Math.min(u, L - 0.05) - (u > 0 && u < L ? 0.025 : 0), 0.44, 0.1, 0.05, 0.12, 2.2, '#3d4047', alu);
-      B(0.05, 0.49, 0.1, L - 0.1, 0.02, 2.2, '#cfe8f0', { opac: 0.22, rough: 0.05, metal: 0.1, depthWrite: false, sombra: false });
-      B(0.05, 0.485, 1.05, L - 0.1, 0.03, 0.22, '#f3f7f8', { opac: 0.6, rough: 0.6, sombra: false });   // faixa jateada
-    },
+    divisoria_vidro({ B, L }) { vidroInterno(B, L, false); },
+    // peças em L: parede na borda de trás e na da esquerda, fechando o canto (o quadrado de dentro fica livre)
+    divisoria_canto({ B, L, D }) { paredeInterna(B, 0, L); paredeInternaLado(B, 0, D); },
+    divisoria_vidro_canto({ B, L, D }) { vidroInterno(B, L, false); vidroInterno(B, D, true); },
     mureta({ B, C, L }) {
       const cor = (st.corParede || { dir: '#b9c7b9' }).dir;
       B(0, 0.3, 0, L, 0.4, 0.85, cor);
@@ -1716,7 +1733,8 @@ const Iso3D = (() => {
     });
     st.moveis.forEach((mv, i) => {
       const g = construirMovel(mv.tipo, mv.rot), def = defMovel(mv.tipo);
-      if (def && !def.piso) { const [w, d] = tamanho(def, mv.rot); g.add(sombraContato(w / 2, d / 2, w + 0.35, d + 0.35, 0.5)); }
+      if (def && !def.piso && !def.divisoria) {   // parede já tem sombra própria (fica na borda, não no meio)
+      const [w, d] = tamanho(def, mv.rot); g.add(sombraContato(w / 2, d / 2, w + 0.35, d + 0.35, 0.5)); }
       if (mv.tipo === 'luminaria') {   // acende de verdade no fim do dia
         const luz = new T3.PointLight(0xffc77a, 0, 3.8, 2); luz.position.set(0.5, 1.32, 0.5); g.add(luz);
         luminarias.push({ luz, cone: g.children[0].children.find(c => c.geometry === GEO.cone) });
@@ -1763,8 +1781,8 @@ const Iso3D = (() => {
       assinaturaFantasma = chave;
       limparGrupo(grupoFantasma);
       grupoFantasma.add(construirMovel(f.tipo, f.rot, { fantasma: true }));
-      for (let i = 0; i < w; i++) for (let j = 0; j < d; j++)
-        caixa(grupoFantasma, i + 0.04, j + 0.04, 0.015, 0.92, 0.92, 0.01, ok ? '#2fb36d' : '#e84a5f', { opac: 0.55, sombra: false, emis: ok ? 0x2fb36d : 0xe84a5f, emisI: 0.4 });
+      (typeof quadradosMovel === "function" ? quadradosMovel(def, f.rot) : [[0, 0]]).forEach(([i, j]) =>   // só os quadrados que a peça usa (L, passagem)
+        caixa(grupoFantasma, i + 0.04, j + 0.04, 0.015, 0.92, 0.92, 0.01, ok ? '#2fb36d' : '#e84a5f', { opac: 0.55, sombra: false, emis: ok ? 0x2fb36d : 0xe84a5f, emisI: 0.4 }));
     }
     grupoFantasma.position.set(tile[0], 0, tile[1]);
   }

@@ -88,10 +88,14 @@ const MOVEIS = [
   { id: 'tapete', nome: 'Tapete', icone: '🟥', preco: 120, w: 2, d: 2, piso: true, segs: [] },
   // v1.30: recomendado para todo mundo (as lives valem em qualquer ramo)
   { id: 'kitLive', nome: 'Kit de live (ring light + tripé)', icone: '📱', preco: 450, w: 1, d: 1, segs: ['marketing', 'ecommerce', 'software', 'cafeteria', 'marmitas', 'petshop', 'estetica', 'academia', 'assistencia', 'educacao', 'consultoria', 'estudio', 'solar', 'coworking', 'lavanderia'] },
-  // divisórias: paredes internas para separar ambientes (vao: o quadrado do meio fica livre para passar)
+  // divisórias: paredes internas para separar ambientes (vao: o quadrado do meio fica livre para passar).
+  // v1.31: a parede fica na borda de trás do quadrado (gire para escolher o lado) e emenda com as outras;
+  // as peças em L fecham um canto e deixam o quadrado de dentro livre (ocupa: quadrados usados, locais)
   { id: 'divisoria', nome: 'Divisória de alvenaria', icone: '🧱', preco: 280, w: 2, d: 1, segs: [], divisoria: true },
   { id: 'divisoria_porta', nome: 'Divisória com passagem', icone: '🚪', preco: 420, w: 3, d: 1, segs: [], divisoria: true, vao: true },
   { id: 'divisoria_vidro', nome: 'Divisória de vidro', icone: '🪟', preco: 520, w: 2, d: 1, segs: [], divisoria: true },
+  { id: 'divisoria_canto', nome: 'Divisória de canto (L)', icone: '📐', preco: 380, w: 2, d: 2, segs: [], divisoria: true, ocupa: [[0, 0], [1, 0], [0, 1]] },
+  { id: 'divisoria_vidro_canto', nome: 'Divisória de vidro de canto (L)', icone: '🪟', preco: 700, w: 2, d: 2, segs: [], divisoria: true, ocupa: [[0, 0], [1, 0], [0, 1]] },
   { id: 'mureta', nome: 'Mureta com floreira', icone: '🌿', preco: 240, w: 2, d: 1, segs: [], divisoria: true },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },

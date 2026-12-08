@@ -38,6 +38,14 @@ const OCUPADO_TRALHAS = [
 
 const defMovel = id => MOVEIS.find(m => m.id === id);
 const tamanhoMovel = (def, rot) => rot & 1 ? [def.d, def.w] : [def.w, def.d];
+// quadrados (relativos ao canto x, y) que o móvel ocupa já girado.
+// vao: o quadrado do meio fica livre; ocupa: lista de quadrados locais (peças em L)
+function quadradosMovel(def, rot) {
+  if (def.ocupa) return def.ocupa.map(([i, j]) => localParaMundo(0, 0, rot, def.w, def.d, i + 0.5, j + 0.5).map(Math.floor));
+  const [w, d] = tamanhoMovel(def, rot), q = [];
+  for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!(def.vao && (rot & 1 ? j : i) === 1)) q.push([i, j]);
+  return q;
+}
 const reparoFeito = id => !!estado.sala.reparos[id];
 const reformaCompleta = () => REPAROS.every(r => reparoFeito(r.id));
 
@@ -56,8 +64,7 @@ function tilesOcupados() {
   estado.moveis.forEach(m => {
     const def = defMovel(m.tipo);
     if (!def || def.piso) return;
-    const [w, d] = tamanhoMovel(def, m.rot);
-    for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (!(def.vao && (m.rot & 1 ? j : i) === 1)) s.add(`${m.x + i},${m.y + j}`);
+    quadradosMovel(def, m.rot).forEach(([i, j]) => s.add(`${m.x + i},${m.y + j}`));
     if (m.tipo === 'mesaTio') s.add(lugarVoce(m.x, m.y, m.rot).join(','));
   });
   return s;
@@ -67,7 +74,10 @@ function podeColocar(tx, ty, w, d) {
   if (tx < 0 || ty < 0 || tx + w > Iso.W || ty + d > Iso.D) return false;
   if (colocando && defMovel(colocando.tipo).piso) return true;
   const ocupados = tilesOcupados();
-  for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (ocupados.has(`${tx + i},${ty + j}`)) return false;
+  // peça em L ou com passagem: só os quadrados que ela usa de verdade precisam estar livres
+  const quadrados = colocando ? quadradosMovel(defMovel(colocando.tipo), colocando.rot) : [];
+  if (quadrados.length) { if (quadrados.some(([i, j]) => ocupados.has(`${tx + i},${ty + j}`))) return false; }
+  else for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (ocupados.has(`${tx + i},${ty + j}`)) return false;
   if (colocando && colocando.tipo === 'mesaTio') {   // precisa sobrar o seu lugar ao lado da mesa
     const [vx, vy] = lugarVoce(tx, ty, colocando.rot);
     if (vx >= Iso.W || vy >= Iso.D || ocupados.has(`${vx},${vy}`)) return false;
