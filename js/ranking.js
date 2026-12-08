@@ -83,10 +83,29 @@ async function tokenValido() {
 function sairRanking() { ['uid', 'refresh', 'token', 'expira', 'email', 'apelido'].forEach(k => delete rk[k]); salvarRk(); }
 
 // ---------- pontuação ----------
+// ---------- temporadas mensais (v1.36.1) ----------
+// Cada mês do calendário real é uma temporada. Conta quanto o patrimônio cresceu, em %, desde a primeira
+// vez que o jogo viu a temporada. Quem começa com menos de R$ 1 milhão conta como 1 milhão (senão quem
+// começa do zero teria crescimentos de milhares de %).
+const TEMP_PISO = 1e6;
+const temporadaAtual = () => { const d = new Date(); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };   // ex.: 202612
+const MESES_NOME = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const nomeTemporada = id => MESES_NOME[id % 100 - 1] + ' de ' + Math.floor(id / 100);
+function crescimentoTemporada() {
+  const id = temporadaAtual(), pat = Math.max(0, patrimonio());
+  if (!estado.temporada || estado.temporada.id !== id) { estado.temporada = { id, base: pat }; salvar(); }
+  return Math.round((pat - estado.temporada.base) / Math.max(estado.temporada.base, TEMP_PISO) * 1000) / 10;   // % com uma casa
+}
+function diasParaFimTemporada() {
+  const d = new Date(), fim = Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1);
+  return Math.max(1, Math.ceil((fim - d.getTime()) / 86400000));
+}
+
 function minhaPontuacao() {
   const nv = estado.metas ? estado.metas.nivel : 0, seg = SEGMENTOS.find(s => s.id === estado.segmento);
   return { apelido: rk.apelido, pontos: Math.max(0, patrimonio()), nivel: nv, titulo: nv ? nivelAtual().nome : 'Começando',
-    icone: seg ? seg.icone : '🏁', dificuldade: estado.dificuldade || 'normal', dia: estado.dia };
+    icone: seg ? seg.icone : '🏁', dificuldade: estado.dificuldade || 'normal', dia: estado.dia,
+    temporada: temporadaAtual(), crescimento: crescimentoTemporada() };
 }
 const campo = v => typeof v === 'number' ? (Number.isInteger(v) && Math.abs(v) < 9e15 ? { integerValue: String(v) } : { doubleValue: v }) : { stringValue: String(v) };
 async function enviarPontuacao() {
@@ -95,23 +114,31 @@ async function enviarPontuacao() {
   Object.entries(p).forEach(([k, v]) => { fields[k] = campo(v); });
   fields.pontos = { doubleValue: p.pontos };   // sempre número com vírgula: patrimônio pode passar de bilhões
   fields.atualizado = { timestampValue: new Date().toISOString() };
-  await chamar(`${URL_DOCS()}/ranking/${rk.uid}`, { fields }, { metodo: 'PATCH', headers: { Authorization: `Bearer ${await tokenValido()}` } });
+  fields.crescimento = { doubleValue: p.crescimento };
+  try { await chamar(`${URL_DOCS()}/ranking/${rk.uid}`, { fields }, { metodo: 'PATCH', headers: { Authorization: `Bearer ${await tokenValido()}` } }); }
+  catch (e) {   // regras antigas no Firebase (sem temporada): manda só o ranking geral
+    if (!/PERMISSION/i.test(String(e.message))) throw e;
+    delete fields.temporada; delete fields.crescimento;
+    await chamar(`${URL_DOCS()}/ranking/${rk.uid}`, { fields }, { metodo: 'PATCH', headers: { Authorization: `Bearer ${await tokenValido()}` } });
+  }
   rk.ultimoEnvio = Date.now(); salvarRk();
   return true;
 }
 // chamado no fechamento de cada mês: atualiza sem incomodar (se falhar, tenta no próximo)
-function rankingMes() { enviarPontuacao().catch(() => {}); }
+function rankingMes() { if (estado && estado.etapa === 'jogo') crescimentoTemporada(); enviarPontuacao().catch(() => {}); }
 
-async function lerRanking() {
-  const linhas = await chamar(`${URL_DOCS()}:runQuery`, { structuredQuery: {
-    from: [{ collectionId: 'ranking' }], orderBy: [{ field: { fieldPath: 'pontos' }, direction: 'DESCENDING' }], limit: RK_LIMITE,
-  } });
+async function lerRanking(temporada) {
+  const consulta = temporada
+    ? { from: [{ collectionId: 'ranking' }], where: { fieldFilter: { field: { fieldPath: 'temporada' }, op: 'EQUAL', value: { integerValue: String(temporada) } } }, limit: 500 }
+    : { from: [{ collectionId: 'ranking' }], orderBy: [{ field: { fieldPath: 'pontos' }, direction: 'DESCENDING' }], limit: RK_LIMITE };
+  const linhas = await chamar(`${URL_DOCS()}:runQuery`, { structuredQuery: consulta });
   const valor = f => f ? (f.stringValue ?? (f.integerValue !== undefined ? +f.integerValue : f.doubleValue)) : undefined;
-  return linhas.filter(l => l.document).map(l => {
+  const lista = linhas.filter(l => l.document).map(l => {
     const f = l.document.fields || {}, o = { uid: l.document.name.split('/').pop() };
     Object.keys(f).forEach(k => { o[k] = valor(f[k]); });
     return o;
   });
+  return temporada ? lista.sort((a, b) => (b.crescimento || 0) - (a.crescimento || 0)).slice(0, RK_LIMITE) : lista;
 }
 async function apagarMeusDados(conta) {
   const token = await tokenValido();
@@ -127,7 +154,7 @@ async function apagarMeusDados(conta) {
 // Quem já tinha entrado no ranking antes desta regra continua dentro.
 const RANKING_NIVEL = 10;
 const rankingLiberado = () => temVantagem(RANKING_NIVEL) || (logado() && !!rk.apelido);
-let rkLista = null, rkErro = '', rkCarregando = false;
+let rkLista = null, rkErro = '', rkCarregando = false, rkAba = 'temporada';
 function abrirRanking(voltar) {
   const fechar = voltar || fecharOverlay;
   let corpo;
@@ -160,18 +187,25 @@ function abrirRanking(voltar) {
       </div>
       <p class="rk-letra">Use um apelido, não o seu nome completo. Apelidos ofensivos são removidos.</p>`;
   } else {
-    const eu = rk.uid, lista = rkLista || [];
+    const eu = rk.uid, lista = rkLista || [], temp = rkAba === 'temporada';
     const minhaPos = lista.findIndex(l => l.uid === eu);
+    const pct = v => `${v >= 0 ? '+' : ''}${(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
     corpo = `
-      <p class="sub-card">Os ${RK_LIMITE} maiores patrimônios entre todos os jogadores. Sua pontuação é atualizada a cada fechamento de mês.</p>
+      <div class="abas abas-ranking">
+        <button class="aba ${temp ? 'ativa' : ''}" data-rk-aba="temporada">📅 Temporada</button>
+        <button class="aba ${temp ? '' : 'ativa'}" data-rk-aba="lendas">👑 Lendas</button>
+      </div>
+      <p class="sub-card">${temp
+        ? `Temporada de <strong>${nomeTemporada(temporadaAtual())}</strong>: vence quem mais fizer o patrimônio crescer, em %, durante o mês. Todo mundo começa do zero no dia 1. Termina em ${diasParaFimTemporada()} dia(s).`
+        : `Os ${RK_LIMITE} maiores patrimônios de todos os tempos. Sua pontuação é atualizada a cada fechamento de mês.`}</p>
       ${rkCarregando ? '<p class="sub-card">Carregando…</p>' : ''}
       ${lista.length ? `<ol class="rk-lista">${lista.map((l, i) => `
         <li class="${l.uid === eu ? 'eu' : ''}">
           <span class="rk-pos">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
-          <span class="rk-nome"><strong>${esc(l.apelido || '?')}</strong><small>${esc(l.icone || '')} Nível ${l.nivel || 0} · ${esc(l.titulo || '')}${l.dificuldade && l.dificuldade !== 'normal' ? ` · ${esc(l.dificuldade)}` : ''}</small></span>
-          <span class="rk-pontos">${fmt(l.pontos || 0)}</span>
-        </li>`).join('')}</ol>` : !rkCarregando && !rkErro ? '<p class="sub-card">Ninguém no ranking ainda. Seja o primeiro!</p>' : ''}
-      ${lista.length && minhaPos < 0 ? `<p class="sub-card">Você ainda não está entre os ${RK_LIMITE} primeiros. Seu patrimônio: <strong>${fmt(patrimonio())}</strong>.</p>` : ''}
+          <span class="rk-nome"><strong>${esc(l.apelido || '?')}</strong><small>${esc(l.icone || '')} Nível ${l.nivel || 0} · ${temp ? fmt(l.pontos || 0) : esc(l.titulo || '')}${l.dificuldade && l.dificuldade !== 'normal' ? ` · ${esc(l.dificuldade)}` : ''}</small></span>
+          <span class="rk-pontos">${temp ? pct(l.crescimento) : fmt(l.pontos || 0)}</span>
+        </li>`).join('')}</ol>` : !rkCarregando && !rkErro ? `<p class="sub-card">${temp ? 'Ninguém pontuou nesta temporada ainda. Feche um mês no jogo para entrar!' : 'Ninguém no ranking ainda. Seja o primeiro!'}</p>` : ''}
+      ${lista.length && minhaPos < 0 ? `<p class="sub-card">Você ainda não está entre os ${RK_LIMITE} primeiros. ${temp ? `Seu crescimento nesta temporada: <strong>${pct(crescimentoTemporada())}</strong>` : `Seu patrimônio: <strong>${fmt(patrimonio())}</strong>`}.</p>` : ''}
       <div class="acoes">
         <button class="btn" id="rk-atualizar">🔄 Atualizar</button>
         <button class="btn" id="rk-conta">⚙️ Minha conta</button>
@@ -220,6 +254,10 @@ function abrirRanking(voltar) {
   acao('rk-atualizar', async () => { await enviarPontuacao(); await carregarRanking(); });
   acao('rk-trocar', async () => { delete rk.apelido; salvarRk(); });
   acao('rk-sair', async () => { sairRanking(); rkLista = null; });
+  document.querySelectorAll('[data-rk-aba]').forEach(b => b.onclick = () => {
+    if (rkAba === b.dataset.rkAba) return;
+    rkAba = b.dataset.rkAba; rkLista = null; rkErro = ''; abrirRanking(voltar);
+  });
   const conta = $('rk-conta');
   if (conta) conta.onclick = () => $('rk-opcoes').classList.toggle('oculto');
   const apagar = $('rk-apagar');
@@ -234,7 +272,7 @@ function abrirRanking(voltar) {
     carregarRanking().catch(e => { rkErro = erroFirebase(e); }).finally(() => { rkCarregando = false; if ($('rk-fechar')) abrirRanking(voltar); });
   }
 }
-async function carregarRanking() { rkLista = await lerRanking(); }
+async function carregarRanking() { const aba = rkAba, l = await lerRanking(aba === 'temporada' ? temporadaAtual() : 0); if (aba === rkAba) rkLista = l; }   // ignora resposta de aba antiga
 
 // ---------- volta do link do email ----------
 async function verificarLinkLogin() {

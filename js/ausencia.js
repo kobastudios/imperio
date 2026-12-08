@@ -16,8 +16,8 @@ function lucroDiarioEstimado() {
   const n = estado.negocio, ult = n.historico[n.historico.length - 1];
   const dias = n.diasNoMes;
   let base = 0;
-  if (dias >= 5 || (!ult && dias > 0)) base = (n.mes.receita - n.mes.insumos) / dias;
-  else if (ult) base = (ult.receita - ult.insumos) / 30;
+  if (dias >= 5 || (!ult && dias > 0)) base = (n.mes.receita - (n.mes.ausencia || 0) - n.mes.insumos) / dias;   // v1.36.1: sem contar o que já veio de ausências (não acumula)
+  else if (ult) base = (ult.receita - (ult.ausencia || 0) - ult.insumos) / 30;
   const filiais = ult && ult.filiais > 0 ? ult.filiais / 30 : 0;
   const imperio = ult && ult.imperio > 0 ? ult.imperio / 30 : 0;
   return Math.max(0, base + filiais + imperio);
@@ -67,6 +67,7 @@ function mostrarAusencia() {
     estado.energia = Math.min(100, estado.energia + Math.max(0, energia));
     if (ganho > 0) {
       estado.negocio.mes.receita += total;
+      estado.negocio.mes.ausencia = (estado.negocio.mes.ausencia || 0) + total;   // v1.36.1: não entra na base do próximo cálculo
       registrar(`Enquanto você esteve fora (${duracaoTexto(fora)}), a loja rendeu ${fmt(total)}${mult > 1 ? ' (dobrado)' : ''}.`);
       som('moeda');
     }

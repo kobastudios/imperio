@@ -59,8 +59,12 @@ const fmtPct = f => (f * 100).toFixed(0) + '%';
 const fmtCot = v => fmt(Math.round(v * 100) / 100).replace(/,00$/, '');
 
 // lucro só da loja principal (sem império, grupo e filiais), média dos últimos 6 meses
+// v1.36.1: só conta meses DESTE ramo (depois da última venda); loja com menos de 3 meses no ramo não tem lucro comprovado
+const MESES_MIN_VENDA = 3;
+const mesesNoRamo = () => estado.negocio.historico.length - (estado.negocio.vendaLoja || 0);
 function lucroLoja() {
-  const h = estado.negocio.historico.slice(-6);
+  if (mesesNoRamo() < MESES_MIN_VENDA) return 0;
+  const h = estado.negocio.historico.slice(Math.max(estado.negocio.vendaLoja || 0, estado.negocio.historico.length - 6));
   if (!h.length) return 0;
   const soma = h.reduce((s, r) => s + (r.receita || 0) - (r.insumos || 0) - (r.salarios || 0) - (r.marketing || 0) - (r.contas || 0) - (r.beneficios || 0), 0);
   return Math.max(0, soma / h.length);
@@ -182,10 +186,12 @@ function vendaPara(segId) {
   return { sair, valor: Math.round(lucroLoja() * VENDA.multiploLoja + sair.reduce((t, m) => t + ((defMovel(m.tipo) || {}).preco || 0) * 0.5, 0)) };
 }
 function trocarRamo(s) {
+  if (mesesNoRamo() < MESES_MIN_VENDA) { toast(`A loja precisa de ${MESES_MIN_VENDA} meses fechados neste ramo para ser vendida`, "⏳"); return; }
   const venda = vendaPara(s.id), sair = new Set(venda.sair), antigo = segAtual(), v = venda.valor;
   estado.moveis = estado.moveis.filter(m => !sair.has(m));
   estado.dinheiro += v;
   estado.segmento = s.id;
+  estado.negocio.vendaLoja = estado.negocio.historico.length;   // v1.36.1: o ramo novo começa do zero (não dá para vender de novo com o lucro do antigo)
   estado.reputacao = Math.round(estado.reputacao * VENDA.repNova);
   limparAndantes();
   diaAtual = { fechado: true, motivo: '🏷️ Mudança de ramo' }; agenda = [];   // o resto do dia fica fechado (não recomeça o dia com clientes de novo)
@@ -241,7 +247,7 @@ function htmlBolsa() {
       <div><small>Lucro da loja</small><strong>${fmt(Math.round(lucroLoja()))}/mês</strong></div>
       <div><small>Oferta do comprador</small><strong>${fmt(valorLoja())}</strong></div>
     </div>
-    <div class="acoes"><button class="btn" id="bolsa-loja" ${estado.negocio.historico.length < 1 ? 'disabled title="Feche pelo menos um mês antes"' : ''}>🏷️ Ver propostas e escolher o ramo novo</button></div>
+    <div class="acoes"><button class="btn" id="bolsa-loja" ${mesesNoRamo() < MESES_MIN_VENDA ? `disabled title="A loja precisa de ${MESES_MIN_VENDA} meses fechados neste ramo"` : ''}>🏷️ Ver propostas e escolher o ramo novo</button></div>
   </div>
   <p class="sub-card">Para vender unidades do império, use o botão ➖ em cada região (devolve ${fmtPct(VENDA.unidade)} do que custou). Empresas do grupo e filiais se vendem nas abas delas.</p>`;
   return ipo + loja;

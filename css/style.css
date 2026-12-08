@@ -527,6 +527,7 @@ p { margin: 0 0 .8em; }
 
 /* ---------- Metas ---------- */
 .abas-metas { padding: 0 0 .6rem; margin-bottom: .8rem; flex-wrap: wrap; }
+.abas-ranking { padding: 0 0 .6rem; margin-bottom: .6rem; }
 .escada { display: grid; gap: .5rem; }
 .degrau { display: flex; gap: .8rem; align-items: flex-start; padding: .7rem .9rem; border-radius: 14px; border: 2px solid #e2e5ee; background: #fff; }
 .degrau-icone { font-size: 1.8rem; width: 44px; text-align: center; flex-shrink: 0; }

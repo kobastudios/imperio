@@ -456,12 +456,11 @@ function colocarMovel(tx, ty) {
   const mt = estado.moveis.find(m => m.tipo === 'mesaTio');
   if (def.id === 'cadeira' && mt && lugarVoce(mt.x, mt.y, mt.rot).join() === [tx, ty].join()) colocando.rot = ((mt.rot || 0) + 1) % 4;
   estado.moveis.push({ tipo: def.id, x: tx, y: ty, rot: colocando.rot, ...(colocando.original && colocando.original.estilo ? { estilo: colocando.original.estilo } : {}) });
-  if (def.divisoria) {   // parede no lugar errado pode isolar o atendimento: avisa (sem impedir)
-    const bloq = tilesLivresBase(), alcancados = new Set();
-    tilesAtendimentoBase().forEach(a => { const k = a.centro.join(','); if (!alcancados.has(k) && caminhoBFS(PORTA(), a.tile, bloq)) alcancados.add(k); });
-    const isolados = estado.moveis.filter(m => op().servico[m.tipo]).length - alcancados.size;
-    if (isolados > 0) toast(isolados === 1 ? 'Atenção: um móvel de atendimento ficou sem caminho a partir da porta. Deixe uma passagem!'
-      : `Atenção: ${isolados} móveis de atendimento ficaram sem caminho a partir da porta. Deixe uma passagem!`, '🚧');
+  // v1.36.1: qualquer peça (parede ou móvel) que isole o atendimento: avisa, porque móvel cercado não rende
+  if (estado.segmento) {
+    const isolados = estado.moveis.filter(m => op().servico[m.tipo] && movelBloqueado(m));
+    if (isolados.length) toast(isolados.length === 1 ? `Atenção: ${defMovel(isolados[0].tipo).nome} ficou cercado(a). Sem passagem a partir da porta, ninguém trabalha nele(a) e ele(a) não atende!`
+      : `Atenção: ${isolados.length} móveis de atendimento ficaram cercados. Sem passagem a partir da porta, eles não atendem!`, '🚧');
   }
   colocando = null;
   Iso.set({ fantasma: null });

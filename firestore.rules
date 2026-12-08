@@ -10,7 +10,7 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
         && request.auth.token.email_verified == true
-        && request.resource.data.keys().hasOnly(['apelido', 'pontos', 'nivel', 'titulo', 'icone', 'dificuldade', 'dia', 'atualizado'])
+        && request.resource.data.keys().hasOnly(['apelido', 'pontos', 'nivel', 'titulo', 'icone', 'dificuldade', 'dia', 'atualizado', 'temporada', 'crescimento'])
         && request.resource.data.apelido is string
         && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
         && request.resource.data.pontos is number
@@ -20,7 +20,13 @@ service cloud.firestore {
         && request.resource.data.icone is string && request.resource.data.icone.size() <= 8
         && request.resource.data.dificuldade is string && request.resource.data.dificuldade.size() <= 12
         && request.resource.data.dia is int
-        && request.resource.data.atualizado is timestamp;
+        && request.resource.data.atualizado is timestamp
+        // temporada mensal: só a do mês atual (pelo relógio do servidor, não do aparelho)
+        && (!('temporada' in request.resource.data)
+          || request.resource.data.temporada == request.time.year() * 100 + request.time.month())
+        && (!('crescimento' in request.resource.data)
+          || (request.resource.data.crescimento is number
+            && request.resource.data.crescimento >= -100 && request.resource.data.crescimento < 100000000));
     }
     // ---------- invasões (PvP) ----------
     function logadoComo(uid) {

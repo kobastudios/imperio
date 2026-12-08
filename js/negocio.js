@@ -56,8 +56,31 @@ const moveisTrabalho = () => estado.moveis.filter(m => precisaOperador(m.tipo)).
 const semGenteParaMovel = tipo => !!estado.segmento && precisaOperador(tipo) && moveisTrabalho() >= limiteMoveisTrabalho();
 // móveis de atendimento: os de autoatendimento sempre rendem; dos que precisam de gente,
 // os que mais rendem ganham alguém primeiro e o que sobrar fica parado
+// v1.36.1: móvel cercado (sem nenhum quadrado livre que dê para alcançar a partir da porta) não atende:
+// ninguém chega até ele para trabalhar nem para ser atendido
+let cacheAcesso = { chave: null, set: new Set() };
+function moveisAcessiveis() {
+  const chave = estado.segmento + '#' + estado.moveis.map(m => `${m.tipo}:${m.x},${m.y},${m.rot || 0}`).join('|') + '#' + PORTA().join(',') + '#' + Iso.W + 'x' + Iso.D + '#' + (estado.sala.semEstanteVelha ? 1 : 0) + (reparoFeito('tralhas') ? 1 : 0);
+  if (chave === cacheAcesso.chave) return cacheAcesso.set;
+  const bloq = tilesLivresBase(), paredes = typeof bordasParede === 'function' ? bordasParede() : new Set();
+  const inicio = PORTA(), visto = new Set([inicio.join(',')]), fila = [inicio];
+  while (fila.length) {
+    const a = fila.shift();
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const v = [a[0] + dx, a[1] + dy], k = v.join(',');
+      if (v[0] < 0 || v[1] < 0 || v[0] >= Iso.W || v[1] >= Iso.D || visto.has(k) || bloq.has(k)) continue;
+      if (paredes.size && paredes.has(bordaEntre(a, v))) continue;
+      visto.add(k); fila.push(v);
+    }
+  }
+  const ok = new Set();
+  tilesAtendimentoBase().forEach(a => { if (visto.has(a.tile.join(','))) ok.add(estado.moveis.indexOf(a.movel)); });   // por índice: o save recarregado cria objetos novos
+  cacheAcesso = { chave, set: ok };
+  return ok;
+}
+const movelBloqueado = m => !moveisAcessiveis().has(estado.moveis.indexOf(m));
 function moveisEmOperacao() {
-  const o = op(), servem = estado.moveis.filter(m => o.servico[m.tipo]);
+  const o = op(), acesso = moveisAcessiveis(), servem = estado.moveis.filter((m, i) => o.servico[m.tipo] && acesso.has(i));
   const comGente = servem.filter(m => precisaOperador(m.tipo)).sort((a, b) => o.servico[b.tipo] - o.servico[a.tipo]);
   const n = operadores(), operados = comGente.slice(0, n);
   return { ativos: [...servem.filter(m => !precisaOperador(m.tipo)), ...operados], operados, parados: comGente.slice(n) };
@@ -248,7 +271,7 @@ function fecharMes() {
   estado.dinheiro -= contas + parcela + salarios + beneficios;
   const fil = fecharMesFiliais(m.receita, n.historico.length + 1);   // já soma/subtrai do caixa
   const rel = {
-    mes: n.historico.length + 1, receita: m.receita, insumos: m.insumos, salarios, marketing, contas, parcela, beneficios,
+    mes: n.historico.length + 1, receita: m.receita, ausencia: m.ausencia || 0, insumos: m.insumos, salarios, marketing, contas, parcela, beneficios,
     filiais: fil.total, detalheFiliais: fil.detalhes,
     lucro: m.receita - m.insumos - salarios - marketing - contas - parcela - beneficios + fil.total, clientes: m.clientes, perdidos: m.perdidos,
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, lives: m.lives || null,
