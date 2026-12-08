@@ -99,6 +99,8 @@ async function lerRanking() {
 async function apagarMeusDados(conta) {
   const token = await tokenValido();
   await fetch(`${URL_DOCS()}/ranking/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+  await fetch(`${URL_DOCS()}/pvp/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});   // sai das invasões também
+  if (estado && estado.pvp) { estado.pvp.ativo = false; salvar(); }
   if (conta) await chamar(URL_AUTH('delete'), { idToken: token });
   sairRanking();
 }

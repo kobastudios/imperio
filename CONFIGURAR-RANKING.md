@@ -34,6 +34,13 @@ A `apiKey` do Firebase para web não é secreta (ela vai dentro do jogo de qualq
 ## 6. Me mandar os dois valores
 Cole aqui no chat a `apiKey` e o `projectId`. Eu coloco no `js/config.js`, testo o login e o ranking e publico.
 
+## Invasões (v1.28+)
+As invasões entre jogadores usam o mesmo Firebase, com duas coleções novas (`pvp` e `invasoes`). Elas só funcionam depois de publicar as regras novas:
+1. **Firestore Database › Regras**: apague tudo, cole o conteúdo inteiro do `firestore.rules` atualizado e clique em **Publicar**.
+2. Não precisa criar índice nem coleção: elas aparecem sozinhas na primeira vez que alguém entra nas invasões.
+
+O que as regras garantem: cada jogador só mexe no próprio perfil; uma invasão a cada 6 horas por jogador; ninguém leva mais de 20% do caixa declarado do alvo (10% com cofre); quem acabou de ser roubado fica 24 h protegido; só quem foi invadido (ou quem invadiu) lê a invasão.
+
 ## Depois de ligar
 - **Google Play › Segurança dos dados**: atualize o formulário dizendo que o app coleta **endereço de e-mail** (opcional, para *gerenciamento de conta*), que os dados são criptografados em trânsito e que o usuário pode pedir a exclusão (o próprio jogo apaga a conta).
 - **Moderação:** para tirar um apelido ofensivo, apague o documento dele em Firestore Database › Dados › `ranking`.

@@ -22,6 +22,62 @@ service cloud.firestore {
         && request.resource.data.dia is int
         && request.resource.data.atualizado is timestamp;
     }
+    // ---------- invasões (PvP) ----------
+    function logadoComo(uid) {
+      return request.auth != null && request.auth.uid == uid && request.auth.token.email_verified == true;
+    }
+    function perfil(uid) {
+      return get(/databases/$(database)/documents/pvp/$(uid)).data;
+    }
+    function perfilDepois(uid) {
+      return getAfter(/databases/$(database)/documents/pvp/$(uid)).data;
+    }
+    // perfil de quem topou participar: o que os outros jogadores veem para escolher quem invadir
+    match /pvp/{uid} {
+      allow read: if true;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if logadoComo(uid)
+        && request.resource.data.keys().hasOnly(['apelido', 'nivel', 'caixa', 'defesa', 'cofre', 'protegidoAte', 'vistoEm', 'ultimaInvasao', 'atualizado'])
+        && request.resource.data.apelido is string
+        && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
+        && request.resource.data.nivel is int && request.resource.data.nivel >= 10 && request.resource.data.nivel < 1000
+        && request.resource.data.caixa is number && request.resource.data.caixa >= 0 && request.resource.data.caixa < 1000000000000000
+        && request.resource.data.defesa is int && request.resource.data.defesa >= 0 && request.resource.data.defesa <= 100
+        && request.resource.data.cofre is bool
+        && request.resource.data.protegidoAte is timestamp
+        && request.resource.data.protegidoAte <= request.time + duration.value(25, 'h')
+        && request.resource.data.vistoEm is timestamp
+        && request.resource.data.ultimaInvasao is timestamp
+        && request.resource.data.atualizado is timestamp
+        // a hora da última invasão só muda junto com uma invasão de verdade, e no máximo 1 a cada 6 horas
+        && (resource == null
+          || request.resource.data.ultimaInvasao == resource.data.ultimaInvasao
+          || (request.resource.data.ultimaInvasao == request.time
+            && resource.data.ultimaInvasao < request.time - duration.value(6, 'h')));
+    }
+    // cada invasão: quem fez lê; quem sofreu lê e apaga depois de ver
+    match /invasoes/{id} {
+      allow read: if request.auth != null
+        && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+      allow delete: if request.auth != null && resource.data.para == request.auth.uid;
+      allow create: if logadoComo(request.resource.data.de)
+        && request.resource.data.keys().hasOnly(['de', 'apelidoDe', 'para', 'resultado', 'valor', 'briga', 'criado'])
+        && request.resource.data.para is string
+        && request.resource.data.de != request.resource.data.para
+        && request.resource.data.apelidoDe is string && request.resource.data.apelidoDe.size() <= 20
+        && request.resource.data.briga is bool
+        && request.resource.data.criado == request.time
+        && request.resource.data.valor is number && request.resource.data.valor >= 0
+        && exists(/databases/$(database)/documents/pvp/$(request.resource.data.para))
+        // o invasor também precisa estar participando, e a invasão "gasta" a vez dele (6 horas)
+        && perfilDepois(request.auth.uid).ultimaInvasao == request.time
+        // alvo protegido (acabou de ser roubado) não pode ser invadido
+        && perfil(request.resource.data.para).protegidoAte < request.time
+        && ((request.resource.data.resultado == 'roubou'
+              && request.resource.data.valor <= perfil(request.resource.data.para).caixa * (perfil(request.resource.data.para).cofre ? 0.1 : 0.2))
+          || (request.resource.data.resultado == 'pego'
+              && request.resource.data.valor <= perfilDepois(request.auth.uid).caixa * 0.05));
+    }
     // todo o resto fica fechado
     match /{document=**} {
       allow read, write: if false;

@@ -166,7 +166,7 @@ function resgatar(id, frac) {
 function abrirImperio(aba) {
   if (!emJogo()) return;
   if (aba) { abaImperio = aba; confirmandoImp = null; confirmandoGrupo = null; }
-  const abas = [['regioes', '🗺️ Regiões'], ['grupo', '🏢 Grupo'], ['franquias', '🤝 Franquias'], ['invest', '💰 Investimentos']];
+  const abas = [['regioes', '🗺️ Regiões'], ['grupo', '🏢 Grupo'], ['pvp', '🦹 Invasões'], ['franquias', '🤝 Franquias'], ['invest', '💰 Investimentos']];
   const trava = n => `<div class="aviso">🔒 Libera no nível ${n} da carreira (${NIVEIS[n].nome}). Você está no nível ${estado.metas.nivel}.</div>`;
   let corpo = '';
 
@@ -184,6 +184,8 @@ function abrirImperio(aba) {
       return `<div class="imp-camada"><div class="imp-topo"><span>${c.icone}</span><div><strong>${c.nome}</strong><small>${c.desc} Unidade madura em 3 meses.</small></div></div>${regs}</div>`;
     }).join('');
     corpo = `<p class="sub-card">Unidades próprias: <b>${unidadesProprias()}</b> · lucro regional cai com reputação baixa.</p>${corpo}`;
+  } else if (abaImperio === 'pvp') {
+    corpo = htmlInvasoes();
   } else if (abaImperio === 'grupo') {
     corpo = htmlGrupo();
   } else if (abaImperio === 'franquias') {
@@ -239,4 +241,5 @@ function abrirImperio(aba) {
   if (f) f.onclick = aprovarFranquia;
   if (m) m.onclick = comprarManual;
   if (abaImperio === 'grupo') ligarGrupo();
+  if (abaImperio === 'pvp') ligarInvasoes();
 }

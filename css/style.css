@@ -1057,3 +1057,26 @@ button { touch-action: manipulation; }
 /* celular em pé: o número do dia já aparece no HUD; sobra espaço para os 5 botões de velocidade */
 @media (max-width: 480px) { .rl-num-dia { display: none; } }
 @media (max-width: 359px) { .relogio-vel { gap: .1rem; } .relogio .vel { min-width: 31px; padding: 0 2px; } .relogio-linha { gap: .3rem; } }
+
+/* ---------- invasões (PvP) ---------- */
+.pvp-lista .pvp-alvo { grid-template-columns: 12px minmax(0, 1fr) auto; gap: .5rem; }
+.pvp-alvo .rk-nome small { white-space: normal; }
+.pvp-alvo .btn-mini { white-space: nowrap; }
+.pvp-on { width: 10px; height: 10px; border-radius: 50%; background: #c9ced6; flex: 0 0 auto; }
+.pvp-on.sim { background: #2fb36d; box-shadow: 0 0 0 3px rgba(47, 179, 109, .25); }
+.pvp-alvo .rk-nome { flex: 1; min-width: 0; }
+.pvp-bloq { font-size: .72rem; color: var(--tinta-2); text-align: right; max-width: 40%; }
+.pvp-hist { list-style: none; padding: 0; margin: .2rem 0 .6rem; display: flex; flex-direction: column; gap: .3rem; font-size: .85rem; }
+.pvp-hist li { background: #fff; border: 2px solid #e2e5ee; border-radius: 10px; padding: .4rem .6rem; }
+.card-invasao { max-width: 440px; text-align: center; }
+.inv-placar { display: flex; justify-content: center; gap: .5rem; margin: .4rem 0 .6rem; }
+.inv-placar span { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; background: #eef0f5; color: var(--tinta-2); border: 2px solid #e2e5ee; }
+.inv-placar span.atual { border-color: var(--laranja); color: var(--laranja); }
+.inv-placar span.ok { background: #2fb36d; border-color: #2fb36d; color: #fff; }
+.inv-placar span.erro { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+.inv-etapa { font-weight: 800; margin: .3rem 0 .6rem; }
+.inv-barra { position: relative; height: 34px; border-radius: 99px; background: linear-gradient(90deg, #ffd9d9, #fff0d6 50%, #ffd9d9); border: 3px solid var(--borda); overflow: hidden; margin: 0 .2rem .8rem; }
+.inv-zona { position: absolute; top: 0; bottom: 0; background: rgba(47, 179, 109, .55); border-left: 2px solid #1f8a50; border-right: 2px solid #1f8a50; }
+.inv-marca { position: absolute; top: -3px; bottom: -3px; width: 6px; margin-left: -3px; left: 0; background: var(--tinta); border-radius: 3px; box-shadow: 0 0 0 2px #fff; }
+.inv-msg { font-weight: 800; font-size: 1.05rem; margin: .4rem 0; }
+.btn-grande { font-size: 1.15rem; padding: .7rem 2.2rem; }
