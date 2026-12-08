@@ -8,13 +8,13 @@
 // Categorias de bem-estar: os pontos somam 100. Um item por categoria basta para equipe de até 3 pessoas;
 // de 4 em diante, são precisos 2 itens para valer o total.
 const BEM_ESTAR = [
-  { id: 'descanso', icone: '🛋️', nome: 'Canto de descanso', tipos: ['sofa', 'puff'], max: 20 },
-  { id: 'copa', icone: '🧃', nome: 'Copa', tipos: ['frigobar', 'bebedouro', 'geladeira', 'cafeteira'], max: 20 },
-  { id: 'verde', icone: '🪴', nome: 'Verde', tipos: ['planta', 'mureta', 'aquario'], max: 15 },
+  { id: 'descanso', icone: '🛋️', nome: 'Canto de descanso', tipos: ['sofa', 'puff', 'poltrona'], max: 20 },
+  { id: 'copa', icone: '🧃', nome: 'Copa', tipos: ['frigobar', 'bebedouro', 'geladeira', 'cafeteira', 'snacks'], max: 20 },
+  { id: 'verde', icone: '🪴', nome: 'Verde', tipos: ['planta', 'mureta', 'aquario', 'costela'], max: 15 },
   { id: 'lazer', icone: '🎮', nome: 'Lazer', tipos: ['videogame', 'pingpong'], max: 15 },
-  { id: 'luz', icone: '💡', nome: 'Boa iluminação', tipos: ['luminaria', 'neon'], max: 10 },
-  { id: 'arte', icone: '🖼️', nome: 'Capricho na decoração', tipos: ['tapete', 'estante', 'trofeu', 'placa', 'estatua', 'coroa'], max: 10 },
-  { id: 'armario', icone: '🗄️', nome: 'Armários da equipe', tipos: ['armario'], max: 10 },
+  { id: 'luz', icone: '💡', nome: 'Boa iluminação', tipos: ['luminaria', 'neon', 'arco'], max: 10 },
+  { id: 'arte', icone: '🖼️', nome: 'Capricho na decoração', tipos: ['tapete', 'estante', 'trofeu', 'placa', 'estatua', 'coroa', 'relogio', 'lousa', 'nichos'], max: 10 },
+  { id: 'armario', icone: '🗄️', nome: 'Armários da equipe', tipos: ['armario', 'cabideiro'], max: 10 },
 ];
 const categoriaBem = tipo => BEM_ESTAR.find(c => c.tipos.includes(tipo));
 

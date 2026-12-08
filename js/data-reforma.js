@@ -43,6 +43,14 @@ const CORES_PAREDE = [
   { id: 'terracota', nome: 'Terracota', dir: '#efc9ad', esq: '#dbad8d' },
   { id: 'sol', nome: 'Amarelo sol', dir: '#f7e4a8', esq: '#e8cf86' },
   { id: 'grafite', nome: 'Grafite', dir: '#6d7380', esq: '#575d69' },
+  // v1.32 · Pack Estilo (padrao: desenho por cima da cor)
+  { id: 'rosa', nome: 'Rosa queimado', dir: '#e8c4bf', esq: '#d3a8a2' },
+  { id: 'petroleo', nome: 'Azul petróleo', dir: '#3f6b74', esq: '#32565e' },
+  { id: 'oliva', nome: 'Verde oliva', dir: '#a3a46e', esq: '#8a8b58' },
+  { id: 'lavanda', nome: 'Lavanda', dir: '#d6cce8', esq: '#bdb0d6' },
+  { id: 'tijolo', nome: 'Tijolinho aparente', dir: '#b8664a', esq: '#9e553c', padrao: 'tijolo' },
+  { id: 'boiserie', nome: 'Boiserie (meia parede de madeira)', dir: '#eee6d6', esq: '#d9cfbc', padrao: 'boiserie' },
+  { id: 'listras', nome: 'Listrado clássico', dir: '#e9e2d0', esq: '#d4ccb8', padrao: 'listras' },
 ];
 
 const PISOS = [
@@ -50,6 +58,12 @@ const PISOS = [
   { id: 'porcelanato', nome: 'Porcelanato', a: '#ece9e3', b: '#e0dcd4' },
   { id: 'cimento', nome: 'Cimento queimado', a: '#bdbdb8', b: '#b3b3ae' },
   { id: 'xadrez', nome: 'Xadrez retrô', a: '#f3eee4', b: '#3f3c48' },
+  // v1.32 · Pack Estilo
+  { id: 'espinha', nome: 'Taco espinha de peixe', a: '#b9824d', b: '#a06a3a', tipo: 'espinha' },
+  { id: 'ladrilho', nome: 'Ladrilho hidráulico', a: '#f1e6d0', b: '#2f7f8a', c: '#d9663f', tipo: 'ladrilho' },
+  { id: 'marmore', nome: 'Mármore', a: '#f3f1ed', b: '#e4e1db', tipo: 'marmore' },
+  { id: 'carpete', nome: 'Carpete corporativo', a: '#56627a', b: '#4a556b', tipo: 'carpete' },
+  { id: 'lajota', nome: 'Lajota de barro', a: '#c8744b', b: '#b8663f', tipo: 'lajota' },
 ];
 
 // Catálogo de móveis. w x d = tamanho em quadrados do piso.
@@ -86,6 +100,15 @@ const MOVEIS = [
   { id: 'videogame', nome: 'Canto do videogame', icone: '🎮', preco: 650, w: 1, d: 1, segs: [] },
   { id: 'pingpong', nome: 'Mesa de pingue-pongue', icone: '🏓', preco: 800, w: 2, d: 1, segs: [] },
   { id: 'tapete', nome: 'Tapete', icone: '🟥', preco: 120, w: 2, d: 2, piso: true, segs: [] },
+  // v1.32 · Pack Estilo
+  { id: 'poltrona', nome: 'Poltrona de leitura', icone: '🪑', preco: 420, w: 1, d: 1, segs: [] },
+  { id: 'cabideiro', nome: 'Cabideiro', icone: '🧥', preco: 110, w: 1, d: 1, segs: [] },
+  { id: 'costela', nome: 'Palmeira de vaso', icone: '🌴', preco: 180, w: 1, d: 1, segs: [] },
+  { id: 'arco', nome: 'Luminária de arco', icone: '🛋️', preco: 260, w: 1, d: 1, segs: [] },
+  { id: 'snacks', nome: 'Máquina de lanches', icone: '🍫', preco: 700, w: 1, d: 1, segs: [] },
+  { id: 'relogio', nome: 'Relógio de pé', icone: '🕰️', preco: 380, w: 1, d: 1, segs: [] },
+  { id: 'lousa', nome: 'Quadro de recados', icone: '📋', preco: 160, w: 1, d: 1, segs: [] },
+  { id: 'nichos', nome: 'Estante de nichos', icone: '🧺', preco: 480, w: 2, d: 1, segs: [] },
   // v1.30: recomendado para todo mundo (as lives valem em qualquer ramo)
   { id: 'kitLive', nome: 'Kit de live (ring light + tripé)', icone: '📱', preco: 450, w: 1, d: 1, segs: ['marketing', 'ecommerce', 'software', 'cafeteria', 'marmitas', 'petshop', 'estetica', 'academia', 'assistencia', 'educacao', 'consultoria', 'estudio', 'solar', 'coworking', 'lavanderia'] },
   // divisórias: paredes internas para separar ambientes (vao: o quadrado do meio fica livre para passar).

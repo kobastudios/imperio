@@ -305,11 +305,80 @@ function renderObjetivos() {
 }
 
 // ---------- Overlay ----------
+// Quando um botão redesenha a mesma janela (ex.: dar aumento na Equipe), ela continua onde estava:
+// mesma rolagem, mesma posição na tela e sem a animação de abrir de novo.
+const posJanelas = {};   // posição arrastada de cada tipo de janela (vale até recarregar o jogo)
+const chaveJanela = el => el ? el.className.replace(/\b(janela-movel|arrastando)\b/g, '').replace(/\s+/g, ' ').trim() : '';
+const chaveRolagem = el => el.tagName + '.' + el.className;
+function rolagensDe(raiz) {
+  const r = [];
+  if (raiz) [raiz, ...raiz.querySelectorAll('*')].forEach(el => { if (el.scrollTop > 0 || el.scrollLeft > 0) r.push([chaveRolagem(el), el.scrollTop, el.scrollLeft]); });
+  return r;
+}
+function restaurarRolagens(raiz, rol) {
+  if (!raiz || !rol.length) return;
+  const todos = [raiz, ...raiz.querySelectorAll('*')], usados = new Set();
+  rol.forEach(([k, top, left]) => {
+    const el = todos.find(e => !usados.has(e) && chaveRolagem(e) === k);
+    if (el) { usados.add(el); el.scrollTop = top; el.scrollLeft = left; }
+  });
+}
+const janelaMovel = (classe, el) => el && !/overlay-home/.test(classe) && !el.classList.contains('card-titulo');
+
 function abrirOverlay(html, classe = '') {
+  const antes = ui.overlay.classList.contains('oculto') ? null : ui.overlay.firstElementChild;
+  const chaveAntes = chaveJanela(antes), rol = rolagensDe(antes);
   ui.overlay.className = 'overlay ' + classe;
   ui.overlay.innerHTML = html;
   ui.tooltip.classList.add('oculto');
+  const janela = ui.overlay.firstElementChild, chave = chaveJanela(janela);
+  const mesma = !!antes && chave === chaveAntes;
+  if (mesma) ui.overlay.classList.add('sem-anim');
+  if (janelaMovel(classe, janela)) prepararArraste(janela, chave);
+  if (mesma) restaurarRolagens(janela, rol);
 }
+
+// ---------- Janelas arrastáveis ----------
+// Pega pela barrinha do topo ou pelo título. A posição fica guardada por tipo de janela.
+function prepararArraste(janela, chave) {
+  janela.classList.add('janela-movel');
+  const pega = document.createElement('div');
+  pega.className = 'janela-pega';
+  pega.title = 'Arraste para mover a janela';
+  const alvo = janela.classList.contains('laptop') ? janela.querySelector('.laptop-tampa') || janela : janela;
+  alvo.prepend(pega);
+  aplicarPosJanela(janela, chave);
+  const alcas = [pega, ...janela.querySelectorAll(':scope > h1, :scope > h2, .cel-topo, .laptop-topo')];
+  alcas.forEach(a => {
+    a.classList.add('janela-alca');
+    a.addEventListener('pointerdown', e => {
+      if (e.button !== 0 || e.target.closest('button, a, input, select, textarea, label')) return;
+      e.preventDefault();
+      const p = posJanelas[chave] || { x: 0, y: 0 }, ini = { x: e.clientX - p.x, y: e.clientY - p.y };
+      janela.classList.add('arrastando');
+      const mover = ev => { posJanelas[chave] = { x: ev.clientX - ini.x, y: ev.clientY - ini.y }; aplicarPosJanela(janela, chave); };
+      const soltar = () => { janela.classList.remove('arrastando'); removeEventListener('pointermove', mover); removeEventListener('pointerup', soltar); removeEventListener('pointercancel', soltar); };
+      addEventListener('pointermove', mover);
+      addEventListener('pointerup', soltar);
+      addEventListener('pointercancel', soltar);
+    });
+  });
+}
+// Nunca deixa a janela sumir da tela: sobra sempre um pedaço do topo para pegar de volta
+function aplicarPosJanela(janela, chave) {
+  const p = posJanelas[chave];
+  if (!p) return;
+  janela.style.transform = '';
+  const r = janela.getBoundingClientRect(), sobra = 80;
+  p.x = Math.max(sobra - r.right, Math.min(innerWidth - sobra - r.left, p.x));
+  p.y = Math.max(-r.top, Math.min(innerHeight - 50 - r.top, p.y));
+  janela.style.transform = `translate(${p.x}px, ${p.y}px)`;
+}
+addEventListener('resize', () => {
+  const j = ui.overlay.firstElementChild;
+  if (j && j.classList.contains('janela-movel')) aplicarPosJanela(j, chaveJanela(j));
+});
+
 function fecharOverlay() {
   ui.overlay.className = 'overlay oculto';
   ui.overlay.innerHTML = '';

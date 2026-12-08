@@ -1080,3 +1080,14 @@ button { touch-action: manipulation; }
 .inv-marca { position: absolute; top: -3px; bottom: -3px; width: 6px; margin-left: -3px; left: 0; background: var(--tinta); border-radius: 3px; box-shadow: 0 0 0 2px #fff; }
 .inv-msg { font-weight: 800; font-size: 1.05rem; margin: .4rem 0; }
 .btn-grande { font-size: 1.15rem; padding: .7rem 2.2rem; }
+
+/* Janelas: redesenho sem piscar e arraste pela barrinha do topo */
+.overlay.sem-anim, .overlay.sem-anim > * { animation: none; }
+.janela-pega { width: 100%; height: 18px; margin: -1.2rem 0 .4rem; display: flex; justify-content: center; align-items: center; cursor: grab; touch-action: none; }
+.janela-pega::before { content: ''; width: 48px; height: 5px; border-radius: 3px; background: var(--borda); opacity: .45; }
+.janela-pega:hover::before { opacity: .8; }
+.laptop-tampa > .janela-pega { margin: -10px 0 4px; height: 14px; }
+.laptop-tampa > .janela-pega::before { background: #9aa1ad; }
+.janela-alca { cursor: grab; touch-action: none; user-select: none; }
+.janela-movel.arrastando, .janela-movel.arrastando .janela-alca { cursor: grabbing; user-select: none; }
+@media (max-width: 700px) { .janela-pega { margin-top: -.6rem; } }

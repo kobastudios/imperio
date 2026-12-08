@@ -269,10 +269,61 @@ const Iso3D = (() => {
         }
       } else if (novo.id === 'cimento') {
         g.fillStyle = novo.a; g.fillRect(x0, y0, PX, PX);
+      } else if (novo.tipo === 'espinha') {   // tacos em espinha de peixe: meia coluna para cada lado
+        g.save(); g.beginPath(); g.rect(x0, y0, PX, PX); g.clip();
+        for (let h = 0; h < 2; h++) for (let k = -3; k < 7; k++) {
+          const xa = x0 + h * PX / 2, y = y0 + k * 11;
+          g.fillStyle = (k + h + gx + gy) % 2 ? novo.a : novo.b;
+          g.beginPath();
+          if (!h) { g.moveTo(xa, y); g.lineTo(xa + PX / 2, y + 16); g.lineTo(xa + PX / 2, y + 27); g.lineTo(xa, y + 11); }
+          else { g.moveTo(xa, y + 16); g.lineTo(xa + PX / 2, y); g.lineTo(xa + PX / 2, y + 11); g.lineTo(xa, y + 27); }
+          g.closePath(); g.fill();
+          g.strokeStyle = 'rgba(70,40,15,.4)'; g.lineWidth = 1; g.stroke();
+        }
+        g.restore();
+      } else if (novo.tipo === 'ladrilho') {   // ladrilho hidráulico: flor no meio e quartos de círculo nos cantos
+        g.save(); g.beginPath(); g.rect(x0, y0, PX, PX); g.clip();
+        g.fillStyle = novo.a; g.fillRect(x0, y0, PX, PX);
+        const cx = x0 + PX / 2, cy = y0 + PX / 2;
+        g.fillStyle = novo.c; [[0, 0], [PX, 0], [0, PX], [PX, PX]].forEach(([ox, oy]) => { g.beginPath(); g.arc(x0 + ox, y0 + oy, 13, 0, 7); g.fill(); });
+        g.fillStyle = novo.b;
+        [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => { g.beginPath(); g.ellipse(cx + dx * 12, cy + dy * 12, dx ? 11 : 5.5, dy ? 11 : 5.5, 0, 0, 7); g.fill(); });
+        [[1, 1], [-1, 1], [1, -1], [-1, -1]].forEach(([dx, dy]) => { g.beginPath(); g.arc(cx + dx * 15, cy + dy * 15, 3.5, 0, 7); g.fill(); });
+        g.fillStyle = novo.c; g.beginPath(); g.arc(cx, cy, 6.5, 0, 7); g.fill();
+        g.strokeStyle = novo.b; g.lineWidth = 2; g.strokeRect(x0 + 3, y0 + 3, PX - 6, PX - 6);
+        g.restore();
+        g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, PX - 1, PX - 1);
+      } else if (novo.tipo === 'marmore') {   // placas grandes (2×2 quadrados); os veios vêm depois, na sala toda
+        g.fillStyle = ((gx >> 1) + (gy >> 1)) % 2 ? novo.a : novo.b; g.fillRect(x0, y0, PX, PX);
+        g.fillStyle = 'rgba(120,110,100,.25)';
+        if (gx % 2 === 0) g.fillRect(x0, y0, 1, PX);
+        if (gy % 2 === 0) g.fillRect(x0, y0, PX, 1);
+      } else if (novo.tipo === 'carpete') {   // placas de carpete com o fio em sentidos alternados
+        g.fillStyle = (gx + gy) % 2 ? novo.a : novo.b; g.fillRect(x0, y0, PX, PX);
+        g.fillStyle = 'rgba(255,255,255,.06)';
+        for (let k = 2; k < PX; k += 4) (gx + gy) % 2 ? g.fillRect(x0 + k, y0, 1.5, PX) : g.fillRect(x0, y0 + k, PX, 1.5);
+        g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(x0, y0, PX, 1); g.fillRect(x0, y0, 1, PX);
+      } else if (novo.tipo === 'lajota') {   // lajotas de barro pequenas, cada uma de um tom, com rejunte claro
+        for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+          const t = rnd(gx * 31 + gy * 17 + i * 5 + j * 3);
+          g.fillStyle = t < 0.33 ? novo.a : t < 0.66 ? novo.b : '#c26d44';
+          g.fillRect(x0 + i * PX / 2, y0 + j * PX / 2, PX / 2, PX / 2);
+        }
+        g.fillStyle = '#e6d5bd'; g.fillRect(x0, y0, PX, 2); g.fillRect(x0, y0, 2, PX); g.fillRect(x0, y0 + PX / 2 - 1, PX, 2); g.fillRect(x0 + PX / 2 - 1, y0, 2, PX);
       } else {
         g.fillStyle = (gx + gy) % 2 ? novo.a : novo.b; g.fillRect(x0, y0, PX, PX);
         g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1.5; g.strokeRect(x0 + 0.5, y0 + 0.5, PX - 1, PX - 1);
         g.fillStyle = 'rgba(255,255,255,.12)'; g.fillRect(x0 + 4, y0 + 4, PX * 0.4, 2);
+      }
+    }
+    if (novo && novo.tipo === 'marmore') {   // veios cinza atravessando as placas
+      g.lineCap = 'round';
+      for (let i = 0; i < W * D / 3; i++) {
+        let x = rnd(i * 11 + 1) * W * PX, y = rnd(i * 11 + 2) * D * PX;
+        g.strokeStyle = `rgba(110,105,100,${0.12 + rnd(i * 11 + 3) * 0.18})`; g.lineWidth = 0.6 + rnd(i * 11 + 4) * 1.4;
+        g.beginPath(); g.moveTo(x, y);
+        for (let k = 0; k < 5; k++) { x += (rnd(i * 11 + k + 5) - 0.3) * 50; y += (rnd(i * 13 + k + 7) - 0.5) * 40; g.lineTo(x, y); }
+        g.stroke();
       }
     }
     if (novo && novo.id === 'cimento') {
@@ -311,6 +362,33 @@ const Iso3D = (() => {
       for (let u = 0.25; u < comprimento; u += 0.5) for (let z = 0.3; z < H; z += 0.5) {
         g.fillStyle = 'rgba(255,255,255,.08)'; g.beginPath(); g.arc(U(u), Z(z), 4, 0, 7); g.fill();
       }
+    }
+    // v1.32 · Pack Estilo: desenhos por cima da cor (tijolinho, boiserie, listrado)
+    const padrao = rep('pintura') && st.corParede && st.corParede.padrao;
+    if (padrao === 'tijolo') {
+      const alt = 0.17 * PX, larg = 0.4 * PX;
+      g.fillStyle = '#e3d6c4'; g.fillRect(0, 0, c.width, c.height);   // argamassa
+      for (let row = 0, y = c.height; y > 0; row++, y -= alt) for (let x = -(row % 2) * larg / 2; x < c.width; x += larg) {
+        const t = rnd(row * 37 + Math.round(x) * 3 + (lado === 'dir' ? 0 : 999));
+        g.fillStyle = cor; g.fillRect(x + 1.5, y - alt + 1.5, larg - 3, alt - 3);
+        g.fillStyle = t < 0.3 ? 'rgba(0,0,0,.12)' : t > 0.8 ? 'rgba(255,230,200,.12)' : 'rgba(0,0,0,0)'; g.fillRect(x + 1.5, y - alt + 1.5, larg - 3, alt - 3);
+        g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(x + 1.5, y - alt + 1.5, larg - 3, 2);
+      }
+    } else if (padrao === 'boiserie') {   // parte de baixo com molduras e um friso branco a 1 m
+      const topo = Z(1.05);
+      g.fillStyle = 'rgba(0,0,0,.07)'; g.fillRect(0, topo, c.width, c.height - topo);
+      g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3;
+      for (let u = 0.15; u + 0.7 < comprimento; u += 0.9) g.strokeRect(U(u), Z(0.9), 0.7 * PX, 0.6 * PX);
+      g.strokeStyle = 'rgba(0,0,0,.12)'; g.lineWidth = 1.5;
+      for (let u = 0.15; u + 0.7 < comprimento; u += 0.9) g.strokeRect(U(u) + 3, Z(0.9) + 3, 0.7 * PX, 0.6 * PX);
+      for (let u = 0.15; u + 0.7 < comprimento; u += 0.9) for (let z = 1.35; z < H - 0.4; z += 0.9) {   // quadros altos também
+        g.strokeStyle = 'rgba(255,255,255,.6)'; g.lineWidth = 2.5; g.strokeRect(U(u), Z(z + 0.75), 0.7 * PX, 0.75 * PX);
+      }
+      g.fillStyle = '#fbf8f2'; g.fillRect(0, topo - 5, c.width, 7);
+      g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, topo + 2, c.width, 2);
+    } else if (padrao === 'listras') {
+      for (let u = 0; u < comprimento; u += 0.5) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(U(u), 0, 0.25 * PX, c.height); }
+      for (let u = 0.25; u < comprimento; u += 0.5) { g.fillStyle = 'rgba(150,120,70,.18)'; g.fillRect(U(u) + 0.11 * PX, 0, 3, c.height); }
     }
     ruido(g, c.width, c.height, comprimento * 400, 'rgba(0,0,0,.035)', 2);
     if (!rep('paredes')) {
@@ -395,7 +473,7 @@ const Iso3D = (() => {
     const gD = new T3.Group(), gE = new T3.Group(); g.add(gD, gE);
     paredesVis = { dir: [gD], esq: [gE], frente: [], lado: [], tocos: {} };
     const piso = new T3.Mesh(new T3.PlaneGeometry(W, D), new T3.MeshStandardMaterial({
-      roughness: st.piso && st.piso.id === 'porcelanato' ? 0.22 : st.piso && st.piso.tipo === 'madeira' ? 0.55 : 0.8,
+      roughness: st.piso && (st.piso.id === 'porcelanato' || st.piso.tipo === 'marmore') ? 0.22 : st.piso && st.piso.tipo === 'carpete' ? 0.98 : st.piso && (st.piso.tipo === 'madeira' || st.piso.tipo === 'espinha') ? 0.55 : 0.8,
     }));
     piso.material.map = texChao(); piso.material.bumpMap = piso.material.map; piso.material.bumpScale = 0.012;
     piso.rotation.x = -Math.PI / 2; piso.position.set(W / 2, 0.001, D / 2); piso.receiveShadow = true;
@@ -1179,6 +1257,110 @@ const Iso3D = (() => {
         anel.material.emissiveIntensity = vivo ? 1.3 + Math.sin(t * 3) * 0.15 : 0.3;
         rec.material.emissiveIntensity = vivo && Math.sin(t * 5) > 0 ? 1.5 : 0;
       });
+    },
+    // ---- v1.32 · Pack Estilo ----
+    poltrona({ B, C }) {
+      const tx = texTecido(), cor = '#d9a13b', claro = '#e8b85a', pe = { rough: 0.5 };
+      [[0.24, 0.26], [0.76, 0.26], [0.24, 0.74], [0.76, 0.74]].forEach(([u, v]) => C(u, v, 0, 0.028, 0.13, '#5b3d26', pe));
+      B(0.16, 0.18, 0.13, 0.68, 0.64, 0.2, cor, { map: tx, rough: 0.95 });               // assento
+      B(0.26, 0.3, 0.33, 0.48, 0.5, 0.08, claro, { map: tx, rough: 0.95 });              // almofada
+      B(0.16, 0.12, 0.33, 0.68, 0.16, 0.62, cor, { map: tx, rough: 0.95 });              // encosto
+      B(0.22, 0.2, 0.62, 0.56, 0.06, 0.26, claro, { map: tx, rough: 0.95 });             // almofada das costas
+      [0.1, 0.76].forEach(u => B(u, 0.18, 0.13, 0.14, 0.64, 0.4, cor, { map: tx, rough: 0.95 }));   // braços
+    },
+    cabideiro({ B, C, S }) {
+      const m = { rough: 0.45 };
+      C(0.5, 0.5, 0, 0.19, 0.035, '#3b2a1e', m);
+      C(0.5, 0.5, 0.035, 0.026, 1.68, '#6b4a2e', m);
+      S(0.5, 0.5, 1.74, 0.045, '#6b4a2e', m);
+      for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + 0.4; S(0.5 + Math.cos(a) * 0.09, 0.5 + Math.sin(a) * 0.09, 1.56, 0.025, '#c9a24a', { metal: 0.8, rough: 0.3 }); }
+      B(0.33, 0.56, 0.8, 0.26, 0.12, 0.72, '#2f5d8a', { rough: 0.9 });                   // casaco
+      B(0.37, 0.67, 1.32, 0.18, 0.03, 0.2, '#284f75', { rough: 0.9 });                   // gola
+      B(0.58, 0.32, 1.05, 0.1, 0.07, 0.5, '#d94f4f', { rough: 0.9 });                    // cachecol
+      C(0.5, 0.36, 1.62, 0.13, 0.03, '#3d3d46', { rough: 0.8 });                         // chapéu
+      C(0.5, 0.36, 1.65, 0.08, 0.1, '#3d3d46', { rough: 0.8 });
+    },
+    costela({ C, S }) {   // palmeira de vaso, bem alta
+      C(0.5, 0.5, 0, 0.22, 0.42, '#d9c7a3', { rough: 0.95 });                          // cachepô de palha
+      for (let z = 0.06; z < 0.42; z += 0.09) C(0.5, 0.5, z, 0.225, 0.015, '#b89a6a', { rough: 1 });
+      C(0.5, 0.5, 0.41, 0.2, 0.02, '#4b3826');
+      const VERDES = ['#2f8f43', '#3fa34d', '#4bb459', '#57c065'];
+      for (let i = 0; i < 7; i++) {
+        const a = i * 0.9, alt = 1.1 + (i % 3) * 0.25, abre = 0.12 + (i % 2) * 0.08;
+        const tx = 0.5 + Math.cos(a) * abre, ty = 0.5 + Math.sin(a) * abre;
+        const caule = C((0.5 + tx) / 2, (0.5 + ty) / 2, 0.42, 0.012, alt - 0.42, '#6d8f3a');
+        caule.rotation.x = -Math.sin(a) * abre * 0.6; caule.rotation.z = Math.cos(a) * abre * 0.6;
+        for (let k = 0; k < 6; k++) {   // folhinhas compridas ao longo do topo do caule
+          const zz = alt - 0.05 - k * 0.09, lado = k % 2 ? 1 : -1;
+          const f = S(tx + Math.cos(a + lado * 1.4) * 0.11, ty + Math.sin(a + lado * 1.4) * 0.11, zz, 1, VERDES[(i + k) % VERDES.length], { rough: 0.5 });
+          f.scale.set(0.13, 0.02, 0.035); f.rotation.y = -(a + lado * 1.4); f.rotation.z = lado * 0.5;
+        }
+      }
+    },
+    arco({ C, S }) {   // luminária de arco: base de mármore e cúpula pendurada à frente
+      C(0.3, 0.5, 0, 0.17, 0.1, '#f1eee8', { rough: 0.2 });
+      const ouro = { metal: 0.85, rough: 0.25 }, pts = 90;
+      for (let i = 0; i <= pts; i++) {
+        const k = i / pts, ang = k * Math.PI * 0.85;
+        S(0.3 + (1 - Math.cos(ang)) * 0.45, 0.5, 0.1 + Math.sin(ang) * 1.7 + k * 0.2, 0.03, '#c9a24a', ouro);
+      }
+      const cx = 0.3 + (1 - Math.cos(Math.PI * 0.85)) * 0.45, cz = 0.1 + Math.sin(Math.PI * 0.85) * 1.7 + 0.2;
+      C(cx, 0.5, cz - 0.08, 0.025, 0.1, '#c9a24a', ouro);
+      C(cx, 0.5, cz - 0.34, 0.2, 0.26, '#2b2d31', { geo: GEO.cone, metal: 0.6, rough: 0.35 });
+      S(cx, 0.5, cz - 0.32, 0.08, '#fff6d8', { emis: 0xffe8a0, emisI: 1 });
+    },
+    snacks({ B }) {   // máquina de lanches com vitrine iluminada
+      B(0.12, 0.14, 0, 0.76, 0.7, 1.82, '#d8343f', { rough: 0.4 });
+      B(0.16, 0.8, 0.55, 0.5, 0.06, 1.15, '#2a2d34', { rough: 0.6 });                  // fundo da vitrine
+      const cores = ['#f2c14e', '#2ea8e6', '#2fb36d', '#e84a5f', '#7b61ff', '#ff9f1c'];
+      for (let r = 0; r < 4; r++) {
+        B(0.17, 0.79, 0.6 + r * 0.27, 0.48, 0.06, 0.015, '#9aa1ad', { metal: 0.6, sombra: false });
+        for (let i = 0; i < 4; i++) B(0.2 + i * 0.115, 0.8, 0.62 + r * 0.27, 0.08, 0.05, 0.14, cores[(r * 4 + i) % cores.length], { rough: 0.5, sombra: false });
+      }
+      B(0.16, 0.85, 0.55, 0.5, 0.01, 1.15, '#cfe8f0', { opac: 0.28, rough: 0.05, depthWrite: false, sombra: false });   // vidro
+      B(0.7, 0.85, 0.9, 0.14, 0.01, 0.45, '#1f2228', { rough: 0.4 });                  // teclado
+      for (let i = 0; i < 6; i++) B(0.72 + (i % 2) * 0.055, 0.855, 1.2 - Math.floor(i / 2) * 0.07, 0.04, 0.008, 0.04, '#d9dde3', { sombra: false });
+      B(0.2, 0.85, 0.16, 0.46, 0.01, 0.22, '#15171b');                                  // retirada
+      B(0.14, 0.85, 1.72, 0.72, 0.01, 0.08, '#fff3c4', { emis: 0xffe08a, emisI: 0.9, sombra: false });   // letreiro aceso
+    },
+    relogio({ B, C, S }) {   // relógio de pé
+      const m = { map: texMadeira(), rough: 0.5 }, cor = '#6b3f22';
+      B(0.27, 0.28, 0, 0.46, 0.4, 0.12, cor, m);                                       // pé
+      B(0.31, 0.31, 0.12, 0.38, 0.32, 1.32, cor, m);                                   // corpo
+      B(0.28, 0.29, 1.44, 0.44, 0.36, 0.42, cor, m);                                   // cabeça
+      B(0.26, 0.27, 1.86, 0.48, 0.4, 0.06, '#5a3219', m);                              // coroa
+      C(0.5, 0.66, 1.65, 0.15, 0.015, '#f6eedb', { deitadoV: true, rough: 0.6 });      // mostrador
+      C(0.5, 0.665, 1.65, 0.165, 0.008, '#c9a24a', { deitadoV: true, metal: 0.8, rough: 0.3 });
+      B(0.49, 0.68, 1.65, 0.02, 0.005, 0.1, '#2b2d31', { sombra: false }); B(0.5, 0.68, 1.64, 0.08, 0.005, 0.02, '#2b2d31', { sombra: false });
+      B(0.38, 0.63, 0.4, 0.24, 0.01, 0.8, '#cfe8f0', { opac: 0.3, rough: 0.05, depthWrite: false, sombra: false });   // vidro do pêndulo
+      C(0.5, 0.6, 0.85, 0.006, 0.35, '#c9a24a', { metal: 0.8 });
+      C(0.5, 0.61, 0.62, 0.07, 0.02, '#e8b730', { deitadoV: true, metal: 0.9, rough: 0.2 });
+    },
+    lousa({ B, C }) {   // quadro de recados num cavalete
+      const alu = { metal: 0.6, rough: 0.35 };
+      [0.18, 0.82].forEach(u => { C(u, 0.45, 0, 0.022, 1.7, '#9aa1ad', alu); C(u, 0.45, 0, 0.06, 0.02, '#3d4047', alu); });
+      B(0.12, 0.42, 0.72, 0.76, 0.05, 0.86, '#9aa1ad', alu);                           // moldura
+      B(0.15, 0.465, 0.75, 0.7, 0.01, 0.8, '#fafaf6', { rough: 0.25 });                // quadro branco
+      const notas = [['#f2e15e', 0.22, 1.35], ['#f49ac1', 0.42, 1.3], ['#7fd1f0', 0.62, 1.36], ['#a6e39b', 0.3, 1.05], ['#f2e15e', 0.55, 1.0]];
+      notas.forEach(([c, u, z]) => B(u, 0.476, z, 0.13, 0.004, 0.13, c, { sombra: false, rough: 0.9 }));
+      [[0.24, 0.86], [0.24, 0.82]].forEach(([u, z], i) => B(u, 0.476, z, 0.3 - i * 0.1, 0.003, 0.012, '#2b5fa8', { sombra: false }));
+      B(0.15, 0.47, 0.7, 0.7, 0.06, 0.025, '#9aa1ad', alu);                            // apoio das canetas
+      B(0.3, 0.5, 0.725, 0.12, 0.02, 0.02, '#e84a5f', { sombra: false });
+    },
+    nichos({ B, C, S, L }) {   // estante de nichos com livros, plantinhas e cestos
+      const m = { map: texMadeira(), rough: 0.55 }, cor = '#e8dcc6';
+      B(0.1, 0.08, 0, L - 0.2, 0.03, 1.62, cor, m);                                    // fundo
+      [0.1, L - 0.14].forEach(u => B(u, 0.08, 0, 0.04, 0.4, 1.62, cor, m));
+      [0, 0.53, 1.06, 1.58].forEach(z => B(0.1, 0.08, z, L - 0.2, 0.4, 0.04, cor, m));
+      const larg = (L - 0.28) / 4;
+      for (let c = 1; c < 4; c++) B(0.14 + c * larg - 0.015, 0.08, 0.04, 0.03, 0.4, 1.54, cor, m);
+      const cores = ['#d94f4f', '#3b7dd8', '#2fb36d', '#ff9f1c', '#7b61ff', '#2a9d8f'];
+      for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) {
+        const u0 = 0.14 + c * larg + 0.05, z0 = 0.04 + r * 0.53, tipo = (c + r * 2) % 3;
+        if (tipo === 0) for (let i = 0; i < 5; i++) B(u0 + i * 0.065, 0.16, z0, 0.05, 0.26, 0.28 + rnd(c * 7 + r * 3 + i) * 0.12, cores[(c + r + i) % cores.length], { rough: 0.7 });
+        else if (tipo === 1) { C(u0 + larg / 2 - 0.05, 0.3, z0, 0.08, 0.14, '#f2efe8', { rough: 0.6 }); S(u0 + larg / 2 - 0.05, 0.3, z0 + 0.22, 0.11, '#3fa34d', { geo: GEO.esferaLow, flat: true }); }
+        else B(u0, 0.14, z0, larg - 0.1, 0.3, 0.22, '#c9a46a', { rough: 1 });
+      }
     },
     // ---- divisórias (paredes internas): pintadas com a mesma cor das paredes da sala ----
     divisoria({ B, L }) { paredeInterna(B, 0, L); },

@@ -29,7 +29,7 @@ const OPERACAO = {
 };
 
 // Itens de ambiente: aumentam a procura e a qualidade (reputação)
-const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, estante: 0.03, bebedouro: 0.03, trofeu: 0.04, neon: 0.05, aquario: 0.05, placa: 0.04, estatua: 0.06, coroa: 0.07, puff: 0.02, frigobar: 0.01, armario: 0.01, videogame: 0.03, pingpong: 0.03 };
+const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, estante: 0.03, bebedouro: 0.03, trofeu: 0.04, neon: 0.05, aquario: 0.05, placa: 0.04, estatua: 0.06, coroa: 0.07, puff: 0.02, frigobar: 0.01, armario: 0.01, videogame: 0.03, pingpong: 0.03, poltrona: 0.04, cabideiro: 0.01, costela: 0.04, arco: 0.03, snacks: 0.01, relogio: 0.04, lousa: 0.01, nichos: 0.04 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };
