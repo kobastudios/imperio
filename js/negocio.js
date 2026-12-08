@@ -2,7 +2,7 @@
 //  NEGÓCIO — abertura, simulação dos dias, clientes e finanças
 // =============================================================
 
-const VELOCIDADES = [0, 1, 2, 3, 10];     // ⏸ ▶ ▶▶ ▶▶▶ ⏩ (o turbo = o "muito rápido" antigo: 2 s por dia)
+const VELOCIDADES = [0, 1, 2, 3, 5];      // ⏸ ▶ ▶▶ ▶▶▶ ⏩ (v1.36.2: turbo 5x = 4 s por dia; era 10x)
 const DURACAO_DIA = 20;                   // segundos reais por dia em ▶ (no ▶▶▶, ~500 dias ≈ 1 h)
 const DIAS_SEMANA = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 const PELES = ['#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#ffdbac'];
