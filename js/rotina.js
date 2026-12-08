@@ -5,7 +5,7 @@
 
 const rotinas = [];   // uma por posto, na mesma ordem de visuaisEquipe()
 const ROTINA = { vel: 1.7, almoco: 5, cafe: 3, papo: 4.5, chancePapo: 0.14 };
-const COPA_TIPOS = ['cafeteira', 'frigobar', 'bebedouro', 'geladeira', 'snacks', 'mesaAlmoco', 'microondas', 'bistro', 'pia', 'fruteira'];
+const COPA_TIPOS = ['cafeteira', 'frigobar', 'bebedouro', 'geladeira', 'snacks', 'mesaAlmoco', 'microondas', 'bistro', 'pia', 'fruteira', 'cozinhaEquipe'];
 const DESCANSO_TIPOS = ['sofa', 'puff', 'poltrona', 'mesinha', 'pingpong', 'videogame', 'rede', 'sofaL', 'massagem', 'pebolim', 'dardos', 'sinuca'];
 const FALAS_ALMOCO = ['Hora do almoço! 🍱', 'Bateu a fome 😋', 'Vou comer e já volto'];
 const FALAS_ALMOCO_FORA = ['Vou almoçar ali fora 🍱', 'Já volto, vou comer!'];
@@ -39,6 +39,8 @@ function lugaresPausa(tipos) {
     for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) {
       const borda = (i === -1 || i === w) !== (j === -1 || j === d), tx = m.x + i, ty = m.y + j, k = `${tx},${ty}`;
       if (!borda || tx < 0 || ty < 0 || tx >= Iso.W || ty >= Iso.D || livres.has(k) || reservados.has(k)) continue;
+      const vizinho = [Math.min(Math.max(tx, m.x), m.x + w - 1), Math.min(Math.max(ty, m.y), m.y + d - 1)];
+      if (typeof temParedeEntre === 'function' && temParedeEntre([tx, ty], vizinho)) continue;   // do outro lado da divisória
       lugares.push({ tile: [tx, ty], centro });
     }
   });

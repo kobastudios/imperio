@@ -47,6 +47,7 @@ const multSazonal = (mes = mesDoAno()) => estado.segmento ? tabelaSazonal()[mes]
 const temaAtivo = () => { const m = modsDo('tema')[0]; return m ? m.tema : null; };
 
 const podeAcontecer = ev => {
+  if (typeof eventoEvitado === 'function' && eventoEvitado(ev.id)) return false;   // v1.35: equipe de apoio evita
   const visto = evs().vistos[ev.id];
   if (ev.unico && visto !== undefined) return false;
   if (visto !== undefined && estado.dia - visto < (ev.repetirApos || EVENTOS_CONFIG.repetirApos)) return false;

@@ -33,7 +33,9 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   // v1.34 · Pack Escritório Completo
   quadroBranco: 0.02, arquivo: 0.01, cabineFoco: 0.03, mesaEmPe: 0.01, rack: 0.02, telao: 0.03, pia: 0.01, fruteira: 0.02, rede: 0.04, pebolim: 0.03,
   dardos: 0.02, esteira: 0.02, bicicleta: 0.02, caixa: 0.01, arara: 0.01, fogao: 0.01, maca: 0.02, vitrine: 0.04, biombo: 0.03, escultura: 0.06,
-  vitrola: 0.05, piano: 0.09, sofaL: 0.07, lareira: 0.06, extintor: 0.01, mesaCentro: 0.03, globo: 0.04, massagem: 0.05, bonsai: 0.04, sinuca: 0.05 };
+  vitrola: 0.05, piano: 0.09, sofaL: 0.07, lareira: 0.06, extintor: 0.01, mesaCentro: 0.03, globo: 0.04, massagem: 0.05, bonsai: 0.04, sinuca: 0.05,
+  // v1.35
+  divisoria_ripado: 0.03, divisoria_ripado_curta: 0.02, divisoria_madeira: 0.02, divisoria_led: 0.06, divisoria_neon: 0.05, cozinhaEquipe: 0.02 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };

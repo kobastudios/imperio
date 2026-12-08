@@ -51,6 +51,15 @@ const CORES_PAREDE = [
   { id: 'tijolo', nome: 'Tijolinho aparente', dir: '#b8664a', esq: '#9e553c', padrao: 'tijolo' },
   { id: 'boiserie', nome: 'Boiserie (meia parede de madeira)', dir: '#eee6d6', esq: '#d9cfbc', padrao: 'boiserie' },
   { id: 'listras', nome: 'Listrado clássico', dir: '#e9e2d0', esq: '#d4ccb8', padrao: 'listras' },
+  // v1.35: mais cores e acabamentos
+  { id: 'menta', nome: 'Verde menta', dir: '#c9e6d6', esq: '#aed1bd' },
+  { id: 'coral', nome: 'Coral', dir: '#f2a48e', esq: '#de8b74' },
+  { id: 'mostarda', nome: 'Mostarda', dir: '#e0b84a', esq: '#c9a23a' },
+  { id: 'marinho', nome: 'Azul marinho', dir: '#46597a', esq: '#374863' },
+  { id: 'bordo', nome: 'Bordô', dir: '#93404e', esq: '#7a3440' },
+  { id: 'preto', nome: 'Preto fosco', dir: '#45454b', esq: '#36363b' },
+  { id: 'ripado', nome: 'Ripado de madeira', dir: '#b98a5a', esq: '#a07548', padrao: 'ripado' },
+  { id: 'bicolor', nome: 'Meia parede azul e branca', dir: '#f1f2f4', esq: '#dcdfe4', padrao: 'bicolor', base: '#4f6d8f' },
 ];
 
 const PISOS = [
@@ -158,6 +167,15 @@ const MOVEIS = [
   { id: 'divisoria_canto', nome: 'Divisória de canto (L)', icone: '📐', preco: 380, w: 2, d: 2, segs: [], divisoria: true, ocupa: [[0, 0], [1, 0], [0, 1]] },
   { id: 'divisoria_vidro_canto', nome: 'Divisória de vidro de canto (L)', icone: '🪟', preco: 700, w: 2, d: 2, segs: [], divisoria: true, ocupa: [[0, 0], [1, 0], [0, 1]] },
   { id: 'mureta', nome: 'Mureta com floreira', icone: '🌿', preco: 240, w: 2, d: 1, segs: [], divisoria: true },
+  // v1.35: peças de 1 quadrado (fecham qualquer tamanho de sala) e novos acabamentos
+  { id: 'divisoria_curta', nome: 'Divisória de alvenaria curta', icone: '🧱', preco: 150, w: 1, d: 1, segs: [], divisoria: true },
+  { id: 'divisoria_vidro_curta', nome: 'Divisória de vidro curta', icone: '🪟', preco: 280, w: 1, d: 1, segs: [], divisoria: true },
+  { id: 'divisoria_ripado', nome: 'Divisória ripada de madeira', icone: '🪵', preco: 560, w: 2, d: 1, segs: [], divisoria: true },
+  { id: 'divisoria_ripado_curta', nome: 'Divisória ripada curta', icone: '🪵', preco: 300, w: 1, d: 1, segs: [], divisoria: true },
+  { id: 'divisoria_madeira', nome: 'Divisória de madeira', icone: '🚪', preco: 420, w: 2, d: 1, segs: [], divisoria: true },
+  { id: 'divisoria_led', nome: 'Parede com painel de LED', icone: '🌈', preco: 2200, w: 2, d: 1, segs: [], divisoria: true },
+  { id: 'divisoria_neon', nome: 'Parede com neon', icone: '⚡', preco: 950, w: 2, d: 1, segs: [], divisoria: true },
+  { id: 'cozinhaEquipe', nome: 'Cozinha da equipe', icone: '🧑‍🍳', preco: 1800, w: 3, d: 1, segs: [] },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },

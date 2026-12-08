@@ -48,7 +48,7 @@ const livesNaSemana = () => lv().feitas.filter(d => estado.dia - d < LIVE.semana
 const fadigaLive = () => Math.max(0.5, 1 - LIVE.cansaco * Math.max(0, livesNaSemana() - LIVE.livresSemana));
 const qualidadeLive = () => 0.8 + (temKitLive() ? 0.3 : 0) + notaLoja() * 0.2;
 function previsaoLive(f) {
-  const espect = (seguidores() * f.alcance + 0.6 * op().demanda * dif().procura) * (0.6 + estado.reputacao / 125) * qualidadeLive() * fadigaLive() * multSazonal() * (temaAtivo() ? 1.1 : 1) * multGrupoLive();
+  const espect = (seguidores() * f.alcance + 0.6 * op().demanda * dif().procura) * (0.6 + estado.reputacao / 125) * qualidadeLive() * fadigaLive() * multSazonal() * (temaAtivo() ? 1.1 : 1) * multGrupoLive() * multProducaoLive();
   const vendas = espect * f.conversao * afinidadeLive();
   return { espect, vendas, receita: vendas * op().ticket * (1 - f.desconto) };
 }

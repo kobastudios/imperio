@@ -254,7 +254,7 @@ function fecharMes() {
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, lives: m.lives || null,
     freelas: m.freelas || 0, freelaDias: m.freelaDias || 0,
   };
-  fecharMesImperio(rel); fecharMesGrupo(rel);                       // regiões, franquias e investimentos
+  fecharMesImperio(rel); fecharMesPorte(rel); fecharMesGrupo(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   registrarMesMetas(rel);
@@ -272,7 +272,7 @@ function fecharMes() {
 // Quadrados bloqueados para quem anda (móveis, objetos fixos), sem contar funcionários
 function tilesLivresBase() {
   const ocupados = tilesOcupados();
-  ocupados.delete('0,5');
+  ocupados.delete(PORTA().join(','));   // a entrada acompanha a porta (v1.33 deixou mover)
   return ocupados;
 }
 // ...e contando os funcionários parados nos postos
@@ -299,6 +299,8 @@ function tilesAtendimentoBase() {
       const borda = (i === -1 || i === w) !== (j === -1 || j === d);
       const tx = m.x + i, ty = m.y + j;
       if (!borda || tx < 0 || ty < 0 || tx >= Iso.W || ty >= Iso.D) continue;
+      const vizinho = [Math.min(Math.max(tx, m.x), m.x + w - 1), Math.min(Math.max(ty, m.y), m.y + d - 1)];
+      if (typeof temParedeEntre === 'function' && temParedeEntre([tx, ty], vizinho)) continue;   // atendimento não atravessa divisória
       if (!ocupados.has(`${tx},${ty}`)) alvos.push({ tile: [tx, ty], centro, movel: m });
     }
   });
@@ -307,6 +309,7 @@ function tilesAtendimentoBase() {
 
 function caminhoBFS(inicio, fim, bloqueados) {
   const ocupados = bloqueados || tilesLivres(), chave = p => p.join(',');
+  const paredes = typeof bordasParede === 'function' ? bordasParede() : new Set();   // v1.35: divisórias barram a passagem pela borda
   const veio = new Map([[chave(inicio), null]]);
   const fila = [inicio];
   while (fila.length) {
@@ -319,6 +322,7 @@ function caminhoBFS(inicio, fim, bloqueados) {
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const v = [atual[0] + dx, atual[1] + dy], k = chave(v);
       if (v[0] < 0 || v[1] < 0 || v[0] >= Iso.W || v[1] >= Iso.D || veio.has(k) || ocupados.has(k)) continue;
+      if (paredes.size && paredes.has(bordaEntre(atual, v))) continue;
       veio.set(k, atual); fila.push(v);
     }
   }
@@ -690,6 +694,9 @@ function linhasRelatorio(r) {
     ${(r.detalheFiliais || []).map(d => linha(`${d.icone} Filial ${d.nome}`, (d.lucro >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.lucro)), d.lucro >= 0 ? 'pos' : 'neg')).join('')}
     ${(r.detalheImperio || []).map(d => linha(`${d.icone} ${d.nome}`, (d.valor >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.valor)), (d.reinvestido ? 'reinv ' : '') + (d.valor >= 0 ? 'pos' : 'neg'))).join('')}
     ${r.beneficios ? linha('Benefícios da equipe', '− ' + fmt(r.beneficios), 'neg') : ''}
+    ${r.estrutura ? linha('🏢 Estrutura corporativa (sede, jurídico, TI)', '− ' + fmt(r.estrutura), 'neg') : ''}
+    ${r.refeicao ? linha('🍽️ Refeição da equipe (todas as unidades)', '− ' + fmt(r.refeicao), 'neg') : ''}
+    ${r.economiaRef ? linha('↳ economia com cozinha própria e cafeteria do grupo', fmt(r.economiaRef), 'neutro') : ''}
     ${linhasImposto(r)}
     ${r.parcela ? linha('Parcela do empréstimo', '− ' + fmt(r.parcela), 'neg') : ''}
     ${r.socio ? linha('Parte do sócio investidor', '− ' + fmt(r.socio), 'neg') : ''}

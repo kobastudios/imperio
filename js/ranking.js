@@ -17,14 +17,31 @@ const APELIDO_OK = /^[\p{L}\p{N} ._-]{3,20}$/u;
 const RK_LIMITE = 50;
 
 // erros do Firebase em português, para o jogador entender o que houve
+// v1.35: a mensagem leva o código do erro, para quem testa conseguir avisar o que houve
 function erroFirebase(e) {
-  const c = String((e && e.message) || e);
-  if (/INVALID_EMAIL/.test(c)) return 'Esse email não parece válido.';
-  if (/INVALID_OOB_CODE|EXPIRED_OOB_CODE/.test(c)) return 'Esse link já foi usado ou expirou. Peça um novo.';
-  if (/TOO_MANY_ATTEMPTS|QUOTA/.test(c)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
-  if (/PERMISSION_DENIED/.test(c)) return 'O servidor recusou os dados. Confira o apelido e tente de novo.';
-  if (/Failed to fetch|NetworkError|network/i.test(c)) return 'Sem conexão com a internet.';
-  return 'Não deu certo agora. Tente de novo daqui a pouco.';
+  const c = String((e && e.message) || e), cod = (c.match(/[A-Z][A-Z_]{3,}/) || [''])[0];
+  const msg = (() => {
+    if (/INVALID_EMAIL|MISSING_EMAIL/.test(c)) return 'Esse email não parece válido.';
+    if (/INVALID_OOB_CODE|EXPIRED_OOB_CODE/.test(c)) return 'Esse link já foi usado ou expirou. Peça um novo.';
+    if (/QUOTA_EXCEEDED/.test(c)) return 'O limite diário de emails de login foi atingido. Tente de novo amanhã.';
+    if (/TOO_MANY_ATTEMPTS/.test(c)) return 'Muitas tentativas. Espere alguns minutos e tente de novo.';
+    if (/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_NOT_FOUND|USER_DISABLED|INVALID_ID_TOKEN|UNAUTHENTICATED/.test(c)) return 'Sua sessão expirou. Entre de novo pelo link do email.';
+    if (/PERMISSION_DENIED/.test(c)) return 'O servidor recusou os dados. Confira o apelido e tente de novo.';
+    if (/UNAUTHORIZED_DOMAIN|OPERATION_NOT_ALLOWED|CONFIGURATION_NOT_FOUND/.test(c)) return 'O login do ranking está fora do ar. Já estamos vendo isso.';
+    if (/Failed to fetch|NetworkError|network|Load failed/i.test(c)) return 'Sem conexão com a internet.';
+    return 'Não deu certo agora. Tente de novo daqui a pouco.';
+  })();
+  return cod ? `${msg} (código: ${cod})` : msg;
+}
+// Acha o código do login num link colado: direto (?oobCode=) ou embrulhado em outro link (continueUrl, link...)
+function codigoDoLink(texto) {
+  let t = String(texto || '').trim();
+  for (let i = 0; i < 3; i++) {
+    const m = t.match(/[?&]oobCode=([^&#\s]+)/);
+    if (m) return decodeURIComponent(m[1]);
+    try { t = decodeURIComponent(t); } catch (e) { break; }
+  }
+  return '';
 }
 async function chamar(url, corpo, extra = {}) {
   const r = await fetch(url, { method: extra.metodo || 'POST', headers: { 'Content-Type': 'application/json', ...(extra.headers || {}) },
@@ -127,7 +144,12 @@ function abrirRanking(voltar) {
         <input type="email" id="rk-email" class="campo" placeholder="seu@email.com" autocomplete="email" value="${esc(rk.pendente || '')}">
         <button class="btn btn-primario" id="rk-enviar">Receber link</button>
       </div>
-      ${rk.pendente ? `<div class="aviso aviso-info">📬 Link enviado para <strong>${esc(rk.pendente)}</strong>. Abra o email <strong>neste aparelho</strong> e toque no link. Não chegou? Olhe o spam ou envie de novo.</div>` : ''}
+      ${rk.pendente ? `<div class="aviso aviso-info">📬 Link enviado para <strong>${esc(rk.pendente)}</strong>. Abra o email <strong>neste aparelho</strong> e toque no link. Não chegou? Olhe o spam ou envie de novo.</div>
+      <p class="sub-card">O link abriu em outro app (o navegador do Gmail, por exemplo) e você continuou fora do ranking? Segure o botão do email, copie o link e cole aqui:</p>
+      <div class="rk-form">
+        <input type="url" id="rk-link" class="campo" placeholder="Cole aqui o link do email" autocomplete="off">
+        <button class="btn" id="rk-colar">Entrar com o link</button>
+      </div>` : ''}
       <p class="rk-letra">🔒 O email serve só para entrar e nunca aparece no ranking: lá só vai o apelido que você escolher, seu nível, seu ramo e seu patrimônio. Dá para apagar tudo quando quiser. Mais detalhes na política de privacidade.</p>`;
   } else if (!rk.apelido) {
     corpo = `
@@ -182,6 +204,12 @@ function abrirRanking(voltar) {
     await enviarLinkLogin(email);
     toast('Link enviado! Confira seu email.', '📬');
   });
+  acao('rk-colar', async () => {
+    const codigo = codigoDoLink($('rk-link').value);
+    if (!codigo) { rkErro = 'Esse não parece o link do email. Copie o link inteiro do botão "entrar" e cole de novo.'; return; }
+    await entrarComLink(rk.pendente, codigo);
+    toast('Conectado ao ranking!', '🏆');
+  });
   acao('rk-salvar', async () => {
     const a = $('rk-apelido').value.trim().replace(/\s+/g, ' ');
     if (!APELIDO_OK.test(a)) { rkErro = 'O apelido precisa ter de 3 a 20 letras ou números.'; return; }
@@ -212,8 +240,31 @@ async function carregarRanking() { rkLista = await lerRanking(); }
 async function verificarLinkLogin() {
   const q = new URLSearchParams(location.search);
   if (q.get('mode') !== 'signIn' || !q.get('oobCode') || !rankingAtivo()) return;
+  const linkInteiro = location.href;
   history.replaceState(null, '', location.pathname);   // tira o código da barra de endereço
   const codigo = q.get('oobCode');
+  // v1.35: o link abriu num navegador sem o jogo salvo (app do Gmail, Safari fora do app instalado...).
+  // Se entrasse aqui, o código seria gasto num lugar onde a pessoa não joga: melhor mandar colar no jogo.
+  const temJogo = (() => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } })();
+  if (!temJogo && !rk.pendente) {
+    abrirOverlay(`
+      <div class="card card-ranking">
+        <h2>🏆 Quase lá!</h2>
+        <p class="sub-card">Este link abriu fora do lugar onde você joga, então o seu jogo não está aqui.</p>
+        <p class="sub-card">Copie o link abaixo, volte ao jogo (ou ao app instalado), abra <strong>🏆 Ranking</strong> e cole no campo <strong>"Cole aqui o link do email"</strong>.</p>
+        <div class="rk-form"><input type="text" id="rk-copia" class="campo" readonly value="${esc(linkInteiro)}"><button class="btn btn-primario" id="rk-copiar">📋 Copiar</button></div>
+        <div class="acoes"><button class="btn" id="rk-aqui">Prefiro entrar por aqui mesmo</button></div>
+      </div>`, 'fechavel');
+    $('rk-copiar').onclick = async () => {
+      const campoLink = $('rk-copia');
+      try { await navigator.clipboard.writeText(linkInteiro); } catch (e) { campoLink.select(); document.execCommand && document.execCommand('copy'); }
+      toast('Link copiado! Agora cole no jogo.', '📋');
+    };
+    $('rk-aqui').onclick = () => pedirEmailEConcluir();
+    return;
+  }
+  return pedirEmailEConcluir();
+  function pedirEmailEConcluir() {
   const concluir = async email => {
     try { await entrarComLink(email, codigo); toast('Conectado ao ranking!', '🏆'); }
     catch (e) { rkErro = erroFirebase(e); }
@@ -228,6 +279,7 @@ async function verificarLinkLogin() {
       <div class="rk-form"><input type="email" id="rk-conf" class="campo" autocomplete="email"><button class="btn btn-primario" id="rk-ok">Entrar</button></div>
     </div>`, 'fechavel');
   $('rk-ok').onclick = () => concluir($('rk-conf').value.trim());
+  }
 }
 if (document.readyState === 'complete') verificarLinkLogin();
 else window.addEventListener('load', verificarLinkLogin, { once: true });

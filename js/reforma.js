@@ -72,24 +72,89 @@ function tilesOcupados(semLugarVoce = false) {
   if (!reparoFeito('tralhas')) OCUPADO_TRALHAS.forEach(p => s.add(p.join(',')));
   estado.moveis.forEach(m => {
     const def = defMovel(m.tipo);
-    if (!def || def.piso) return;
+    if (!def || def.piso || def.divisoria) return;   // v1.35: divisória fica na borda, não ocupa o piso
     quadradosMovel(def, m.rot).forEach(([i, j]) => s.add(`${m.x + i},${m.y + j}`));
     if (m.tipo === 'mesaTio' && !semLugarVoce) s.add(lugarVoce(m.x, m.y, m.rot).join(','));
   });
   return s;
 }
 
+// v1.35: se um móvel ocupar o seu lugar ao lado da mesa do tio, você fica no quadrado livre mais perto dele
+// (devolve null quando o lugar de sempre está livre ou tem a cadeira)
+function lugarVoceAlternativo(mt) {
+  const [lx, ly] = lugarVoce(mt.x, mt.y, mt.rot), ocup = tilesOcupados(true);
+  if (!(lx < 0 || ly < 0 || lx >= Iso.W || ly >= Iso.D || ocup.has(`${lx},${ly}`)) || estado.moveis.some(m => m.tipo === 'cadeira' && m.x === lx && m.y === ly)) return null;
+  const [w, d] = tamanhoMovel(defMovel('mesaTio'), mt.rot);
+  let melhor = null, dist = Infinity;
+  for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) {
+    const borda = (i === -1 || i === w) !== (j === -1 || j === d), x = mt.x + i, y = mt.y + j;
+    if (!borda || x < 0 || y < 0 || x >= Iso.W || y >= Iso.D || ocup.has(`${x},${y}`)) continue;
+    const dd = Math.abs(x - lx) + Math.abs(y - ly);
+    if (dd < dist) { dist = dd; melhor = [x, y]; }
+  }
+  return melhor;
+}
+
+// ---------- v1.35: divisórias ficam na BORDA entre dois quadrados ----------
+// Não ocupam o piso (dá para encostar móveis e passar ao lado); só impedem atravessar aquela linha.
+// Assim duas paredes se encontram no canto, fazem curva e fecham uma sala inteira.
+// Chave de cada trecho de 1 quadrado: "x,y,h" (linha horizontal y, de x a x+1) ou "x,y,v" (linha vertical x, de y a y+1).
+function bordasDaPeca(def, x, y, rot) {
+  const L = def.w, D = def.d, segs = [];
+  for (let i = 0; i < L; i++) if (!(def.vao && i === 1)) segs.push([[i, 0], [i + 1, 0]]);   // borda de trás (a passagem fica aberta)
+  if (def.ocupa) for (let j = 0; j < D; j++) segs.push([[0, j], [0, j + 1]]);              // peça em L: borda da esquerda também
+  return segs.map(([a, b]) => {
+    const [ax, ay] = localParaMundo(x, y, rot || 0, L, D, a[0], a[1]).map(Math.round);
+    const [bx, by] = localParaMundo(x, y, rot || 0, L, D, b[0], b[1]).map(Math.round);
+    return ay === by ? `${Math.min(ax, bx)},${ay},h` : `${ax},${Math.min(ay, by)},v`;
+  });
+}
+let cacheBordas = { chave: null, set: new Set() };
+function bordasParede() {
+  const pecas = (estado.moveis || []).filter(m => (defMovel(m.tipo) || {}).divisoria);
+  const chave = pecas.map(m => `${m.tipo}:${m.x},${m.y},${m.rot || 0}`).join('|');
+  if (chave !== cacheBordas.chave) {
+    const s = new Set();
+    pecas.forEach(m => bordasDaPeca(defMovel(m.tipo), m.x, m.y, m.rot).forEach(k => s.add(k)));
+    cacheBordas = { chave, set: s };
+  }
+  return cacheBordas.set;
+}
+// a linha entre dois quadrados vizinhos
+const bordaEntre = (a, b) => a[0] !== b[0] ? `${Math.max(a[0], b[0])},${a[1]},v` : `${a[0]},${Math.max(a[1], b[1])},h`;
+const temParedeEntre = (a, b) => bordasParede().has(bordaEntre(a, b));
+// os dois quadrados de cada lado de uma borda
+const ladosDaBorda = k => { const [x, y, t] = k.split(','), X = +x, Y = +y; return t === 'h' ? [[X, Y - 1], [X, Y]] : [[X - 1, Y], [X, Y]]; };
+function podeColocarParede(tx, ty) {
+  const def = defMovel(colocando.tipo), novas = bordasDaPeca(def, tx, ty, colocando.rot), ja = bordasParede();
+  // de quem é cada quadrado (para a parede não cortar um móvel de 2 quadrados ao meio)
+  const dono = new Map();
+  estado.moveis.forEach((m, i) => {
+    const d = defMovel(m.tipo);
+    if (!d || d.piso || d.divisoria) return;
+    quadradosMovel(d, m.rot).forEach(([a, b]) => dono.set(`${m.x + a},${m.y + b}`, i));
+  });
+  return novas.every(k => {
+    if (ja.has(k)) return false;                                              // já tem parede nessa linha
+    const [p, q] = ladosDaBorda(k);
+    if ([p, q].some(([x, y]) => x < 0 || y < 0 || x >= Iso.W || y >= Iso.D)) return false;   // em cima da parede da sala
+    const dp = dono.get(p.join(',')), dq = dono.get(q.join(','));
+    return dp === undefined || dp !== dq;                                     // não corta um móvel ao meio
+  });
+}
+
 function podeColocar(tx, ty, w, d) {
   if (tx < 0 || ty < 0 || tx + w > Iso.W || ty + d > Iso.D) return false;
   if (colocando && defMovel(colocando.tipo).piso) return true;
-  const ocupados = tilesOcupados(!!colocando && colocando.tipo === 'cadeira');
+  if (colocando && defMovel(colocando.tipo).divisoria) return podeColocarParede(tx, ty);
+  const ocupados = tilesOcupados(true);   // v1.35: o seu lugar ao lado da mesa não trava mais a reforma (você muda de quadrado)
   // peça em L ou com passagem: só os quadrados que ela usa de verdade precisam estar livres
   const quadrados = colocando ? quadradosMovel(defMovel(colocando.tipo), colocando.rot) : [];
   if (quadrados.length) { if (quadrados.some(([i, j]) => ocupados.has(`${tx + i},${ty + j}`))) return false; }
   else for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (ocupados.has(`${tx + i},${ty + j}`)) return false;
-  if (colocando && colocando.tipo === 'mesaTio') {   // precisa sobrar o seu lugar ao lado da mesa
+  if (colocando && colocando.tipo === 'mesaTio') {   // o seu lugar pode ter móvel (você vai para o lado), mas precisa ficar dentro da sala
     const [vx, vy] = lugarVoce(tx, ty, colocando.rot);
-    if (vx >= Iso.W || vy >= Iso.D || ocupados.has(`${vx},${vy}`)) return false;
+    if (vx < 0 || vy < 0 || vx >= Iso.W || vy >= Iso.D) return false;
   }
   return true;
 }
@@ -171,6 +236,9 @@ function renderObra() {
   });
   ui.obra.querySelectorAll('[data-trocar]').forEach(b => b.onclick = () => trocarVariante(b.dataset.trocar));
   ui.obra.querySelectorAll('[data-movel]').forEach(b => b.onclick = () => iniciarColocacao(b.dataset.movel));
+  ui.obra.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { catObra = b.dataset.cat; renderObra(); $('obra-lista').scrollTop = 0; });
+  const busca = $('obra-busca');
+  if (busca) { busca.oninput = () => { buscaObra = busca.value; filtrarBusca($('obra-lista')); }; filtrarBusca($('obra-lista')); }
   ligarLimpeza(renderObra);
 }
 
@@ -216,20 +284,58 @@ function htmlReparos() {
   }).join('');
 }
 
+// v1.35: catálogo separado por categorias (e uma busca), para achar os itens no meio de tantos
+const CATS_MOVEIS = [
+  { id: 'tudo', icone: '📦', nome: 'Tudo' },
+  { id: 'rec', icone: '⭐', nome: 'Recomendados' },
+  { id: 'trabalho', icone: '💼', nome: 'Trabalho' },
+  { id: 'atendimento', icone: '🏪', nome: 'Atendimento' },
+  { id: 'copa', icone: '☕', nome: 'Copa e cozinha' },
+  { id: 'lazer', icone: '🎮', nome: 'Descanso e lazer' },
+  { id: 'decoracao', icone: '🪴', nome: 'Decoração' },
+  { id: 'paredes', icone: '🧱', nome: 'Paredes e divisórias' },
+  { id: 'especiais', icone: '🏆', nome: 'Especiais' },
+];
+const MOVEIS_TRABALHO = new Set(['mesa', 'cadeira', 'estacao', 'reuniao', 'estante', 'quadroBranco', 'arquivo', 'cabineFoco', 'mesaEmPe', 'rack', 'telao', 'impressora', 'kitLive', 'podcast']);
+let catObra = 'tudo', buscaObra = '';
+function catMovel(m) {
+  if (m.divisoria) return 'paredes';
+  if (m.fundador || m.nivel) return 'especiais';
+  if (MOVEIS_TRABALHO.has(m.id)) return 'trabalho';
+  const o = estado.segmento && op();
+  if ((o && o.servico[m.id]) || (!categoriaBem(m.id) && Object.values(OPERACAO).some(x => x.servico[m.id]))) return 'atendimento';
+  const c = categoriaBem(m.id);
+  if (c && c.id === 'copa') return 'copa';
+  if (c && (c.id === 'descanso' || c.id === 'lazer')) return 'lazer';
+  return 'decoracao';
+}
+const noFiltro = (m, cat, seg) => cat === 'tudo' || (cat === 'rec' ? m.segs.includes(seg) : catMovel(m) === cat);
+const semAcento = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+function filtrarBusca(lista) {
+  const termo = semAcento(buscaObra.trim());
+  lista.querySelectorAll('.item-movel').forEach(b => {
+    b.hidden = !!termo && !b.dataset.nome.includes(termo);
+  });
+}
 function htmlMoveis() {
   const seg = estado.segmento;
-  const ordenados = MOVEIS.filter(m => !m.fixa).sort((a, b) => (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
+  if (catObra === 'rec' && !seg) catObra = 'tudo';
+  const todos = MOVEIS.filter(m => !m.fixa);
+  const cats = CATS_MOVEIS.filter(c => c.id !== 'rec' || seg).map(c => ({ ...c, n: todos.filter(m => noFiltro(m, c.id, seg)).length })).filter(c => c.n);
+  const chips = `<div class="obra-cats" role="tablist">${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
+    <input type="search" class="campo obra-busca" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
+  const ordenados = todos.filter(m => noFiltro(m, catObra, seg)).sort((a, b) => (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
   const dicaObra = toqueNaTela
     ? 'Compre e toque no chão para posicionar. Toque num móvel já colocado para mover ou vender.'
     : 'Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.';
-  return `<p class="obra-dica">${dicaObra}</p>
+  return `<p class="obra-dica">${dicaObra}</p>${chips}
     <div class="catalogo">${ordenados.map(m => {
       const bloqueado = m.fundador && !Fundador.ativo();
       const travaNivel = !movelLiberado(m);
       const semCaixa = !bloqueado && !travaNivel && precoMovel(m) > estado.dinheiro;
       const semGente = !bloqueado && !travaNivel && semGenteParaMovel(m.id);
       const rec = m.segs.includes(seg);
-      return `<button class="item-movel ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
+      return `<button data-nome="${esc(semAcento(m.nome))}" class="item-movel ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
         ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : rec ? '<span class="rec">Recomendado</span>' : ''}
         <span class="item-icone">${m.icone}</span>
         <span class="item-nome">${m.nome}</span>

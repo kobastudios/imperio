@@ -367,6 +367,16 @@ p { margin: 0 0 .8em; }
 .amostra.sel { border: 3px solid var(--laranja); transform: scale(1.1); }
 .variante-nome { font-size: .8rem; font-weight: 600; color: var(--tinta-2); }
 
+/* v1.35: categorias e busca do catálogo de móveis */
+.obra-cats { display: flex; flex-wrap: wrap; gap: .35rem; }
+.obra-cat {
+  font: inherit; font-size: .78rem; font-weight: 600; color: var(--tinta-2); cursor: pointer;
+  background: var(--fundo-2, #f4efe6); border: 1.5px solid var(--borda); border-radius: 999px; padding: .28rem .6rem;
+}
+.obra-cat small { opacity: .6; font-weight: 500; margin-left: .15rem; }
+.obra-cat.ativa { background: var(--laranja); border-color: var(--laranja); color: #fff; }
+.obra-busca { width: 100%; box-sizing: border-box; font: inherit; font-size: .9rem; padding: .5rem .7rem; border-radius: 10px; border: 1.5px solid var(--borda); background: #fff; color: var(--tinta); }
+.item-movel[hidden] { display: none; }
 .catalogo { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; }
 .item-movel {
   font: inherit; color: var(--tinta); cursor: pointer; position: relative;

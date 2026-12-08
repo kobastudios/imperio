@@ -14,7 +14,14 @@ const GESTAO = {
     desc: 'Acaba com furtos e confusão; cliente que se sente seguro volta (+3% de procura)' },
   contador: { nome: 'Contador(a)', icone: '🧮', salario: 1500, imposto: 0.12,
     desc: 'Planejamento tributário: −12% no imposto do Simples (no MEI a taxa já é fixa)' },
-  apoios: ['rh', 'comercial', 'supervisor', 'seguranca', 'contador'],
+  // v1.35: equipes para empresa que cresceu
+  manutencao: { nome: 'Equipe de manutenção', icone: '🛠️', salario: 2200,
+    desc: 'Cuida da sala e dos equipamentos: cano estourado, quebra e apagão acontecem bem menos, e a estrutura corporativa sai 20% mais barata' },
+  producaoLive: { nome: 'Produtor(a) de lives', icone: '🎥', salario: 1900, live: 0.3,
+    desc: 'Câmera, roteiro e chat moderado: +30% de público nas lives' },
+  marketingEq: { nome: 'Analista de marketing', icone: '📣', salario: 2400, procura: 0.05,
+    desc: '+5% de procura e cuida da imagem: concorrente, avaliação negativa e crises acontecem bem menos' },
+  apoios: ['rh', 'comercial', 'supervisor', 'seguranca', 'contador', 'manutencao', 'producaoLive', 'marketingEq'],
   b2b: ['marketing', 'software', 'consultoria', 'solar', 'educacao', 'estudio', 'coworking'],
   nomes: ['Renata', 'Márcio', 'Patrícia', 'Fábio', 'Simone', 'Leandro', 'Vanessa', 'Otávio', 'Cristina', 'Gustavo', 'Sérgio', 'Débora', 'Wagner', 'Elaine'],
   sistema: 900,                    // sistema de gestão (compra única): bagunça cresce pela metade
@@ -40,7 +47,7 @@ function garantirEstadoGestao() {
 // ---------- números ----------
 const salariosGestao = () => GESTAO.apoios.reduce((s, t) => s + (ges()[t] ? ges()[t].salario : 0), 0);
 const multComercial = () => !ges() ? 1
-  : (ges().comercial ? 1 + (ehB2B() ? GESTAO.comercial.procuraB2B : GESTAO.comercial.procura) : 1) * (ges().seguranca ? 1 + GESTAO.seguranca.procura : 1);
+  : (ges().comercial ? 1 + (ehB2B() ? GESTAO.comercial.procuraB2B : GESTAO.comercial.procura) : 1) * (ges().seguranca ? 1 + GESTAO.seguranca.procura : 1) * (ges().marketingEq ? 1 + GESTAO.marketingEq.procura : 1);
 // supervisor só faz diferença com time de verdade no salão
 const multSupervisor = () => ges() && ges().supervisor && equipe().length >= 2 ? 1 + GESTAO.supervisor.capacidade : 1;
 const descontoContador = () => ges() && ges().contador ? GESTAO.contador.imposto : 0;
@@ -153,7 +160,8 @@ function novoApoio(tipo) {
   if (g[tipo] || !estado.empresa.cnpj) return null;
   if (def.minEquipe && equipe().length < def.minEquipe) return null;
   const usados = new Set([...equipe().map(f => f.nome.split(' ')[0]), ...GESTAO.apoios.map(t => g[t] && g[t].nome)]);
-  const nome = sorteia(GESTAO.nomes.filter(n => !usados.has(n)));
+  const livres = GESTAO.nomes.filter(n => !usados.has(n));
+  const nome = livres.length ? sorteia(livres) : `${sorteia(GESTAO.nomes)} ${String.fromCharCode(65 + GESTAO.apoios.indexOf(tipo))}.`;   // v1.35: 8 cargos, o nome não pode acabar
   g[tipo] = { nome, salario: def.salario, desde: estado.dia };
   stat('contratados');
   registrar(`${nome} foi contratado(a) como ${def.nome}.`);

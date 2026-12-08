@@ -386,6 +386,16 @@ const Iso3D = (() => {
       }
       g.fillStyle = '#fbf8f2'; g.fillRect(0, topo - 5, c.width, 7);
       g.fillStyle = 'rgba(0,0,0,.15)'; g.fillRect(0, topo + 2, c.width, 2);
+    } else if (padrao === 'ripado') {   // v1.35: ripas verticais com fresta escura
+      for (let u = 0; u < comprimento; u += 0.105) {
+        g.fillStyle = 'rgba(40,25,10,.55)'; g.fillRect(U(u), 0, 0.03 * PX, c.height);
+        g.fillStyle = 'rgba(255,240,220,.08)'; g.fillRect(U(u) + 0.03 * PX, 0, 0.015 * PX, c.height);
+      }
+    } else if (padrao === 'bicolor') {   // v1.35: metade de baixo colorida e um friso
+      const topo = Z(1.1), base = st.corParede.base || '#4f6d8f';
+      g.fillStyle = lado === 'dir' ? base : 'rgba(0,0,0,0)'; if (lado === 'dir') g.fillRect(0, topo, c.width, c.height - topo);
+      if (lado !== 'dir') { g.fillStyle = base; g.fillRect(0, topo, c.width, c.height - topo); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, topo, c.width, c.height - topo); }
+      g.fillStyle = '#fbf8f2'; g.fillRect(0, topo - 4, c.width, 6);
     } else if (padrao === 'listras') {
       for (let u = 0; u < comprimento; u += 0.5) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(U(u), 0, 0.25 * PX, c.height); }
       for (let u = 0.25; u < comprimento; u += 0.5) { g.fillStyle = 'rgba(150,120,70,.18)'; g.fillRect(U(u) + 0.11 * PX, 0, 3, c.height); }
@@ -796,6 +806,13 @@ const Iso3D = (() => {
     B(-e, v0, 0, 2 * e, v1 - v0 + e, 2.4, cor, { rough: 0.9 });
     B(-e - 0.02, v0, 2.4, 2 * e + 0.04, v1 - v0 + e + 0.005, 0.04, '#efe6d3');
     B(-e - 0.02, v0, 0, 2 * e + 0.04, v1 - v0 + e, 0.14, rodape);
+  }
+  // v1.35: ripado de madeira (ripas verticais sobre um miolo escuro), na borda de trás
+  function ripadoInterno(B, L) {
+    const e = ESP_DIV, m = { map: texMadeira(), rough: 0.6 };
+    B(-e, -0.035, 0, L + 2 * e, 0.07, 2.4, '#4a3828', m);                                      // miolo
+    for (let u = -e + 0.015; u < L + e - 0.06; u += 0.105) B(u, -e, 0, 0.065, 2 * e, 2.4, '#b98a5a', m);   // ripas
+    B(-e - 0.005, -e - 0.01, 2.4, L + 2 * e + 0.01, 2 * e + 0.02, 0.04, '#4a3828', m);
   }
   // vidro com perfil de alumínio na borda de trás (ao longo de u) ou, com lado, na da esquerda (ao longo de v)
   function vidroInterno(B, L, lado) {
@@ -1877,14 +1894,70 @@ const Iso3D = (() => {
     // peças em L: parede na borda de trás e na da esquerda, fechando o canto (o quadrado de dentro fica livre)
     divisoria_canto({ B, L, D }) { paredeInterna(B, 0, L); paredeInternaLado(B, 0, D); },
     divisoria_vidro_canto({ B, L, D }) { vidroInterno(B, L, false); vidroInterno(B, D, true); },
-    mureta({ B, C, L }) {
+    mureta({ B, C, L }) {   // v1.35: em cima da borda de trás, como as outras divisórias
       const cor = (st.corParede || { dir: '#b9c7b9' }).dir;
-      B(0, 0.3, 0, L, 0.4, 0.85, cor);
-      B(-0.02, 0.28, 0.85, L + 0.04, 0.44, 0.05, '#efe6d3');
-      B(0.06, 0.34, 0.9, L - 0.12, 0.32, 0.18, '#7a5a3c', { map: texMadeira() });   // floreira
-      B(0.1, 0.38, 1.06, L - 0.2, 0.24, 0.03, '#4b3826');
-      for (let u = 0.2; u < L - 0.1; u += 0.2) C(u, 0.5 + Math.sin(u * 7) * 0.05, 1.08, 0.08 + (u * 13 % 3) * 0.015, 0.14 + (u * 17 % 4) * 0.04,
+      B(0, -0.2, 0, L, 0.4, 0.85, cor);
+      B(-0.02, -0.22, 0.85, L + 0.04, 0.44, 0.05, '#efe6d3');
+      B(0.06, -0.16, 0.9, L - 0.12, 0.32, 0.18, '#7a5a3c', { map: texMadeira() });   // floreira
+      B(0.1, -0.12, 1.06, L - 0.2, 0.24, 0.03, '#4b3826');
+      for (let u = 0.2; u < L - 0.1; u += 0.2) C(u, Math.sin(u * 7) * 0.05, 1.08, 0.08 + (u * 13 % 3) * 0.015, 0.14 + (u * 17 % 4) * 0.04,
         ['#3fa34d', '#57c065', '#2f8f43'][Math.round(u * 5) % 3], { geo: GEO.cone, rough: 0.6 });
+    },
+    // ---- v1.35: divisórias curtas (1 quadrado), ripado, madeira, LED e neon ----
+    divisoria_curta({ B, L }) { paredeInterna(B, 0, L); },
+    divisoria_vidro_curta({ B, L }) { vidroInterno(B, L, false); },
+    divisoria_ripado({ B, L }) { ripadoInterno(B, L); },
+    divisoria_ripado_curta({ B, L }) { ripadoInterno(B, L); },
+    divisoria_madeira({ B, L }) {   // painel de madeira lisa com frisos verticais
+      const e = ESP_DIV, m = { map: texMadeira(), rough: 0.55 };
+      B(-e, -e, 0, L + 2 * e, 2 * e, 2.4, '#b98a5a', m);
+      for (let u = 0.5; u < L; u += 0.5) [-e - 0.006, e - 0.004].forEach(v => B(u - 0.012, v, 0.14, 0.024, 0.01, 2.22, '#8a6440', { sombra: false }));
+      B(-e - 0.005, -e - 0.02, 2.4, L + 2 * e + 0.01, 2 * e + 0.04, 0.04, '#6e5a44', m);
+      B(-e, -e - 0.02, 0, L + 2 * e, 2 * e + 0.04, 0.12, '#6e5a44', m);
+    },
+    divisoria_led({ B, L }) {   // parede com painel de LED dos dois lados, trocando de cor devagar
+      paredeInterna(B, 0, L);
+      const e = ESP_DIV, telas = [];
+      [[-e - 0.012, -e - 0.022], [e + 0.004, e + 0.014]].forEach(([vm, vt]) => {
+        B(0.08, vm, 0.42, L - 0.16, 0.008, 1.7, '#15171b', { sombra: false, arred: false });                     // moldura
+        telas.push(B(0.12, vt, 0.46, L - 0.24, 0.008, 1.62, '#223', { emis: 0x3355ff, emisI: 1, sombra: false, arred: false }));
+      });
+      const seed = Math.random();
+      animar.push(() => telas.forEach((m, i) => m.material.emissive.setHSL((t * 0.04 + seed + i * 0.08) % 1, 0.75, 0.45)));
+    },
+    divisoria_neon({ B, L }) {   // parede com letreiro de neon (raio e moldura) dos dois lados
+      paredeInterna(B, 0, L);
+      const e = ESP_DIV, tubos = [];
+      const rosa = { emis: 0xff1f8e, emisI: 1.1, rough: 0.3, sombra: false }, ciano = { emis: 0x00c8ff, emisI: 1.1, rough: 0.3, sombra: false };
+      [-e - 0.03, e + 0.005].forEach(v => {
+        tubos.push(B(0.2, v, 0.7, L - 0.4, 0.025, 0.035, '#ff3d9a', rosa), B(0.2, v, 1.9, L - 0.4, 0.025, 0.035, '#ff3d9a', rosa),
+          B(0.2, v, 0.7, 0.035, 0.025, 1.235, '#ff3d9a', rosa), B(L - 0.235, v, 0.7, 0.035, 0.025, 1.235, '#ff3d9a', rosa));
+        [[L / 2 + 0.1, 1.55, 0.5], [L / 2 - 0.12, 1.3, -0.5], [L / 2 + 0.05, 1.0, 0.5]].forEach(([u, z, g]) => {   // raio
+          const r = B(u - 0.18, v, z, 0.36, 0.025, 0.04, '#22d3ff', { ...ciano, arred: false }); r.rotation.z = g; tubos.push(r);
+        });
+      });
+      const seed = Math.random() * 10;
+      animar.push(() => { const k = Math.sin(t * 6 + seed) > 0.985 ? 0.3 : 1.1; tubos.forEach(m => { m.material.emissiveIntensity = k; }); });
+    },
+    cozinhaEquipe({ B, C, L }) {   // cozinha da equipe: armários, cooktop, coifa, pia e geladeira pequena
+      const mad = { map: texMadeira(), rough: 0.5 }, inox = { metal: 0.75, rough: 0.25 };
+      B(0.04, 0.1, 0, L - 0.7, 0.78, 0.88, '#e9e4da', { rough: 0.5 });                     // armários de baixo
+      for (let u = 0.5; u < L - 0.7; u += 0.6) B(u - 0.01, 0.875, 0.08, 0.02, 0.02, 0.72, '#cfc8ba');
+      for (let u = 0.25; u < L - 0.7; u += 0.6) B(u, 0.89, 0.66, 0.12, 0.02, 0.025, '#8a8f98', inox);
+      B(0.02, 0.06, 0.88, L - 0.66, 0.86, 0.05, '#4b4f57', { rough: 0.35 });               // tampo
+      B(0.02, 0.03, 0.93, L - 0.66, 0.03, 0.5, '#dfeaf0', { rough: 0.3 });                  // azulejo
+      B(0.25, 0.25, 0.93, 0.7, 0.5, 0.02, '#15171b', { rough: 0.2 });                       // cooktop
+      [[0.42, 0.38], [0.78, 0.38], [0.42, 0.62], [0.78, 0.62]].forEach(([u, v]) => C(u, v, 0.95, 0.09, 0.005, '#3d4047'));
+      B(0.2, 0.05, 1.75, 0.8, 0.45, 0.18, '#c3cad1', inox);                                  // coifa
+      B(0.5, 0.06, 1.93, 0.2, 0.2, 0.47, '#c3cad1', inox);
+      B(1.3, 0.24, 0.93, 0.6, 0.44, 0.02, '#c3cad1', inox);                                  // pia
+      B(1.35, 0.29, 0.935, 0.5, 0.34, 0.02, '#6f7882', inox);
+      C(1.6, 0.14, 0.93, 0.025, 0.3, '#c3cad1', inox);
+      B(L - 0.62, 0.1, 0, 0.58, 0.8, 1.7, '#e9ecef', { ...inox, metal: 0.4 });               // geladeira
+      B(L - 0.6, 0.895, 1.05, 0.54, 0.01, 0.01, '#9aa1ad');
+      B(L - 0.12, 0.91, 1.15, 0.03, 0.03, 0.4, '#8a8f98', inox);
+      B(L - 0.12, 0.91, 0.45, 0.03, 0.03, 0.4, '#8a8f98', inox);
+      B(1.15, 0.1, 1.5, L - 1.9, 0.35, 0.6, "#c99c64", mad);                                // armário de cima, ao lado da coifa
     },
     trofeu({ B, C, S }) {
       const ouro = { metal: 0.9, rough: 0.22, emis: 0x6b4a00, emisI: 0.25 };
@@ -2187,6 +2260,12 @@ const Iso3D = (() => {
     // sombra de contato nos pés
     const sombraPes = sombraContato(0, 0, 0.6, 0.5, 0.5);
     g.add(sombraPes);
+    // v1.35 (desempenho): só o tronco e a cabeça projetam sombra; braços, pernas e detalhes ficam com a sombra
+    // de contato nos pés. Com a sala lotada, nem isso (ver ajustarSombrasMultidao).
+    const projetam = [];
+    g.traverse(c => { if (c.isMesh && c.castShadow) { c.castShadow = false; if (c === tronco || c.parent === cabeca) projetam.push(c); } });
+    projetam.forEach(c => { c.castShadow = !multidao; });
+    g.userData.projetam = projetam;
     const emPe = () => { ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; };
     const subir = d => { tronco.position.y = TRONCO_Y + d; cabeca.position.y = CABECA_Y + d; pescoco.position.y = PESCOCO_Y + d; gola.position.y = 1.25 + d; };
 
@@ -2565,8 +2644,11 @@ const Iso3D = (() => {
     // com cadeira no seu lugar ao lado da mesa, a "casa" é a cadeira: senta de frente para a mesa
     const [lx, ly] = localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.5, 1.5).map(Math.floor);
     const cadeiraCasa = (st.moveis || []).some(m => m.tipo === 'cadeira' && m.x === lx && m.y === ly);
-    const CASA_VOCE = cadeiraCasa ? [lx + 0.5, ly + 0.5] : localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.27, 1.62);
-    const chave = `${mt.x},${mt.y},${mt.rot},${cadeiraCasa}`;
+    // v1.35: móvel em cima do seu lugar? fica no quadrado livre mais perto da mesa (recalcula de tempos em tempos)
+    if (!cadeiraCasa && t - (v.altT || -9) > 0.5) { v.altT = t; v.alt = typeof lugarVoceAlternativo === 'function' ? lugarVoceAlternativo(mt) : null; }
+    const alt = cadeiraCasa ? null : v.alt;
+    const CASA_VOCE = cadeiraCasa ? [lx + 0.5, ly + 0.5] : alt ? [alt[0] + 0.5, alt[1] + 0.5] : localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.27, 1.62);
+    const chave = `${mt.x},${mt.y},${mt.rot},${cadeiraCasa},${alt}`;
     if (casaVoce !== chave) {   // a mesa mudou de lugar: volta direto para o lado dela
       v.x = CASA_VOCE[0]; v.y = CASA_VOCE[1]; v.pts = null; v.rot = Math.PI / 4 - 0.2 + angFrente(mt.rot);
       casaVoce = chave;
@@ -2833,8 +2915,18 @@ const Iso3D = (() => {
   }
 
   // ---------- loop ----------
+  // v1.35 (desempenho): com muita gente na sala, os bonecos param de projetar sombra (fica a sombra de contato)
+  let multidao = false;
+  function ajustarSombrasMultidao() {
+    const n = modelosEquipe.length + modelosClientes.size + 1;   // só gente conta
+    if ((n > 16) === multidao) return;
+    multidao = n > 16;
+    [grupoEquipe, grupoClientes].forEach(gr => gr.traverse(o => { if (o.userData.projetam) o.userData.projetam.forEach(c => { c.castShadow = !multidao; }); }));
+    if (voce && voce.g.userData.projetam) voce.g.userData.projetam.forEach(c => { c.castShadow = !multidao; });
+  }
   function quadro(ts) {
     t = ts / 1000;
+    ajustarSombrasMultidao();
     const dt = Math.min(0.1, (ts - (ultimoQuadro || ts)) / 1000);
     ultimoQuadro = ts;
     // um erro na lógica não pode congelar a tela inteira
