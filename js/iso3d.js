@@ -2532,8 +2532,10 @@ const Iso3D = (() => {
         const ponte = malha(GEO.box, lente, cabeca, false); ponte.scale.set(0.05, 0.012, 0.01); ponte.position.set(0, 0.018, 0.215);
       }
       if (o.extra === 'fones') {
-        const arco = malha(GEO.arcoFone, cor, cabeca); arco.position.y = 0.02;
-        [-1, 1].forEach(s => { const c = malha(GEO_P.esf, cor, cabeca); c.scale.set(0.035, 0.06, 0.06); c.position.set(s * 0.215, 0.0, 0); });
+        const arco = malha(GEO.arcoFone, cor, cabeca); arco.position.y = 0.02; if (CLARO) arco.scale.setScalar(1.16);
+        const af = CLARO ? 0.245 : 0.215;   // v1.48: fone um pouco para fora, para aparecer mesmo com cabelo volumoso
+        [-1, 1].forEach(s => { const c = malha(GEO_P.esf, cor, cabeca); c.scale.set(CLARO ? 0.04 : 0.035, CLARO ? 0.07 : 0.06, CLARO ? 0.07 : 0.06); c.position.set(s * af, 0.0, 0); });
+        if (CLARO) { const mic = malha(GEO.box, cor, cabeca); mic.scale.set(0.012, 0.012, 0.13); mic.position.set(-af + 0.02, -0.06, 0.08); mic.rotation.y = 0.35; }
       }
     }
     // junta as peças fixas: cada perna, cada braço e a cabeça viram poucas malhas
@@ -2814,7 +2816,8 @@ const Iso3D = (() => {
     modelosEquipe.forEach(m => { grupoEquipe.remove(m.g); descartar(m.g); });
     modelosEquipe = st.funcionarios.map((f, i) => {
       const h = hashStr(f.cabelo + f.camisa + i);
-      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, calca: CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[h % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06, avental: true, crachaCor: '#ff9f1c' });
+      const esc = CLARO && f.escritorio;   // escritório: roupa colorida e, em parte do time, fone de ouvido
+      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, calca: CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[h % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06, avental: !esc, crachaCor: '#ff9f1c', extra: esc && h % 3 !== 0 ? 'fones' : null, corExtra: '#2b2f36' });
       m.g.position.set(f.x + 0.5, 0, f.y + 0.5);
       m.g.rotation.y = f.olha != null ? f.olha : Math.PI / 4 + ((h % 5) - 2) * 0.15;   // de frente para o móvel que opera
       m.rotBase = m.g.rotation.y; m.posto = [f.x + 0.5, f.y + 0.5];
@@ -3065,6 +3068,20 @@ const Iso3D = (() => {
     }
     ctx.restore();
   }
+  // v1.48: barrinha de progresso em cima de quem está trabalhando (enche e recomeça, com moedinha ao lado)
+  function barrinha(x, y, k) {
+    const w = 34, h = 7, x0 = x - w / 2 + 6;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(45,42,62,.35)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(x0, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#2fb36d';
+    ctx.beginPath(); ctx.roundRect(x0 + 1.5, y - h / 2 + 1.5, Math.max(h - 3, (w - 3) * k), h - 3, (h - 3) / 2); ctx.fill();
+    const cx = x0 - 7, pulo = k > 0.92 ? Math.sin((k - 0.92) / 0.08 * Math.PI) * 3 : 0;
+    ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#c98f1a'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(cx, y - pulo, 6, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#8a5a00'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', cx, y - pulo + 0.5);
+    ctx.restore();
+  }
   function desenharCamada2D() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
@@ -3081,7 +3098,7 @@ const Iso3D = (() => {
       else if (f.triste) {
         ctx.font = '18px "Segoe UI Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('💢', x + 14, y - 4 + Math.sin(t * 4) * 2);
-      }
+      } else if (CLARO && r && r.trabalhando) { const [bx, by] = tela(m.g.position.x, m.g.position.z, 1.98); barrinha(bx, by, (t * 0.22 + f.fase * 0.13) % 1); }
     });
     // móvel que precisa de alguém e está sem ninguém: soninho em cima
     if (!st.construcao) st.parados.forEach((pm, i) => {

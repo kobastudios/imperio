@@ -115,6 +115,7 @@ function atualizarRotinas(dt) {
   const n = estado.negocio, aberto = !!diaAtual && !diaAtual.fechado && emJogo() && n.aberto && !obraAberta;
   if (estado.dia !== diaRotina) { diaRotina = estado.dia; rotinas.forEach((r, i) => Object.assign(r, planoDia(i))); }
   rotinas.forEach(r => {
+    r.trabalhando = aberto && n.velocidade > 0 && r.estado === 'posto' && r.papo <= 0;   // v1.48: barrinha de progresso
     if (!aberto) { if (r.estado !== 'posto' || r.papo > 0) voltarJa(r); r.fala = null; return; }   // loja fechada: todo mundo no lugar
     if (dt <= 0) return;
     if (r.falaVida > 0) { r.falaVida -= dt; if (r.falaVida <= 0) { r.fala = null; r.falaVida = 0; } }

@@ -68,12 +68,13 @@ const vagasNaSala = () => {
   return Math.max(0, tiles.size - 1);   // sempre sobra um lugar para o cliente
 };
 
+const RAMOS_ESCRITORIO = ['marketing', 'ecommerce', 'software', 'educacao', 'consultoria', 'solar', 'coworking', 'estudio'];   // v1.48: equipe sem avental
 function visuaisEquipe() {
   if (!estado.segmento || !estado.equipe) return [];
   return postosDetalhados().map(({ tile: t, centro }, i) => {
     const f = equipe()[i] || FREELA_VISUAIS[(i - equipe().length) % FREELA_VISUAIS.length];   // freela: colete laranja
     const olha = centro ? Math.atan2(centro[0] - t[0] - 0.5, centro[1] - t[1] - 0.5) : null;   // de frente para o móvel
-    return { x: t[0], y: t[1], olha, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30 };
+    return { x: t[0], y: t[1], olha, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento) };
   });
 }
 
