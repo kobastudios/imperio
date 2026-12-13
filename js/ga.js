@@ -1,0 +1,120 @@
+// =============================================================
+//  BASE DOS PAINÉIS (metricas.html e tv.html) — login Google só de
+//  leitura, Google Analytics Data API e contagens públicas do Firestore.
+//  Nada disto roda no jogo dos jogadores.
+// =============================================================
+
+const GA = (() => {
+  const PROPRIEDADE = 'properties/569475029';
+  const ESCOPO = 'https://www.googleapis.com/auth/analytics.readonly';
+  const API = 'https://analyticsdata.googleapis.com/v1beta/';
+  const INICIO = '2026-12-01';   // antes disso o jogo não mandava estatísticas
+  const CHAVE = 'mt_token';
+
+  // ---------- login (token guardado só nesta aba; renova sozinho sem tela, se a sessão Google continuar aberta) ----------
+  function lerToken() { try { return JSON.parse(sessionStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } }
+  const token = () => { const t = lerToken(); return t && t.ate > Date.now() + 60000 ? t.valor : null; };
+  const venceEm = () => { const t = lerToken(); return t ? t.ate - Date.now() : 0; };
+  function entrar(silencioso) {
+    const estado = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    sessionStorage.setItem('mt_estado', estado);
+    if (silencioso) sessionStorage.setItem('mt_silencioso', '1'); else sessionStorage.removeItem('mt_silencioso');
+    const p = new URLSearchParams({ client_id: FIREBASE.googleClientId, redirect_uri: location.origin + location.pathname,
+      response_type: 'token', scope: ESCOPO, state: estado, include_granted_scopes: 'false', prompt: silencioso ? 'none' : 'select_account' });
+    sessionStorage.setItem('mt_busca', location.search);   // o Google só volta para o endereço sem ?tv=1: guarda para restaurar
+    location.href = `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
+  }
+  function sair() { sessionStorage.removeItem(CHAVE); }
+  // volta do Google: devolve '' se deu certo, ou a mensagem de erro
+  function lerVolta() {
+    if (!location.hash.includes('access_token=') && !location.hash.includes('error=')) return null;
+    const h = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname + (sessionStorage.getItem('mt_busca') || location.search));   // tira o token da barra de endereço e devolve o ?tv=1
+    sessionStorage.removeItem('mt_busca');
+    const esperado = sessionStorage.getItem('mt_estado'), silencioso = sessionStorage.getItem('mt_silencioso');
+    sessionStorage.removeItem('mt_estado'); sessionStorage.removeItem('mt_silencioso');
+    if (h.get('error')) return silencioso ? 'A sessão expirou. Entre de novo.' : h.get('error') === 'access_denied' ? 'Login cancelado.' : 'Não deu para entrar com o Google. Tente de novo.';
+    if (!esperado || h.get('state') !== esperado) return 'Login não reconhecido. Tente de novo.';
+    if (!(h.get('scope') || '').includes('analytics.readonly')) return 'O Google não liberou a leitura do Analytics. Marque a permissão ao entrar.';
+    sessionStorage.setItem(CHAVE, JSON.stringify({ valor: h.get('access_token'), ate: Date.now() + (+h.get('expires_in') || 3600) * 1000 }));
+    return '';
+  }
+  // renova antes de vencer (a página sai e volta num instante); usado pela TV e pelo painel aberto muito tempo
+  function renovarSePreciso() { if (lerToken() && venceEm() < 5 * 60000) { entrar(true); return true; } return false; }
+
+  // ---------- Analytics ----------
+  class ErroApi extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+  async function chamar(caminho, corpo) {
+    const r = await fetch(API + caminho, {
+      method: corpo ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${token()}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new ErroApi((j.error && j.error.message) || `Erro ${r.status}`, r.status);
+    return j;
+  }
+  const relatorio = corpo => chamar(`${PROPRIEDADE}:runReport`, corpo);
+  const tempoReal = corpo => chamar(`${PROPRIEDADE}:runRealtimeReport`, corpo);
+  async function lote(pedidos) {   // até 5 relatórios por chamada; pedidos nulos voltam nulos
+    const validos = pedidos.map((p, i) => [p, i]).filter(([p]) => p);
+    const partes = [];
+    for (let i = 0; i < validos.length; i += 5) partes.push(validos.slice(i, i + 5));
+    const out = new Array(pedidos.length).fill(null);
+    const resps = await Promise.all(partes.map(p => chamar(`${PROPRIEDADE}:batchRunReports`, { requests: p.map(([q]) => q) })));
+    resps.forEach((r, k) => (r.reports || []).forEach((rep, j) => { out[partes[k][j][1]] = rep; }));
+    return out;
+  }
+  const linhas = resp => resp ? (resp.rows || []).map(r => ({ d: (r.dimensionValues || []).map(v => v.value), m: (r.metricValues || []).map(v => +v.value) })) : [];
+  const filtroEvento = nome => ({ filter: { fieldName: 'eventName', stringFilter: { value: nome, matchType: 'EXACT' } } });
+  const e = (...fs) => { const v = fs.filter(Boolean); return v.length ? (v.length === 1 ? v[0] : { andGroup: { expressions: v } }) : undefined; };
+
+  let meta = null;
+  async function campos() {
+    if (meta) return meta;
+    const m = await chamar(`${PROPRIEDADE}/metadata`);
+    const dims = new Set((m.dimensions || []).map(d => d.apiName)), mets = new Set((m.metrics || []).map(d => d.apiName));
+    meta = {
+      dim: nome => [`customEvent:${nome}`, `customUser:${nome}`].find(n => dims.has(n)) || null,
+      met: nome => mets.has(`customEvent:${nome}`) ? `customEvent:${nome}` : null,
+    };
+    return meta;
+  }
+
+  // ---------- Firestore (coleções públicas do ranking: não precisa de login) ----------
+  const DOCS = () => `https://firestore.googleapis.com/v1/projects/${FIREBASE.projectId}/databases/(default)/documents`;
+  async function contar(colecao, onde) {
+    const r = await fetch(`${DOCS()}:runAggregationQuery?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredAggregationQuery: { structuredQuery: { from: [{ collectionId: colecao }], ...(onde ? { where: onde } : {}) }, aggregations: [{ alias: 'n', count: {} }] } }) });
+    const j = await r.json();
+    const f = j && j[0] && j[0].result && j[0].result.aggregateFields && j[0].result.aggregateFields.n;
+    return f ? +f.integerValue : 0;
+  }
+  async function maioresDoRanking(limite = 500) {
+    const r = await fetch(`${DOCS()}:runQuery?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'ranking' }], orderBy: [{ field: { fieldPath: 'pontos' }, direction: 'DESCENDING' }], limit: limite } }) });
+    const j = await r.json();
+    return (Array.isArray(j) ? j : []).filter(l => l.document).map(l => {
+      const f = l.document.fields || {}, num = x => x ? +(x.integerValue ?? x.doubleValue ?? 0) : 0;
+      return { nivel: num(f.nivel), pontos: num(f.pontos), icone: f.icone ? f.icone.stringValue : '', atualizado: f.atualizado ? Date.parse(f.atualizado.timestampValue) : 0 };
+    });
+  }
+  const temporada = () => { const d = new Date(); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };
+  async function firebase() {
+    const [ranking, temp, pvp, escritorios, top] = await Promise.all([
+      contar('ranking'), contar('ranking', { fieldFilter: { field: { fieldPath: 'temporada' }, op: 'EQUAL', value: { integerValue: String(temporada()) } } }),
+      contar('pvp'), contar('escritorios'), maioresDoRanking(),
+    ]);
+    return { ranking, temp, pvp, escritorios, top };
+  }
+
+  // ---------- utilidades ----------
+  const fmtN = n => Math.round(n || 0).toLocaleString('pt-BR');
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const fmtTempo = s => { s = Math.round(s || 0); const m = Math.floor(s / 60); return m ? `${m} min${s % 60 ? ' ' + (s % 60) + 's' : ''}` : `${s}s`; };
+  const diaISO = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const diaGA = n => diaISO(n).replace(/-/g, '');
+  const rotuloDia = ga => `${+ga.slice(6, 8)}/${+ga.slice(4, 6)}`;
+
+  return { PROPRIEDADE, INICIO, token, entrar, sair, lerVolta, renovarSePreciso, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
+})();

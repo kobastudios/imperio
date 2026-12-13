@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://analyticsdata.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src https://analyticsdata.googleapis.com https://firestore.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <title>Métricas · Do Zero ao Império</title>
@@ -11,35 +11,47 @@
   <link rel="stylesheet" href="css/metricas.css">
 </head>
 <body>
-  <header class="mt-topo">
-    <img src="icones/icone-192.png" alt="" class="mt-logo">
-    <div class="mt-nome">
-      <strong>Do Zero ao Império</strong>
-      <span id="mt-sub">Painel do desenvolvedor</span>
-    </div>
-    <nav class="mt-periodos" id="mt-periodos" aria-label="Período">
-      <button data-p="7" class="ativo">7 dias</button>
-      <button data-p="28">28 dias</button>
-      <button data-p="90">90 dias</button>
-    </nav>
-    <div class="mt-agora" id="mt-agora" title="Jogadores nos últimos 30 minutos"><span></span><b>–</b> jogando agora</div>
-    <button class="mt-sair" id="mt-sair" hidden>Sair</button>
-  </header>
-
-  <main id="mt-main">
-    <section class="mt-entrar" id="mt-entrar" hidden>
-      <div class="mt-cartao mt-cartao-entrar">
-        <div class="mt-emoji">📈</div>
-        <h1>Métricas do jogo</h1>
-        <p>Entre com a conta Google que tem acesso ao Google Analytics do jogo.</p>
-        <button class="mt-btn" id="mt-btn-entrar">Entrar com Google</button>
-        <p class="mt-letra" id="mt-erro"></p>
-        <p class="mt-letra"><a href="?exemplo=1">Ver com dados de exemplo</a></p>
+  <!-- ======================= PAINEL ======================= -->
+  <div id="modo-painel" hidden>
+    <header class="mt-topo">
+      <img src="icones/icone-192.png" alt="" class="mt-logo">
+      <div class="mt-nome">
+        <strong>Do Zero ao Império</strong>
+        <span>Painel do desenvolvedor</span>
       </div>
-    </section>
+      <div class="mt-controles" id="mt-controles">
+        <select id="mt-plat" aria-label="Plataforma">
+          <option value="">Todas as plataformas</option>
+          <option value="play">📱 App da Play</option>
+          <option value="web">🌐 Navegador</option>
+          <option value="app">🏠 App instalado</option>
+        </select>
+        <nav class="mt-periodos" id="mt-periodos" aria-label="Período">
+          <button data-p="7">7 dias</button>
+          <button data-p="28">28 dias</button>
+          <button data-p="90">90 dias</button>
+        </nav>
+        <div class="mt-agora" title="Jogadores nos últimos 30 minutos"><span></span><b id="mt-agora">–</b> jogando agora</div>
+        <a class="mt-link-tv" id="mt-link-tv" href="?tv=1">📺 Modo TV</a>
+        <button class="mt-sair" id="mt-sair">Sair</button>
+      </div>
+    </header>
 
-    <div id="mt-painel" hidden>
+    <main>
       <p class="mt-aviso" id="mt-aviso" hidden></p>
+
+      <div class="mt-grade mt-grade-heroi">
+        <section class="mt-cartao mt-heroi">
+          <small>👥 Jogadores no total</small>
+          <div class="mt-heroi-num" id="mt-total">–</div>
+          <p id="mt-total-sub"></p>
+        </section>
+        <section class="mt-cartao">
+          <h2>🎯 Metas do lançamento</h2>
+          <div id="mt-metas"></div>
+        </section>
+      </div>
+
       <div class="mt-kpis" id="mt-kpis"></div>
 
       <div class="mt-grade mt-grade-2">
@@ -60,47 +72,97 @@
           <div id="mt-funil"></div>
         </section>
         <section class="mt-cartao">
-          <h2>Ramos escolhidos</h2>
-          <div id="mt-ramos"></div>
+          <h2>Retenção por dia de entrada</h2>
+          <div id="mt-coorte"></div>
+        </section>
+      </div>
+
+      <div class="mt-grade mt-grade-2">
+        <section class="mt-cartao">
+          <h2>Tutorial: até onde vão as dicas</h2>
+          <div id="mt-tutorial"></div>
+        </section>
+        <section class="mt-cartao">
+          <h2>Tempo de jogo até cada nível</h2>
+          <div id="mt-tempo-nivel"></div>
         </section>
       </div>
 
       <div class="mt-grade mt-grade-3">
-        <section class="mt-cartao">
-          <h2>Até que nível chegam</h2>
-          <div id="mt-niveis"></div>
-        </section>
-        <section class="mt-cartao">
-          <h2>Dificuldade</h2>
-          <div id="mt-dif"></div>
-        </section>
-        <section class="mt-cartao">
-          <h2>Onde jogam</h2>
-          <div id="mt-plat"></div>
-        </section>
+        <section class="mt-cartao"><h2>Ramos escolhidos</h2><div id="mt-ramos"></div></section>
+        <section class="mt-cartao"><h2>Até que nível chegam</h2><div id="mt-niveis"></div></section>
+        <section class="mt-cartao"><h2>Dificuldade</h2><div id="mt-dif"></div></section>
+      </div>
+
+      <div class="mt-grade mt-grade-2">
+        <section class="mt-cartao"><h2>Quando jogam</h2><div id="mt-calor"></div></section>
+        <section class="mt-cartao"><h2>De onde jogam</h2><div id="mt-estados"></div></section>
       </div>
 
       <div class="mt-grade mt-grade-3">
-        <section class="mt-cartao">
-          <h2>Dinheiro</h2>
-          <div id="mt-dinheiro"></div>
-        </section>
-        <section class="mt-cartao">
-          <h2>Invasões</h2>
-          <div id="mt-inv"></div>
-        </section>
-        <section class="mt-cartao">
-          <h2>Erros do jogo</h2>
-          <div id="mt-erros"></div>
-        </section>
+        <section class="mt-cartao"><h2>Anúncios e Pacote Fundador</h2><div id="mt-ofertas"></div></section>
+        <section class="mt-cartao"><h2>Falências e recomeços</h2><div id="mt-falencias"></div></section>
+        <section class="mt-cartao"><h2>Onde jogam</h2><div id="mt-plat-bloco"></div></section>
       </div>
 
+      <div class="mt-grade mt-grade-2">
+        <section class="mt-cartao"><h2>Versões do jogo</h2><div id="mt-versoes"></div></section>
+        <section class="mt-cartao"><h2>Erros do jogo</h2><div id="mt-erros"></div></section>
+      </div>
+
+      <div class="mt-grade mt-grade-2">
+        <section class="mt-cartao"><h2>🏆 Ranking online</h2><div id="mt-ranking"></div></section>
+        <section class="mt-cartao"><h2>🦹 Invasões e visitas</h2><div id="mt-pvp"></div></section>
+      </div>
+
+      <section class="mt-cartao mt-config" id="mt-config" hidden></section>
       <p class="mt-rodape" id="mt-rodape"></p>
+    </main>
+  </div>
+
+  <!-- ======================= TV ======================= -->
+  <div id="modo-tv" class="tv" hidden>
+    <header class="tv-topo">
+      <img src="icones/icone-192.png" alt="" class="tv-logo">
+      <strong>Do Zero ao Império</strong>
+      <span class="tv-relogio" id="tv-relogio"></span>
+    </header>
+    <div class="tv-meio">
+      <section class="tv-heroi">
+        <small>Jogadores no total</small>
+        <div class="tv-total" id="tv-total">–</div>
+        <div class="tv-novos" id="tv-novos"></div>
+        <div class="tv-festa" id="tv-festa" hidden></div>
+      </section>
+      <aside class="tv-lado">
+        <div class="tv-cartao tv-agora"><small><span></span>Jogando agora</small><b id="tv-agora">–</b></div>
+        <div class="tv-cartao"><small>Ativos hoje</small><b id="tv-hoje">–</b><em id="tv-hoje-d"></em></div>
+        <div class="tv-cartao"><small>No ranking online</small><b id="tv-ranking">–</b></div>
+        <div class="tv-cartao"><small>Ativos no mês</small><b id="tv-mau">–</b><div class="tv-meta"><div id="tv-meta-barra"></div></div><em id="tv-meta"></em></div>
+      </aside>
     </div>
-  </main>
+    <section class="tv-baixo">
+      <div class="tv-grafico"><small>Jogadores por dia · últimos 14 dias</small><div id="tv-dias"></div></div>
+      <div class="tv-ticker"><small>Nos últimos 30 minutos</small><div id="tv-eventos"></div></div>
+    </section>
+    <p class="tv-status" id="tv-status"></p>
+  </div>
+
+  <!-- ======================= LOGIN ======================= -->
+  <section class="mt-entrar" id="mt-entrar" hidden>
+    <div class="mt-cartao mt-cartao-entrar">
+      <div class="mt-emoji">📈</div>
+      <h1>Métricas do jogo</h1>
+      <p>Entre com a conta Google que tem acesso ao Google Analytics do jogo.</p>
+      <button class="mt-btn" id="mt-btn-entrar">Entrar com Google</button>
+      <p class="mt-letra" id="mt-erro"></p>
+      <p class="mt-letra"><a id="mt-exemplo" href="?exemplo=1">Ver com dados de exemplo</a></p>
+    </div>
+  </section>
 
   <script src="js/config.js"></script>
   <script src="js/data.js"></script>
+  <script src="js/ga.js"></script>
   <script src="js/metricas.js"></script>
 </body>
 </html>

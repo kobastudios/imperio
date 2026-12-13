@@ -78,3 +78,70 @@ main { max-width: 1180px; margin: 0 auto; padding: 1rem; }
 .mt-cartao-entrar h1 { color: var(--laranja-2); margin: .3rem 0; }
 .mt-emoji { font-size: 2.6rem; }
 .mt-btn { background: var(--laranja); color: #fff; border: 0; border-bottom: 4px solid #c97508; border-radius: 14px; padding: .7rem 1.6rem; font-size: 1.05rem; font-weight: 600; margin-top: .6rem; }
+
+/* ---------- v1.44: blocos novos ---------- */
+.mt-controles { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; }
+#mt-plat { background: var(--marrom-2); color: var(--creme); border: 1px solid var(--marrom-2); border-radius: 99px; padding: .25rem .6rem; font: inherit; font-size: .82rem; }
+.mt-link-tv { color: var(--creme); font-size: .82rem; text-decoration: none; border: 1px solid var(--marrom-2); border-radius: 99px; padding: .25rem .7rem; }
+.mt-grade-heroi { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); margin: 0 0 .8rem; }
+@media (max-width: 860px) { .mt-grade-heroi { grid-template-columns: minmax(0, 1fr); } }
+.mt-heroi { background: linear-gradient(135deg, #fff6e0, #fff); text-align: center; display: grid; align-content: center; }
+.mt-heroi small { color: var(--tinta-2); font-size: .9rem; }
+.mt-heroi-num { font-size: clamp(2.8rem, 7vw, 4.4rem); font-weight: 700; color: var(--laranja-2); line-height: 1.05; }
+.mt-heroi p { margin: .3rem 0 0; font-size: .88rem; }
+.mt-heroi p small { font-size: .74rem; }
+.mt-duo { display: flex; gap: 1.2rem; flex-wrap: wrap; }
+.mt-duo small { color: var(--tinta-2); font-size: .78rem; }
+.mt-taxa { font-size: .8rem; color: var(--tinta-2); font-weight: 400; }
+.mt-funil-mini { display: flex; flex-wrap: wrap; gap: .3rem .6rem; font-size: .85rem; margin-top: .2rem; }
+.mt-rolar { overflow-x: auto; }
+.mt-coorte { border-collapse: separate; border-spacing: 2px; font-size: .78rem; width: 100%; }
+.mt-coorte th { color: var(--tinta-2); font-weight: 500; padding: .2rem .3rem; }
+.mt-coorte td { text-align: center; padding: .3rem; border-radius: 5px; white-space: nowrap; }
+.mt-coorte td:first-child, .mt-coorte td:nth-child(2) { text-align: left; }
+.mt-coorte td.fut { background: repeating-linear-gradient(45deg, #faf3e3, #faf3e3 4px, #fff 4px, #fff 8px); }
+.mt-calor { display: grid; grid-template-columns: 2.2rem repeat(24, minmax(0, 1fr)); gap: 2px; font-size: .68rem; color: var(--tinta-2); }
+.mt-calor i { aspect-ratio: 1; border-radius: 3px; display: block; min-height: 10px; }
+.mt-calor .h { text-align: left; white-space: nowrap; overflow: visible; }
+.mt-calor .d { align-self: center; }
+.mt-tabela { width: 100%; border-collapse: collapse; font-size: .82rem; }
+.mt-tabela th { text-align: left; color: var(--tinta-2); font-weight: 500; border-bottom: 2px solid var(--borda); padding: .3rem; }
+.mt-tabela td { border-bottom: 1px dashed var(--borda); padding: .35rem .3rem; }
+.mt-selo.bom { background: #dcf3e5; color: #1f5c3a; } .mt-selo.medio { background: #fff0cc; color: #6b4a00; }
+.mt-config { margin-top: .8rem; border-color: #f3d79a; }
+.mt-config code { background: #f6eedb; border-radius: 5px; padding: 0 .3rem; }
+
+/* ---------- v1.44: modo TV (escritório) ---------- */
+body.corpo-tv { background: #1d1424; color: #fff5e1; overflow: hidden; cursor: none; }
+.tv { height: 100vh; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; padding: 2.2vh 3vw; gap: 2vh; }
+.tv-topo { display: flex; align-items: center; gap: 1vw; font-size: 2.4vh; }
+.tv-logo { width: 5vh; height: 5vh; border-radius: 1.2vh; }
+.tv-relogio { margin-left: auto; opacity: .7; text-transform: capitalize; }
+.tv-meio { display: grid; grid-template-columns: 1.5fr 1fr; gap: 2vw; min-height: 0; }
+.tv-heroi { position: relative; display: grid; align-content: center; justify-items: center; background: radial-gradient(circle at 50% 40%, #3b2747, #241930); border-radius: 3vh; }
+.tv-heroi small { font-size: 3.4vh; opacity: .8; }
+.tv-total { font-size: 22vh; font-weight: 700; line-height: 1; color: #ffb547; text-shadow: 0 .6vh 0 #8a4f00; }
+.tv-novos { font-size: 3.4vh; color: #6fe0a0; margin-top: 1vh; }
+.tv-festa { position: absolute; top: 12%; right: 8%; font-size: 6vh; font-weight: 700; color: #6fe0a0; }
+.tv-festa.anima { animation: subir 6s ease-out forwards; }
+@keyframes subir { 0% { opacity: 0; transform: translateY(4vh) scale(.6); } 10% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6vh); } }
+.tv-lado { display: grid; grid-template-rows: repeat(4, 1fr); gap: 1.6vh; min-height: 0; }
+.tv-cartao { background: #2a1d33; border-radius: 2.4vh; padding: 1vh 1.6vw; display: grid; align-content: center; min-height: 0; overflow: hidden; }
+.tv-cartao small { font-size: 2.3vh; opacity: .75; display: flex; align-items: center; gap: .6vw; }
+.tv-cartao b { font-size: 5.4vh; line-height: 1.05; }
+.tv-cartao em { font-style: normal; font-size: 2vh; opacity: .8; }
+.tv-cartao em.sobe { color: #6fe0a0; opacity: 1; } .tv-cartao em.desce { color: #ff8a98; opacity: 1; }
+.tv-agora b { color: #6fe0a0; }
+.tv-agora small span { width: 1.4vh; height: 1.4vh; border-radius: 50%; background: #6fe0a0; animation: pulsar 1.6s ease-in-out infinite; }
+.tv-meta { height: 1.2vh; background: #3d2c48; border-radius: 99px; overflow: hidden; margin: .6vh 0 .4vh; }
+.tv-meta div { height: 100%; background: #6fe0a0; border-radius: 99px; min-width: .6vh; }
+.tv-baixo { display: grid; grid-template-columns: 1.5fr 1fr; gap: 2vw; height: 24vh; }
+.tv-grafico, .tv-ticker { background: #2a1d33; border-radius: 2.4vh; padding: 1.4vh 1.6vw; min-width: 0; display: grid; grid-template-rows: auto 1fr; }
+.tv-grafico small, .tv-ticker small { font-size: 2vh; opacity: .75; }
+#tv-dias { position: relative; min-height: 0; color: #fff5e1; }
+#tv-dias svg { width: 100%; height: 100%; display: block; }
+#tv-eventos { display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 1.2vh 1.4vw; font-size: 2.4vh; }
+#tv-eventos i { font-style: normal; margin-right: .5vw; }
+#tv-eventos b { color: #ffb547; margin-right: .3vw; }
+.tv-calmo { opacity: .6; grid-column: 1 / -1; }
+.tv-status { margin: 0; text-align: center; font-size: 1.8vh; opacity: .6; min-height: 1em; }

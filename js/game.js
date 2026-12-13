@@ -486,7 +486,7 @@ function telaTitulo() {
   $('novo').onclick = () => {
     if (!salvo || salvo.etapa !== 'jogo') return novoJogo();
     $('novo').outerHTML = '<div class="confirmar-novo"><p class="confirmar">Começar do zero apaga o jogo salvo.</p><button class="btn btn-perigo" id="novo-sim">Começar mesmo assim</button></div>';
-    $('novo-sim').onclick = novoJogo;
+    $('novo-sim').onclick = () => { evento('recomecar', { motivo: 'novo_jogo', nivel: salvo.metas ? salvo.metas.nivel : 0 }); novoJogo(); };
   };
   if (salvo) $('continuar').onclick = continuar;
   $('home-config').onclick = () => abrirConfiguracoes(telaTitulo);

@@ -49,6 +49,7 @@ function partidaBeta() {
 
 // chamado a cada quadro: só conta tempo com o jogo aberto e na tela
 function betaTick(dt) {
+  if (estado && emJogo() && !document.hidden && dt <= 1) estado.segJogo = (estado.segJogo || 0) + dt;   // v1.44: minutos reais de jogo (para as estatísticas)
   if (!BETA.ativo || !estado || !emJogo() || document.hidden || dt > 1) return;
   const p = partidaBeta(), n = estado.negocio;
   const v = n.aberto && !ocupado() ? n.velocidade : 0;

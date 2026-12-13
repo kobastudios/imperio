@@ -119,7 +119,7 @@ function verificarNivel(dt) {
   estado.metas.nivel++;
   pagarPremioNivel(estado.metas.nivel);
   betaNivel(estado.metas.nivel);
-  evento('level_up', { level: estado.metas.nivel, character: estado.segmento || '', dia: estado.dia });
+  evento('level_up', { level: estado.metas.nivel, character: estado.segmento || '', dia: estado.dia, minutos: Math.round((estado.segJogo || 0) / 60) });
   const n = NIVEIS[estado.metas.nivel];
   registrar(`${n.icone} Novo nível: ${n.nome}!`);
   salvar(); render();

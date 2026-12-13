@@ -144,6 +144,7 @@ function botaoPremio(idCaixa, nome, rotulo, aoGanhar) {
       const b = $(idCaixa + '-b');
       if (!b) return;
       b.disabled = false; b.textContent = `📺 ${rotulo}`;
+      evento('ad_oferta', { premio: nome });
       b.onclick = () => { b.disabled = true; mostrar(); };
     },
     aoVer: () => { if ($(idCaixa)) { evento('ad_reward', { premio: nome }); aoGanhar(); } },
@@ -185,6 +186,7 @@ function abrirEnergia() {
 
 // ---------- tela do Pacote Fundador ----------
 function abrirFundador(voltar) {
+  if (!Fundador.ativo()) evento('fundador_oferta', { na_loja: Fundador.naLoja() });
   const ativo = Fundador.ativo(), naLoja = Fundador.naLoja(), preco = Fundador.preco();
   const exclusivos = MOVEIS.filter(m => m.fundador);
   abrirOverlay(`
@@ -210,6 +212,7 @@ function abrirFundador(voltar) {
   $('fd-voltar').onclick = () => voltar ? voltar() : fecharOverlay();
   if ($('fd-comprar')) $('fd-comprar').onclick = async () => {
     $('fd-comprar').disabled = true; status('Abrindo a Google Play...');
+    evento('begin_checkout', { currency: 'BRL', items: [{ item_id: PACOTE_FUNDADOR.sku }] });
     const r = await Fundador.comprar();
     if (r === 'ok') return abrirFundador(voltar);
     if ($('fd-comprar')) $('fd-comprar').disabled = false;

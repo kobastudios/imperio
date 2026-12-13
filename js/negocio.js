@@ -831,6 +831,7 @@ function abrirRelatorios() {
 }
 
 function mostrarFalencia() {
+  evento('falencia', { nivel: estado.metas.nivel, dia: estado.dia, ramo: estado.segmento || '', minutos: Math.round((estado.segJogo || 0) / 60) });
   betaFim('falencia');
   estado.negocio.velocidade = 0;
   abrirOverlay(`

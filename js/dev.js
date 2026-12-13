@@ -7,7 +7,7 @@
 // =============================================================
 
 const DEV = {
-  metas: { mau: 100000, receita: 3000000, lancamento: 'janeiro de 2027' },
+  metas: METAS_DEV,
   links: () => {
     const p = FIREBASE.projectId;
     return [

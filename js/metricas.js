@@ -1,134 +1,123 @@
 // =============================================================
 //  PAINEL DE MÉTRICAS (metricas.html) — só para o desenvolvedor.
-//  Lê os números direto da Google Analytics Data API com o login
-//  Google de quem abre a página (escopo só de leitura). A página é
-//  pública, mas sem uma conta com acesso à propriedade do Analytics
-//  não mostra nada. ?exemplo=1 mostra o layout com dados inventados.
+//  Painel completo, ou ?tv=1 para a TV do escritório. ?exemplo=1
+//  mostra o layout com números inventados, sem login.
+//  Login, Analytics e Firestore ficam em js/ga.js.
 // =============================================================
 
-const GA_PROPRIEDADE = 'properties/569475029';
-const ESCOPO = 'https://www.googleapis.com/auth/analytics.readonly';
-const API = 'https://analyticsdata.googleapis.com/v1beta/';
-const EXEMPLO = new URLSearchParams(location.search).has('exemplo');
-
+const { fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia } = GA;
 const $m = id => document.getElementById(id);
-const fmtN = n => Math.round(n || 0).toLocaleString('pt-BR');
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
-const fmtTempo = s => { s = Math.round(s || 0); const m = Math.floor(s / 60); return m ? `${m} min${s % 60 ? ' ' + (s % 60) + 's' : ''}` : `${s}s`; };
-const diaISO = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const diaGA = n => diaISO(n).replace(/-/g, '');
-const rotuloDia = ga => `${+ga.slice(6, 8)}/${+ga.slice(4, 6)}`;
+const erroVolta = GA.lerVolta();   // antes de ler o endereço: devolve o ?tv=1 depois do login
+const busca = new URLSearchParams(location.search);
+const EXEMPLO = busca.has('exemplo'), TV = busca.has('tv');
 
 let periodo = +(sessionStorage.getItem('mt_periodo') || 7);
+let plataforma = sessionStorage.getItem('mt_plat') || '';
 let dados = null;
 
-// ---------- login Google (token só de leitura, guardado só nesta aba) ----------
-function token() {
-  try { const t = JSON.parse(sessionStorage.getItem('mt_token') || 'null'); return t && t.ate > Date.now() + 60000 ? t.valor : null; } catch (e) { return null; }
-}
-function entrar() {
-  const estado = Math.random().toString(36).slice(2) + Date.now().toString(36);
-  sessionStorage.setItem('mt_estado', estado);
-  const p = new URLSearchParams({ client_id: FIREBASE.googleClientId, redirect_uri: location.origin + location.pathname,
-    response_type: 'token', scope: ESCOPO, state: estado, prompt: 'select_account', include_granted_scopes: 'false' });
-  location.href = `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
-}
-function sair() { sessionStorage.removeItem('mt_token'); mostrarEntrar(''); }
-function lerVolta() {
-  if (!location.hash.includes('access_token=') && !location.hash.includes('error=')) return '';
-  const h = new URLSearchParams(location.hash.slice(1));
-  history.replaceState(null, '', location.pathname + location.search);   // tira o token da barra de endereço
-  const esperado = sessionStorage.getItem('mt_estado'); sessionStorage.removeItem('mt_estado');
-  if (h.get('error')) return h.get('error') === 'access_denied' ? 'Login cancelado.' : 'Não deu para entrar com o Google. Tente de novo.';
-  if (!esperado || h.get('state') !== esperado) return 'Login não reconhecido. Tente de novo.';
-  if (!(h.get('scope') || '').includes('analytics.readonly')) return 'O Google não liberou a leitura do Analytics. Marque a permissão ao entrar.';
-  sessionStorage.setItem('mt_token', JSON.stringify({ valor: h.get('access_token'), ate: Date.now() + (+h.get('expires_in') || 3600) * 1000 }));
-  return '';
-}
+const PASSOS = ['camera', 'notebook', 'celular', 'reforma', 'abertura', 'tempo', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
+const NOMES_PASSO = { camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', abertura: '🚀 Abertura', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
+const NOMES_DIF = { tranquilo: '😌 Tranquilo', normal: '💼 Normal', desafiador: '🔥 Desafiador' };
+const NOMES_PLAT = { play: '📱 App da Play Store', app: '🏠 App instalado', web: '🌐 Navegador' };
+const NOMES_PREMIO = { ausencia: '💤 Dobrar ganhos de quando esteve fora', energia: '⚡ Recarregar energia' };
+const DIAS_SEMANA = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+// campos que o Analytics precisa conhecer (Administrador › Definições personalizadas)
+const CAMPOS = [
+  ['ramo', 'Evento', 'ramo escolhido'], ['dificuldade', 'Evento', 'dificuldade'], ['level', 'Evento', 'nível alcançado'], ['resultado', 'Evento', 'resultado da invasão'],
+  ['description', 'Evento', 'texto do erro'], ['plataforma', 'Evento', 'Play, app ou navegador'], ['passo', 'Evento', 'dica do tutorial'], ['motivo', 'Evento', 'por que recomeçou'],
+  ['premio', 'Evento', 'prêmio do anúncio'], ['nivel', 'Evento', 'nível na falência'], ['versao', 'Usuário', 'versão do jogo'],
+];
 
-// ---------- API do Analytics ----------
-class ErroApi extends Error { constructor(msg, status) { super(msg); this.status = status; } }
-async function chamar(caminho, corpo) {
-  const r = await fetch(API + caminho, {
-    method: corpo ? 'POST' : 'GET',
-    headers: { Authorization: `Bearer ${token()}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
-    body: corpo ? JSON.stringify(corpo) : undefined,
-  });
-  const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ErroApi((j.error && j.error.message) || `Erro ${r.status}`, r.status);
-  return j;
-}
-const linhas = resp => (resp.rows || []).map(r => ({ d: (r.dimensionValues || []).map(v => v.value), m: (r.metricValues || []).map(v => +v.value) }));
-const filtroEvento = nome => ({ filter: { fieldName: 'eventName', stringFilter: { value: nome, matchType: 'EXACT' } } });
+// ---------- busca dos dados reais ----------
+async function buscar(P, plat) {
+  const c = await GA.campos();
+  const d = {}; CAMPOS.forEach(([k]) => { d[k] = c.dim(k); });
+  const minutos = c.met('minutos');
+  const faltando = CAMPOS.filter(([k]) => !d[k]);
+  if (!minutos) faltando.push(['minutos', 'Evento (métrica, unidade: padrão)', 'minutos de jogo até o nível']);
 
-async function lote(pedidos) {   // batchRunReports aceita até 5 relatórios por chamada
-  const partes = [];
-  for (let i = 0; i < pedidos.length; i += 5) partes.push(pedidos.slice(i, i + 5));
-  const resps = await Promise.all(partes.map(p => chamar(`${GA_PROPRIEDADE}:batchRunReports`, { requests: p })));
-  return resps.flatMap(r => r.reports || []);
-}
-
-async function buscar(P) {
-  const meta = await chamar(`${GA_PROPRIEDADE}/metadata`);
-  const existe = new Set((meta.dimensions || []).map(d => d.apiName));
-  const dim = nome => [`customEvent:${nome}`, `customUser:${nome}`].find(n => existe.has(n));
+  const fPlat = plat && d.plataforma ? { filter: { fieldName: d.plataforma, stringFilter: { value: plat, matchType: 'EXACT' } } } : null;
+  const F = (...x) => GA.e(fPlat, ...x);
   const atual = { startDate: `${P - 1}daysAgo`, endDate: 'today', name: 'atual' };
   const anterior = { startDate: `${2 * P - 1}daysAgo`, endDate: `${P}daysAgo`, name: 'anterior' };
-  const porDim = (d, evento, metrica = 'totalUsers', limite = 50) => d ? { dateRanges: [atual], dimensions: [{ name: d }], metrics: [{ name: metrica }],
-    dimensionFilter: filtroEvento(evento), orderBys: [{ metric: { metricName: metrica }, desc: true }], limit: limite } : null;
-
-  const D = { faltando: [] };
-  const dims = { level: dim('level'), ramo: dim('ramo'), dificuldade: dim('dificuldade'), resultado: dim('resultado'), description: dim('description'), plataforma: dim('plataforma') };
-  for (const [k, v] of Object.entries(dims)) if (!v) D.faltando.push(k);
+  const R = (dims, mets, extra = {}) => ({ dateRanges: [atual], dimensions: dims.map(name => ({ name })), metrics: mets.map(name => ({ name })), ...extra });
+  const ev = n => GA.filtroEvento(n);
+  const porDim = (dim, evento, met = 'totalUsers', limit = 50) => dim ? R([dim], [met], { dimensionFilter: F(ev(evento)), orderBys: [{ metric: { metricName: met }, desc: true }], limit }) : null;
+  const M4 = ['activeUsers', 'newUsers', 'averageSessionDuration', 'sessions'];
 
   const pedidos = [
-    { dateRanges: [atual, anterior], metrics: ['activeUsers', 'newUsers', 'averageSessionDuration', 'sessions'].map(name => ({ name })) },
-    { dateRanges: [{ startDate: 'today', endDate: 'today', name: 'atual' }, { startDate: 'yesterday', endDate: 'yesterday', name: 'anterior' }], metrics: [{ name: 'activeUsers' }] },
-    { dateRanges: [atual], dimensions: [{ name: 'date' }], metrics: ['activeUsers', 'newUsers', 'averageSessionDuration', 'sessions'].map(name => ({ name })), orderBys: [{ dimension: { dimensionName: 'date' } }] },
-    { dateRanges: [atual], dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }, { name: 'totalUsers' }], limit: 250 },
-    porDim(dims.level, 'level_up', 'totalUsers', 100),
-    porDim(dims.ramo, 'escolher_ramo'),
-    porDim(dims.dificuldade, 'escolher_ramo'),
-    porDim(dims.resultado, 'invasao', 'eventCount'),
-    porDim(dims.description, 'exception', 'eventCount', 8),
-    dims.plataforma ? { dateRanges: [atual], dimensions: [{ name: dims.plataforma }], metrics: [{ name: 'totalUsers' }], orderBys: [{ metric: { metricName: 'totalUsers' }, desc: true }] } : null,
+    /* 0 */ { dateRanges: [atual, anterior], metrics: M4.map(name => ({ name })), dimensionFilter: F() },
+    /* 1 */ { dateRanges: [{ startDate: 'today', endDate: 'today', name: 'atual' }, { startDate: 'yesterday', endDate: 'yesterday', name: 'anterior' }], metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }], dimensionFilter: F() },
+    /* 2 */ R(['date'], M4, { dimensionFilter: F(), orderBys: [{ dimension: { dimensionName: 'date' } }] }),
+    /* 3 */ R(['eventName'], ['eventCount', 'totalUsers'], { dimensionFilter: F(), limit: 250 }),
+    /* 4 */ porDim(d.level, 'level_up', 'totalUsers', 100),
+    /* 5 */ porDim(d.ramo, 'escolher_ramo'),
+    /* 6 */ porDim(d.dificuldade, 'escolher_ramo'),
+    /* 7 */ porDim(d.resultado, 'invasao', 'eventCount'),
+    /* 8 */ porDim(d.description, 'exception', 'eventCount', 8),
+    /* 9 */ d.plataforma ? R([d.plataforma], ['totalUsers'], { orderBys: [{ metric: { metricName: 'totalUsers' }, desc: true }] }) : null,
+    /* 10 */ { dateRanges: [{ startDate: GA.INICIO, endDate: 'today' }], metrics: [{ name: 'totalUsers' }], dimensionFilter: F() },
+    /* 11 */ { dateRanges: [{ startDate: '29daysAgo', endDate: 'today' }], metrics: [{ name: 'activeUsers' }] },
+    /* 12 */ d.versao ? R([d.versao], ['totalUsers'], { dimensionFilter: F(), orderBys: [{ dimension: { dimensionName: d.versao }, desc: true }], limit: 8 }) : null,
+    /* 13 */ d.versao ? R([d.versao], ['eventCount'], { dimensionFilter: F(ev('exception')), limit: 20 }) : null,
+    /* 14 */ R(['dayOfWeek', 'hour'], ['activeUsers'], { dimensionFilter: F(), limit: 200 }),
+    /* 15 */ R(['region'], ['activeUsers'], { dimensionFilter: F({ filter: { fieldName: 'country', stringFilter: { value: 'Brazil', matchType: 'EXACT' } } }), orderBys: [{ metric: { metricName: 'activeUsers' }, desc: true }], limit: 10 }),
+    /* 16 */ d.passo ? R([d.passo], ['totalUsers'], { dimensionFilter: F(ev('tutorial_passo')) }) : null,
+    /* 17 */ d.passo ? R([d.passo], ['totalUsers'], { dimensionFilter: F(ev('tutorial_pular')) }) : null,
+    /* 18 */ d.level && minutos ? R([d.level], [minutos, 'eventCount'], { dimensionFilter: F(ev('level_up')), limit: 100 }) : null,
+    /* 19 */ d.nivel ? R([d.nivel], ['eventCount'], { dimensionFilter: F(ev('falencia')), orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }], limit: 8 }) : null,
+    /* 20 */ d.premio ? R(['eventName', d.premio], ['eventCount'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['ad_oferta', 'ad_reward'] } } }) }) : null,
+    /* 21 */ d.motivo ? R([d.motivo], ['eventCount'], { dimensionFilter: F(ev('recomecar')) }) : null,
   ];
-  // retenção: coortes de 1 dia (exigência da API para granularidade diária), até 14 por medida
-  const coortes = N => {
-    const qtd = Math.min(P, 14), cs = [];
-    for (let i = 0; i < qtd; i++) cs.push({ name: `c${i}`, dimension: 'firstSessionDate', dateRange: { startDate: diaISO(N + i), endDate: diaISO(N + i) } });
-    return { dimensions: [{ name: 'cohort' }, { name: 'cohortNthDay' }], metrics: [{ name: 'cohortActiveUsers' }],
-      cohortSpec: { cohorts: cs, cohortsRange: { granularity: 'DAILY', startOffset: 0, endOffset: N } } };
+  // retenção: coortes de 1 dia (exigência da API para granularidade diária)
+  const coortes = (inicio, qtd, fim) => {
+    const cs = [];
+    for (let i = 0; i < qtd; i++) cs.push({ name: `c${String(i).padStart(2, '0')}`, dimension: 'firstSessionDate', dateRange: { startDate: diaISO(inicio + i), endDate: diaISO(inicio + i) } });
+    return { dimensions: [{ name: 'cohort' }, { name: 'cohortNthDay' }], metrics: [{ name: 'cohortActiveUsers' }], cohortSpec: { cohorts: cs, cohortsRange: { granularity: 'DAILY', startOffset: 0, endOffset: fim } } };
   };
-  const validos = pedidos.map((p, i) => [p, i]).filter(([p]) => p);
-  const [reps, ret, agora] = await Promise.all([
-    lote(validos.map(([p]) => p)),
-    lote([coortes(1), coortes(7), coortes(30)]).catch(() => null),
-    chamar(`${GA_PROPRIEDADE}:runRealtimeReport`, { metrics: [{ name: 'activeUsers' }] }).catch(() => null),
+  const q = Math.min(P, 14);
+  const [rep, ret, agora, fb] = await Promise.all([
+    GA.lote(pedidos),
+    GA.lote([coortes(1, q, 1), coortes(7, q, 7), coortes(30, q, 30), coortes(0, 8, 7)]).catch(() => null),
+    GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }).catch(() => null),
+    GA.firebase().catch(() => null),
   ]);
-  const rep = {}; validos.forEach(([, i], k) => { rep[i] = reps[k]; });
-
+  const L = GA.linhas;
   const comparar = (r, mi) => {
-    const out = { v: 0, ant: 0 };
+    const out = { v: 0, ant: 0 }; if (!r) return out;
     const hd = (r.dimensionHeaders || []).findIndex(h => h.name === 'dateRange');
-    linhas(r).forEach((l, k) => { const qual = hd >= 0 ? l.d[hd] : (k === 0 ? 'atual' : 'anterior'); if (qual === 'atual') out.v = l.m[mi]; else out.ant = l.m[mi]; });
+    L(r).forEach((l, k) => { const qual = hd >= 0 ? l.d[hd] : (k === 0 ? 'atual' : 'anterior'); if (qual === 'atual') out.v = l.m[mi]; else out.ant = l.m[mi]; });
     return out;
   };
+  const D = { faltando, plat };
   D.ativos = comparar(rep[0], 0); D.novos = comparar(rep[0], 1); D.tempo = comparar(rep[0], 2); D.sessoes = comparar(rep[0], 3);
-  D.hoje = comparar(rep[1], 0);
-  const porData = Object.fromEntries(linhas(rep[2]).map(l => [l.d[0], l.m]));
+  D.hoje = comparar(rep[1], 0); D.novosHoje = comparar(rep[1], 1);
+  const porData = Object.fromEntries(L(rep[2]).map(l => [l.d[0], l.m]));
   D.dias = [];
   for (let n = P - 1; n >= 0; n--) { const g = diaGA(n), m = porData[g] || [0, 0, 0, 0]; D.dias.push({ d: g, ativos: m[0], novos: m[1], tempo: m[2], sessoes: m[3] }); }
-  D.eventos = Object.fromEntries(linhas(rep[3]).map(l => [l.d[0], { n: l.m[0], u: l.m[1] }]));
-  const pares = i => rep[i] ? linhas(rep[i]).filter(l => l.d[0] && l.d[0] !== '(not set)').map(l => [l.d[0], l.m[0]]) : null;
-  D.niveis = pares(4); D.ramos = pares(5); D.dif = pares(6); D.inv = pares(7); D.erros = pares(8); D.plat = pares(9);
-  D.ret = {};
-  if (ret) [1, 7, 30].forEach((N, k) => {
-    let base = 0, volta = 0;
-    linhas(ret[k]).forEach(l => { const dia = +l.d[1]; if (dia === 0) base += l.m[0]; if (dia === N) volta += l.m[0]; });
-    D.ret[N] = { base, volta };
-  });
+  D.eventos = Object.fromEntries(L(rep[3]).map(l => [l.d[0], { n: l.m[0], u: l.m[1] }]));
+  const pares = i => rep[i] ? L(rep[i]).filter(l => l.d[0] && l.d[0] !== '(not set)').map(l => [l.d[0], l.m[0]]) : null;
+  D.niveis = pares(4); D.ramos = pares(5); D.dif = pares(6); D.inv = pares(7); D.erros = pares(8); D.platLista = pares(9);
+  D.total = L(rep[10])[0] ? L(rep[10])[0].m[0] : 0;
+  D.mau = L(rep[11])[0] ? L(rep[11])[0].m[0] : 0;
+  if (rep[12]) {
+    const erros = Object.fromEntries(pares(13) || []);
+    D.versoes = pares(12).map(([v, u]) => [v, u, erros[v] || 0]);
+  }
+  D.calor = L(rep[14]).map(l => [+l.d[0], +l.d[1], l.m[0]]);
+  D.estados = pares(15);
+  D.tutorial = pares(16); D.pulos = pares(17);
+  D.tempoNivel = rep[18] ? L(rep[18]).filter(l => +l.d[0] > 1).map(l => [l.d[0], l.m[1] ? l.m[0] / l.m[1] : 0]) : null;
+  D.falencias = pares(19); D.motivos = pares(21);
+  if (rep[20]) { D.ofertas = {}; L(rep[20]).forEach(l => { const k = l.d[1]; D.ofertas[k] = D.ofertas[k] || { oferta: 0, viu: 0 }; D.ofertas[k][l.d[0] === 'ad_oferta' ? 'oferta' : 'viu'] += l.m[0]; }); }
+  D.ret = {}; D.coorte = [];
+  if (ret) {
+    [1, 7, 30].forEach((N, k) => { let base = 0, volta = 0; L(ret[k]).forEach(l => { const dia = +l.d[1]; if (dia === 0) base += l.m[0]; if (dia === N) volta += l.m[0]; }); D.ret[N] = { base, volta }; });
+    const m = {}; L(ret[3]).forEach(l => { (m[l.d[0]] = m[l.d[0]] || [])[+l.d[1]] = l.m[0]; });
+    for (let i = 0; i < 8; i++) { const lin = m[`c${String(i).padStart(2, '0')}`] || []; D.coorte.push({ dia: diaGA(i), dias: i, vals: lin }); }
+  }
   D.agora = agora && agora.rows ? +agora.rows[0].metricValues[0].value : 0;
+  D.fb = fb;
   return D;
 }
 
@@ -136,22 +125,34 @@ async function buscar(P) {
 function exemplo(P) {
   const r = (a, b) => Math.round(a + Math.random() * (b - a));
   const dias = []; for (let n = P - 1; n >= 0; n--) { const t = (P - n) / P; dias.push({ d: diaGA(n), ativos: Math.round(8 + 23 * t + r(-3, 3)), novos: r(2, 4) + Math.round(6 * t), tempo: r(500, 900), sessoes: r(15, 50) }); }
+  const calor = []; for (let dw = 0; dw < 7; dw++) for (let h = 0; h < 24; h++) { const pico = (h >= 19 && h <= 23 ? 8 : h >= 12 && h <= 14 ? 4 : h < 7 ? 0 : 2) + (dw === 0 || dw === 6 ? 3 : 0); calor.push([dw, h, Math.max(0, pico + r(-1, 2))]); }
+  const coorte = []; for (let i = 0; i < 8; i++) { const base = r(6, 14), vals = [base]; for (let k = 1; k <= 7 - i; k++) vals.push(Math.round(base * Math.max(0.12, 0.5 - k * 0.05) + r(-1, 1))); coorte.push({ dia: diaGA(i), dias: i, vals: i === 0 ? [base] : vals }); }
   return {
-    exemplo: true, faltando: [], agora: 3,
-    hoje: { v: 31, ant: 25 }, ativos: { v: 84 * P / 7, ant: 64 * P / 7 }, novos: { v: 41 * P / 7, ant: 45 * P / 7 }, tempo: { v: 842, ant: 760 }, sessoes: { v: 230 * P / 7, ant: 180 * P / 7 },
-    dias,
-    eventos: { first_visit: { n: 142, u: 142 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, ad_reward: { n: 146, u: 38 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 } },
+    exemplo: true, faltando: [], plat: plataforma, agora: 3, total: 1287, mau: 412,
+    hoje: { v: 31, ant: 25 }, novosHoje: { v: 9, ant: 7 }, ativos: { v: 84 * P / 7, ant: 64 * P / 7 }, novos: { v: 41 * P / 7, ant: 45 * P / 7 }, tempo: { v: 842, ant: 760 }, sessoes: { v: 230 * P / 7, ant: 180 * P / 7 },
+    dias, calor, coorte,
+    eventos: { first_visit: { n: 142, u: 142 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 } },
     niveis: [['2', 96], ['3', 88], ['4', 74], ['5', 61], ['6', 52], ['7', 44], ['8', 37], ['9', 32], ['10', 28], ['11', 21], ['12', 15], ['15', 6]],
     ramos: [['cafeteria', 38], ['ecommerce', 27], ['marmitas', 22], ['software', 18], ['academia', 13], ['petshop', 9]],
     dif: [['normal', 71], ['tranquilo', 29], ['desafiador', 9]],
-    plat: [['play', 61], ['web', 34], ['app', 14]],
+    platLista: [['play', 61], ['web', 34], ['app', 14]],
     inv: [['roubou', 25], ['pego', 16]],
     erros: [['Cannot read properties of undefined (reading \'x\') @iso3d.js:2210', 5], ['Failed to fetch @visita.js:88', 2], ['NetworkError @ranking.js:140', 1]],
     ret: { 1: { base: 100, volta: 46 }, 7: { base: 100, volta: 22 }, 30: { base: 100, volta: 9 } },
+    versoes: [['1.43', 64, 1], ['1.42', 51, 4], ['1.41', 12, 3], ['1.40.1', 6, 2]],
+    estados: [['State of São Paulo', 48], ['State of Minas Gerais', 17], ['State of Rio de Janeiro', 14], ['State of Paraná', 9], ['State of Bahia', 6], ['State of Rio Grande do Sul', 5]],
+    tutorial: [['camera', 112], ['notebook', 106], ['celular', 101], ['reforma', 95], ['abertura', 88], ['tempo', 80], ['limpeza', 66], ['energia', 58], ['equipe', 51], ['organizacao', 30], ['metas', 47], ['marketing', 41]],
+    pulos: [['reforma', 6], ['abertura', 4], ['limpeza', 3]],
+    tempoNivel: [['2', 4], ['3', 9], ['4', 15], ['5', 24], ['6', 33], ['7', 45], ['8', 58], ['9', 74], ['10', 96], ['12', 140], ['15', 230]],
+    falencias: [['4', 5], ['3', 4], ['6', 3], ['8', 2]], motivos: [['novo_jogo', 15], ['apagou', 7]],
+    ofertas: { ausencia: { oferta: 260, viu: 104 }, energia: { oferta: 150, viu: 42 } },
+    fb: { ranking: 27, temp: 19, pvp: 11, escritorios: 24, top: Array.from({ length: 27 }, (_, i) => ({ nivel: 10 + (i % 14), pontos: 2e5 * (1 + (i % 14)) * (1 + Math.random()), atualizado: Date.now() - i * 864e5 / 3 })) },
   };
 }
 
-// ---------- desenho ----------
+// ---------- pedaços de desenho ----------
+const vazio = txt => `<p class="mt-vazio">${txt}</p>`;
+const semCampo = nome => vazio(`Falta registrar o campo “${nome}” no Analytics (veja no fim da página).`);
 function linhaTendencia(vals, cor) {
   if (!vals.length) return '';
   const mx = Math.max(...vals), mn = Math.min(...vals), w = 100, h = 30;
@@ -165,7 +166,61 @@ function delta(v, ant, tipo) {
   const p = Math.round((v - ant) / ant * 100);
   return `<span class="mt-delta ${p > 0 ? 'sobe' : p < 0 ? 'desce' : 'igual'}">${p > 0 ? '▲ +' : p < 0 ? '▼ ' : ''}${p}%</span>`;
 }
-function desenharKpis(D, P) {
+function barras(lista, { cor = '#ff9f1c', rotulo = k => esc(k), pct = false, valor } = {}) {
+  if (!lista || !lista.length) return vazio('Ainda sem dados no período.');
+  const mx = Math.max(...lista.map(l => l[1])) || 1, tot = lista.reduce((s, l) => s + l[1], 0) || 1;
+  return lista.map(([k, v]) => `<div class="mt-linha"><span title="${esc(String(k))}">${rotulo(k)}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / mx * 100)}%;background:${cor}"></div></div><span>${valor ? valor(v) : pct ? Math.round(v / tot * 100) + '%' : fmtN(v)}</span></div>`).join('');
+}
+const nomeRamo = id => { const s = (typeof SEGMENTOS !== 'undefined' ? SEGMENTOS : []).find(x => x.id === id); return s ? `${s.icone} ${esc(s.nome)}` : esc(id); };
+const nomeEstado = s => esc(String(s).replace(/^State of /, '').replace(/^Federal District$/, 'Distrito Federal'));
+const ev = (D, e) => D.eventos[e] || { n: 0, u: 0 };
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+
+function graficoLinhas(el, dias, { altura, rotulos = true, grosso = 2.5 } = {}) {
+  const W = el.clientWidth || 600, H = altura || el.clientHeight || 210, pe = rotulos ? 30 : 4, pd = 8, pt = 10, pb = rotulos ? 22 : 6;
+  const n = dias.length, mx = Math.max(4, ...dias.map(d => Math.max(d.ativos, d.novos)));
+  const topo = Math.ceil(mx / 4) * 4;
+  const x = i => pe + (n === 1 ? (W - pe - pd) / 2 : i * (W - pe - pd) / (n - 1)), y = v => pt + (1 - v / topo) * (H - pt - pb);
+  const linha = k => dias.map((d, i) => `${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join(' ');
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = topo * i / 4; g += `<line x1="${pe}" x2="${W - pd}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/>${rotulos ? `<text x="${pe - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${fmtN(v)}</text>` : ''}`; }
+  if (rotulos) { const passo = Math.max(1, Math.ceil(n / 8)); dias.forEach((d, i) => { if (i % passo === 0 || i === n - 1) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${rotuloDia(d.d)}</text>`; }); }
+  const area = `${x(0)},${y(0)} ${linha('ativos')} ${x(n - 1)},${y(0)}`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Jogadores ativos e novos por dia">${g}
+    <polygon points="${area}" fill="rgba(255,159,28,.16)"/>
+    <polyline points="${linha('ativos')}" fill="none" stroke="#ff9f1c" stroke-width="${grosso}" stroke-linejoin="round" stroke-linecap="round"/>
+    <polyline points="${linha('novos')}" fill="none" stroke="#2ea8e6" stroke-width="${grosso * 0.8}" stroke-dasharray="5 4" stroke-linejoin="round"/>
+    <line class="guia" y1="${pt}" y2="${H - pb}" stroke="#a8743f" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle class="p1" r="4.5" fill="#ff9f1c" stroke="#fff" stroke-width="2" visibility="hidden"/>
+    <circle class="p2" r="4" fill="#2ea8e6" stroke="#fff" stroke-width="2" visibility="hidden"/>
+    <rect class="alvo" x="${pe}" y="0" width="${W - pe - pd}" height="${H}" fill="transparent"/></svg><div class="mt-dica" hidden></div>`;
+  return { x, y, n, W, pe, pd };
+}
+function comDica(el, dias, geo) {
+  const alvo = el.querySelector('.alvo'), dica = el.querySelector('.mt-dica');
+  const mostrar = evt => {
+    const bx = el.getBoundingClientRect(), px = (evt.touches ? evt.touches[0].clientX : evt.clientX) - bx.left;
+    const i = Math.max(0, Math.min(geo.n - 1, Math.round((px - geo.pe) / ((geo.W - geo.pe - geo.pd) / Math.max(1, geo.n - 1))))), d = dias[i];
+    [['.p1', 'ativos'], ['.p2', 'novos']].forEach(([s, k]) => { const c = el.querySelector(s); c.setAttribute('cx', geo.x(i)); c.setAttribute('cy', geo.y(d[k])); c.setAttribute('visibility', 'visible'); });
+    const gl = el.querySelector('.guia'); gl.setAttribute('x1', geo.x(i)); gl.setAttribute('x2', geo.x(i)); gl.setAttribute('visibility', 'visible');
+    dica.hidden = false; dica.style.left = Math.max(80, Math.min(geo.W - 80, geo.x(i))) + 'px';
+    dica.innerHTML = `<b>${rotuloDia(d.d)}</b> · ${fmtN(d.ativos)} ativos · ${fmtN(d.novos)} novos`;
+  };
+  const esconder = () => { dica.hidden = true; ['.p1', '.p2', '.guia'].forEach(s => el.querySelector(s).setAttribute('visibility', 'hidden')); };
+  alvo.addEventListener('mousemove', mostrar); alvo.addEventListener('touchstart', mostrar, { passive: true }); alvo.addEventListener('mouseleave', esconder);
+}
+
+// ---------- painel ----------
+function desenharPainel() {
+  const D = dados, P = periodo;
+  const fb = D.fb;
+  $m('mt-total').textContent = fmtN(D.total);
+  $m('mt-total-sub').innerHTML = `<b>+${fmtN(D.novosHoje.v)}</b> novos hoje${fb ? ` · <b>${fmtN(fb.ranking)}</b> com conta no ranking` : ''}<br><small>Cada aparelho conta como um jogador, desde as estatísticas (dez/2026).</small>`;
+  const metaMau = (typeof METAS_DEV !== 'undefined' && METAS_DEV.mau) || 100000;
+  $m('mt-metas').innerHTML = `<div class="mt-ret"><div class="mt-ret-topo"><span>Ativos no mês</span><b>${fmtN(D.mau)} de ${fmtN(metaMau)}</b></div><div class="mt-trilho"><div style="width:${Math.min(100, D.mau / metaMau * 100)}%;background:#2fb36d"></div></div></div>
+    <p class="mt-letra">${(D.mau / metaMau * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% da meta de ${fmtN(metaMau)} ativos por mês${typeof METAS_DEV !== 'undefined' ? ` até ${esc(METAS_DEV.lancamento)}` : ''}.</p>
+    ${typeof METAS_DEV !== 'undefined' && METAS_DEV.receita ? `<p class="mt-letra">Meta de receita: R$ ${fmtN(METAS_DEV.receita)} (acompanhe no Play Console e no AdSense). Pacotes Fundador no período: <b>${fmtN(ev(D, 'purchase').n)}</b>.</p>` : ''}`;
+
   const s = k => D.dias.map(d => d[k]);
   const K = [
     ['👥 Jogadores hoje', fmtN(D.hoje.v), delta(D.hoje.v, D.hoje.ant), 'vs. ontem', s('ativos')],
@@ -175,138 +230,266 @@ function desenharKpis(D, P) {
     ['🎮 Sessões', fmtN(D.sessoes.v), delta(D.sessoes.v, D.sessoes.ant), 'vs. período anterior', s('sessoes')],
   ];
   $m('mt-kpis').innerHTML = K.map(k => `<div class="mt-cartao mt-kpi"><small>${k[0]}</small><div class="mt-valor"><strong>${k[1]}</strong>${k[2]}</div>${linhaTendencia(k[4], '#ff9f1c')}<small>${k[3]}</small></div>`).join('');
-}
 
-function desenharDias(D) {
-  const el = $m('mt-dia'), W = el.clientWidth || 600, H = el.clientHeight || 210, pe = 26, pd = 8, pt = 10, pb = 22;
-  const n = D.dias.length, mx = Math.max(4, ...D.dias.map(d => Math.max(d.ativos, d.novos)));
-  const topo = Math.ceil(mx / 4) * 4;
-  const x = i => pe + (n === 1 ? (W - pe - pd) / 2 : i * (W - pe - pd) / (n - 1)), y = v => pt + (1 - v / topo) * (H - pt - pb);
-  const linha = k => D.dias.map((d, i) => `${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join(' ');
-  let g = '';
-  for (let i = 0; i <= 4; i++) { const v = topo * i / 4; g += `<line x1="${pe}" x2="${W - pd}" y1="${y(v)}" y2="${y(v)}" stroke="#efe4cb"/><text x="${pe - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="#7a7086">${fmtN(v)}</text>`; }
-  const passo = Math.max(1, Math.ceil(n / 8));
-  D.dias.forEach((d, i) => { if (i % passo === 0 || i === n - 1) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="#7a7086">${rotuloDia(d.d)}</text>`; });
-  const area = `${x(0)},${y(0)} ${linha('ativos')} ${x(n - 1)},${y(0)}`;
-  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Jogadores ativos e novos por dia">${g}
-    <polygon points="${area}" fill="rgba(255,159,28,.13)"/>
-    <polyline points="${linha('ativos')}" fill="none" stroke="#ff9f1c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
-    <polyline points="${linha('novos')}" fill="none" stroke="#2ea8e6" stroke-width="2" stroke-dasharray="5 4" stroke-linejoin="round"/>
-    <line id="mt-guia" y1="${pt}" y2="${H - pb}" stroke="#a8743f" stroke-dasharray="3 3" visibility="hidden"/>
-    <circle id="mt-p1" r="4.5" fill="#ff9f1c" stroke="#fff" stroke-width="2" visibility="hidden"/>
-    <circle id="mt-p2" r="4" fill="#2ea8e6" stroke="#fff" stroke-width="2" visibility="hidden"/>
-    <rect x="${pe}" y="0" width="${W - pe - pd}" height="${H}" fill="transparent" id="mt-alvo"/></svg><div class="mt-dica" id="mt-dica" hidden></div>`;
-  const alvo = $m('mt-alvo'), dica = $m('mt-dica');
-  const mostrar = ev => {
-    const bx = el.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - bx.left;
-    const i = Math.max(0, Math.min(n - 1, Math.round((px - pe) / ((W - pe - pd) / Math.max(1, n - 1))))), d = D.dias[i];
-    for (const [id, k] of [['mt-p1', 'ativos'], ['mt-p2', 'novos']]) { const c = $m(id); c.setAttribute('cx', x(i)); c.setAttribute('cy', y(d[k])); c.setAttribute('visibility', 'visible'); }
-    const gl = $m('mt-guia'); gl.setAttribute('x1', x(i)); gl.setAttribute('x2', x(i)); gl.setAttribute('visibility', 'visible');
-    dica.hidden = false; dica.style.left = Math.max(70, Math.min(W - 70, x(i))) + 'px';
-    dica.innerHTML = `<b>${rotuloDia(d.d)}</b> · ${fmtN(d.ativos)} ativos · ${fmtN(d.novos)} novos`;
-  };
-  const esconder = () => { dica.hidden = true; ['mt-p1', 'mt-p2', 'mt-guia'].forEach(id => $m(id).setAttribute('visibility', 'hidden')); };
-  alvo.addEventListener('mousemove', mostrar); alvo.addEventListener('touchstart', mostrar, { passive: true }); alvo.addEventListener('mouseleave', esconder);
-}
+  desenharDias();
+  desenharRetencao(D);
+  desenharFunil(D);
+  desenharCoorte(D);
+  desenharTutorial(D);
+  $m('mt-tempo-nivel').innerHTML = !D.tempoNivel ? semCampo('minutos') : D.tempoNivel.length
+    ? barras([...D.tempoNivel].sort((a, b) => +a[0] - +b[0]).slice(0, 14), { cor: '#7b61ff', rotulo: k => `Nível ${esc(k)}`, valor: v => `${Math.round(v)} min` }) + '<p class="mt-letra">Média de minutos reais de jogo até chegar em cada nível (só conta a partir da v1.44).</p>'
+    : vazio('Ainda sem níveis com tempo medido (começa na v1.44).');
+  $m('mt-ramos').innerHTML = D.ramos ? barras(D.ramos.slice(0, 8), { cor: '#7b61ff', rotulo: nomeRamo }) : semCampo('ramo');
+  $m('mt-niveis').innerHTML = D.niveis ? barras([...D.niveis].sort((a, b) => +a[0] - +b[0]).slice(-12), { cor: '#e8890c', rotulo: k => `Nível ${esc(k)}` }) : semCampo('level');
+  $m('mt-dif').innerHTML = D.dif ? barras(D.dif, { cor: '#a8743f', rotulo: k => NOMES_DIF[k] || esc(k), pct: true }) : semCampo('dificuldade');
+  desenharCalor(D);
+  $m('mt-estados').innerHTML = D.estados && D.estados.length ? barras(D.estados, { cor: '#2fb36d', rotulo: nomeEstado }) : vazio('Ainda sem dados de região no período.');
+  desenharOfertas(D);
+  const fal = ev(D, 'falencia'), rec = ev(D, 'recomecar');
+  $m('mt-falencias').innerHTML = `<div class="mt-duo"><div><small>💸 Falências</small><p class="mt-num">${fmtN(fal.n)}</p></div><div><small>🔄 Recomeços</small><p class="mt-num">${fmtN(rec.n)}</p></div></div>`
+    + (D.falencias && D.falencias.length ? `<p class="mt-letra">Níveis em que mais quebram:</p>${barras(D.falencias.slice(0, 5), { cor: '#e84a5f', rotulo: k => `Nível ${esc(k)}` })}` : !D.falencias ? semCampo('nivel') : '')
+    + (D.motivos && D.motivos.length ? `<p class="mt-letra">Recomeços: ${D.motivos.map(([k, v]) => `${k === 'apagou' ? 'apagou o progresso' : k === 'novo_jogo' ? 'começou outro jogo' : esc(k)} ${fmtN(v)}`).join(' · ')}</p>` : '');
+  $m('mt-plat-bloco').innerHTML = D.platLista ? barras(D.platLista, { cor: '#2ea8e6', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semCampo('plataforma');
+  desenharVersoes(D);
+  $m('mt-erros').innerHTML = !D.erros ? semCampo('description') : D.erros.length
+    ? `<ul class="mt-erros">${D.erros.slice(0, 6).map(([t, n]) => `<li><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
+  desenharFirebase(D);
+  $m('mt-agora').textContent = fmtN(D.agora);
 
-const vazio = txt => `<p class="mt-vazio">${txt}</p>`;
-const semDim = nome => vazio(`O campo “${nome}” ainda não foi registrado no Analytics (Administrador › Definições personalizadas).`);
-function barras(lista, { cor = '#ff9f1c', rotulo = k => k, pct = false } = {}) {
-  if (!lista || !lista.length) return vazio('Ainda sem dados no período.');
-  const mx = Math.max(...lista.map(l => l[1])) || 1, tot = lista.reduce((s, l) => s + l[1], 0) || 1;
-  return lista.map(([k, v]) => `<div class="mt-linha"><span title="${esc(rotulo(k))}">${rotulo(k)}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / mx * 100)}%;background:${cor}"></div></div><span>${pct ? Math.round(v / tot * 100) + '%' : fmtN(v)}</span></div>`).join('');
+  const avisos = [];
+  if (D.exemplo) avisos.push('Dados de exemplo, só para ver o layout. <a href="metricas.html">Ver os dados reais</a>');
+  else if (!D.ativos.v) avisos.push('Ainda não há jogadores no período. Os números do Analytics podem levar algumas horas para aparecer.');
+  if (D.plat) avisos.push(`Mostrando só <b>${NOMES_PLAT[D.plat] || esc(D.plat)}</b>. Retenção, ranking e “jogando agora” contam todas as plataformas.`);
+  $m('mt-aviso').hidden = !avisos.length; $m('mt-aviso').innerHTML = avisos.join('<br>');
+  const cfgEl = $m('mt-config');
+  cfgEl.hidden = !D.faltando.length;
+  if (D.faltando.length) cfgEl.innerHTML = `<h2>⚙️ Campos para registrar no Analytics</h2><p class="mt-letra">Em <b>Administrador › Definições personalizadas › Criar dimensão personalizada</b> (ou métrica, quando indicado), cadastre cada um com o nome do parâmetro exatamente como abaixo. Os números começam a aparecer para os eventos novos, de 24 a 48 h depois.</p>
+    <table class="mt-tabela"><tr><th>Parâmetro</th><th>Escopo</th><th>O que é</th></tr>${D.faltando.map(([k, esc_, o]) => `<tr><td><code>${k}</code></td><td>${esc_}</td><td>${o}</td></tr>`).join('')}</table>`;
+  const h = new Date();
+  $m('mt-rodape').textContent = `${D.exemplo ? 'Exemplo' : 'Google Analytics + Firebase'} · últimos ${P} dias · atualizado às ${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')} · “jogando agora” conta os últimos 30 minutos`;
+}
+function desenharDias() { const el = $m('mt-dia'); comDica(el, dados.dias, graficoLinhas(el, dados.dias)); }
+function desenharRetencao(D) {
+  const itens = [[1, 'No dia seguinte (D1)'], [7, 'Depois de 7 dias (D7)'], [30, 'Depois de 30 dias (D30)']];
+  $m('mt-ret').innerHTML = itens.map(([N, nome]) => {
+    const r = D.ret[N], p = r && r.base ? pct(r.volta, r.base) : null;
+    return `<div class="mt-ret"><div class="mt-ret-topo"><span>${nome}</span><b${p === null ? ' style="color:#7a7086"' : ''}>${p === null ? '–' : p + '%'}</b></div><div class="mt-trilho"><div style="width:${p || 0}%"></div></div></div>`;
+  }).join('') + (D.ret[1] && D.ret[1].base ? `<p class="mt-letra">De cada 100 que começam, ${pct(D.ret[1].volta, D.ret[1].base)} voltam no outro dia.</p>` : `<p class="mt-letra">Aparece quando houver jogadores novos há pelo menos 1, 7 e 30 dias.</p>`);
 }
 function desenharFunil(D) {
-  const u = e => (D.eventos[e] || {}).u || 0, nv = k => { const a = (D.niveis || []).find(l => l[0] === k); return a ? a[1] : 0; };
+  const u = e => ev(D, e).u, nv = k => { const a = (D.niveis || []).find(l => l[0] === k); return a ? a[1] : 0; };
   const passos = [['Abriu o jogo (1ª vez)', u('first_visit')], ['Começou um jogo', u('tutorial_begin')], ['Escolheu o ramo', u('escolher_ramo')], ['Inaugurou', u('inaugurar')]];
   if (D.niveis) passos.push(['Chegou ao nível 5', nv('5')], ['Chegou ao nível 10', nv('10')]);
   const base = passos[0][1] || Math.max(...passos.map(p => p[1])) || 0;
   if (!base) { $m('mt-funil').innerHTML = vazio('Ainda sem jogadores novos no período.'); return; }
   let pior = null;
   for (let i = 1; i < passos.length; i++) { const a = passos[i - 1][1], b = passos[i][1]; if (a > 0) { const q = (a - b) / a; if (!pior || q > pior.q) pior = { q, de: passos[i - 1][0], para: passos[i][0] }; } }
-  $m('mt-funil').innerHTML = passos.map(([n, v], i) => `<div class="mt-linha"><span>${n}</span><div><div class="mt-barra" style="width:${Math.max(4, Math.min(100, v / base * 100))}%;${i >= 4 ? 'background:#e8890c' : ''}">${fmtN(v)}</div></div><span>${Math.round(v / base * 100)}%</span></div>`).join('')
-    + (pior && pior.q > 0 ? `<p class="mt-letra">Maior queda: de “${pior.de}” para “${pior.para}” (−${Math.round(pior.q * 100)}%).</p>` : '')
-    + (D.niveis ? '' : `<p class="mt-letra">Os passos de nível aparecem quando o campo “level” for registrado no Analytics.</p>`);
+  $m('mt-funil').innerHTML = passos.map(([n, v], i) => `<div class="mt-linha"><span>${n}</span><div><div class="mt-barra" style="width:${Math.max(4, Math.min(100, v / base * 100))}%;${i >= 4 ? 'background:#e8890c' : ''}">${fmtN(v)}</div></div><span>${pct(v, base)}%</span></div>`).join('')
+    + (pior && pior.q > 0 ? `<p class="mt-letra">Maior queda: de “${pior.de}” para “${pior.para}” (−${Math.round(pior.q * 100)}%).</p>` : '');
 }
-function desenharRetencao(D) {
-  const itens = [[1, 'No dia seguinte (D1)'], [7, 'Depois de 7 dias (D7)'], [30, 'Depois de 30 dias (D30)']];
-  const html = itens.map(([N, nome]) => {
-    const r = D.ret[N];
-    if (!r || !r.base) return `<div class="mt-ret"><div class="mt-ret-topo"><span>${nome}</span><b style="color:#7a7086">–</b></div><div class="mt-trilho"><div style="width:0"></div></div></div>`;
-    const p = Math.round(r.volta / r.base * 100);
-    return `<div class="mt-ret"><div class="mt-ret-topo"><span>${nome}</span><b>${p}%</b></div><div class="mt-trilho"><div style="width:${p}%"></div></div></div>`;
+function desenharCoorte(D) {
+  const linhasC = D.coorte.filter(c => c.vals[0]);
+  if (!linhasC.length) { $m('mt-coorte').innerHTML = vazio('Aparece quando houver jogadores novos nos últimos 8 dias.'); return; }
+  const cab = `<tr><th>Entrou</th><th>Jogadores</th>${[1, 2, 3, 4, 5, 6, 7].map(k => `<th>D${k}</th>`).join('')}</tr>`;
+  const cor = p => `background:rgba(46,168,230,${(0.08 + p / 100 * 0.85).toFixed(2)});color:${p > 55 ? '#fff' : '#1d3b52'}`;
+  $m('mt-coorte').innerHTML = `<div class="mt-rolar"><table class="mt-coorte">${cab}${linhasC.map(c => `<tr><td>${rotuloDia(c.dia)}</td><td>${fmtN(c.vals[0])}</td>${[1, 2, 3, 4, 5, 6, 7].map(k => k > c.dias ? '<td class="fut"></td>' : (() => { const p = pct(c.vals[k] || 0, c.vals[0]); return `<td style="${cor(p)}">${p}%</td>`; })()).join('')}</tr>`).join('')}</table></div>
+    <p class="mt-letra">Cada linha é um dia de entrada; cada coluna, quantos % ainda jogavam N dias depois.</p>`;
+}
+function desenharTutorial(D) {
+  if (!D.tutorial) { $m('mt-tutorial').innerHTML = semCampo('passo'); return; }
+  const por = Object.fromEntries(D.tutorial), pulos = Object.fromEntries(D.pulos || []);
+  const comeco = ev(D, 'tutorial_begin').u || Math.max(0, ...Object.values(por));
+  if (!comeco || !D.tutorial.length) { $m('mt-tutorial').innerHTML = vazio('Ainda sem dicas concluídas no período (começa na v1.44).'); return; }
+  let pior = null, ant = comeco;
+  const html = PASSOS.map(p => {
+    const v = por[p] || 0, q = ant ? (ant - v) / ant : 0;
+    if (v && (!pior || q > pior.q)) pior = { q, p };
+    if (v) ant = v;
+    return `<div class="mt-linha"><span>${NOMES_PASSO[p]}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / comeco * 100)}%;background:#ff9f1c"></div></div><span>${pct(v, comeco)}%${pulos[p] ? ` <small title="pularam as dicas aqui">⏭${pulos[p]}</small>` : ''}</span></div>`;
   }).join('');
-  const d1 = D.ret[1];
-  $m('mt-ret').innerHTML = html + (d1 && d1.base ? `<p class="mt-letra">De cada 100 que começam, ${Math.round(d1.volta / d1.base * 100)} voltam no outro dia.</p>` : `<p class="mt-letra">Aparece quando houver jogadores novos há pelo menos 1, 7 e 30 dias.</p>`);
+  $m('mt-tutorial').innerHTML = html + `<p class="mt-letra">% de quem começou um jogo e concluiu cada dica. ${pior && pior.q > 0.05 ? `Maior perda antes de <b>${NOMES_PASSO[pior.p]}</b> (−${Math.round(pior.q * 100)}%).` : ''} ⏭ = pularam as dicas ali. Terminaram tudo: <b>${fmtN(ev(D, 'tutorial_complete').u)}</b>.</p>`;
 }
-const nomeRamo = id => { const s = (typeof SEGMENTOS !== 'undefined' ? SEGMENTOS : []).find(x => x.id === id); return s ? `${s.icone} ${esc(s.nome)}` : esc(id); };
-const NOMES_DIF = { tranquilo: '😌 Tranquilo', normal: '💼 Normal', desafiador: '🔥 Desafiador' };
-const NOMES_PLAT = { play: '📱 App da Play Store', app: '🏠 App instalado', web: '🌐 Navegador' };
-
-function desenhar() {
-  const D = dados, P = periodo;
-  desenharKpis(D, P);
-  desenharDias(D);
-  desenharRetencao(D);
-  desenharFunil(D);
-  $m('mt-ramos').innerHTML = D.ramos ? barras(D.ramos.slice(0, 8), { cor: '#7b61ff', rotulo: nomeRamo }) : semDim('ramo');
-  $m('mt-niveis').innerHTML = D.niveis ? barras([...D.niveis].sort((a, b) => +a[0] - +b[0]).slice(-12).map(([k, v]) => [k, v]), { cor: '#e8890c', rotulo: k => `Nível ${esc(k)}` }) : semDim('level');
-  $m('mt-dif').innerHTML = D.dif ? barras(D.dif, { cor: '#a8743f', rotulo: k => NOMES_DIF[k] || esc(k), pct: true }) : semDim('dificuldade');
-  $m('mt-plat').innerHTML = D.plat ? barras(D.plat, { cor: '#2ea8e6', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semDim('plataforma');
-  const ev = e => D.eventos[e] || { n: 0, u: 0 };
-  $m('mt-dinheiro').innerHTML = `<small class="mt-letra" style="margin:0">📺 Prêmios de anúncio</small><p class="mt-num">${fmtN(ev('ad_reward').n)}</p><p class="mt-letra" style="margin:0 0 .5rem">${fmtN(ev('ad_reward').u)} jogadores assistiram</p>
-    <small class="mt-letra" style="margin:0">⭐ Pacotes Fundador</small><p class="mt-num">${fmtN(ev('purchase').n)}</p>`;
-  if (!D.inv) $m('mt-inv').innerHTML = semDim('resultado');
-  else {
-    const ok = (D.inv.find(l => l[0] === 'roubou') || [0, 0])[1], pego = (D.inv.find(l => l[0] === 'pego') || [0, 0])[1], tot = ok + pego;
-    $m('mt-inv').innerHTML = tot ? `<div class="mt-par"><div style="flex:${ok}"></div><div style="flex:${pego}"></div></div>
-      <div class="mt-par-rotulos"><span>✅ ${Math.round(ok / tot * 100)}% deram certo</span><span>🚔 ${Math.round(pego / tot * 100)}% pegos</span></div>
-      <p class="mt-letra">${fmtN(tot)} invasões · ${fmtN(ev('visita').n)} visitas · ${fmtN(ev('forca').n)} forças</p>` : vazio('Nenhuma invasão no período.') + `<p class="mt-letra">${fmtN(ev('visita').n)} visitas · ${fmtN(ev('forca').n)} forças</p>`;
+function desenharCalor(D) {
+  if (!D.calor.length) { $m('mt-calor').innerHTML = vazio('Ainda sem dados no período.'); return; }
+  const g = {}; let mx = 0; D.calor.forEach(([dw, h, v]) => { g[dw + '-' + h] = v; mx = Math.max(mx, v); });
+  let html = '<div class="mt-calor"><span></span>' + Array.from({ length: 24 }, (_, h) => `<span class="h">${h % 3 === 0 ? h + 'h' : ''}</span>`).join('');
+  for (let dw = 0; dw < 7; dw++) {
+    html += `<span class="d">${DIAS_SEMANA[dw]}</span>`;
+    for (let h = 0; h < 24; h++) { const v = g[dw + '-' + h] || 0; html += `<i style="background:${v ? `rgba(255,159,28,${(0.15 + v / mx * 0.85).toFixed(2)})` : '#f6eedb'}" title="${DIAS_SEMANA[dw]} ${h}h: ${fmtN(v)} jogadores"></i>`; }
   }
-  $m('mt-erros').innerHTML = !D.erros ? semDim('description') : D.erros.length
-    ? `<ul class="mt-erros">${D.erros.slice(0, 6).map(([t, n]) => `<li><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
-  $m('mt-agora').querySelector('b').textContent = fmtN(D.agora);
-  const avisos = [];
-  if (D.exemplo) avisos.push('Dados de exemplo, só para ver o layout. <a href="metricas.html">Ver os dados reais</a>');
-  else if (!D.ativos.v) avisos.push('Ainda não há jogadores no período. Os números do Analytics podem levar algumas horas para aparecer.');
-  $m('mt-aviso').hidden = !avisos.length; $m('mt-aviso').innerHTML = avisos.join('<br>');
-  const h = new Date();
-  $m('mt-rodape').textContent = `${D.exemplo ? 'Exemplo' : 'Google Analytics'} · últimos ${P} dias · atualizado às ${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')} · “jogando agora” conta os últimos 30 minutos`;
+  let pico = null; D.calor.forEach(([dw, h, v]) => { if (!pico || v > pico[2]) pico = [dw, h, v]; });
+  $m('mt-calor').innerHTML = html + `</div><p class="mt-letra">Horário de pico: <b>${DIAS_SEMANA[pico[0]]} às ${pico[1]}h</b>. Bom momento para soltar novidades.</p>`;
 }
+function desenharOfertas(D) {
+  const anuncio = Object.entries(D.ofertas || {});
+  const fo = ev(D, 'fundador_oferta').n, ck = ev(D, 'begin_checkout').n, cp = ev(D, 'purchase').n;
+  const tot = anuncio.reduce((s, [, o]) => ({ oferta: s.oferta + o.oferta, viu: s.viu + o.viu }), { oferta: 0, viu: 0 });
+  $m('mt-ofertas').innerHTML = `<small class="mt-letra" style="margin:0">📺 Anúncios assistidos</small><p class="mt-num">${fmtN(ev(D, 'ad_reward').n)} <small class="mt-taxa">${tot.oferta ? pct(tot.viu, tot.oferta) + '% das ofertas' : ''}</small></p>`
+    + (anuncio.length ? anuncio.map(([k, o]) => `<p class="mt-letra" style="margin:.2rem 0">${NOMES_PREMIO[k] || esc(k)}: ${fmtN(o.viu)} de ${fmtN(o.oferta)} (${pct(o.viu, o.oferta)}%)</p>`).join('') : D.ofertas ? '' : semCampo('premio'))
+    + `<small class="mt-letra" style="margin:.6rem 0 0;display:block">⭐ Pacote Fundador</small><div class="mt-funil-mini"><span>${fmtN(fo)} viram</span><span>→ ${fmtN(ck)} tocaram em comprar</span><span>→ <b>${fmtN(cp)} compraram</b></span></div>`
+    + `<p class="mt-letra">${fo ? `Conversão: ${pct(cp, fo)}% de quem viu a oferta.` : 'As ofertas são medidas a partir da v1.44.'}</p>`;
+}
+function desenharVersoes(D) {
+  if (!D.versoes) { $m('mt-versoes').innerHTML = semCampo('versao'); return; }
+  if (!D.versoes.length) { $m('mt-versoes').innerHTML = vazio('Ainda sem dados no período.'); return; }
+  $m('mt-versoes').innerHTML = `<table class="mt-tabela"><tr><th>Versão</th><th>Jogadores</th><th>Erros</th><th>Erros a cada 100</th></tr>${D.versoes.map(([v, u, e]) => {
+    const t = u ? e / u * 100 : 0;
+    return `<tr><td><b>v${esc(v)}</b></td><td>${fmtN(u)}</td><td>${fmtN(e)}</td><td><span class="mt-selo ${t < 2 ? 'bom' : t < 8 ? 'medio' : ''}">${t.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</span></td></tr>`;
+  }).join('')}</table><p class="mt-letra">Compare uma versão nova com a anterior para ver se a atualização trouxe ou corrigiu erros.</p>`;
+}
+function desenharFirebase(D) {
+  const fb = D.fb;
+  if (!fb) { $m('mt-ranking').innerHTML = vazio('Não deu para ler o ranking agora.'); $m('mt-pvp').innerHTML = vazio('Não deu para ler as invasões agora.'); return; }
+  const semana = fb.top.filter(l => Date.now() - l.atualizado < 7 * 864e5).length;
+  const faixas = [['10–14', 10, 14], ['15–24', 15, 24], ['25–39', 25, 39], ['40+', 40, 999]].map(([n, a, b]) => {
+    const g = fb.top.filter(l => l.nivel >= a && l.nivel <= b);
+    return [n, g.length ? g.reduce((s, l) => s + l.pontos, 0) / g.length : 0, g.length];
+  }).filter(f => f[2]);
+  $m('mt-ranking').innerHTML = `<div class="mt-duo"><div><small>Contas no ranking</small><p class="mt-num">${fmtN(fb.ranking)}</p></div><div><small>Na temporada do mês</small><p class="mt-num">${fmtN(fb.temp)}</p></div><div><small>Ativos em 7 dias</small><p class="mt-num">${fmtN(semana)}</p></div></div>`
+    + (faixas.length ? `<p class="mt-letra">Patrimônio médio por nível${fb.top.length >= 500 ? ' (entre os 500 maiores)' : ''}:</p>${barras(faixas.map(f => [f[0], f[1]]), { cor: '#2fb36d', rotulo: k => `Nível ${k}`, valor: v => 'R$ ' + (v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : fmtN(v / 1e3) + ' mil') })}` : '')
+    + `<p class="mt-letra">Só entra no ranking quem chega ao nível 10 e cria conta.</p>`;
+  const ok = D.inv ? (D.inv.find(l => l[0] === 'roubou') || [0, 0])[1] : 0, pego = D.inv ? (D.inv.find(l => l[0] === 'pego') || [0, 0])[1] : 0, tot = ok + pego;
+  $m('mt-pvp').innerHTML = `<div class="mt-duo"><div><small>Nas invasões</small><p class="mt-num">${fmtN(fb.pvp)}</p></div><div><small>Escritórios abertos a visita</small><p class="mt-num">${fmtN(fb.escritorios)}</p></div></div>
+    <p class="mt-letra" style="margin-bottom:.3rem">No período: <b>${fmtN(ev(D, 'invasao').n)}</b> invasões · <b>${fmtN(ev(D, 'visita').n)}</b> visitas · <b>${fmtN(ev(D, 'forca').n)}</b> forças</p>`
+    + (tot ? `<div class="mt-par"><div style="flex:${ok}"></div><div style="flex:${pego}"></div></div><div class="mt-par-rotulos"><span>✅ ${pct(ok, tot)}% deram certo</span><span>🚔 ${pct(pego, tot)}% pegos</span></div>` : !D.inv ? semCampo('resultado') : '');
+}
+
+// ---------- TV do escritório ----------
+const NOMES_EVENTO_TV = { first_visit: ['🆕', 'jogadores novos'], level_up: ['⬆️', 'níveis subidos'], inaugurar: ['🎉', 'inaugurações'], escolher_ramo: ['🏪', 'negócios escolhidos'], ad_reward: ['📺', 'anúncios assistidos'], invasao: ['🦹', 'invasões'], visita: ['🏢', 'visitas'], forca: ['💪', 'forças'], purchase: ['⭐', 'Pacotes Fundador'], falencia: ['💸', 'falências'], tutorial_complete: ['🎓', 'tutoriais completos'] };
+let tvTotal = null, tvAnim = null;
+async function buscarTV() {
+  const [rep, agora, fb] = await Promise.all([
+    GA.lote([
+      { dateRanges: [{ startDate: GA.INICIO, endDate: 'today' }], metrics: [{ name: 'totalUsers' }] },
+      { dateRanges: [{ startDate: 'today', endDate: 'today', name: 'atual' }, { startDate: 'yesterday', endDate: 'yesterday', name: 'anterior' }], metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }] },
+      { dateRanges: [{ startDate: '13daysAgo', endDate: 'today' }], dimensions: [{ name: 'date' }], metrics: [{ name: 'activeUsers' }, { name: 'newUsers' }] },
+      { dateRanges: [{ startDate: '29daysAgo', endDate: 'today' }], metrics: [{ name: 'activeUsers' }] },
+    ]),
+    buscarAgoraTV(),
+    GA.firebase().catch(() => null),
+  ]);
+  const L = GA.linhas, hj = { v: 0, ant: 0, novos: 0 };
+  const hd = (rep[1].dimensionHeaders || []).findIndex(h => h.name === 'dateRange');
+  L(rep[1]).forEach((l, k) => { const q = hd >= 0 ? l.d[hd] : (k ? 'anterior' : 'atual'); if (q === 'atual') { hj.v = l.m[0]; hj.novos = l.m[1]; } else hj.ant = l.m[0]; });
+  const porData = Object.fromEntries(L(rep[2]).map(l => [l.d[0], l.m]));
+  const dias = []; for (let n = 13; n >= 0; n--) { const g = diaGA(n), m = porData[g] || [0, 0]; dias.push({ d: g, ativos: m[0], novos: m[1] }); }
+  return { total: L(rep[0])[0] ? L(rep[0])[0].m[0] : 0, hoje: hj, dias, mau: L(rep[3])[0] ? L(rep[3])[0].m[0] : 0, ...agora, ranking: fb ? fb.ranking : null };
+}
+async function buscarAgoraTV() {
+  const [a, e] = await Promise.all([
+    GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }),
+    GA.tempoReal({ dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }], limit: 50 }),
+  ]);
+  return { agora: a.rows ? +a.rows[0].metricValues[0].value : 0, eventos: GA.linhas(e).filter(l => NOMES_EVENTO_TV[l.d[0]]).map(l => [l.d[0], l.m[0]]) };
+}
+function exemploTV() {
+  const D = exemplo(14);
+  return { total: 1287 + Math.floor((Date.now() / 20000) % 50), hoje: { v: 31, ant: 25, novos: 9 }, dias: D.dias, mau: 412, agora: 3 + Math.floor(Math.random() * 4), ranking: 27,
+    eventos: [['level_up', 18], ['first_visit', 4], ['inaugurar', 3], ['ad_reward', 7], ['invasao', 2], ['visita', 5]] };
+}
+function contarAte(el, de, ate) {
+  cancelAnimationFrame(tvAnim);
+  const t0 = performance.now(), dur = 1800;
+  const passo = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmtN(de + (ate - de) * e); if (k < 1) tvAnim = requestAnimationFrame(passo); };
+  tvAnim = requestAnimationFrame(passo);
+}
+function desenharTV(T) {
+  const totalEl = $m('tv-total');
+  if (tvTotal === null) totalEl.textContent = fmtN(T.total);
+  else if (T.total !== tvTotal) {
+    contarAte(totalEl, tvTotal, T.total);
+    if (T.total > tvTotal) { const f = $m('tv-festa'); f.textContent = `+${fmtN(T.total - tvTotal)} 🎉`; f.hidden = false; f.classList.remove('anima'); void f.offsetWidth; f.classList.add('anima'); setTimeout(() => { f.hidden = true; }, 6000); }
+  }
+  tvTotal = T.total;
+  $m('tv-novos').textContent = `+${fmtN(T.hoje.novos)} novos hoje`;
+  desenharAgoraTV(T);
+  $m('tv-hoje').textContent = fmtN(T.hoje.v);
+  const dh = T.hoje.ant ? Math.round((T.hoje.v - T.hoje.ant) / T.hoje.ant * 100) : null;
+  $m('tv-hoje-d').textContent = dh === null ? '' : `${dh >= 0 ? '▲ +' : '▼ '}${dh}% vs. ontem`;
+  $m('tv-hoje-d').className = dh === null ? '' : dh >= 0 ? 'sobe' : 'desce';
+  $m('tv-ranking').textContent = T.ranking === null ? '–' : fmtN(T.ranking);
+  const meta = (typeof METAS_DEV !== 'undefined' && METAS_DEV.mau) || 100000;
+  $m('tv-mau').textContent = fmtN(T.mau);
+  $m('tv-meta-barra').style.width = Math.min(100, T.mau / meta * 100) + '%';
+  $m('tv-meta').textContent = `meta: ${fmtN(meta)}`;
+  const el = $m('tv-dias'); graficoLinhas(el, T.dias, { altura: el.clientHeight || 160, grosso: 4 });
+}
+function desenharAgoraTV(T) {
+  $m('tv-agora').textContent = fmtN(T.agora);
+  $m('tv-eventos').innerHTML = T.eventos.length
+    ? T.eventos.sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, n]) => `<span><i>${NOMES_EVENTO_TV[k][0]}</i><b>${fmtN(n)}</b> ${NOMES_EVENTO_TV[k][1]}</span>`).join('')
+    : '<span class="tv-calmo">Tudo calmo por enquanto…</span>';
+}
+function relogioTV() { const h = new Date(); $m('tv-relogio').textContent = h.toLocaleString('pt-BR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }); }
+let tvDados = null;
+async function ciclarTV(tudo) {
+  try {
+    if (GA.renovarSePreciso()) return;
+    if (EXEMPLO) tvDados = exemploTV();
+    else if (tudo || !tvDados) tvDados = await buscarTV();
+    else Object.assign(tvDados, await buscarAgoraTV());
+    if (tudo || EXEMPLO) desenharTV(tvDados); else desenharAgoraTV(tvDados);
+    $m('tv-status').textContent = '';
+  } catch (e) {
+    if (e.status === 401) { if (!GA.renovarSePreciso()) GA.entrar(true); return; }
+    $m('tv-status').textContent = 'Sem conexão com o Analytics agora. Tentando de novo…';
+  }
+}
+let wake = null;
+async function manterTelaAcesa() { try { if ('wakeLock' in navigator && !document.hidden) wake = await navigator.wakeLock.request('screen'); } catch (e) {} }
 
 // ---------- fluxo da página ----------
 function mostrarEntrar(msg) {
-  $m('mt-entrar').hidden = false; $m('mt-painel').hidden = true; $m('mt-sair').hidden = true; $m('mt-agora').hidden = true; $m('mt-periodos').hidden = true;
+  ['modo-painel', 'modo-tv'].forEach(id => { $m(id).hidden = true; });
+  $m('mt-entrar').hidden = false;
   $m('mt-erro').textContent = msg || '';
+  $m('mt-exemplo').href = TV ? '?tv=1&exemplo=1' : '?exemplo=1';
 }
-async function carregar() {
+function tratarErro(e) {
+  if (e.status === 401) { GA.sair(); mostrarEntrar('A sessão expirou. Entre de novo.'); }
+  else if (e.status === 403) mostrarEntrar(/has not been used|disabled/i.test(e.message) ? 'A Google Analytics Data API ainda não está ativada no Google Cloud.' : 'Esta conta não tem acesso ao Analytics do jogo. Entre com a conta certa.');
+  else mostrarEntrar('Não deu para carregar os números: ' + e.message);
+}
+async function carregarPainel() {
   document.body.classList.add('carregando');
   try {
-    dados = EXEMPLO ? exemplo(periodo) : await buscar(periodo);
-    $m('mt-entrar').hidden = true; $m('mt-painel').hidden = false; $m('mt-agora').hidden = false; $m('mt-periodos').hidden = false; $m('mt-sair').hidden = EXEMPLO;
-    desenhar();
-  } catch (e) {
-    if (e.status === 401) { sessionStorage.removeItem('mt_token'); mostrarEntrar('A sessão expirou. Entre de novo.'); }
-    else if (e.status === 403) mostrarEntrar(/has not been used|disabled/i.test(e.message)
-      ? 'A Google Analytics Data API ainda não está ativada no Google Cloud.' : 'Esta conta não tem acesso ao Analytics do jogo. Entre com a conta certa.');
-    else mostrarEntrar('Não deu para carregar os números: ' + e.message);
-  } finally { document.body.classList.remove('carregando'); }
+    dados = EXEMPLO ? exemplo(periodo) : await buscar(periodo, plataforma);
+    $m('mt-entrar').hidden = true; $m('modo-painel').hidden = false;
+    desenharPainel();
+  } catch (e) { tratarErro(e); } finally { document.body.classList.remove('carregando'); }
+}
+function iniciarPainel() {
+  document.title = 'Métricas · Do Zero ao Império';
+  document.querySelectorAll('#mt-periodos button').forEach(b => {
+    b.classList.toggle('ativo', +b.dataset.p === periodo);
+    b.onclick = () => { periodo = +b.dataset.p; sessionStorage.setItem('mt_periodo', periodo); document.querySelectorAll('#mt-periodos button').forEach(x => x.classList.toggle('ativo', x === b)); carregarPainel(); };
+  });
+  $m('mt-plat').value = plataforma;
+  $m('mt-plat').onchange = e => { plataforma = e.target.value; sessionStorage.setItem('mt_plat', plataforma); carregarPainel(); };
+  $m('mt-sair').hidden = EXEMPLO;
+  $m('mt-sair').onclick = () => { GA.sair(); mostrarEntrar(''); };
+  $m('mt-link-tv').href = EXEMPLO ? '?tv=1&exemplo=1' : '?tv=1';
+  let redim; addEventListener('resize', () => { clearTimeout(redim); redim = setTimeout(() => { if (dados && !$m('modo-painel').hidden) desenharDias(); }, 150); });
+  setInterval(async () => {   // "jogando agora" a cada minuto; renova o login antes de vencer
+    if (EXEMPLO || !dados || document.hidden) return;
+    if (GA.renovarSePreciso()) return;
+    try { const r = await GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }); $m('mt-agora').textContent = fmtN(r.rows ? +r.rows[0].metricValues[0].value : 0); } catch (e) {}
+  }, 60000);
+  carregarPainel();
+}
+function iniciarTV() {
+  document.title = 'TV · Do Zero ao Império';
+  document.body.classList.add('corpo-tv');
+  $m('mt-entrar').hidden = true; $m('modo-tv').hidden = false;
+  relogioTV(); setInterval(relogioTV, 15000);
+  ciclarTV(true);
+  setInterval(() => ciclarTV(false), 30000);         // jogando agora e últimos 30 min
+  setInterval(() => ciclarTV(true), 5 * 60000);      // total, hoje, gráfico e ranking
+  manterTelaAcesa(); document.addEventListener('visibilitychange', manterTelaAcesa);
+  let redim; addEventListener('resize', () => { clearTimeout(redim); redim = setTimeout(() => { if (tvDados) desenharTV(tvDados); }, 200); });
+  document.addEventListener('dblclick', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); });
 }
 
-document.querySelectorAll('#mt-periodos button').forEach(b => {
-  b.classList.toggle('ativo', +b.dataset.p === periodo);
-  b.onclick = () => { periodo = +b.dataset.p; sessionStorage.setItem('mt_periodo', periodo); document.querySelectorAll('#mt-periodos button').forEach(x => x.classList.toggle('ativo', x === b)); carregar(); };
-});
-$m('mt-btn-entrar').onclick = entrar;
-$m('mt-sair').onclick = sair;
-let redim; addEventListener('resize', () => { clearTimeout(redim); redim = setTimeout(() => { if (dados && !$m('mt-painel').hidden) desenharDias(dados); }, 150); });
-setInterval(async () => {   // "jogando agora" a cada minuto
-  if (EXEMPLO || !dados || !token() || document.hidden) return;
-  try { const r = await chamar(`${GA_PROPRIEDADE}:runRealtimeReport`, { metrics: [{ name: 'activeUsers' }] }); $m('mt-agora').querySelector('b').textContent = fmtN(r.rows ? +r.rows[0].metricValues[0].value : 0); } catch (e) {}
-}, 60000);
-
-(() => {
-  const erroVolta = lerVolta();
-  if (EXEMPLO || token()) carregar();
-  else mostrarEntrar(erroVolta);
-})();
+$m('mt-btn-entrar').onclick = () => GA.entrar(false);
+if (EXEMPLO || GA.token()) (TV ? iniciarTV : iniciarPainel)();
+else mostrarEntrar(erroVolta || '');

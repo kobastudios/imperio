@@ -58,7 +58,11 @@ function esconderTutorial() {
 }
 
 function concluirPasso(id) {
-  if (!tut().vistos.includes(id)) tut().vistos.push(id);
+  if (!tut().vistos.includes(id)) {
+    tut().vistos.push(id);
+    evento('tutorial_passo', { passo: id, ordem: PASSOS_TUTORIAL.findIndex(x => x.id === id) + 1 });   // v1.44: em que dica a pessoa para
+    if (PASSOS_TUTORIAL.every(x => tut().vistos.includes(x.id))) evento('tutorial_complete');
+  }
   passoAtual = null;
   esconderTutorial();
   salvar();
@@ -75,7 +79,7 @@ function mostrarPasso(p) {
         <div class="tut-acoes"><button class="btn btn-mini btn-primario" id="tut-ok">Entendi</button><button class="btn-link" id="tut-pular">Pular dicas</button></div>
       </div>`;
     $('tut-ok').onclick = () => concluirPasso(p.id);
-    $('tut-pular').onclick = () => { tut().off = true; passoAtual = null; esconderTutorial(); salvar(); };
+    $('tut-pular').onclick = () => { evento('tutorial_pular', { passo: p.id, ordem: PASSOS_TUTORIAL.indexOf(p) + 1 }); tut().off = true; passoAtual = null; esconderTutorial(); salvar(); };
     som('notificacao');
   }
   elTutorial.classList.remove('oculto');
