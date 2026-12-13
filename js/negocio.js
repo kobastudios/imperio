@@ -101,7 +101,7 @@ function ambiente() {
 // equipe bem cuidada rende mais: até +12% pelo bem-estar da sala e +3% com decoração temática
 const multAmbienteEquipe = () => 1 + bemEstar().total / 100 * 0.12 + (temaAtivo() ? 0.03 : 0);
 function demandaEsperada() {
-  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal() * multGrupoProcura();
+  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal() * multGrupoProcura() * multTraco();   // v1.56: jeito do ramo
 }
 const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
 const prontoParaInaugurar = () =>
@@ -151,7 +151,7 @@ function iniciarDia() {
   const efetiva = capacidade().efetiva;
   diaAtual = { fechado: false, demanda, perdidos: demanda - atender, atendidos: 0, receita: 0, custo: 0, gorjetas: 0, repClientes: 0,
     pressao: efetiva > 0 ? demanda / efetiva : 2 };
-  agenda = Array.from({ length: atender }, () => 0.04 + Math.random() * 0.9).sort((a, b) => a - b);
+  agenda = Array.from({ length: atender }, horarioCliente).sort((a, b) => a - b);
   liveNoInicioDoDia();
 }
 
@@ -220,7 +220,7 @@ function encerrarDia() {
     const qualidade = 0.6 + estado.sala.conservacao / 100 * 0.4 + ambiente();
     // pesa a fração de gente bem atendida (não a quantidade), e cada ponto fica mais difícil perto do topo
     const total = d.atendidos + d.perdidos, servido = total ? d.atendidos / total : 0, perdeu = total ? d.perdidos / total : 0;
-    const ganho = servido * 0.28 * qualidade * multReputacao() * (1 - estado.reputacao / 115) * dif().rep - perdeu * 0.5 * multPerdaRep();
+    const ganho = servido * 0.28 * qualidade * multReputacao() * multRepTraco() * (1 - estado.reputacao / 115) * dif().rep - perdeu * 0.5 * multPerdaRep();
     // o que os perfis de cliente acharam: a média do dia pesa, não a quantidade de gente
     const media = d.opinioes ? d.repClientes / d.opinioes : 0;
     let humor = Math.max(-0.4, Math.min(0.4, media * 3)) + Math.max(-1, Math.min(1, d.repViral || 0));
@@ -802,6 +802,7 @@ function abrirRelatorios() {
       <button class="nav-fechar canto" id="fechar-rel" aria-label="Fechar">✕</button>
       <h2>📊 Relatórios</h2>
       <p class="sub-card">${esc(estado.empresa.nome)} · ${n.totalClientes} cliente(s) desde a inauguração</p>
+      ${htmlTraco(estado.segmento)}
       <div class="abas abas-rel">
         <button class="aba ${abaRelatorio === 'painel' ? 'ativa' : ''}" data-aba-rel="painel">📈 Painel</button>
         <button class="aba ${abaRelatorio === 'detalhes' ? 'ativa' : ''}" data-aba-rel="detalhes">📋 Detalhes</button>

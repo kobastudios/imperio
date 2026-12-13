@@ -699,6 +699,7 @@ function telaDetalhe(id) {
       <dt>Dificuldade</dt><dd>${barra(s.dificuldade, 'dificuldade')} <small class="dif-ramo">${rotuloDifRamo(s.id)}</small></dd>
       <dt>Risco</dt><dd>${barra(s.risco, 'risco')}</dd>
     </dl>
+    ${typeof htmlTraco === 'function' ? htmlTraco(s.id) : ''}
     <div class="duas-colunas">
       <div><h4>👍 Pontos fortes</h4><ul>${s.fortes.map(f => `<li>${f}</li>`).join('')}</ul></div>
       <div><h4>⚠️ Desafios</h4><ul>${s.desafios.map(f => `<li>${f}</li>`).join('')}</ul></div>

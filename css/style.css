@@ -254,6 +254,7 @@ p { margin: 0 0 .8em; }
 .duas-colunas ul { margin: 0; padding-left: 1.1rem; color: var(--tinta-2); font-size: .92rem; }
 .aviso { margin-top: 1.1rem; padding: .85rem 1rem; border-radius: 12px; background: #fdecee; border: 2px solid #f5b7c0; }
 .aviso-ok { background: #e7f7ee; border-color: #a8e0c1; }
+.aviso-traco { background: #fff4dc; border-color: #f2c98a; }   /* v1.56: jeito do ramo */
 .aviso-info { background: #e8f4fc; border-color: #b3dcf4; }
 .diario { list-style: none; padding: 0; margin: 0; color: var(--tinta-2); display: grid; gap: .35rem; font-size: .92rem; }
 .diario b { color: var(--tinta); }
