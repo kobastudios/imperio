@@ -1652,6 +1652,106 @@ const Iso3D = (() => {
       C(1.08, 0.24, 0.93, 0.035, 0.16, '#2fb36d', { rough: 0.3 });                       // detergente
       C(1.08, 0.24, 1.09, 0.012, 0.04, '#ffffff');
     },
+    // ---------- v1.38 · Pack Variado ----------
+    ilhaCozinha({ B, C, L, D: P }) {   // ilha com tampo claro, fogão por indução e duas banquetas na frente
+      B(0.1, 0.12, 0, L - 0.2, 0.55, 0.86, '#3f4a56', { rough: 0.5 });                    // corpo
+      B(0.05, 0.08, 0.86, L - 0.1, 0.7, 0.05, '#efeae1', { rough: 0.25 });               // tampo
+      B(0.25, 0.2, 0.91, 0.6, 0.42, 0.01, '#1c1f24', { rough: 0.15, metal: 0.3 });        // cooktop
+      [[0.4, 0.32], [0.7, 0.32]].forEach(([u, v]) => C(u, v, 0.915, 0.09, 0.003, '#c0392b', { emis: 0x7a1a12, emisI: 0.4 }));
+      C(1.45, 0.4, 0.91, 0.12, 0.12, '#c9ced4', { metal: 0.7, rough: 0.25 });             // panela
+      [0.6, 1.4].forEach(u => {                                                             // banquetas
+        C(u, P - 0.12, 0, 0.12, 0.02, '#2b2b2b'); C(u, P - 0.12, 0.02, 0.025, 0.6, '#8a8f98', { metal: 0.7 });
+        C(u, P - 0.12, 0.62, 0.15, 0.06, '#d38b3a', { rough: 0.6 });
+      });
+    },
+    mesaRefeitorio({ B, C, L, D: P }) {   // mesa comprida com bancos dos dois lados
+      const mad = { map: texMadeira() };
+      [[0.35, 0.65], [L - 0.35, 0.65], [0.35, P - 0.65], [L - 0.35, P - 0.65]].forEach(([u, v]) => B(u - 0.04, v - 0.04, 0, 0.08, 0.08, 0.72, '#4a3526'));
+      B(0.2, 0.5, 0.72, L - 0.4, P - 1, 0.05, '#c99c64', mad);                             // tampo
+      [0.22, P - 0.42].forEach(v => {                                                       // bancos
+        B(0.3, v, 0.42, L - 0.6, 0.2, 0.05, '#a87b4f', mad);
+        [0.45, L - 0.45].forEach(u => B(u - 0.03, v + 0.07, 0, 0.06, 0.06, 0.42, '#4a3526'));
+      });
+      [0.7, 1.5, 2.3].forEach((u, i) => { C(u, P / 2 - 0.15, 0.77, 0.1, 0.015, '#f6f3ee'); if (i !== 1) C(u + 0.1, P / 2 + 0.15, 0.77, 0.04, 0.12, '#9cc8e8', { opac: 0.6 }); });
+    },
+    cafeBarista({ B, C, L }) {   // bancada com máquina de espresso profissional, moedor e xícaras
+      B(0.05, 0.1, 0, L - 0.1, 0.8, 0.9, '#2f2a26', { map: texMadeira() });               // balcão
+      B(0.02, 0.07, 0.9, L - 0.04, 0.86, 0.04, '#d9d4cc', { rough: 0.3 });
+      B(0.3, 0.2, 0.94, 0.9, 0.5, 0.42, '#c7ccd1', { metal: 0.8, rough: 0.2 });            // máquina
+      B(0.3, 0.2, 1.36, 0.9, 0.5, 0.05, '#9aa1ad', { metal: 0.8, rough: 0.2 });
+      [0.5, 0.75, 1.0].forEach(u => C(u, 0.72, 1.06, 0.035, 0.08, '#1c1f24'));             // bicos
+      C(1.45, 0.4, 0.94, 0.12, 0.25, '#1c1f24', { rough: 0.4 });                           // moedor
+      C(1.45, 0.4, 1.19, 0.1, 0.18, '#6b4a2e', { opac: 0.85 });
+      [[1.7, 0.75], [1.82, 0.75], [1.76, 0.62]].forEach(([u, v]) => C(u, v, 0.94, 0.045, 0.06, '#f6f3ee'));
+    },
+    oliveira({ C, S }) {   // árvore pequena num vaso grande de cimento
+      C(0.5, 0.5, 0, 0.36, 0.55, '#9a958c', { rough: 0.9 });
+      C(0.5, 0.5, 0.53, 0.32, 0.03, '#4a3526');
+      C(0.5, 0.5, 0.55, 0.05, 0.75, '#6b5a45');
+      [[0.5, 0.5, 1.45, 0.34], [0.32, 0.45, 1.3, 0.22], [0.68, 0.55, 1.32, 0.24], [0.52, 0.32, 1.38, 0.2], [0.48, 0.68, 1.36, 0.2]]
+        .forEach(([u, v, z, r]) => S(u, v, z, r, '#7d9a5a', { rough: 0.85 }));
+    },
+    bancoJardim({ B, L }) {   // banco de ripas com pés de ferro
+      [0.2, L - 0.26].forEach(u => { B(u, 0.25, 0, 0.06, 0.5, 0.42, '#2f3133', { metal: 0.5 }); B(u, 0.2, 0.42, 0.06, 0.08, 0.45, '#2f3133', { metal: 0.5 }); });
+      [0.27, 0.4, 0.53, 0.66].forEach(v => B(0.12, v, 0.42, L - 0.24, 0.1, 0.04, '#a5713f', { map: texMadeira() }));
+      [0.55, 0.7].forEach(z => B(0.12, 0.17, z, L - 0.24, 0.04, 0.1, '#a5713f', { map: texMadeira() }));
+    },
+    posteJardim({ C, S }) {   // poste baixo com globo aceso
+      C(0.5, 0.5, 0, 0.16, 0.06, '#2f3133', { metal: 0.5 });
+      C(0.5, 0.5, 0.06, 0.04, 1.6, '#2f3133', { metal: 0.5 });
+      S(0.5, 0.5, 1.8, 0.17, '#fff2c8', { emis: 0xffd98a, emisI: 0.9, rough: 0.2 });
+    },
+    setupGamer({ B, C, L }) {   // mesa preta com LED, três monitores e cadeira gamer
+      B(0.05, 0.1, 0.72, L - 0.1, 0.65, 0.04, '#17181c', { rough: 0.4 });
+      B(0.05, 0.72, 0.7, L - 0.1, 0.02, 0.02, '#00e5ff', { emis: 0x00e5ff, emisI: 1 });   // fita de LED
+      [0.15, L - 0.2].forEach(u => B(u, 0.15, 0, 0.05, 0.55, 0.72, '#17181c'));
+      [[0.25, -0.25], [0.7, 0], [1.15, 0.25]].forEach(([u, rot], i) => {
+        B(u, 0.2 + Math.abs(rot) * 0.2, 0.9, 0.6, 0.03, 0.36, '#0d0e12');
+        B(u + 0.03, 0.235 + Math.abs(rot) * 0.2, 0.93, 0.54, 0.005, 0.3, ['#5a3fd6', '#1fa3d6', '#d63f8a'][i], { emis: [0x5a3fd6, 0x1fa3d6, 0xd63f8a][i], emisI: 0.6 });
+      });
+      C(1.0, 0.25, 0.76, 0.03, 0.14, '#2b2b2b');
+      B(0.75, 0.5, 0.765, 0.5, 0.15, 0.02, '#2b2b2b');                                     // teclado
+      C(1.0, 0.95, 0, 0.22, 0.05, '#17181c'); C(1.0, 0.95, 0.05, 0.03, 0.4, '#555');        // cadeira
+      B(0.78, 0.78, 0.45, 0.44, 0.4, 0.08, '#c0392b');
+      B(0.78, 1.12, 0.5, 0.44, 0.08, 0.6, '#c0392b');
+    },
+    arcade({ B }) {   // fliperama com tela e controles
+      B(0.15, 0.2, 0, 0.7, 0.6, 1.65, '#2a1a5e');
+      B(0.12, 0.17, 1.65, 0.76, 0.66, 0.08, '#e0308b', { emis: 0xe0308b, emisI: 0.5 });   // letreiro
+      B(0.2, 0.78, 1.0, 0.6, 0.02, 0.45, '#1fd6c3', { emis: 0x1fd6c3, emisI: 0.8 });      // tela
+      B(0.15, 0.62, 0.85, 0.7, 0.28, 0.06, '#151515');                                     // painel
+      [[0.35, 0.7], [0.55, 0.72], [0.65, 0.72]].forEach(([u, v], i) => B(u, v, 0.91, 0.05, 0.05, i ? 0.02 : 0.08, i ? '#ffd23f' : '#e33'));
+    },
+    robo({ B, C, S }) {   // robô branco com tela no peito e olhos de LED
+      C(0.5, 0.5, 0, 0.26, 0.1, '#d9dde3', { metal: 0.3, rough: 0.3 });
+      C(0.5, 0.5, 0.1, 0.2, 0.75, '#f4f6f8', { rough: 0.3 });
+      B(0.38, 0.69, 0.45, 0.24, 0.02, 0.2, '#1fa3d6', { emis: 0x1fa3d6, emisI: 0.7 });
+      S(0.5, 0.5, 1.02, 0.2, '#f4f6f8', { rough: 0.3 });
+      B(0.36, 0.66, 0.98, 0.28, 0.04, 0.1, '#16181d');
+      [0.44, 0.56].forEach(u => S(u, 0.7, 1.03, 0.025, '#5ff0ff', { emis: 0x5ff0ff, emisI: 1 }));
+      [0.27, 0.73].forEach(u => C(u, 0.5, 0.45, 0.04, 0.35, '#d9dde3'));
+    },
+    adega({ B, C }) {   // adega de vidro com garrafas deitadas e luz âmbar
+      B(0.12, 0.15, 0, 0.76, 0.7, 1.75, '#1d1a18', { rough: 0.4 });
+      B(0.16, 0.84, 0.08, 0.68, 0.02, 1.6, '#3b2a18', { opac: 0.35, rough: 0.05, emis: 0xffa34d, emisI: 0.35 });
+      for (let k = 0; k < 6; k++) [0.3, 0.5, 0.7].forEach(u => C(u, 0.5, 0.2 + k * 0.25, 0.045, 0.5, ['#4a0f17', '#2f3d1c', '#5c1220'][(k + Math.round(u * 10)) % 3], { deitadoU: false }));
+    },
+    chesterfield({ B, C, L }) {   // sofá de couro capitonê com braços enrolados
+      const couro = { rough: 0.45 };
+      [0.12, L - 0.12].forEach(u => C(u, 0.2, 0, 0.03, 0.08, '#2a1a10'));
+      [0.12, L - 0.12].forEach(u => C(u, 0.8, 0, 0.03, 0.08, '#2a1a10'));
+      B(0.05, 0.1, 0.08, L - 0.1, 0.8, 0.32, '#6b2f1a', couro);                            // base
+      B(0.25, 0.3, 0.4, L - 0.5, 0.6, 0.12, '#7a3820', couro);                             // assento
+      B(0.05, 0.08, 0.4, L - 0.1, 0.24, 0.42, '#6b2f1a', couro);                           // encosto
+      [0.05, L - 0.27].forEach(u => B(u, 0.08, 0.4, 0.22, 0.82, 0.3, '#6b2f1a', couro));   // braços
+      for (let u = 0.35; u < L - 0.3; u += 0.3) C(u, 0.33, 0.62, 0.015, 0.01, '#3b190d');  // botões do capitonê
+    },
+    mesaMarmore({ B, C, L }) {   // tampo de mármore claro sobre base dourada
+      [0.45, L - 0.45].forEach(u => C(u, 0.5, 0, 0.12, 0.38, '#c9a24a', { metal: 0.8, rough: 0.25 }));
+      B(0.08, 0.15, 0.38, L - 0.16, 0.7, 0.06, '#f1eee8', { rough: 0.15 });
+      B(0.5, 0.35, 0.44, 0.3, 0.2, 0.05, '#2d3a4a');                                      // livro
+      C(1.35, 0.5, 0.44, 0.09, 0.18, '#3f6f4a', { rough: 0.4 });                            // vasinho
+    },
     fruteira({ C, S }) {   // mesinha com fruteira cheia
       const mad = { map: texMadeira() };
       C(0.5, 0.5, 0, 0.18, 0.03, '#3d2b1e'); C(0.5, 0.5, 0.03, 0.035, 0.62, '#6b4a2e', mad);

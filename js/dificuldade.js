@@ -1,6 +1,9 @@
+// v1.38: nota do ramo (1 a 5) → dificuldade: até 2 Tranquilo, 3 Normal, 4 ou mais Desafiador
+const difDoRamo = id => { const s = SEGMENTOS.find(x => x.id === id), n = s ? s.dificuldade : 3; return n <= 2 ? 'tranquilo' : n >= 4 ? 'desafiador' : 'normal'; };
+const rotuloDifRamo = id => { const d = DIFICULDADES[difDoRamo(id)]; return `${d.icone} ${d.nome}`; };
 // =============================================================
-//  DIFICULDADE — escolhida no Novo jogo; dá para baixar depois,
-//  nunca subir (assim as conquistas do Desafiador valem algo)
+//  DIFICULDADE — v1.38: vem do ramo escolhido (cada negócio tem a sua,
+//  pela nota de dificuldade do ramo); dá para baixar depois, nunca subir
 // =============================================================
 //  procura:  multiplica quantos clientes aparecem
 //  rep:      multiplica o ganho de reputação do dia

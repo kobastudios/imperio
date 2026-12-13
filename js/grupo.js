@@ -117,7 +117,7 @@ function multLucroEmpresa(e) {
 }
 function lucroEmpresa(e, meses = 9) {
   const mat = GRUPO.maturidade[Math.min(meses, GRUPO.maturidade.length - 1)];
-  return GRUPO.portes[e.porte].lucro * mat * multLucroEmpresa(e);
+  return GRUPO.portes[e.porte].lucro * mat * multLucroEmpresa(e) * DIFICULDADES[difDoRamo(e.seg)].filiais;   // v1.38: cada negócio com a sua dificuldade
 }
 const valorGrupo = () => !estado.grupo ? 0
   : grp().empresas.reduce((s, e) => s + (e.investido || investidoAte(e.porte)) * 0.8, 0)

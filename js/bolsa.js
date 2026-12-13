@@ -191,6 +191,7 @@ function trocarRamo(s) {
   estado.moveis = estado.moveis.filter(m => !sair.has(m));
   estado.dinheiro += v;
   estado.segmento = s.id;
+  estado.dificuldade = difDoRamo(s.id);   // v1.38: o ramo novo traz a dificuldade dele
   estado.negocio.vendaLoja = estado.negocio.historico.length;   // v1.36.1: o ramo novo começa do zero (não dá para vender de novo com o lucro do antigo)
   estado.reputacao = Math.round(estado.reputacao * VENDA.repNova);
   limparAndantes();

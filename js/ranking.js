@@ -69,6 +69,32 @@ async function entrarComLink(email, oobCode) {
   guardarSessao(await chamar(URL_AUTH('signInWithEmailLink'), { email, oobCode }));
   delete rk.pendente; salvarRk();
 }
+// ---------- v1.38: login com Google (redirecionamento, sem script de fora) ----------
+// O Google devolve um id_token no fim do endereço (#id_token=...); o Firebase troca por uma sessão normal.
+const googleAtivo = () => rankingAtivo() && !!FIREBASE.googleClientId;
+const voltaGoogle = () => location.origin + location.pathname;
+function entrarComGoogle() {
+  const nonce = Math.random().toString(36).slice(2) + Date.now().toString(36), estadoG = Math.random().toString(36).slice(2);
+  rk.gNonce = nonce; rk.gEstado = estadoG; salvarRk();
+  if (typeof salvar === 'function' && estado) salvar();   // o jogo sai da página por um instante
+  const p = new URLSearchParams({ client_id: FIREBASE.googleClientId, redirect_uri: voltaGoogle(), response_type: 'id_token',
+    scope: 'openid email', nonce, state: estadoG, prompt: 'select_account' });
+  location.href = `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
+}
+async function verificarVoltaGoogle() {
+  if (!location.hash.includes('id_token=') && !location.hash.includes('error=')) return;
+  const h = new URLSearchParams(location.hash.slice(1));
+  history.replaceState(null, '', location.pathname + location.search);   // tira o token da barra de endereço
+  const esperado = rk.gEstado; delete rk.gEstado; delete rk.gNonce; salvarRk();
+  if (h.get('error')) { if (h.get('error') !== 'access_denied') toast('Não deu para entrar com o Google. Tente de novo.', '⚠️'); return; }
+  if (!googleAtivo() || !esperado || h.get('state') !== esperado) return;   // não foi este jogo que pediu
+  try {
+    guardarSessao(await chamar(URL_AUTH('signInWithIdp'), { postBody: `id_token=${encodeURIComponent(h.get('id_token'))}&providerId=google.com`,
+      requestUri: voltaGoogle(), returnSecureToken: true }));
+    delete rk.pendente; salvarRk();
+    toast(rk.apelido ? 'Conectado ao ranking com o Google!' : 'Conectado! Abra o 🏆 Ranking e escolha seu apelido.', '🏆');
+  } catch (e) { toast(erroFirebase(e), '⚠️'); }
+}
 async function tokenValido() {
   if (rk.token && Date.now() < rk.expira) return rk.token;
   const r = await fetch(`https://securetoken.googleapis.com/v1/token?key=${FIREBASE.apiKey}`, {
@@ -166,6 +192,8 @@ function abrirRanking(voltar) {
       <p class="sub-card">Você está no nível ${nv}${nv && NIVEIS[nv] ? ` (${NIVEIS[nv].icone} ${NIVEIS[nv].nome})` : ""}. Faltam ${Math.max(0, RANKING_NIVEL - nv)} nível(is).</p>`;
   } else if (!logado()) {
     corpo = `
+      ${googleAtivo() ? `<div class="acoes"><button class="btn btn-google" id="rk-google"><span class="g-logo">G</span> Entrar com Google</button></div>
+      <p class="rk-ou">ou receba um link no email</p>` : ''}
       <p class="sub-card">Entre com seu email para aparecer no ranking. Não tem senha: chega um link no seu email e pronto.</p>
       <div class="rk-form">
         <input type="email" id="rk-email" class="campo" placeholder="seu@email.com" autocomplete="email" value="${esc(rk.pendente || '')}">
@@ -238,6 +266,7 @@ function abrirRanking(voltar) {
     await enviarLinkLogin(email);
     toast('Link enviado! Confira seu email.', '📬');
   });
+  const bg = $('rk-google'); if (bg) bg.onclick = () => { bg.disabled = true; entrarComGoogle(); };
   acao('rk-colar', async () => {
     const codigo = codigoDoLink($('rk-link').value);
     if (!codigo) { rkErro = 'Esse não parece o link do email. Copie o link inteiro do botão "entrar" e cole de novo.'; return; }
@@ -321,3 +350,5 @@ async function verificarLinkLogin() {
 }
 if (document.readyState === 'complete') verificarLinkLogin();
 else window.addEventListener('load', verificarLinkLogin, { once: true });
+if (document.readyState === 'complete') verificarVoltaGoogle();
+else window.addEventListener('load', verificarVoltaGoogle, { once: true });

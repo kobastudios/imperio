@@ -500,7 +500,7 @@ function sairDaHome() {
 }
 
 function novoJogo() {
-  escolherDificuldade(comecarJogo, telaTitulo);
+  comecarJogo('normal');   // v1.38: a dificuldade vem do ramo, escolhido no começo do jogo
 }
 
 function comecarJogo(dificuldade) {
@@ -665,7 +665,7 @@ function cartaoSegmento(s) {
       <h3>${s.nome}</h3>
       <dl class="stats">
         <dt>Potencial</dt><dd>${barra(s.potencial, 'potencial')}</dd>
-        <dt>Dificuldade</dt><dd>${barra(s.dificuldade, 'dificuldade')}</dd>
+        <dt>Dificuldade</dt><dd>${barra(s.dificuldade, 'dificuldade')} <small class="dif-ramo">${rotuloDifRamo(s.id)}</small></dd>
         <dt>Risco</dt><dd>${barra(s.risco, 'risco')}</dd>
       </dl>
       <div class="cartao-rodape">
@@ -693,7 +693,7 @@ function telaDetalhe(id) {
     </div>
     <dl class="stats stats-grandes">
       <dt>Potencial de crescimento</dt><dd>${barra(s.potencial, 'potencial')}</dd>
-      <dt>Dificuldade</dt><dd>${barra(s.dificuldade, 'dificuldade')}</dd>
+      <dt>Dificuldade</dt><dd>${barra(s.dificuldade, 'dificuldade')} <small class="dif-ramo">${rotuloDifRamo(s.id)}</small></dd>
       <dt>Risco</dt><dd>${barra(s.risco, 'risco')}</dd>
     </dl>
     <div class="duas-colunas">
@@ -720,6 +720,7 @@ function telaDetalhe(id) {
 
 function escolherSegmento(s) {
   estado.segmento = s.id;
+  estado.dificuldade = difDoRamo(s.id);   // v1.38: cada ramo tem a sua dificuldade
   registrar(`Você decidiu: seu negócio será de ${s.nome}.`);
   estado.mensagens.push({ de: 'Tio Ernesto', texto: `${s.nome}? Gostei! 👏 Mas antes de abrir as portas, dá um jeito nessa sala, hein. Tá precisando!` });
   estado.naoLidas++;
@@ -729,6 +730,7 @@ function escolherSegmento(s) {
   toast(`Segmento escolhido: ${s.nome}`, s.icone);
   falar([
     { quem: 'Narrador', retrato: s.icone, texto: `Decisão tomada: você vai abrir um negócio de ${s.nome}. Agora não tem mais volta!` },
+    { quem: 'Narrador', retrato: DIFICULDADES[estado.dificuldade].icone, texto: `Esse ramo é ${DIFICULDADES[estado.dificuldade].nome}: ${DIFICULDADES[estado.dificuldade].desc}` },
     { quem: 'Narrador', retrato: '📳', texto: 'Bzzz... o celular vibra em cima da mesa. Mensagem nova.' },
   ]);
 }

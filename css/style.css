@@ -153,7 +153,8 @@ p { margin: 0 0 .8em; }
   background: var(--tinta); color: #fff; font-size: .85rem; font-weight: 600;
   padding: .35em .75em; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,.2);
 }
-.toasts { position: absolute; top: 1rem; left: 50%; transform: translateX(-50%); z-index: 6; display: grid; gap: .5rem; justify-items: center; pointer-events: none; }
+.toasts { position: absolute; top: 1rem; right: 1rem; z-index: 6; display: grid; gap: .5rem; justify-items: end; pointer-events: none; max-width: min(360px, calc(100% - 2rem)); }   /* v1.38: avisos no canto direito (o meio fica livre para a sala) */
+.obra:not(.oculto) ~ .toasts { right: auto; left: 1rem; justify-items: start; }   /* com a Reforma aberta à direita, vão para a esquerda */
 .toast {
   display: flex; gap: .5rem; align-items: center; font-weight: 600;
   background: var(--papel); border: 3px solid var(--verde); border-radius: 12px; padding: .6rem .9rem;
@@ -1147,3 +1148,7 @@ button { touch-action: manipulation; }
 .tr-legenda i { display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; vertical-align: -1px; margin-right: .25rem; }
 .tr-legenda i.tr-base { background: #c7ad83; } .tr-legenda i.tr-lote { background: #a8c49a; }
 .tr-legenda i.tr-movel { background: radial-gradient(circle, rgba(60,40,20,.55) 30%, #c7ad83 32%); } .tr-legenda i.tr-porta { background: #ff9f1c; }
+.dif-ramo { margin-left: .35rem; font-size: .72rem; opacity: .85; white-space: nowrap; }
+.btn-google { background: #fff; border: 1px solid #dadce0; color: #3c4043; font-weight: 600; display: inline-flex; align-items: center; gap: .5rem; }
+.btn-google .g-logo { font-weight: 800; color: #4285f4; font-size: 1.05rem; }
+.rk-ou { text-align: center; font-size: .78rem; opacity: .7; margin: .2rem 0 .4rem; }
