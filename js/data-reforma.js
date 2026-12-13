@@ -205,6 +205,16 @@ const MOVEIS = [
   { id: 'rackHalteres', nome: 'Rack de halteres', icone: '🏋️', preco: 1700, w: 2, d: 1, segs: ['academia'], exclusivo: 'academia' },
   { id: 'sacoBoxe', nome: 'Saco de pancada', icone: '🥊', preco: 1100, w: 1, d: 1, segs: ['academia'], exclusivo: 'academia' },
   { id: 'espelhoAcademia', nome: 'Espelho de academia', icone: '🪞', preco: 900, w: 2, d: 1, segs: ['academia'], exclusivo: 'academia' },
+  // v1.52 · exclusivos de estética, assistência e lavanderia
+  { id: 'lavatorio', nome: 'Lavatório de cabelo', icone: '🚿', preco: 1500, w: 1, d: 1, segs: ['estetica'], exclusivo: 'estetica' },
+  { id: 'manicure', nome: 'Mesa de manicure', icone: '💅', preco: 900, w: 1, d: 1, segs: ['estetica'], exclusivo: 'estetica' },
+  { id: 'espelhoCamarim', nome: 'Espelho de camarim', icone: '💄', preco: 1400, w: 2, d: 1, segs: ['estetica'], exclusivo: 'estetica' },
+  { id: 'estacaoSolda', nome: 'Bancada de solda com lupa', icone: '🔬', preco: 1700, w: 1, d: 1, segs: ['assistencia'], exclusivo: 'assistencia' },
+  { id: 'armarioPecas', nome: 'Gaveteiro de peças', icone: '🗄️', preco: 1100, w: 1, d: 1, segs: ['assistencia'], exclusivo: 'assistencia' },
+  { id: 'painelFerramentas', nome: 'Painel de ferramentas', icone: '🔧', preco: 800, w: 2, d: 1, segs: ['assistencia'], exclusivo: 'assistencia' },
+  { id: 'secadora', nome: 'Secadora industrial', icone: '🌀', preco: 1900, w: 1, d: 1, segs: ['lavanderia'], exclusivo: 'lavanderia' },
+  { id: 'mesaPassar', nome: 'Tábua de passar', icone: '👕', preco: 700, w: 1, d: 1, segs: ['lavanderia'], exclusivo: 'lavanderia' },
+  { id: 'varalRoupas', nome: 'Varal de roupas', icone: '🧦', preco: 600, w: 2, d: 1, segs: ['lavanderia'], exclusivo: 'lavanderia' },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
