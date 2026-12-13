@@ -12,6 +12,10 @@ const Iso3D = (() => {
   const T3 = THREE;
   if (T3.ColorManagement) T3.ColorManagement.legacyMode = false;   // cores em hex passam a ser tratadas como sRGB
   let W = 10, D = 8; const H = 3.4, ESP = 0.3;
+  // v1.37: terreno = sala (W×D) + espaços 4×4 comprados; TWd×TDd é o retângulo que contém tudo
+  let TWd = 10, TDd = 8, lotesR = [];
+  const tw = () => Math.max(W, TWd), td = () => Math.max(D, TDd);
+  const meuR = (x, y) => (x >= 0 && y >= 0 && x < W && y < D) || lotesR.some(([lx, ly]) => x >= lx && x < lx + 4 && y >= ly && y < ly + 4);
   let cv, ctx, glc, renderer, scene, camera, cw = 0, ch = 0, dpr = 1, escala = 60;
   let t = 0, ultimoQuadro = 0, hoverId = null, cb = {}, desloc = 0, camSuja = false;
   let sujo = true, assinatura = '', assinaturaEquipe = '', assinaturaFantasma = '';
@@ -474,6 +478,75 @@ const Iso3D = (() => {
     return p;
   }
 
+  // ---------- terreno (v1.37): espaços 4×4 encostados na sala ----------
+  // Paredes genéricas em todas as bordas entre o que é seu e o que não é (menos o fundo e a esquerda da
+  // sala, que continuam com porta, janelas e enfeites). Cada lado vai para o grupo do lado certo, para
+  // sumir quando fica entre a câmera e a sala, como as paredes originais.
+  function construirTerreno(g, cp, corRodape, semSombra) {
+    // piso dos espaços
+    lotesR.forEach(([lx, ly]) => {
+      caixa(g, lx, ly, -0.45, 4, 4, 0.45, '#8a6e50', { sombra: false });
+      const sw = W, sd = D; W = 4; D = 4;
+      const tex = texChao();
+      W = sw; D = sd;
+      const piso = new T3.Mesh(new T3.PlaneGeometry(4, 4), new T3.MeshStandardMaterial({ roughness: 0.7, map: tex }));
+      piso.rotation.x = -Math.PI / 2; piso.position.set(lx + 2, 0.001, ly + 2); piso.receiveShadow = true;
+      g.add(piso);
+    });
+    const baseSala = (x, y) => x < W && y < D;
+    // bordas expostas, por lado: [linha, início, fim]
+    const bordas = { dir: [], esq: [], frente: [], lado: [] };
+    const X = tw(), Y = td();
+    for (let x = 0; x < X; x++) for (let y = 0; y < Y; y++) {
+      if (!meuR(x, y)) continue;
+      if (!meuR(x, y + 1)) bordas.frente.push([y + 1, x]);
+      if (!meuR(x + 1, y)) bordas.lado.push([x + 1, y]);
+      if (!meuR(x, y - 1) && !(baseSala(x, y) && y === 0)) bordas.dir.push([y, x]);
+      if (!meuR(x - 1, y) && !(baseSala(x, y) && x === 0)) bordas.esq.push([x, y]);
+    }
+    // junta quadrados vizinhos na mesma linha em trechos contínuos
+    const trechos = lista => {
+      const out = [];
+      lista.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(([l, a]) => {
+        const u = out[out.length - 1];
+        if (u && u[0] === l && u[2] === a) u[2] = a + 1; else out.push([l, a, a + 1]);
+      });
+      return out;
+    };
+    const grupos = {}, tocos = {};
+    paredesVis.tocosExtra = {};
+    for (const lado in bordas) {
+      const gp = new T3.Group(), gt = new T3.Group(); g.add(gp, gt);
+      grupos[lado] = gp; tocos[lado] = gt;
+      paredesVis[lado].push(gp); paredesVis.tocosExtra[lado] = [gt];
+      const corpo = lado === 'dir' || lado === 'frente' ? cp.dir : cp.esq;
+      trechos(bordas[lado]).forEach(([l, a0, a1]) => {
+        const a = a0 - ESP, n = a1 - a0 + 2 * ESP;
+        // [x, y, w, d] da parede (fora do quadrado) e do rodapé (dentro)
+        const caixaParede = lado === 'frente' ? [a, l, n, ESP] : lado === 'dir' ? [a, l - ESP, n, ESP]
+          : lado === 'lado' ? [l, a, ESP, n] : [l - ESP, a, ESP, n];
+        const rodape = lado === 'frente' ? [a0, l - 0.035, a1 - a0, 0.035] : lado === 'dir' ? [a0, l, a1 - a0, 0.035]
+          : lado === 'lado' ? [l - 0.035, a0, 0.035, a1 - a0] : [l, a0, 0.035, a1 - a0];
+        const [x, y, w, d] = caixaParede;
+        caixa(gp, x, y, 0, w, d, H, corpo, semSombra);
+        caixa(gp, x, y, H, w, d, 0.02, '#efe6d3', semSombra);
+        caixa(gp, rodape[0], rodape[1], 0, rodape[2], rodape[3], 0.18, corRodape, semSombra);
+        caixa(gt, x, y, 0, w, d, 0.16, '#6f7d72', semSombra);
+        caixa(gt, x, y, 0.16, w, d, 0.02, '#f1e9d8', semSombra);
+      });
+      fundir(gp); fundir(gt);
+    }
+    // tocos do fundo e da esquerda da sala (as paredes originais)
+    const toco = (lado, partes) => {
+      const gt = new T3.Group(); g.add(gt); paredesVis.tocos[lado] = gt;
+      partes.forEach(([x, y, w, d]) => { caixa(gt, x, y, 0, w, d, 0.16, '#6f7d72', semSombra); caixa(gt, x, y, 0.16, w, d, 0.02, '#f1e9d8', semSombra); });
+      fundir(gt);
+    };
+    const py = Number.isInteger(st.porta) ? st.porta : 5;
+    toco('dir', [[-ESP, -ESP, W + ESP, ESP]]);
+    toco('esq', [[-ESP, 0, ESP, py - 0.5], ...(D > py + 0.9 ? [[-ESP, py + 0.9, ESP, D - py - 0.9]] : [])]);
+  }
+
   // ---------- estrutura da sala ----------
   function construirSala(g) {
     const cp = st.corParede || { dir: '#b9c7b9', esq: '#97ad9f' };
@@ -664,6 +737,7 @@ const Iso3D = (() => {
       animar.push(() => { const s = r * (1 + Math.sin(t * 1.5 + i) * 0.04); p.scale.set(s, 0.01, s * 0.7); });
     });
 
+    if (lotesR.length) { construirTerreno(g, cp, corRodape, semSombra); fundir(gD); fundir(gE); return; }
     // ---------- paredes da frente: só aparecem quando a câmera gira para o outro lado ----------
     const gF = new T3.Group(), gL = new T3.Group(); g.add(gF, gL);
     paredesVis.frente.push(gF); paredesVis.lado.push(gL);
@@ -718,6 +792,7 @@ const Iso3D = (() => {
     for (const lado in ver) {
       paredesVis[lado].forEach(o => { o.visible = ver[lado]; });
       if (paredesVis.tocos[lado]) paredesVis.tocos[lado].visible = !ver[lado];
+      (paredesVis.tocosExtra && paredesVis.tocosExtra[lado] || []).forEach(o => { o.visible = !ver[lado]; });
     }
   }
 
@@ -2512,6 +2587,12 @@ const Iso3D = (() => {
     const linhaGrade = { opac: 0.7, sombra: false, emis: 0xffffff, emisI: 0.5 };
     for (let gx = 0; gx <= W; gx++) caixa(grupoGrade, gx - 0.015, 0, 0.008, 0.03, D, 0.004, '#ffffff', linhaGrade);
     for (let gy = 0; gy <= D; gy++) caixa(grupoGrade, 0, gy - 0.015, 0.008, W, 0.03, 0.004, '#ffffff', linhaGrade);
+    lotesR.forEach(([lx, ly]) => {
+      for (let k = 0; k <= 4; k++) {
+        caixa(grupoGrade, lx + k - 0.015, ly, 0.008, 0.03, 4, 0.004, '#ffffff', linhaGrade);
+        caixa(grupoGrade, lx, ly + k - 0.015, 0.008, 4, 0.03, 0.004, '#ffffff', linhaGrade);
+      }
+    });
     const pyG = Number.isInteger(st.porta) ? st.porta : 5;
     [[0, pyG - 1], [0, pyG]].forEach(([gx, gy]) => caixa(grupoGrade, gx, gy, 0.012, 1, 1, 0.005, '#ff9f1c', { opac: 0.45, sombra: false }));
     sujo = false;
@@ -2694,14 +2775,14 @@ const Iso3D = (() => {
   const VOLTA = Math.PI * 2, ZOOM_MAX = 2.6, EIXO_Y = new T3.Vector3(0, 1, 0);
   const dirCamera = new T3.Vector3();
   function ajustarCamera() {
-    const alvo = V(W / 2 - 0.4, D / 2 - 0.4, 1.1);
+    const alvo = V(tw() / 2 - 0.4, td() / 2 - 0.4, 1.1);
     dirCamera.copy(DIR_CAMERA).applyAxisAngle(EIXO_Y, cam.ang);
     atualizarParedes();
     camera.position.copy(alvo).addScaledVector(dirCamera, 60);
     camera.up.set(0, 1, 0); camera.lookAt(alvo); camera.updateMatrixWorld();
     const inv = camera.matrixWorldInverse;
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const x of [-ESP, W + ESP]) for (const y of [-ESP, D + ESP]) for (const z of [-0.45, H]) {
+    for (const x of [-ESP, tw() + ESP]) for (const y of [-ESP, td() + ESP]) for (const z of [-0.45, H]) {
       const p = V(x, y, z).applyMatrix4(inv);
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
@@ -2716,7 +2797,7 @@ const Iso3D = (() => {
     camera.updateProjectionMatrix();
     // sombra do sol cobrindo a sala inteira
     ultimaHoraSol = -1;   // o sol é reposicionado no próximo quadro (depende da hora)
-    const s = Math.max(W, D) * 0.9;
+    const s = Math.max(tw(), td()) * 0.9;
     Object.assign(sol.shadow.camera, { left: -s, right: s, top: s, bottom: -s, near: 1, far: 40 });
     sol.shadow.camera.updateProjectionMatrix();
     janelaLuz.position.copy(V(W * 0.55, -4, 4)); janelaLuz.target.position.copy(V(W * 0.6, D * 0.6, 0)); janelaLuz.target.updateMatrixWorld();
@@ -2910,8 +2991,8 @@ const Iso3D = (() => {
     ultimaHoraSol = h;
     // o sol "atravessa" a sala: entra baixo de um lado de manhã e sai baixo do outro no fim da tarde
     const ang = (0.15 + h * 0.7) * Math.PI, alt = 4 + Math.sin(h * Math.PI) * 7;
-    sol.position.copy(V(W / 2 + Math.cos(ang) * 9 + 3, D / 2 + Math.sin(ang) * 4 + 2, alt));
-    sol.target.position.copy(V(W / 2, D / 2, 0)); sol.target.updateMatrixWorld();
+    sol.position.copy(V(tw() / 2 + Math.cos(ang) * 9 + 3, td() / 2 + Math.sin(ang) * 4 + 2, alt));
+    sol.target.position.copy(V(tw() / 2, td() / 2, 0)); sol.target.updateMatrixWorld();
   }
 
   // ---------- loop ----------
@@ -3120,7 +3201,7 @@ const Iso3D = (() => {
   }
 
   // O que muda a cena estática (o resto é animado a cada quadro)
-  const CHAVES_ESTATICAS = ['sujeira', 'reparos', 'corParede', 'piso', 'porta', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador'];
+  const CHAVES_ESTATICAS = ['terreno', 'sujeira', 'reparos', 'corParede', 'piso', 'porta', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador'];
   function set(valores) {
     for (const k in valores) {
       if (k === 'escuro') st.escuroAlvo = valores[k];
@@ -3128,6 +3209,12 @@ const Iso3D = (() => {
       else if (k === 'tamanho') {
         const [w, d] = valores[k];
         if (w !== W || d !== D) { W = w; D = d; sujo = true; if (renderer) ajustar(); }
+      }
+      else if (k === 'terreno') {   // v1.37
+        const t = valores[k] || { dims: [W, D], lotes: [] };
+        lotesR = t.lotes || [];
+        st.terreno = t;
+        if (t.dims[0] !== TWd || t.dims[1] !== TDd) { TWd = t.dims[0]; TDd = t.dims[1]; sujo = true; if (renderer) ajustar(); }
       }
       else st[k] = valores[k];
     }

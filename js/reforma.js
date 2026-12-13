@@ -15,9 +15,9 @@ let previaObra = null;              // { reparo, tipo, id }: cor/piso em prévia
 const PORTA_PADRAO = 5;
 const portaY = () => (estado && estado.sala && Number.isInteger(estado.sala.porta)) ? estado.sala.porta : PORTA_PADRAO;
 const PORTA = () => [0, portaY()];                 // quadrado de passagem da porta (precisa ficar livre)
-const JANELAS_ESQ = () => [...(Iso.D >= 9 ? [[7.2, 8.6]] : []), ...(Iso.D >= 12 ? [[10.2, 11.6]] : [])];
+const JANELAS_ESQ = () => [...(salaBase()[1] >= 9 ? [[7.2, 8.6]] : []), ...(salaBase()[1] >= 12 ? [[10.2, 11.6]] : [])];
 function portaCabe(y) {
-  if (y < 1 || y + 0.9 > Iso.D - 0.3) return false;
+  if (y < 1 || y + 0.9 > salaBase()[1] - 0.3) return false;
   return !JANELAS_ESQ().some(([a, b]) => y - 0.5 < b + 0.1 && y + 0.9 > a - 0.1);
 }
 const OCUPADO_FIXO = () => [PORTA()];
@@ -69,6 +69,7 @@ function garantirEstadoReforma() {
 // semLugarVoce: o seu lugar ao lado da mesa do tio aceita uma cadeira (v1.33)
 function tilesOcupados(semLugarVoce = false) {
   const s = new Set(OCUPADO_FIXO().map(p => p.join(',')));
+  tilesForaTerreno().forEach(k => s.add(k));   // v1.37: o retângulo do terreno tem buracos onde não há espaço comprado
   if (!reparoFeito('tralhas')) OCUPADO_TRALHAS.forEach(p => s.add(p.join(',')));
   estado.moveis.forEach(m => {
     const def = defMovel(m.tipo);
@@ -83,12 +84,12 @@ function tilesOcupados(semLugarVoce = false) {
 // (devolve null quando o lugar de sempre está livre ou tem a cadeira)
 function lugarVoceAlternativo(mt) {
   const [lx, ly] = lugarVoce(mt.x, mt.y, mt.rot), ocup = tilesOcupados(true);
-  if (!(lx < 0 || ly < 0 || lx >= Iso.W || ly >= Iso.D || ocup.has(`${lx},${ly}`)) || estado.moveis.some(m => m.tipo === 'cadeira' && m.x === lx && m.y === ly)) return null;
+  if (!(lx < 0 || ly < 0 || lx >= TW() || ly >= TD() || ocup.has(`${lx},${ly}`)) || estado.moveis.some(m => m.tipo === 'cadeira' && m.x === lx && m.y === ly)) return null;
   const [w, d] = tamanhoMovel(defMovel('mesaTio'), mt.rot);
   let melhor = null, dist = Infinity;
   for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) {
     const borda = (i === -1 || i === w) !== (j === -1 || j === d), x = mt.x + i, y = mt.y + j;
-    if (!borda || x < 0 || y < 0 || x >= Iso.W || y >= Iso.D || ocup.has(`${x},${y}`)) continue;
+    if (!borda || x < 0 || y < 0 || x >= TW() || y >= TD() || ocup.has(`${x},${y}`)) continue;
     const dd = Math.abs(x - lx) + Math.abs(y - ly);
     if (dd < dist) { dist = dd; melhor = [x, y]; }
   }
@@ -137,14 +138,16 @@ function podeColocarParede(tx, ty) {
   return novas.every(k => {
     if (ja.has(k)) return false;                                              // já tem parede nessa linha
     const [p, q] = ladosDaBorda(k);
-    if ([p, q].some(([x, y]) => x < 0 || y < 0 || x >= Iso.W || y >= Iso.D)) return false;   // em cima da parede da sala
+    if ([p, q].some(([x, y]) => x < 0 || y < 0 || x >= TW() || y >= TD())) return false;   // em cima da parede da sala
+    if ([p, q].some(([x, y]) => tilesForaTerreno().has(`${x},${y}`))) return false;   // v1.37: borda do terreno já tem parede
     const dp = dono.get(p.join(',')), dq = dono.get(q.join(','));
     return dp === undefined || dp !== dq;                                     // não corta um móvel ao meio
   });
 }
 
 function podeColocar(tx, ty, w, d) {
-  if (tx < 0 || ty < 0 || tx + w > Iso.W || ty + d > Iso.D) return false;
+  if (tx < 0 || ty < 0 || tx + w > TW() || ty + d > TD()) return false;
+  for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (tilesForaTerreno().has(`${tx + i},${ty + j}`)) return false;   // v1.37: fora do terreno
   if (colocando && defMovel(colocando.tipo).piso) return true;
   if (colocando && defMovel(colocando.tipo).divisoria) return podeColocarParede(tx, ty);
   const ocupados = tilesOcupados(true);   // v1.35: o seu lugar ao lado da mesa não trava mais a reforma (você muda de quadrado)
@@ -154,7 +157,7 @@ function podeColocar(tx, ty, w, d) {
   else for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (ocupados.has(`${tx + i},${ty + j}`)) return false;
   if (colocando && colocando.tipo === 'mesaTio') {   // o seu lugar pode ter móvel (você vai para o lado), mas precisa ficar dentro da sala
     const [vx, vy] = lugarVoce(tx, ty, colocando.rot);
-    if (vx < 0 || vy < 0 || vx >= Iso.W || vy >= Iso.D) return false;
+    if (vx < 0 || vy < 0 || vx >= TW() || vy >= TD() || tilesForaTerreno().has(`${vx},${vy}`)) return false;
   }
   return true;
 }
@@ -217,14 +220,15 @@ function renderObra() {
     <div class="abas">
       <button class="aba ${abaObra === 'reparos' ? 'ativa' : ''}" data-aba="reparos">🧹 Reparos</button>
       <button class="aba ${abaObra === 'moveis' ? 'ativa' : ''}" data-aba="moveis">🛋️ Móveis</button>
+      <button class="aba ${abaObra === 'terreno' ? 'ativa' : ''}" data-aba="terreno">🧱 Terreno</button>
     </div>
-    <div class="obra-lista" id="obra-lista" data-aba="${abaObra}">${abaObra === 'reparos' ? htmlReparos() : htmlMoveis()}</div>`;
+    <div class="obra-lista" id="obra-lista" data-aba="${abaObra}">${abaObra === 'reparos' ? htmlReparos() : abaObra === 'terreno' ? htmlTerreno() : htmlMoveis()}</div>`;
 
   ui.obra.classList.toggle('recolhida', obraRecolhida);
   if (rolagem) $("obra-lista").scrollTop = rolagem;
   $('fechar-obra').onclick = fecharObra;
   $('recolher-obra').onclick = () => { obraRecolhida = !obraRecolhida; renderObra(); };
-  ui.obra.querySelectorAll('.aba').forEach(b => b.onclick = () => { abaObra = b.dataset.aba; cancelarColocacao(); renderObra(); });
+  ui.obra.querySelectorAll('.aba').forEach(b => b.onclick = () => { abaObra = b.dataset.aba; cancelarColocacao(); loteSel = null; renderObra(); });
 
   ui.obra.querySelectorAll('[data-reparo]').forEach(b => b.onclick = () => executarReparo(b.dataset.reparo, +b.dataset.opcao));
   ui.obra.querySelectorAll('[data-variante]').forEach(b => b.onclick = () => {
@@ -235,6 +239,7 @@ function renderObra() {
     renderObra(); render();
   });
   ui.obra.querySelectorAll('[data-trocar]').forEach(b => b.onclick = () => trocarVariante(b.dataset.trocar));
+  if (abaObra === 'terreno') ligarTerreno();
   ui.obra.querySelectorAll('[data-movel]').forEach(b => b.onclick = () => iniciarColocacao(b.dataset.movel));
   ui.obra.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { catObra = b.dataset.cat; renderObra(); $('obra-lista').scrollTop = 0; });
   const busca = $('obra-busca');
@@ -513,7 +518,7 @@ function abrirMenuMovel(i, x, y) {
 // Procura, na direção pedida, o próximo lugar onde ela cabe (sem janela e com o quadrado livre de móveis).
 function proximaPorta(dir) {
   const ocup = tilesOcupados();
-  for (let y = portaY() + dir; y >= 1 && y <= Iso.D - 2; y += dir) if (portaCabe(y) && !ocup.has(`0,${y}`)) return y;
+  for (let y = portaY() + dir; y >= 1 && y <= salaBase()[1] - 2; y += dir) if (portaCabe(y) && !ocup.has(`0,${y}`)) return y;
   return null;
 }
 function abrirMenuPorta(x, y) {

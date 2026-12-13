@@ -138,6 +138,7 @@ function render() {
   if (typeof sincronizarRotinas === 'function') sincronizarRotinas(visEq);   // almoço, café e papo seguem o posto de cada um
   Iso.set({
     tamanho: pontoAtual().tamanho,
+    terreno: { dims: dimsTerreno(), lotes: lotes().map(o => [o.x, o.y]) },   // v1.37
     mapa: jogando ? estado.filiais.length : 0,
     medalhas: jogando ? estado.metas.nivel : 0,
     interativo: jogando,

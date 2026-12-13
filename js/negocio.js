@@ -60,7 +60,7 @@ const semGenteParaMovel = tipo => !!estado.segmento && precisaOperador(tipo) && 
 // ninguém chega até ele para trabalhar nem para ser atendido
 let cacheAcesso = { chave: null, set: new Set() };
 function moveisAcessiveis() {
-  const chave = estado.segmento + '#' + estado.moveis.map(m => `${m.tipo}:${m.x},${m.y},${m.rot || 0}`).join('|') + '#' + PORTA().join(',') + '#' + Iso.W + 'x' + Iso.D + '#' + (estado.sala.semEstanteVelha ? 1 : 0) + (reparoFeito('tralhas') ? 1 : 0);
+  const chave = estado.segmento + '#' + estado.moveis.map(m => `${m.tipo}:${m.x},${m.y},${m.rot || 0}`).join('|') + '#' + PORTA().join(',') + '#' + TW() + 'x' + TD() + JSON.stringify(lotes()) + '#' + (estado.sala.semEstanteVelha ? 1 : 0) + (reparoFeito('tralhas') ? 1 : 0);
   if (chave === cacheAcesso.chave) return cacheAcesso.set;
   const bloq = tilesLivresBase(), paredes = typeof bordasParede === 'function' ? bordasParede() : new Set();
   const inicio = PORTA(), visto = new Set([inicio.join(',')]), fila = [inicio];
@@ -68,7 +68,7 @@ function moveisAcessiveis() {
     const a = fila.shift();
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const v = [a[0] + dx, a[1] + dy], k = v.join(',');
-      if (v[0] < 0 || v[1] < 0 || v[0] >= Iso.W || v[1] >= Iso.D || visto.has(k) || bloq.has(k)) continue;
+      if (v[0] < 0 || v[1] < 0 || v[0] >= TW() || v[1] >= TD() || visto.has(k) || bloq.has(k)) continue;
       if (paredes.size && paredes.has(bordaEntre(a, v))) continue;
       visto.add(k); fila.push(v);
     }
@@ -323,7 +323,7 @@ function tilesAtendimentoBase() {
     for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) {
       const borda = (i === -1 || i === w) !== (j === -1 || j === d);
       const tx = m.x + i, ty = m.y + j;
-      if (!borda || tx < 0 || ty < 0 || tx >= Iso.W || ty >= Iso.D) continue;
+      if (!borda || tx < 0 || ty < 0 || tx >= TW() || ty >= TD()) continue;
       const vizinho = [Math.min(Math.max(tx, m.x), m.x + w - 1), Math.min(Math.max(ty, m.y), m.y + d - 1)];
       if (typeof temParedeEntre === 'function' && temParedeEntre([tx, ty], vizinho)) continue;   // atendimento não atravessa divisória
       if (!ocupados.has(`${tx},${ty}`)) alvos.push({ tile: [tx, ty], centro, movel: m });
@@ -346,7 +346,7 @@ function caminhoBFS(inicio, fim, bloqueados) {
     }
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const v = [atual[0] + dx, atual[1] + dy], k = chave(v);
-      if (v[0] < 0 || v[1] < 0 || v[0] >= Iso.W || v[1] >= Iso.D || veio.has(k) || ocupados.has(k)) continue;
+      if (v[0] < 0 || v[1] < 0 || v[0] >= TW() || v[1] >= TD() || veio.has(k) || ocupados.has(k)) continue;
       if (paredes.size && paredes.has(bordaEntre(atual, v))) continue;
       veio.set(k, atual); fila.push(v);
     }
@@ -385,7 +385,7 @@ function falarAndante(a, texto, dur = 2.2) { a.fala = texto; a.falaVida = dur; }
 function lugaresParaFicar() {
   const livres = tilesLivres(), lugares = [];
   const vizinhos = (x, y) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]
-    .filter(([a, b]) => a >= 0 && b >= 0 && a < Iso.W && b < Iso.D && !livres.has(`${a},${b}`));
+    .filter(([a, b]) => a >= 0 && b >= 0 && a < TW() && b < TD() && !livres.has(`${a},${b}`));
   estado.moveis.forEach((m, idx) => {
     if (m.tipo === 'sofa') {
       const def = defMovel('sofa');

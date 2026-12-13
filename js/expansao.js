@@ -12,8 +12,8 @@ function garantirEstadoExpansao() {
 
 // ---------- números ----------
 const pontoAtual = () => PONTOS.find(p => p.id === (estado.sala.ponto || 'sala'));
-const maxEquipe = () => pontoAtual().equipe;
-const aluguelPonto = () => pontoAtual().aluguel;
+const maxEquipe = () => pontoAtual().equipe + (typeof vagasLotes === "function" ? vagasLotes() : 0);   // v1.37: + 1 vaga por espaço do terreno
+const aluguelPonto = () => pontoAtual().aluguel + (typeof aluguelLotes === "function" ? aluguelLotes() : 0);   // v1.37: + aluguel dos espaços
 const multExpansao = () => 1 + pontoAtual().visibilidade + (estado.filiais || []).length * FILIAL_CONFIG.marcaPorFilial;
 const defBairro = id => BAIRROS.find(b => b.id === id);
 const potencialBairro = b => b.potencial[op().presencial ? 'presencial' : 'distancia'];
@@ -50,6 +50,7 @@ function mudarPara(id) {
     { quem: 'Narrador', retrato: '🚚', texto: `Caminhão carregado! A ${estado.empresa.nome} agora funciona em: ${p.nome}.` },
     { quem: 'Narrador', retrato: p.icone, texto: `Mais espaço para móveis (${p.tamanho[0]}×${p.tamanho[1]}), até ${p.equipe} funcionários e +${Math.round(p.visibilidade * 100)}% de procura pela visibilidade. O aluguel de ${fmt(custoDif(p.aluguel))}/mês entra nas contas fixas.` },
     ...(p.dias ? [{ quem: 'Narrador', retrato: '📦', texto: `A loja fica fechada ${p.dias} dias para a mudança. Aproveite para reorganizar os móveis em 🔨 Reforma.` }] : []),
+    ...(p === PONTOS[PONTOS.length - 1] ? [{ quem: 'Narrador', retrato: '🧱', texto: `Daqui para a frente, quem cresce é o terreno: em 🔨 Reforma › Terreno dá para comprar espaços de ${LOTE.tam}×${LOTE.tam} e montar corredores e salas novas.` }] : []),
   ]);
 }
 

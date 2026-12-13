@@ -38,7 +38,7 @@ function lugaresPausa(tipos) {
     const [w, d] = tamanhoMovel(defMovel(m.tipo), m.rot), centro = [m.x + w / 2, m.y + d / 2];
     for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) {
       const borda = (i === -1 || i === w) !== (j === -1 || j === d), tx = m.x + i, ty = m.y + j, k = `${tx},${ty}`;
-      if (!borda || tx < 0 || ty < 0 || tx >= Iso.W || ty >= Iso.D || livres.has(k) || reservados.has(k)) continue;
+      if (!borda || tx < 0 || ty < 0 || tx >= TW() || ty >= TD() || livres.has(k) || reservados.has(k)) continue;
       const vizinho = [Math.min(Math.max(tx, m.x), m.x + w - 1), Math.min(Math.max(ty, m.y), m.y + d - 1)];
       if (typeof temParedeEntre === 'function' && temParedeEntre([tx, ty], vizinho)) continue;   // do outro lado da divisória
       lugares.push({ tile: [tx, ty], centro });
