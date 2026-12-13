@@ -192,7 +192,7 @@ function chegadaCliente() {
   d.atendidos++;
   d.receita += total;
   d.gorjetas = (d.gorjetas || 0) + gorjeta;
-  d.custo += o.ticket * o.custoVar * (1 + (res.extra || 0));   // o insumo custa o mesmo, com ou sem desconto
+  d.custo += o.ticket * o.custoVar * multCustoTraco() * (1 + (res.extra || 0));   // o insumo custa o mesmo, com ou sem desconto
   if (pagamentoAdiado()) n.aReceber = (n.aReceber || 0) + total;   // v1.58: assistência recebe no dia seguinte
   else estado.dinheiro += total;
   som('caixa');
@@ -216,6 +216,7 @@ function encerrarDia() {
     estado.energia = Math.min(100, estado.energia + 40);
     n.ontem = { fechado: true, motivo: d.motivo };
   } else {
+    planoMensalTraco(d);   // v1.60: diária dos assinantes do coworking
     const insumos = Math.round(d.custo * multInsumos() * multEventoInsumos());
     estado.dinheiro -= insumos;
     Object.assign(n.mes, {

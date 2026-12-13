@@ -74,6 +74,25 @@ const JEITO_RAMO = {
     indicacao: 1 / 8,
     rotuloDia: () => diaAtual && diaAtual.indicacoes ? `🤝 ${diaAtual.indicacoes} indicação(ões) hoje` : '',
   },
+  estudio: {
+    icone: '🌙', nome: 'Gravação à noite',
+    desc: 'A maioria dos clientes chega no fim do dia, e quem grava depois das 16h paga 30% a mais pela sessão noturna.',
+    horario: () => 0.04 + (1 - Math.pow(Math.random(), 1.8)) * 0.9,
+    ticket: () => estado.negocio && estado.negocio.progressoDia >= 0.8 ? 1.3 : 1,
+  },
+  solar: {
+    icone: '☀️', nome: 'Venda grande',
+    desc: 'Aparecem 30% menos clientes, mas cada venda é um projeto maior, que paga 1,6 vez o normal (e usa 1,6 vez mais material). Os meses ficam mais irregulares.',
+    procura: () => 0.7,
+    ticket: 1.6, custo: 1.6,
+  },
+  coworking: {
+    icone: '🗓️', nome: 'Plano mensal',
+    desc: 'Assinantes pagam todo dia aberto uma diária fixa, igual a 1 cliente e meio, mesmo em dia fraco. A procura avulsa fica 5% menor.',
+    procura: () => 0.95,
+    assinantes: 1.5,
+    rotuloDia: () => `🗓️ assinantes: +${fmt(Math.round(ticketAtual() * 1.5))}/dia`,
+  },
 };
 
 const jeitoAtual = () => (estado && JEITO_RAMO[estado.segmento]) || null;
@@ -99,7 +118,8 @@ function mensalidadesTraco(m) {
   return v;
 }
 // v1.58: preço por cliente (assistência), contrato grande (software) e dinheiro que entra no dia seguinte
-const multTicketTraco = () => { const t = jeitoAtual(); return (t && t.ticket) || 1; };
+const multTicketTraco = () => { const t = jeitoAtual(); if (!t || !t.ticket) return 1; return typeof t.ticket === 'function' ? t.ticket() : t.ticket; };
+const multCustoTraco = () => { const t = jeitoAtual(); return (t && t.custo) || 1; };
 const sorteClienteTraco = () => { const t = jeitoAtual(); return t && t.sorte ? t.sorte() : 1; };
 const pagamentoAdiado = () => { const t = jeitoAtual(); return !!(t && t.adiado); };
 function receberAdiados() {   // no começo de cada dia, os clientes de ontem buscam os aparelhos
@@ -120,4 +140,12 @@ function indicacaoTraco(res) {
   agenda.sort((a, b) => a - b);
   d.demanda++;
   d.indicacoes = (d.indicacoes || 0) + 1;
+}
+// v1.60: coworking recebe a diária dos assinantes em cada dia aberto
+function planoMensalTraco(d) {
+  const t = jeitoAtual();
+  if (!t || !t.assinantes) return;
+  const v = Math.round(ticketAtual() * t.assinantes);
+  d.receita += v; d.assinantes = v;
+  estado.dinheiro += v;
 }
