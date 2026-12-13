@@ -11,6 +11,7 @@ const DEV = {
   links: () => {
     const p = FIREBASE.projectId;
     return [
+      ['📈', 'Dashboard do jogo (jogadores, funil, ramos, níveis, anúncios, invasões, erros)', 'https://datastudio.google.com/reporting/d690ecda-ff78-462b-9675-a690f4596b23'],
       ['📊', 'Analytics (DAU, MAU, retenção, eventos)', `https://console.firebase.google.com/project/${p}/analytics`],
       ['👥', 'Usuários cadastrados (login)', `https://console.firebase.google.com/project/${p}/authentication/users`],
       ['🗄️', 'Banco de dados (ranking, invasões, visitas)', `https://console.firebase.google.com/project/${p}/firestore`],
