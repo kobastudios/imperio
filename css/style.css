@@ -1088,7 +1088,7 @@ button { touch-action: manipulation; }
 .rk-form input:focus { outline: 3px solid var(--laranja); border-color: transparent; }
 .rk-letra { font-size: .82rem; color: var(--tinta-2); margin-top: .8rem; line-height: 1.4; }
 .rk-lista { list-style: none; padding: 0; margin: .8rem 0; display: grid; gap: .35rem; }
-.rk-lista li { display: grid; grid-template-columns: 2.2rem 1fr auto; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: 12px; background: #fff; border: 2px solid #e2e5ee; }
+.rk-lista li { display: grid; grid-template-columns: 2.2rem 1fr auto auto; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: 12px; background: #fff; border: 2px solid #e2e5ee; }
 .rk-lista li.eu { border-color: var(--laranja); background: #fff6ea; }
 .rk-pos { font-weight: 700; text-align: center; font-size: 1.05rem; }
 .rk-nome { display: flex; flex-direction: column; min-width: 0; }
@@ -1100,7 +1100,7 @@ button { touch-action: manipulation; }
 @media (max-width: 359px) { .relogio-vel { gap: .1rem; } .relogio .vel { min-width: 31px; padding: 0 2px; } .relogio-linha { gap: .3rem; } }
 
 /* ---------- invasões (PvP) ---------- */
-.pvp-lista .pvp-alvo { grid-template-columns: 12px minmax(0, 1fr) auto; gap: .5rem; }
+.pvp-lista .pvp-alvo { grid-template-columns: 12px minmax(0, 1fr) auto auto; gap: .5rem; }
 .pvp-alvo .rk-nome small { white-space: normal; }
 .pvp-alvo .btn-mini { white-space: nowrap; }
 .pvp-on { width: 10px; height: 10px; border-radius: 50%; background: #c9ced6; flex: 0 0 auto; }
@@ -1152,3 +1152,11 @@ button { touch-action: manipulation; }
 .btn-google { background: #fff; border: 1px solid #dadce0; color: #3c4043; font-weight: 600; display: inline-flex; align-items: center; gap: .5rem; }
 .btn-google .g-logo { font-weight: 800; color: #4285f4; font-size: 1.05rem; }
 .rk-ou { text-align: center; font-size: .78rem; opacity: .7; margin: .2rem 0 .4rem; }
+/* v1.39: visitas */
+.visita-barra { position: absolute; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 7; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem 1rem;
+  background: var(--papel); border: 3px solid var(--laranja); border-radius: 14px; padding: .6rem .9rem; box-shadow: var(--sombra); max-width: calc(100% - 2rem); }
+.visita-info { display: grid; }
+.visita-info small { opacity: .8; }
+.visita-acoes { display: flex; gap: .4rem; flex-wrap: wrap; }
+.visita-nota { width: 100%; text-align: center; opacity: .75; font-size: .75rem; }
+.rk-visitar { min-width: 2rem; margin-left: .3rem; }

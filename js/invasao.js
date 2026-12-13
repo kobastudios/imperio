@@ -28,6 +28,23 @@ const DEFESAS = [
   { id: 'cofre', icone: '🔐', nome: 'Cofre', preco: 25000, defesa: 0, desc: 'Ladrão leva no máximo 10% do caixa (em vez de 20%)' },
 ];
 
+// v1.39: equipe de ataque, treinada em 3 níveis. Ninja = furtiva (invasões com o dono fora);
+// militar = força (brigas com o dono na loja) e ainda soma defesa. Trocar de equipe recomeça do nível 0.
+const EQUIPES_ATAQUE = {
+  ninja: { icone: '🥷', nome: 'Equipe ninja', desc: 'Furtiva: invasões com o dono fora da loja ficam mais fáceis, e se der errado você foge pagando menos' },
+  militar: { icone: '🪖', nome: 'Equipe militar', desc: 'Força bruta: ganha as brigas com o dono na loja mais fácil e ainda reforça a sua defesa (+8 por nível)' },
+};
+const TREINO_ATAQUE = [20000, 60000, 150000];   // preço de cada nível (antes da dificuldade)
+const eqAtaque = () => pvp().equipe;
+const custoTreino = nv => Math.round(custoDif(TREINO_ATAQUE[nv]) / 100) * 100;
+// quanto a equipe ajuda numa invasão (zona: faixa verde maior; vel: marcador mais lento; fuga: multa menor)
+function bonusAtaque(briga) {
+  const e = eqAtaque();
+  if (!e || !e.nivel) return { zona: 1, vel: 1, fuga: 1 };
+  const especial = (e.tipo === 'ninja') !== briga;   // ninja brilha sem o dono; militar, na briga
+  return { zona: 1 + e.nivel * (especial ? 0.15 : 0.05), vel: especial ? 1 - e.nivel * 0.05 : 1, fuga: e.tipo === 'ninja' ? 1 - e.nivel * 0.15 : 1 };
+}
+
 function garantirEstadoPvp() {
   const p = estado.pvp && typeof estado.pvp === 'object' ? estado.pvp : {};
   p.ativo = !!p.ativo;
@@ -35,13 +52,15 @@ function garantirEstadoPvp() {
   p.historico = Array.isArray(p.historico) ? p.historico.slice(-12) : [];
   p.ultimoRoubo = +p.ultimoRoubo || 0;
   p.ultimaIndenizacao = +p.ultimaIndenizacao || 0;
+  p.equipe = p.equipe && EQUIPES_ATAQUE[p.equipe.tipo] ? { tipo: p.equipe.tipo, nivel: Math.max(0, Math.min(3, p.equipe.nivel | 0)) } : null;
   estado.pvp = p;
 }
 const pvp = () => estado.pvp;
 const pvpLiberado = () => temVantagem(PVP.nivel);
 const temDefesa = id => !!(estado.pvp && pvp().defesas[id]);
 // segurança contratado(a) na equipe também protege (+30)
-const minhaDefesa = () => Math.min(100, DEFESAS.reduce((s, d) => s + (temDefesa(d.id) ? d.defesa : 0), 0) + (estado.gestao && ges().seguranca ? 30 : 0));
+const minhaDefesa = () => Math.min(100, DEFESAS.reduce((s, d) => s + (temDefesa(d.id) ? d.defesa : 0), 0) + (estado.gestao && ges().seguranca ? 30 : 0)
+  + (estado.pvp && pvp().equipe && pvp().equipe.tipo === 'militar' ? pvp().equipe.nivel * 8 : 0));
 const rotuloDefesa = d => d >= 60 ? '🛡️ alta' : d >= 30 ? '🛡️ média' : d > 0 ? '🛡️ baixa' : '🔓 nenhuma';
 const caixaPublico = () => Math.max(0, Math.round(estado.dinheiro / 100) * 100);
 
@@ -151,6 +170,29 @@ function comprarDefesa(id) {
   if (pvp().ativo && podeUsarPvp()) pulsoPerfil().catch(() => {});
 }
 
+function treinarEquipe(tipo) {
+  const e = eqAtaque(), nv = e && e.tipo === tipo ? e.nivel : 0;
+  if (!EQUIPES_ATAQUE[tipo] || nv >= 3) return;
+  const custo = custoTreino(nv);
+  if (estado.dinheiro < custo) return;
+  estado.dinheiro -= custo;
+  pvp().equipe = { tipo, nivel: nv + 1 };
+  const eq = EQUIPES_ATAQUE[tipo];
+  registrar(`${eq.icone} ${eq.nome} treinada até o nível ${nv + 1}.`);
+  toast(`${eq.nome} no nível ${nv + 1}!`, eq.icone);
+  salvar(); render(); abrirImperio();
+  if (pvp().ativo && podeUsarPvp()) pulsoPerfil().catch(() => {});
+}
+function htmlEquipeAtaque() {
+  const e = eqAtaque();
+  return `<div class="lista-ben">${Object.entries(EQUIPES_ATAQUE).map(([id, q]) => {
+    const nv = e && e.tipo === id ? e.nivel : 0, outra = e && e.nivel && e.tipo !== id, custo = nv < 3 ? custoTreino(nv) : 0;
+    return `<div class="ben-card ${nv ? 'ativo' : ''}"><span class="ben-icone">${q.icone}</span>
+      <div class="ben-info"><strong>${q.nome}${nv ? ` · nível ${nv}/3` : ''}</strong><small>${q.desc}.${outra ? ' Treinar esta dispensa a equipe atual.' : ''}</small></div>
+      ${nv >= 3 ? '<span class="org-ok">✓ Elite</span>' : `<button class="btn-mini" data-pvp-treinar="${id}" ${estado.dinheiro < custo ? 'disabled' : ''}>${nv ? 'Treinar' : 'Contratar'} ${fmt(custo)}</button>`}</div>`;
+  }).join('')}</div>`;
+}
+
 // ---------- aba do painel Império ----------
 function htmlInvasoes() {
   if (!pvpLiberado()) return `<div class="aviso">🔒 Libera no nível ${PVP.nivel} da carreira. Você está no nível ${estado.metas.nivel}.</div>
@@ -173,7 +215,8 @@ function htmlInvasoes() {
     <p class="sub-card">Topa o risco? Entrando, você aparece na lista para outros jogadores (apelido, nível, caixa e nível de defesa) e pode invadir quem também entrou. Dá para sair quando quiser.</p>
     <div class="acoes"><button class="btn btn-primario" id="pvp-entrar">🦹 Entrar nas invasões</button></div>
     ${pvpErro ? `<div class="aviso">⚠️ ${esc(pvpErro)}</div>` : ''}
-    <h4>Defesas</h4>${blocoDefesa}`;
+    <h4>Defesas</h4>${blocoDefesa}
+    <h4>⚔️ Equipe de ataque</h4>${htmlEquipeAtaque()}`;
 
   const prox = proximaInvasao(), espera = prox - Date.now();
   const alvos = (pvpAlvos || []).map(a => {
@@ -181,11 +224,12 @@ function htmlInvasoes() {
     return `<li class="pvp-alvo">
       <span class="pvp-on ${alvoOnline(a) ? 'sim' : ''}" title="${alvoOnline(a) ? 'Jogando agora: o dono vai sair na mão com você' : 'Fora do jogo'}"></span>
       <span class="rk-nome"><strong>${esc(a.apelido || '?')}</strong><small>Nível ${a.nivel || 0} · caixa ≈${fmt(a.caixa || 0)} · ${rotuloDefesa(a.defesa || 0)}${a.cofre ? ' · 🔐 cofre' : ''}${alvoOnline(a) ? ' · 🥊 na loja agora' : ''}</small></span>
+      <button class="btn-mini" data-visitar="${esc(a.id)}" data-apelido="${esc(a.apelido || '')}" title="Visitar o escritório">👀</button>
       ${bloqueio ? `<small class="pvp-bloq">${bloqueio}</small>`
         : `<button class="btn-mini" data-pvp-invadir="${esc(a.id)}" ${espera > 0 ? 'disabled' : ''}>🦹 Levar até ${fmt(max)}</button>`}
     </li>`;
   }).join('');
-  const hist = p.historico.slice().reverse().map(h => `<li>${h.icone} ${esc(h.texto)}</li>`).join('');
+  const hist = p.historico.slice().reverse().map(h => `<li>${h.icone} ${esc(h.texto)}${h.uid && !h.revidou ? ` <button class="btn-mini" data-pvp-revidar="${esc(h.uid)}" ${espera > 0 ? 'disabled' : ''} title="Invadir de volta quem te roubou">⚔️ Revidar</button>` : ''}</li>`).join('');
   return `
     ${pvpErro ? `<div class="aviso">⚠️ ${esc(pvpErro)}</div>` : ''}
     <div class="org-card">
@@ -197,12 +241,24 @@ function htmlInvasoes() {
     ${alvos ? `<ul class="rk-lista pvp-lista">${alvos}</ul>` : !pvpCarregando ? '<p class="sub-card">Ninguém mais entrou nas invasões ainda. Chame os amigos!</p>' : ''}
     <div class="acoes"><button class="btn" id="pvp-atualizar">🔄 Atualizar lista</button></div>
     ${hist ? `<h4>Últimos acontecimentos</h4><ul class="pvp-hist">${hist}</ul>` : ''}
+    <h4>⚔️ Equipe de ataque</h4>${htmlEquipeAtaque()}
     <h4>Defesas</h4>${blocoDefesa}
     <div class="acoes"><button class="btn btn-perigo" id="pvp-sair">🏳️ Sair das invasões</button></div>`;
 }
 function ligarInvasoes() {
   const q = (sel, fn) => ui.overlay.querySelectorAll(sel).forEach(b => b.onclick = () => fn(b));
   q('[data-pvp-defesa]', b => comprarDefesa(b.dataset.pvpDefesa));
+  q('[data-pvp-treinar]', b => treinarEquipe(b.dataset.pvpTreinar));
+  q('[data-visitar]', b => visitar(b.dataset.visitar, b.dataset.apelido));
+  q('[data-pvp-revidar]', async b => {
+    b.disabled = true;
+    try {
+      const a = await lerPerfil(b.dataset.pvpRevidar);
+      if (!a) { toast('Essa pessoa saiu das invasões. Não dá para revidar.', '🏳️'); return; }
+      if (protegido(a)) { toast(`${a.apelido} está protegido(a) por ${horas(a.protegidoAte - Date.now())}.`, '🛡️'); return; }
+      prepararInvasao(a, true);
+    } catch (e) { pvpErro = erroPvp(e); abrirImperio('pvp'); }
+  });
   q('[data-pvp-plano]', b => { pvpPlano = b.dataset.pvpPlano; abrirImperio(); });
   q('[data-pvp-invadir]', b => { const a = (pvpAlvos || []).find(x => x.id === b.dataset.pvpInvadir); if (a) prepararInvasao(a); });
   const on = (id, fn) => { const b = $(id); if (b) b.onclick = () => { b.disabled = true; fn(); }; };
@@ -217,13 +273,13 @@ function ligarInvasoes() {
 // Um marcador corre na barra; toque em "Agora!" quando ele estiver na faixa verde.
 // A faixa encolhe com a defesa do alvo; com o dono na loja, vira briga (mais rápida).
 let jogoInv = null;
-function prepararInvasao(alvo) {
-  const briga = alvoOnline(alvo), plano = PVP.planos[pvpPlano];
-  const zona = Math.max(0.09, (0.3 - (alvo.defesa || 0) * 0.0017) * plano.zona - (briga ? 0.04 : 0));
+function prepararInvasao(alvo, revide) {
+  const briga = alvoOnline(alvo), plano = PVP.planos[pvpPlano], bon = bonusAtaque(briga);
+  const zona = Math.min(0.5, Math.max(0.09, (0.3 - (alvo.defesa || 0) * 0.0017) * plano.zona - (briga ? 0.04 : 0)) * bon.zona);
   const etapas = briga
     ? ['🥊 O dono te viu! Desvie do primeiro soco', '🥊 Acerte um gancho', '🏃 Pegue o dinheiro e corra']
     : ['📹 Passe pelas câmeras sem ser visto', '🚨 Desligue o alarme', '🔓 Abra o caixa'];
-  jogoInv = { alvo, briga, plano: pvpPlano, zona, vel: (briga ? 1.45 : 1.1) + (alvo.defesa || 0) * 0.006, etapas, rodada: 0, acertos: 0, pos: 0, dir: 1, centro: 0.5, rodando: false, raf: 0 };
+  jogoInv = { alvo, briga, plano: pvpPlano, zona, vel: ((briga ? 1.45 : 1.1) + (alvo.defesa || 0) * 0.006) * bon.vel, etapas, revide: !!revide, rodada: 0, acertos: 0, pos: 0, dir: 1, centro: 0.5, rodando: false, raf: 0 };
   desenharInvasao();
 }
 function desenharInvasao(msg) {
@@ -232,6 +288,7 @@ function desenharInvasao(msg) {
     <div class="card card-invasao">
       <h2>${j.briga ? '🥊 Saindo na mão!' : '🦹 Invasão'}</h2>
       <p class="sub-card">Alvo: <strong>${esc(a.apelido)}</strong> · ${rotuloDefesa(a.defesa || 0)}${j.briga ? ' · <b>o dono está na loja!</b>' : ''}</p>
+      ${eqAtaque() && eqAtaque().nivel ? `<p class="rk-letra">${EQUIPES_ATAQUE[eqAtaque().tipo].icone} ${EQUIPES_ATAQUE[eqAtaque().tipo].nome} (nível ${eqAtaque().nivel}) está com você${j.revide ? '. ⚔️ É revide!' : ''}</p>` : j.revide ? '<p class="rk-letra">⚔️ É revide!</p>' : ''}
       <div class="inv-placar">${j.etapas.map((e, i) => `<span class="${i < j.rodada ? (j.res && j.res[i] ? 'ok' : 'erro') : i === j.rodada ? 'atual' : ''}">${i + 1}</span>`).join('')}</div>
       ${j.rodada < 3 ? `<p class="inv-etapa">${j.etapas[j.rodada]}</p>
         <div class="inv-barra" id="inv-barra"><div class="inv-zona" style="left:${(j.centro - j.zona / 2) * 100}%;width:${j.zona * 100}%"></div><div class="inv-marca" id="inv-marca"></div></div>
@@ -285,7 +342,7 @@ document.addEventListener('keydown', e => {
 async function concluirInvasao(sucesso) {
   const j = jogoInv, a = j.alvo, plano = PVP.planos[j.plano];
   const valor = sucesso ? Math.floor(maximoDe(a) * plano.parte)
-    : Math.min(Math.floor(caixaPublico() * PVP.multa), Math.round((a.caixa || 0) * 0.02) + 5000);
+    : Math.floor(Math.min(Math.floor(caixaPublico() * PVP.multa), Math.round((a.caixa || 0) * 0.02) + 5000) * bonusAtaque(j.briga).fuga);
   const invId = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
   try {
     await commitar([
@@ -306,6 +363,7 @@ async function concluirInvasao(sucesso) {
     return;
   }
   delete pvp().emAndamento;
+  pvp().historico.forEach(h => { if (h.uid === a.id) h.revidou = true; });   // v1.39: já foi à forra
   if (sucesso) {
     estado.dinheiro += valor;
     stat('invasoes');
@@ -331,8 +389,8 @@ async function concluirInvasao(sucesso) {
     </div>`);
   $('inv-ok').onclick = () => abrirImperio('pvp');
 }
-function anotarPvp(icone, texto) {
-  pvp().historico.push({ icone, texto, dia: estado.dia });
+function anotarPvp(icone, texto, uid) {
+  pvp().historico.push({ icone, texto, dia: estado.dia, ...(uid ? { uid } : {}) });
   pvp().historico = pvp().historico.slice(-12);
 }
 
@@ -354,7 +412,7 @@ async function processarInvasoesSofridas() {
         estado.dinheiro -= perda;
         pvp().ultimoRoubo = Date.now();
         protegerAte = Date.now() + PVP.protecaoH * 3600e3;
-        linhas.push([inv.briga ? '🥊' : '🦹', inv.briga ? `${quem} entrou na loja, você saiu na mão e perdeu: levou ${fmt(perda)}` : `${quem} invadiu sua empresa e levou ${fmt(perda)}`]);
+        linhas.push([inv.briga ? '🥊' : '🦹', inv.briga ? `${quem} entrou na loja, você saiu na mão e perdeu: levou ${fmt(perda)}` : `${quem} invadiu sua empresa e levou ${fmt(perda)}`, inv.de]);
       } else if (inv.resultado === 'pego') {
         if (Date.now() - pvp().ultimaIndenizacao < 24 * 3600e3) { linhas.push(['🚔', `${quem} foi pego tentando te invadir`]); continue; }
         const ganho = Math.round(inv.valor || 0);
@@ -363,7 +421,7 @@ async function processarInvasoesSofridas() {
         linhas.push([inv.briga ? '🥊' : '🚔', inv.briga ? `${quem} tentou te roubar, mas você saiu na mão e botou para correr! Indenização: +${fmt(ganho)}` : `${quem} foi pego pelas suas defesas! Indenização: +${fmt(ganho)}`]);
       }
     }
-    linhas.forEach(([ic, t]) => { anotarPvp(ic, t); registrar(`${ic} ${t}.`); });
+    linhas.forEach(([ic, t, uid]) => { anotarPvp(ic, t, uid); registrar(`${ic} ${t}.`); });
     salvar(); render();
     // apaga as invasões já vistas e, se foi roubado, liga a proteção de 24 h
     const token = await tokenValido();

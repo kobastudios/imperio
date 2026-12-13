@@ -147,6 +147,7 @@ async function enviarPontuacao() {
     delete fields.temporada; delete fields.crescimento;
     await chamar(`${URL_DOCS()}/ranking/${rk.uid}`, { fields }, { metodo: 'PATCH', headers: { Authorization: `Bearer ${await tokenValido()}` } });
   }
+  if (typeof publicarEscritorio === 'function') publicarEscritorio().catch(() => {});   // v1.39: planta para as visitas
   rk.ultimoEnvio = Date.now(); salvarRk();
   return true;
 }
@@ -170,6 +171,7 @@ async function apagarMeusDados(conta) {
   const token = await tokenValido();
   await fetch(`${URL_DOCS()}/ranking/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
   await fetch(`${URL_DOCS()}/pvp/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});   // sai das invasões também
+  await fetch(`${URL_DOCS()}/escritorios/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});   // e tira o escritório das visitas
   if (estado && estado.pvp) { estado.pvp.ativo = false; salvar(); }
   if (conta) await chamar(URL_AUTH('delete'), { idToken: token });
   sairRanking();
@@ -205,7 +207,7 @@ function abrirRanking(voltar) {
         <input type="url" id="rk-link" class="campo" placeholder="Cole aqui o link do email" autocomplete="off">
         <button class="btn" id="rk-colar">Entrar com o link</button>
       </div>` : ''}
-      <p class="rk-letra">🔒 O email serve só para entrar e nunca aparece no ranking: lá só vai o apelido que você escolher, seu nível, seu ramo e seu patrimônio. Dá para apagar tudo quando quiser. Mais detalhes na política de privacidade.</p>`;
+      <p class="rk-letra">🔒 O email serve só para entrar e nunca aparece no ranking: lá só vai o apelido que você escolher, seu nível, seu ramo, seu patrimônio e a decoração do seu escritório (para as visitas). Dá para apagar tudo quando quiser. Mais detalhes na política de privacidade.</p>`;
   } else if (!rk.apelido) {
     corpo = `
       <p class="sub-card">Conectado${rk.email ? ` como ${esc(rk.email)}` : ''}. Agora escolha como você vai aparecer no ranking:</p>
@@ -232,6 +234,7 @@ function abrirRanking(voltar) {
           <span class="rk-pos">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
           <span class="rk-nome"><strong>${esc(l.apelido || '?')}</strong><small>${esc(l.icone || '')} Nível ${l.nivel || 0} · ${temp ? fmt(l.pontos || 0) : esc(l.titulo || '')}${l.dificuldade && l.dificuldade !== 'normal' ? ` · ${esc(l.dificuldade)}` : ''}</small></span>
           <span class="rk-pontos">${temp ? pct(l.crescimento) : fmt(l.pontos || 0)}</span>
+          ${l.uid !== eu ? `<button class="btn-mini rk-visitar" data-visitar="${esc(l.uid)}" data-apelido="${esc(l.apelido || '')}" title="Visitar o escritório">👀</button>` : '<span class="rk-visitar"></span>'}
         </li>`).join('')}</ol>` : !rkCarregando && !rkErro ? `<p class="sub-card">${temp ? 'Ninguém pontuou nesta temporada ainda. Feche um mês no jogo para entrar!' : 'Ninguém no ranking ainda. Seja o primeiro!'}</p>` : ''}
       ${lista.length && minhaPos < 0 ? `<p class="sub-card">Você ainda não está entre os ${RK_LIMITE} primeiros. ${temp ? `Seu crescimento nesta temporada: <strong>${pct(crescimentoTemporada())}</strong>` : `Seu patrimônio: <strong>${fmt(patrimonio())}</strong>`}.</p>` : ''}
       <div class="acoes">
@@ -283,6 +286,7 @@ function abrirRanking(voltar) {
   acao('rk-atualizar', async () => { await enviarPontuacao(); await carregarRanking(); });
   acao('rk-trocar', async () => { delete rk.apelido; salvarRk(); });
   acao('rk-sair', async () => { sairRanking(); rkLista = null; });
+  document.querySelectorAll('[data-visitar]').forEach(b => b.onclick = () => { rkErro = ''; visitar(b.dataset.visitar, b.dataset.apelido); });
   document.querySelectorAll('[data-rk-aba]').forEach(b => b.onclick = () => {
     if (rkAba === b.dataset.rkAba) return;
     rkAba = b.dataset.rkAba; rkLista = null; rkErro = ''; abrirRanking(voltar);

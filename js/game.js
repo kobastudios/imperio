@@ -84,7 +84,7 @@ function salvar() {
 let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
-  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives(); garantirEstadoFreelas(); garantirEstadoGrupo(); if (typeof garantirEstadoBolsa === 'function') garantirEstadoBolsa(); if (typeof garantirEstadoPvp === 'function') garantirEstadoPvp();   // invasao.js carrega depois do game.js
+  garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives(); garantirEstadoFreelas(); garantirEstadoGrupo(); if (typeof garantirEstadoBolsa === 'function') garantirEstadoBolsa(); if (typeof garantirEstadoPvp === 'function') garantirEstadoPvp(); if (typeof garantirEstadoVisitas === 'function') garantirEstadoVisitas();   // invasao.js carrega depois do game.js
   garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
 }
 garantirTudo();
@@ -97,7 +97,8 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;'
 const GRAUS = ['muito baixo', 'baixo', 'médio', 'alto', 'muito alto'];
 const barra = (n, tipo) => `<span class="nota nota-${tipo}" title="${n} de 5"><span class="nota-pts">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span><em>${GRAUS[n - 1] || ''}</em></span>`;
 const segAtual = () => SEGMENTOS.find(s => s.id === estado.segmento);
-const emJogo = () => !naTitulo && estado.etapa === 'jogo';
+let visitaAtual = null;   // v1.39: escritório de outro jogador aberto (visita.js)
+const emJogo = () => !naTitulo && !visitaAtual && estado.etapa === 'jogo';
 const ocupado = () => !ui.overlay.classList.contains('oculto') || !ui.dialogo.classList.contains('oculto');
 
 function registrar(texto) { estado.diario.unshift({ dia: estado.dia, texto }); }
@@ -127,6 +128,7 @@ function marcadorAtual() {
 }
 
 function render() {
+  if (visitaAtual && typeof renderVisita === 'function') { renderVisita(); return; }
   const jogando = emJogo();
   ui.hud.classList.toggle('oculto', !jogando);
   ui.objetivos.classList.toggle('oculto', !jogando || obraAberta);

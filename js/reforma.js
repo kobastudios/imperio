@@ -83,6 +83,7 @@ function tilesOcupados(semLugarVoce = false) {
 // v1.35: se um móvel ocupar o seu lugar ao lado da mesa do tio, você fica no quadrado livre mais perto dele
 // (devolve null quando o lugar de sempre está livre ou tem a cadeira)
 function lugarVoceAlternativo(mt) {
+  if (visitaAtual) return null;   // v1.39: na visita, o dono fica no lugar dele
   const [lx, ly] = lugarVoce(mt.x, mt.y, mt.rot), ocup = tilesOcupados(true);
   if (!(lx < 0 || ly < 0 || lx >= TW() || ly >= TD() || ocup.has(`${lx},${ly}`)) || estado.moveis.some(m => m.tipo === 'cadeira' && m.x === lx && m.y === ly)) return null;
   const [w, d] = tamanhoMovel(defMovel('mesaTio'), mt.rot);

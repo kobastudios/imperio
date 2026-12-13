@@ -84,6 +84,36 @@ service cloud.firestore {
           || (request.resource.data.resultado == 'pego'
               && request.resource.data.valor <= perfilDepois(request.auth.uid).caixa * 0.05));
     }
+    // ---------- visitas (v1.39) ----------
+    // planta do escritório: todo mundo vê; só o dono publica
+    match /escritorios/{uid} {
+      allow read: if true;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if logadoComo(uid)
+        && request.resource.data.keys().hasOnly(['apelido', 'nivel', 'seg', 'empresa', 'sala', 'atualizado'])
+        && request.resource.data.apelido is string
+        && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
+        && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
+        && request.resource.data.seg is string && request.resource.data.seg.size() <= 20
+        && request.resource.data.empresa is string && request.resource.data.empresa.size() <= 40
+        && request.resource.data.sala is string && request.resource.data.sala.size() <= 40000
+        && request.resource.data.atualizado == request.time;
+    }
+    // "dar uma força": 1 por dupla por dia (o nome do documento leva a data do servidor)
+    match /ajudas/{id} {
+      allow read: if request.auth != null
+        && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+      allow delete: if request.auth != null && resource.data.para == request.auth.uid;
+      allow create: if logadoComo(request.resource.data.de)
+        && request.resource.data.keys().hasOnly(['de', 'apelidoDe', 'para', 'criado'])
+        && request.resource.data.para is string
+        && request.resource.data.de != request.resource.data.para
+        && request.resource.data.apelidoDe is string && request.resource.data.apelidoDe.size() <= 20
+        && request.resource.data.criado == request.time
+        && exists(/databases/$(database)/documents/escritorios/$(request.resource.data.para))
+        && id == request.resource.data.de + '_' + request.resource.data.para + '_'
+          + string(request.time.year() * 10000 + request.time.month() * 100 + request.time.day());
+    }
     // todo o resto fica fechado
     match /{document=**} {
       allow read, write: if false;
