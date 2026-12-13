@@ -63,8 +63,10 @@ const Iso3D = (() => {
     plano: compartilhar(new T3.PlaneGeometry(1, 1)),
   };
 
+  const corViva = cor => { const c = new T3.Color(cor), h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(1, h.s * 1.18 + 0.04), Math.min(0.92, h.l * 1.03)); return c; };   // v1.47: móveis com cor mais viva
   function material(cor, o = {}) {
     const mapa = o.map || null;
+    if (o.estilo) { cor = corViva(cor); if (o.metal) o = { ...o, metal: o.metal * 0.65, rough: Math.max(o.rough ?? 0.72, 0.3) }; }
     // texturas de madeira e tecido também viram relevo (bump), para a luz "pegar" no veio e na trama
     const relevo = o.bump || (mapa && mapa.userData.relevo ? mapa : null);
     return new T3.MeshStandardMaterial({
@@ -100,10 +102,10 @@ const Iso3D = (() => {
     return (GEO_FIG[nome] = geo);
   }
   const GEO_ARRED = new Map();
-  function geoArredondada(w, h, d) {
-    const chave = `${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}`;
+  function geoArredondada(w, h, d, raio = 0.03) {
+    const chave = `${w.toFixed(3)}|${h.toFixed(3)}|${d.toFixed(3)}|${raio}`;
     if (GEO_ARRED.has(chave)) return GEO_ARRED.get(chave);
-    const r = Math.min(0.03, Math.min(w, h, d) * 0.2), sw = w - 2 * r, sh = h - 2 * r, rc = Math.min(r * 0.6, sw / 2, sh / 2);
+    const r = Math.min(raio, Math.min(w, h, d) * 0.2), sw = w - 2 * r, sh = h - 2 * r, rc = Math.min(r * 0.6, sw / 2, sh / 2);
     const s = new T3.Shape(), x0 = -sw / 2, y0 = -sh / 2;
     s.moveTo(x0 + rc, y0); s.lineTo(x0 + sw - rc, y0); s.quadraticCurveTo(x0 + sw, y0, x0 + sw, y0 + rc);
     s.lineTo(x0 + sw, y0 + sh - rc); s.quadraticCurveTo(x0 + sw, y0 + sh, x0 + sw - rc, y0 + sh);
@@ -119,7 +121,7 @@ const Iso3D = (() => {
   // Caixa no espaço do jogo: canto (x, y, z) e tamanho (w, d, h)
   function caixa(pai, x, y, z, w, d, h, cor, o = {}) {
     const arred = o.arred !== false && o.sombra !== false && Math.min(w, h, d) >= 0.035;
-    const m = malha(arred ? geoArredondada(w, h, d) : GEO.box, o.mat || material(cor, o), pai, o.sombra !== false);
+    const m = malha(arred ? geoArredondada(w, h, d, o.estilo ? 0.055 : 0.03) : GEO.box, o.mat || material(cor, o), pai, o.sombra !== false);
     if (!arred) m.scale.set(w, h, d);
     m.position.set(x + w / 2, z + h / 2, y + d / 2);
     return m;
@@ -993,9 +995,9 @@ const Iso3D = (() => {
       C(0.5, 0.5, 0.1, 0.028, 0.28, '#9aa1ad', { metal: 0.85, rough: 0.2 });
       // assento estofado e encosto curvo
       B(0.2, 0.18, 0.38, 0.6, 0.6, 0.05, '#25272c', preto);
-      B(0.22, 0.2, 0.42, 0.56, 0.56, 0.09, '#2e6fd8', { map: texTecido() });
+      B(0.22, 0.2, 0.42, 0.56, 0.56, 0.09, (CLARO ? '#33508a' : '#2e6fd8'), { map: texTecido() });
       B(0.47, 0.74, 0.42, 0.06, 0.06, 0.2, '#25272c', preto);
-      const enc = B(0.24, 0.72, 0.58, 0.52, 0.09, 0.56, '#2e6fd8', { map: texTecido() }); enc.rotation.x = 0.08;
+      const enc = B(0.24, 0.72, 0.58, 0.52, 0.09, 0.56, (CLARO ? '#33508a' : '#2e6fd8'), { map: texTecido() }); enc.rotation.x = 0.08;
       B(0.28, 0.79, 0.64, 0.44, 0.03, 0.46, '#25272c', preto);
       // braços
       [0.17, 0.77].forEach(u => { B(u, 0.42, 0.42, 0.04, 0.05, 0.2, '#25272c', preto); B(u - 0.01, 0.3, 0.6, 0.07, 0.3, 0.04, '#25272c', preto); });
@@ -2337,7 +2339,7 @@ const Iso3D = (() => {
     const def = defMovel(tipo), g = new T3.Group(), m0 = new T3.Group();
     if (!def || !DESENHOS[tipo]) return g;
     g.add(m0);
-    const aplicar = op => o.fantasma ? { ...op, opac: 0.6, depthWrite: false } : op;
+    const aplicar = op => { const e = CLARO ? { ...op, estilo: true } : op; return o.fantasma ? { ...e, opac: 0.6, depthWrite: false } : e; };
     const B = (u, v, z, lu, lv, h, c, op = {}) => caixa(m0, u, v, z, lu, lv, h, c, aplicar(op));
     const C = (u, v, z, r, h, c, op = {}) => {
       const m = cilindro(m0, u, v, z, r, h, c, aplicar(op));
