@@ -15,7 +15,9 @@ const Estatisticas = (() => {
   const configurado = () => !!(typeof FIREBASE !== 'undefined' && FIREBASE.measurementId);
   const TERMOS_VERSAO = 1;
   const termosAceitos = () => (cfg.termos || 0) >= TERMOS_VERSAO;
-  const ligado = () => configurado() && termosAceitos() && cfg.estatisticas !== false;
+  // v1.61: cópia de desenvolvimento no computador local não conta como jogador real
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.protocol === 'file:';
+  const ligado = () => !local && configurado() && termosAceitos() && cfg.estatisticas !== false;
 
   // de onde o jogo está rodando: app da Play Store (TWA), app instalado (PWA) ou navegador
   const plataforma = (() => {
