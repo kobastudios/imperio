@@ -1,8 +1,10 @@
 // =============================================================
 //  ESTATÍSTICAS (v1.40) — Firebase Analytics (Google Analytics 4).
-//  Só liga quando:
-//   1. FIREBASE.measurementId está preenchido (config.js), e
-//   2. o jogador respondeu "pode" no aviso (cfg.estatisticas === true).
+//  v1.42: modelo dos grandes estúdios — ligado por padrão (interesse
+//  legítimo, LGPD art. 7º IX), com desligar em Configurações. Liga quando:
+//   1. FIREBASE.measurementId está preenchido (config.js),
+//   2. o jogador aceitou os Termos na entrada (cfg.termos), e
+//   3. não desligou (cfg.estatisticas !== false; quem recusou antes continua desligado).
 //  Sem sinais do Google nem anúncios personalizados; nada de nome,
 //  email ou texto digitado: só eventos do jogo (ramo, nível, etc.).
 //  DAU/MAU/retenção saem prontos no console do Firebase › Analytics.
@@ -11,7 +13,9 @@
 const Estatisticas = (() => {
   let carregado = false;
   const configurado = () => !!(typeof FIREBASE !== 'undefined' && FIREBASE.measurementId);
-  const ligado = () => configurado() && cfg.estatisticas === true;
+  const TERMOS_VERSAO = 1;
+  const termosAceitos = () => (cfg.termos || 0) >= TERMOS_VERSAO;
+  const ligado = () => configurado() && termosAceitos() && cfg.estatisticas !== false;
 
   // de onde o jogo está rodando: app da Play Store (TWA), app instalado (PWA) ou navegador
   const plataforma = (() => {
@@ -62,32 +66,34 @@ const Estatisticas = (() => {
     }
   }
 
-  // v1.41: janela na entrada do jogo que só fecha com uma resposta (não fecha no fundo nem no Esc).
-  // Aparece uma vez para todo mundo — novos e quem já jogava, inclusive quem tinha dito "Não" no aviso antigo.
-  // Recusar continua possível ("Agora não"): o consentimento precisa ser livre (LGPD).
-  const PERGUNTA_VERSAO = 2;
-  function perguntar() {
-    if (!configurado() || document.querySelector('.overlay-estat')) return;
-    if ((cfg.estatPergunta || 0) >= PERGUNTA_VERSAO) return;
-    if (cfg.estatisticas === true) { cfg.estatPergunta = PERGUNTA_VERSAO; salvarCfg(); return; }   // já ajuda: nada a perguntar
+  // v1.42: tela de Termos e Privacidade na entrada, como nos grandes jogos de celular.
+  // Aparece uma vez para todo mundo (e de novo só se TERMOS_VERSAO subir); só fecha em "Aceitar e jogar".
+  // As estatísticas ligam junto, salvo para quem já tinha recusado; desligar fica em Configurações.
+  function pedirTermos() {
+    if (termosAceitos() || document.querySelector('.overlay-estat')) return;
     const el = document.createElement('div');
     el.className = 'overlay overlay-estat';
     el.setAttribute('role', 'dialog');
     el.setAttribute('aria-modal', 'true');
     el.innerHTML = `<div class="card card-estat">
-        <div class="card-emoji">📊</div>
-        <h2>Ajude a melhorar o jogo</h2>
-        <p>Podemos receber <strong>estatísticas anônimas</strong> de como você joga, como o ramo escolhido, até que nível chegou e se algo deu erro?</p>
-        <p class="estat-letra">Nada de nome, email ou o que você digita. Você pode mudar isso quando quiser em Configurações. <a href="politica-privacidade.html#estatisticas" target="_blank" rel="noopener">Saiba mais</a></p>
-        <button class="btn btn-primario btn-grande" data-estat="1">👍 Pode, quero ajudar</button>
-        <button class="btn-link estat-nao" data-estat="0">Agora não</button>
+        <div class="card-emoji">🏢</div>
+        <h2>Antes de começar</h2>
+        <p>Ao jogar, você concorda com os <a href="termos.html" target="_blank" rel="noopener">Termos de Uso</a> e a <a href="politica-privacidade.html" target="_blank" rel="noopener">Política de Privacidade</a>.</p>
+        <ul class="estat-lista">
+          <li>💾 Seu progresso fica guardado no seu aparelho.</li>
+          ${configurado() ? `<li>📊 Coletamos <strong>estatísticas anônimas</strong> de uso para melhorar o jogo e corrigir erros. Nada de nome, email ou o que você digita. Dá para desligar em <strong>⚙️ Configurações</strong>.</li>` : ''}
+          <li>🎂 O jogo é para maiores de 13 anos.</li>
+        </ul>
+        <button class="btn btn-primario btn-grande" id="termos-ok">Aceitar e jogar</button>
       </div>`;
     document.body.appendChild(el);
-    el.querySelectorAll('[data-estat]').forEach(b => b.onclick = () => {
-      cfg.estatPergunta = PERGUNTA_VERSAO;
-      escolher(b.dataset.estat === '1');
+    $('termos-ok').onclick = () => {
+      cfg.termos = TERMOS_VERSAO;
+      delete cfg.estatPergunta;   // pergunta da v1.41, não é mais usada
+      salvarCfg();
       el.remove();
-    });
+      if (ligado()) { carregar(); evento('termos_aceitos'); }
+    };
   }
 
   // erros de JavaScript viram eventos "exception" (o "crash" do jogo na web)
@@ -99,7 +105,7 @@ const Estatisticas = (() => {
     evento('exception', { description: `${String(e.message).slice(0, 80)} @${onde}`.slice(0, 100), fatal: false });
   });
 
-  window.addEventListener('load', () => { carregar(); setTimeout(perguntar, 1200); });
+  window.addEventListener('load', () => { carregar(); setTimeout(pedirTermos, 1200); });
   return { evento, propriedades, escolher, ligado, configurado, plataforma };
 })();
 const evento = (nome, params) => Estatisticas.evento(nome, params);

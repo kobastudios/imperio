@@ -1160,7 +1160,7 @@ button { touch-action: manipulation; }
 .visita-acoes { display: flex; gap: .4rem; flex-wrap: wrap; }
 .visita-nota { width: 100%; text-align: center; opacity: .75; font-size: .75rem; }
 .rk-visitar { min-width: 2rem; margin-left: .3rem; }
-/* v1.41: janela das estatísticas (precisa de resposta) */
+/* v1.42: tela de Termos e Privacidade na entrada (precisa aceitar) */
 .overlay-estat { z-index: 60; background: rgba(30, 26, 44, .6); }
 .card-estat { max-width: 420px; display: grid; gap: .7rem; justify-items: center; }
 .card-estat h2 { color: var(--laranja); margin: 0; }
@@ -1168,7 +1168,8 @@ button { touch-action: manipulation; }
 .card-estat .estat-letra { font-size: .85rem; color: var(--tinta-2); }
 .card-estat .estat-letra a { color: inherit; }
 .card-estat .btn-grande { width: 100%; margin-top: .3rem; }
-.card-estat .estat-nao { font-size: .85rem; color: var(--tinta-2); font-weight: 500; }
+.card-estat .estat-lista { list-style: none; padding: 0; margin: 0; display: grid; gap: .45rem; text-align: left; font-size: .9rem; }
+.card-estat a { color: var(--azul); font-weight: 600; }
 /* v1.40: painel do desenvolvedor */
 .home-versao { cursor: default; user-select: none; }
 .dev-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .5rem; margin: .6rem 0; }

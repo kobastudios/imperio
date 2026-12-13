@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '1.41';
+const VERSAO_APP = '1.42';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -74,7 +74,7 @@ function abrirConfiguracoes(voltar) {
       </div>` : ''}
       ${typeof Estatisticas !== 'undefined' && Estatisticas.configurado() ? `<div class="cfg-linha cfg-chave">
         <label for="cfg-estat">📊 Enviar estatísticas anônimas</label>
-        <input type="checkbox" id="cfg-estat" ${cfg.estatisticas === true ? 'checked' : ''}>
+        <input type="checkbox" id="cfg-estat" ${cfg.estatisticas !== false ? 'checked' : ''}>
       </div>` : ''}
       <div class="cfg-linha cfg-chave">
         <label>💾 Backup do progresso</label>
@@ -101,7 +101,7 @@ function abrirConfiguracoes(voltar) {
     if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
   });
   if ($('cfg-vibrar')) $('cfg-vibrar').onchange = e => { cfg.vibracao = e.target.checked; salvarCfg(); vibrar('conquista'); };
-  if ($('cfg-estat')) $('cfg-estat').onchange = e => { cfg.estatPergunta = 2; Estatisticas.escolher(e.target.checked); const a = document.querySelector('.overlay-estat'); if (a) a.remove(); };
+  if ($('cfg-estat')) $('cfg-estat').onchange = e => { Estatisticas.escolher(e.target.checked); };
   $('cfg-backup').onclick = () => abrirBackup(voltar);
   $('cfg-apagar').onclick = () => {
     $('cfg-perigo').innerHTML = `

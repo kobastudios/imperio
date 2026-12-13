@@ -26,7 +26,7 @@ function abrirSobre(voltar) {
       </div>
       ${emJogo() && dif().ordem > 0 ? `<div class="sobre-dif"><small>Está difícil demais? Dá para baixar a dificuldade (não tem volta).</small><div class="acoes">${Object.entries(DIFICULDADES).filter(([, d]) => d.ordem < dif().ordem).map(([id, d]) => `<button class="btn-mini" data-baixar="${id}">${d.icone} Mudar para ${d.nome}</button>`).join('')}</div></div>` : ''}
       <div class="acoes"><button class="btn" id="sb-feedback">💬 Enviar feedback</button><button class="btn btn-fundador" id="sb-fundador">👑 Pacote Fundador</button></div>
-      <p class="sobre-copy">© ${new Date().getFullYear()} ${ESTUDIO}. Todos os direitos reservados.<br><a href="politica-privacidade.html" target="_blank" rel="noopener">Política de privacidade</a></p>
+      <p class="sobre-copy">© ${new Date().getFullYear()} ${ESTUDIO}. Todos os direitos reservados.<br><a href="politica-privacidade.html" target="_blank" rel="noopener">Política de privacidade</a> · <a href="termos.html" target="_blank" rel="noopener">Termos de uso</a></p>
       <div class="acoes"><button class="btn" id="sb-voltar">← Voltar</button></div>
     </div>`, voltar ? '' : 'fechavel');
   $('sb-voltar').onclick = () => voltar ? voltar() : fecharOverlay();
