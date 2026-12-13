@@ -2410,14 +2410,15 @@ const Iso3D = (() => {
       const golaTee = malha(GEO_P.gola, material('#f7f4ee', fosco), g); golaTee.rotation.x = Math.PI / 2; golaTee.scale.set(0.92, prof / 0.74 * 0.92, 1); golaTee.position.y = 1.235;
     }
     if (o.avental) {
-      const branco = material('#fbfbf7', fosco);
+      const corAv = typeof o.avental === 'string' ? o.avental : '#fbfbf7';   // v1.49: avental na cor do uniforme do ramo
+      const branco = material(corAv, fosco);
       const av = malha(GEO_P.avental, branco, g); av.scale.set(corpo, 1, prof); av.position.y = TRONCO_Y;
-      const bolso = malha(GEO.box, material('#e9e6de', fosco), g); bolso.scale.set(0.16 * corpo, 0.07, 0.01); bolso.position.set(0, 0.62, 0.172 * prof + 0.008);
+      const bolso = malha(GEO.box, material('#' + new T3.Color(corAv).multiplyScalar(0.9).getHexString(), fosco), g); bolso.scale.set(0.16 * corpo, 0.07, 0.01); bolso.position.set(0, 0.62, 0.172 * prof + 0.008);
       if (o.crachaCor) { const c = malha(GEO.box, material(o.crachaCor), g); c.scale.set(0.05, 0.034, 0.01); c.position.set(0.075 * corpo, 1.09, frente + 0.012); c.rotation.x = -0.12; }
     }
     const bracos = [-1, 1].map(s => {
       const piv = new T3.Group(); piv.position.set(s * (0.175 * corpo + 0.035), OMBRO, 0); g.add(piv);
-      const manga = malha(GEO_P.manga, roupa, piv); manga.position.y = -0.07;     // manga curta
+      const manga = malha(GEO_P.manga, o.regata ? pele : roupa, piv); manga.position.y = -0.07;     // manga curta (regata: ombro de fora)
       const b = malha(GEO_P.braco, pele, piv); b.position.y = -0.25;
       const mao = malha(GEO_P.esf, pele, piv); mao.scale.set(0.05, 0.062, 0.045); mao.position.y = -0.47;
       const ded = malha(GEO_P.esf, pele, piv); ded.scale.set(0.02, 0.03, 0.02); ded.position.set(-s * 0.035, -0.45, 0.025);   // polegar
@@ -2504,6 +2505,25 @@ const Iso3D = (() => {
       celular = malha(GEO.box, material('#111', { emis: 0x2266aa, emisI: 0.5, rough: 0.2 }), bracos[1]); celular.scale.set(0.065, 0.13, 0.014); celular.position.set(0, -0.52, 0.055);
       const bone = malha(GEO_P.cabelo, material('#d9578f', fosco), cabeca); bone.rotation.x = -0.2; bone.position.y = 0.035; bone.scale.setScalar(1.06);
       const aba = malha(GEO_P.esf, material('#d9578f', fosco), cabeca); aba.scale.set(0.15, 0.012, 0.12); aba.position.set(0, 0.105, 0.2);
+    }
+    // v1.49: peças de uniforme de cada ramo
+    if (o.toalha) {   // toalha no ombro (academia)
+      const tw = material(o.toalha, fosco);
+      const t1 = malha(geoArredondada(0.11, 0.03, 0.34), tw, g); t1.position.set(-0.13 * corpo, 1.255, 0); t1.rotation.z = 0.35;
+      const t2 = malha(geoArredondada(0.1, 0.2, 0.025), tw, g); t2.position.set(-0.11 * corpo, 1.12, frente + 0.01);
+    }
+    if (o.touca) {   // touca de cozinha (marmitas)
+      const tc = malha(GEO_P.cabelo, material(o.touca, fosco), cabeca); tc.rotation.x = -0.8; tc.position.set(0, 0.03, -0.01); tc.scale.set(1.12, 1.08, 1.12);
+    }
+    if (o.bone) {   // boné com aba
+      const cb = material(o.bone, fosco);
+      const bn = malha(GEO_P.cabelo, cb, cabeca); bn.rotation.x = -0.75; bn.position.set(0, 0.035, -0.01); bn.scale.setScalar(1.09);
+      const ab = malha(GEO_P.esf, cb, cabeca); ab.scale.set(0.15, 0.014, 0.12); ab.position.set(0, 0.13, 0.19); ab.rotation.x = 0.15;
+    }
+    if (o.oculosProtecao) {   // óculos de proteção (assistência)
+      const lente = material('#ffd166', { opac: 0.55, depthWrite: false, rough: 0.2 });
+      const ol = malha(geoArredondada(0.21, 0.06, 0.03), lente, cabeca, false); ol.position.set(0, 0.008, 0.2);
+      const el = malha(GEO.box, material('#2b2f36', fosco), cabeca, false); el.scale.set(0.215, 0.012, 0.012); el.position.set(0, 0.04, 0.205);
     }
     // detalhes de variedade dos clientes comuns
     if (o.extra) {
@@ -2817,7 +2837,10 @@ const Iso3D = (() => {
     modelosEquipe = st.funcionarios.map((f, i) => {
       const h = hashStr(f.cabelo + f.camisa + i);
       const esc = CLARO && f.escritorio;   // escritório: roupa colorida e, em parte do time, fone de ouvido
-      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, calca: CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[h % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06, avental: !esc, crachaCor: '#ff9f1c', extra: esc && h % 3 !== 0 ? 'fones' : null, corExtra: '#2b2f36' });
+      const uni = (CLARO && UNIFORMES[f.ramo]) || {};   // v1.49: uniforme do ramo (freela mantém o colete laranja)
+      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: (!f.freela && uni.camisa) || f.camisa, calca: uni.calca || CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[h % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06,
+        avental: uni.avental !== undefined ? uni.avental : !esc, crachaCor: '#ff9f1c', regata: uni.regata, toalha: uni.toalha, touca: uni.touca, bone: uni.bone, oculosProtecao: uni.oculosProtecao,
+        extra: (uni.fones || (esc && h % 3 !== 0)) ? 'fones' : null, corExtra: '#2b2f36' });
       m.g.position.set(f.x + 0.5, 0, f.y + 0.5);
       m.g.rotation.y = f.olha != null ? f.olha : Math.PI / 4 + ((h % 5) - 2) * 0.15;   // de frente para o móvel que opera
       m.rotBase = m.g.rotation.y; m.posto = [f.x + 0.5, f.y + 0.5];
@@ -2828,6 +2851,17 @@ const Iso3D = (() => {
     });
   }
   const CALCAS_EQ = ['#2f3b52', '#3d3d46', '#2b4c7e'];
+  // v1.49: uniforme de cada ramo (ramos de escritório sem entrada usam roupa própria, sem avental)
+  const UNIFORMES = {
+    cafeteria:   { camisa: '#2f2a28', avental: '#b07a4f' },
+    marmitas:    { camisa: '#f7f4ee', avental: '#2fb36d', touca: '#ffffff' },
+    petshop:     { camisa: '#2ea8e6', avental: '#ffd166', bone: '#2ea8e6' },
+    estetica:    { camisa: '#f28dba', avental: '#fbd3e3' },
+    academia:    { regata: true, toalha: '#ffffff', calca: '#1f2937', avental: false },
+    assistencia: { camisa: '#2b4c7e', calca: '#2b4c7e', oculosProtecao: true, avental: false },
+    lavanderia:  { camisa: '#bfe3f5', avental: '#2ea8e6' },
+    estudio:     { fones: true },
+  };
   const ESTILOS_EQ = ['curto', 'coque', 'longo', 'cacheado', 'curto', 'careca', 'cachosLongos'];
 
   function atualizarFantasma() {

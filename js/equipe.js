@@ -74,7 +74,7 @@ function visuaisEquipe() {
   return postosDetalhados().map(({ tile: t, centro }, i) => {
     const f = equipe()[i] || FREELA_VISUAIS[(i - equipe().length) % FREELA_VISUAIS.length];   // freela: colete laranja
     const olha = centro ? Math.atan2(centro[0] - t[0] - 0.5, centro[1] - t[1] - 0.5) : null;   // de frente para o móvel
-    return { x: t[0], y: t[1], olha, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento) };
+    return { x: t[0], y: t[1], olha, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento), ramo: estado.segmento, freela: i >= equipe().length };
   });
 }
 
