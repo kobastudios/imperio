@@ -215,6 +215,16 @@ const MOVEIS = [
   { id: 'secadora', nome: 'Secadora industrial', icone: '🌀', preco: 1900, w: 1, d: 1, segs: ['lavanderia'], exclusivo: 'lavanderia' },
   { id: 'mesaPassar', nome: 'Tábua de passar', icone: '👕', preco: 700, w: 1, d: 1, segs: ['lavanderia'], exclusivo: 'lavanderia' },
   { id: 'varalRoupas', nome: 'Varal de roupas', icone: '🧦', preco: 600, w: 2, d: 1, segs: ['lavanderia'], exclusivo: 'lavanderia' },
+  // v1.53 · exclusivos de marmitas, estúdio e coworking
+  { id: 'seladora', nome: 'Bancada com seladora de marmitas', icone: '🍱', preco: 1500, w: 1, d: 1, segs: ['marmitas'], exclusivo: 'marmitas' },
+  { id: 'panelao', nome: 'Fogareiro com panelões', icone: '🍲', preco: 1800, w: 1, d: 1, segs: ['marmitas'], exclusivo: 'marmitas' },
+  { id: 'motoEntrega', nome: 'Moto de entrega', icone: '🛵', preco: 2400, w: 2, d: 1, segs: ['marmitas'], exclusivo: 'marmitas' },
+  { id: 'mesaSom', nome: 'Mesa de som', icone: '🎚️', preco: 2600, w: 2, d: 1, segs: ['estudio'], exclusivo: 'estudio' },
+  { id: 'cameraTripe', nome: 'Câmera com softbox', icone: '🎥', preco: 1900, w: 1, d: 1, segs: ['estudio'], exclusivo: 'estudio' },
+  { id: 'paredeAcustica', nome: 'Painel acústico ON AIR', icone: '🔴', preco: 1200, w: 2, d: 1, segs: ['estudio'], exclusivo: 'estudio' },
+  { id: 'mesaCompartilhada', nome: 'Mesa compartilhada', icone: '🪴', preco: 1600, w: 2, d: 1, segs: ['coworking'], exclusivo: 'coworking' },
+  { id: 'lockers', nome: 'Armários pessoais', icone: '🔐', preco: 900, w: 1, d: 1, segs: ['coworking'], exclusivo: 'coworking' },
+  { id: 'muralComunidade', nome: 'Mural da comunidade', icone: '📌', preco: 600, w: 2, d: 1, segs: ['coworking'], exclusivo: 'coworking' },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },

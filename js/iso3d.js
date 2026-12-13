@@ -1676,6 +1676,115 @@ const Iso3D = (() => {
       C(1.08, 0.24, 0.93, 0.035, 0.16, '#2fb36d', { rough: 0.3 });                       // detergente
       C(1.08, 0.24, 1.09, 0.012, 0.04, '#ffffff');
     },
+    // ---------- v1.53 · exclusivos de marmitas, estúdio e coworking ----------
+    seladora({ B, C }) {   // bancada inox com seladora e pilhas de marmitas prontas
+      const inox = { metal: 0.75, rough: 0.3 };
+      [[0.1, 0.2], [0.84, 0.2], [0.1, 0.76], [0.84, 0.76]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.78, '#c9ced6', inox));
+      B(0.06, 0.16, 0.78, 0.88, 0.68, 0.05, '#c9ced6', inox);
+      B(0.12, 0.2, 0.25, 0.76, 0.6, 0.03, '#c9ced6', inox);                                // prateleira de baixo
+      B(0.14, 0.26, 0.83, 0.34, 0.36, 0.22, '#f7f4ee', { rough: 0.35 });                    // seladora
+      B(0.16, 0.28, 1.05, 0.3, 0.32, 0.04, '#e84a5f', { rough: 0.4 });
+      B(0.2, 0.62, 0.88, 0.22, 0.003, 0.05, '#2fd37a', { emis: 0x2fd37a, emisI: 0.7, sombra: false });
+      const marm = (u, v, z) => { B(u, v, z, 0.2, 0.15, 0.06, '#f7efe0', { opac: 0.85, rough: 0.2 }); B(u + 0.02, v + 0.02, z + 0.01, 0.16, 0.11, 0.035, ['#2fb36d', '#ff9f1c', '#e84a5f'][Math.round(u * 10 + z * 10) % 3], { rough: 0.8 }); };
+      [0, 1, 2].forEach(i => { marm(0.58, 0.24, 0.83 + i * 0.065); marm(0.58, 0.48, 0.83 + i * 0.065); });
+      [0, 1].forEach(i => marm(0.2 + i * 0.28, 0.4, 0.28));
+    },
+    panelao({ B, C }) {   // fogareiro industrial com dois panelões
+      const ferro = '#2b2f36';
+      B(0.08, 0.14, 0, 0.84, 0.72, 0.5, ferro, { metal: 0.4, rough: 0.5 });
+      B(0.06, 0.12, 0.5, 0.88, 0.76, 0.04, '#3a3f47', { metal: 0.5, rough: 0.4 });
+      [0.3, 0.7].forEach((u, i) => {
+        C(u, 0.48, 0.54, 0.16, 0.02, '#e8572a', { emis: 0xe8572a, emisI: 0.6, sombra: false });   // chama
+        C(u, 0.48, 0.56, 0.17 - i * 0.02, 0.32 - i * 0.08, '#c9ced6', { metal: 0.8, rough: 0.25 });   // panelão
+        C(u, 0.48, 0.88 - i * 0.08, 0.15 - i * 0.02, 0.01, i ? '#e0a960' : '#c98a4f', { sombra: false });   // comida
+        [-1, 1].forEach(s => B(u + s * (0.18 - i * 0.02) - 0.02, 0.46, 0.8 - i * 0.08, 0.04, 0.04, 0.03, ferro));   // alças
+      });
+      C(0.3, 0.48, 0.95, 0.012, 0.25, '#c98a4f');                                            // concha
+      [0.24, 0.5, 0.76].forEach(u => C(u, 0.87, 0.3, 0.03, 0.03, '#ff9f1c', { deitadoV: true }));   // botões
+    },
+    motoEntrega({ B, C, S, L }) {   // moto de entrega com baú térmico
+      C(0.35, 0.5, 0.2, 0.2, 0.1, '#26282c', { deitadoV: true, rough: 0.7 });               // rodas
+      C(L - 0.35, 0.5, 0.2, 0.2, 0.1, '#26282c', { deitadoV: true, rough: 0.7 });
+      C(0.35, 0.5, 0.2, 0.09, 0.12, '#c9ced6', { deitadoV: true, metal: 0.7 });
+      C(L - 0.35, 0.5, 0.2, 0.09, 0.12, '#c9ced6', { deitadoV: true, metal: 0.7 });
+      B(0.45, 0.38, 0.22, L - 0.95, 0.24, 0.14, '#2b2f36');                                 // assoalho
+      const fr = B(L - 0.55, 0.38, 0.2, 0.22, 0.24, 0.62, '#e84a5f', { rough: 0.4 }); fr.rotation.z = -0.25;   // carenagem da frente
+      B(L - 0.5, 0.42, 0.88, 0.06, 0.16, 0.18, '#2b2f36');
+      C(L - 0.42, 0.5, 1.06, 0.015, 0.5, '#2b2f36', { deitadoV: true });                    // guidão
+      S(L - 0.34, 0.5, 0.82, 0.06, '#fff7d6', { emis: 0xfff0b0, emisI: 0.6 });              // farol
+      B(0.25, 0.36, 0.36, 0.7, 0.28, 0.2, '#e84a5f', { rough: 0.4 });                        // traseira
+      B(0.3, 0.37, 0.56, 0.5, 0.26, 0.06, '#2b2f36', { rough: 0.6 });                        // banco
+      B(0.04, 0.26, 0.62, 0.48, 0.48, 0.44, '#ff9f1c', { rough: 0.5 });                      // baú térmico
+      B(0.1, 0.739, 0.74, 0.36, 0.005, 0.2, '#f7f4ee', { sombra: false });
+      S(0.28, 0.742, 0.84, 0.05, '#e84a5f', { sy: 0.2, sombra: false });
+    },
+    mesaSom({ B, C, S, L }) {   // mesa de som com mixer, monitores e microfone
+      [0.08, L - 0.14].forEach(u => B(u, 0.2, 0, 0.06, 0.6, 0.74, '#2b2f36'));
+      B(0.04, 0.16, 0.74, L - 0.08, 0.68, 0.05, '#3a2a20', { map: texMadeira() });
+      const mx = B(0.5, 0.4, 0.79, L - 1.0, 0.38, 0.06, '#26282c', { rough: 0.4 }); mx.rotation.x = -0.12;
+      for (let i = 0; i < 10; i++) {
+        const u = 0.56 + i * (L - 1.12) / 9;
+        B(u, 0.48, 0.86, 0.02, 0.18, 0.01, '#8a8f99', { sombra: false });
+        B(u - 0.012, 0.52 + (i * 37 % 5) * 0.03, 0.87, 0.045, 0.03, 0.02, ['#f7f4ee', '#e84a5f', '#2ea8e6'][i % 3]);
+        S(u + 0.01, 0.44, 0.87, 0.015, i % 2 ? '#ffd166' : '#2fd37a', { emis: i % 2 ? 0xffb000 : 0x2fd37a, emisI: 0.8 });
+      }
+      [0.12, L - 0.4].forEach(u => { B(u, 0.22, 0.79, 0.28, 0.24, 0.42, '#26282c', { rough: 0.4 }); C(u + 0.14, 0.465, 0.92, 0.08, 0.01, '#3a3f47', { deitadoV: true, sombra: false }); C(u + 0.14, 0.465, 1.1, 0.045, 0.01, '#3a3f47', { deitadoV: true, sombra: false }); });   // monitores de som
+      C(L / 2, 0.3, 0.79, 0.012, 0.4, '#2b2f36');                                             // microfone
+      C(L / 2, 0.3, 1.19, 0.045, 0.12, '#8a8f99', { metal: 0.6, rough: 0.3 });
+    },
+    cameraTripe({ B, C, S }) {   // câmera no tripé e softbox de luz
+      [0, 2.1, 4.2].forEach(a => { const p = B(0.32 + Math.cos(a) * 0.08, 0.4 + Math.sin(a) * 0.08, 0, 0.025, 0.025, 1.1, '#2b2f36'); p.rotation.set(Math.sin(a) * 0.2, 0, -Math.cos(a) * 0.2); });
+      B(0.24, 0.32, 1.06, 0.2, 0.26, 0.16, '#26282c', { rough: 0.4 });                        // câmera
+      C(0.34, 0.6, 1.14, 0.07, 0.12, '#1d1f24', { deitadoV: true });                          // lente
+      C(0.34, 0.66, 1.14, 0.05, 0.01, '#3a6ea5', { deitadoV: true, metal: 0.4, rough: 0.1, sombra: false });
+      S(0.42, 0.33, 1.25, 0.015, '#e84a5f', { emis: 0xe84a5f, emisI: 1 });                    // REC
+      C(0.76, 0.3, 0, 0.1, 0.03, '#2b2f36'); C(0.76, 0.3, 0.03, 0.015, 1.3, '#2b2f36');       // pedestal do softbox
+      B(0.58, 0.26, 1.2, 0.36, 0.1, 0.36, '#26282c');
+      B(0.6, 0.36, 1.22, 0.32, 0.01, 0.32, '#fff7e8', { emis: 0xfff0d0, emisI: 0.7, sombra: false });
+    },
+    paredeAcustica({ B, L }) {   // painel acústico com letreiro ON AIR
+      B(0.04, 0.04, 0, L - 0.08, 0.06, 1.9, '#3a3f47', { rough: 0.9 });
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) {
+        const u = 0.1 + i * (L - 0.2) / 6, z = 0.1 + j * 0.42;
+        B(u + 0.02, 0.1, z, (L - 0.2) / 6 - 0.04, 0.05, 0.36, (i + j) % 2 ? '#7b61ff' : '#3d2f7a', { rough: 0.95 });
+      }
+      B(L / 2 - 0.4, 0.16, 1.72, 0.8, 0.04, 0.2, '#26282c');
+      B(L / 2 - 0.34, 0.2, 1.75, 0.68, 0.01, 0.14, '#e84a5f', { emis: 0xff2a40, emisI: 1.2, sombra: false });   // ON AIR aceso
+    },
+    mesaCompartilhada({ B, C, S, L }) {   // mesa longa de coworking com plantinhas e notebooks
+      [0.1, L - 0.16].forEach(u => B(u, 0.12, 0, 0.06, 0.76, 0.74, '#2b2f36'));
+      B(0.04, 0.08, 0.74, L - 0.08, 0.84, 0.05, '#e2b77a', { map: texMadeira() });
+      B(0.3, 0.44, 0.79, L - 0.6, 0.12, 0.08, '#f7f4ee');                                    // floreira do meio
+      for (let i = 0; i < 5; i++) S(0.4 + i * (L - 0.8) / 4, 0.5, 0.9, 0.07, '#4cbf5a', { sy: 0.8 });
+      [[0.3, 0.16], [L - 0.7, 0.16], [0.6, 0.62]].forEach(([u, v], i) => {
+        B(u, v, 0.79, 0.36, 0.22, 0.015, '#c9ced6', { metal: 0.5, rough: 0.3 });
+        const tela = B(u, v + (v < 0.4 ? 0 : 0.2), 0.8, 0.36, 0.015, 0.22, '#c9ced6', { metal: 0.5, rough: 0.3 }); tela.rotation.x = v < 0.4 ? 0.25 : -0.25;
+      });
+      C(L - 0.4, 0.72, 0.79, 0.04, 0.1, '#f7f4ee');                                          // caneca
+    },
+    lockers({ B, S }) {   // armários pessoais coloridos
+      const cores = ['#2ea8e6', '#ffd166', '#2fb36d', '#f472b6'];
+      for (let c = 0; c < 2; c++) for (let l = 0; l < 3; l++) {
+        const u = 0.1 + c * 0.4, z = l * 0.55;
+        B(u, 0.3, z, 0.38, 0.5, 0.53, cores[(c + l * 2) % 4], { rough: 0.45 });
+        for (let k = 0; k < 3; k++) B(u + 0.08, 0.8, z + 0.36 + k * 0.035, 0.22, 0.005, 0.015, '#2b2f36', { sombra: false });   // ventilação
+        S(u + 0.32, 0.81, z + 0.22, 0.02, '#c9ced6', { metal: 0.7 });
+      }
+      B(0.08, 0.28, 1.65, 0.84, 0.54, 0.04, '#f7f4ee');
+      S(0.3, 0.5, 1.75, 0.08, '#4cbf5a', { sy: 0.8 });
+    },
+    muralComunidade({ B, S, L }) {   // mural de cortiça com recados, fotos e agenda
+      B(0.04, 0.04, 0.5, L - 0.08, 0.06, 1.2, '#c98a4f', { rough: 0.6 });                     // moldura
+      B(0.1, 0.1, 0.56, L - 0.2, 0.01, 1.08, '#d9b07a', { rough: 0.95 });                     // cortiça
+      [0.04, L - 0.1].forEach(u => B(u, 0.04, 0, 0.06, 0.08, 0.5, '#c98a4f'));
+      const notas = ['#ffd166', '#f472b6', '#2ea8e6', '#2fb36d', '#ffd166', '#ff9f1c', '#f7f4ee', '#f472b6'];
+      notas.forEach((c, i) => {
+        const u = 0.2 + (i % 4) * (L - 0.5) / 3.2, z = 0.68 + Math.floor(i / 4) * 0.46 + (i % 3) * 0.04;
+        const n = B(u, 0.112, z, c === '#f7f4ee' ? 0.24 : 0.18, 0.006, c === '#f7f4ee' ? 0.2 : 0.18, c, { sombra: false }); n.rotation.y = ((i % 3) - 1) * 0.08;
+        S(u + 0.09, 0.12, z + 0.16, 0.014, '#e84a5f');
+      });
+      B(L / 2 - 0.3, 0.115, 1.46, 0.6, 0.006, 0.1, '#2b2f36', { sombra: false });             // faixa "comunidade"
+    },
     // ---------- v1.52 · exclusivos de estética, assistência e lavanderia ----------
     lavatorio({ B, C, S }) {   // lavatório de cabelo: cuba inclinada e poltrona reclinada
       B(0.12, 0.06, 0, 0.76, 0.3, 0.72, '#f7f4ee', { rough: 0.35 });                       // gabinete

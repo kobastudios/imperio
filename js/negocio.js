@@ -37,11 +37,12 @@ const kitCompleto = () => !!estado.segmento && kitFaltando().length === 0;
 
 // v1.29: móveis que só rendem com alguém operando (balcão, estação, bancada, cadeira de salão...).
 // O resto é autoatendimento: mesinha, sofá, gôndola, geladeira, aparelhos de treino, lavadora.
+// v1.53: exclusivos de atendimento com gente também entram aqui (tosa, carrinho de café, lavatório, manicure, solda, seladora, panelões, mesa de som, câmera)
 const OPERADOS = {
   marketing: ['estacao', 'mesa', 'mesaEmPe'], ecommerce: ['estacao', 'bancada'], software: ['estacao'],
-  cafeteria: ['balcao', 'cafeteira', 'caixa', 'fogao'], marmitas: ['bancada', 'balcao', 'fogao', 'caixa'], petshop: ['banheira', 'balcao', 'caixa'],
-  estetica: ['cadeira_salao', 'maca'], academia: ['balcao'], assistencia: ['bancada', 'balcao'],
-  educacao: ['estacao', 'podcast'], consultoria: ['reuniao', 'mesa', 'mesaEmPe'], estudio: ['podcast', 'estacao'],
+  cafeteria: ['balcao', 'cafeteira', 'caixa', 'fogao', 'carrinhoCafe'], marmitas: ['bancada', 'balcao', 'fogao', 'caixa', 'seladora', 'panelao'], petshop: ['banheira', 'balcao', 'caixa', 'mesaTosa'],
+  estetica: ['cadeira_salao', 'maca', 'lavatorio', 'manicure'], academia: ['balcao'], assistencia: ['bancada', 'balcao', 'estacaoSolda'],
+  educacao: ['estacao', 'podcast'], consultoria: ['reuniao', 'mesa', 'mesaEmPe'], estudio: ['podcast', 'estacao', 'mesaSom', 'cameraTripe'],
   solar: ['mesa', 'reuniao', 'bancada', 'mesaEmPe'], coworking: [], lavanderia: [],
 };
 const precisaOperador = tipo => (OPERADOS[estado.segmento] || []).includes(tipo);
