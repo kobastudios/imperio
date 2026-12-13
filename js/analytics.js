@@ -62,15 +62,32 @@ const Estatisticas = (() => {
     }
   }
 
-  // aviso discreto (não trava o jogo): aparece uma vez, até a pessoa responder
+  // v1.41: janela na entrada do jogo que só fecha com uma resposta (não fecha no fundo nem no Esc).
+  // Aparece uma vez para todo mundo — novos e quem já jogava, inclusive quem tinha dito "Não" no aviso antigo.
+  // Recusar continua possível ("Agora não"): o consentimento precisa ser livre (LGPD).
+  const PERGUNTA_VERSAO = 2;
   function perguntar() {
-    if (!configurado() || typeof cfg.estatisticas === 'boolean' || document.querySelector('.aviso-estat')) return;
+    if (!configurado() || document.querySelector('.overlay-estat')) return;
+    if ((cfg.estatPergunta || 0) >= PERGUNTA_VERSAO) return;
+    if (cfg.estatisticas === true) { cfg.estatPergunta = PERGUNTA_VERSAO; salvarCfg(); return; }   // já ajuda: nada a perguntar
     const el = document.createElement('div');
-    el.className = 'aviso-estat';
-    el.innerHTML = `<span>📊 Posso enviar <strong>estatísticas anônimas</strong> de uso (como o ramo escolhido e até que nível você chegou) para melhorar o jogo? Nada de nome nem email. <a href="politica-privacidade.html#estatisticas" target="_blank" rel="noopener">Saiba mais</a></span>
-      <span class="aviso-estat-botoes"><button class="btn btn-mini" data-estat="0">Não</button><button class="btn btn-mini btn-primario" data-estat="1">Pode</button></span>`;
+    el.className = 'overlay overlay-estat';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-modal', 'true');
+    el.innerHTML = `<div class="card card-estat">
+        <div class="card-emoji">📊</div>
+        <h2>Ajude a melhorar o jogo</h2>
+        <p>Podemos receber <strong>estatísticas anônimas</strong> de como você joga, como o ramo escolhido, até que nível chegou e se algo deu erro?</p>
+        <p class="estat-letra">Nada de nome, email ou o que você digita. Você pode mudar isso quando quiser em Configurações. <a href="politica-privacidade.html#estatisticas" target="_blank" rel="noopener">Saiba mais</a></p>
+        <button class="btn btn-primario btn-grande" data-estat="1">👍 Pode, quero ajudar</button>
+        <button class="btn-link estat-nao" data-estat="0">Agora não</button>
+      </div>`;
     document.body.appendChild(el);
-    el.querySelectorAll('[data-estat]').forEach(b => b.onclick = () => { escolher(b.dataset.estat === '1'); el.remove(); });
+    el.querySelectorAll('[data-estat]').forEach(b => b.onclick = () => {
+      cfg.estatPergunta = PERGUNTA_VERSAO;
+      escolher(b.dataset.estat === '1');
+      el.remove();
+    });
   }
 
   // erros de JavaScript viram eventos "exception" (o "crash" do jogo na web)
@@ -82,7 +99,7 @@ const Estatisticas = (() => {
     evento('exception', { description: `${String(e.message).slice(0, 80)} @${onde}`.slice(0, 100), fatal: false });
   });
 
-  window.addEventListener('load', () => { carregar(); setTimeout(perguntar, 4000); });
+  window.addEventListener('load', () => { carregar(); setTimeout(perguntar, 1200); });
   return { evento, propriedades, escolher, ligado, configurado, plataforma };
 })();
 const evento = (nome, params) => Estatisticas.evento(nome, params);

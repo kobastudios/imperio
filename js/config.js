@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '1.40.1';
+const VERSAO_APP = '1.41';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -101,7 +101,7 @@ function abrirConfiguracoes(voltar) {
     if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
   });
   if ($('cfg-vibrar')) $('cfg-vibrar').onchange = e => { cfg.vibracao = e.target.checked; salvarCfg(); vibrar('conquista'); };
-  if ($('cfg-estat')) $('cfg-estat').onchange = e => { Estatisticas.escolher(e.target.checked); const a = document.querySelector('.aviso-estat'); if (a) a.remove(); };
+  if ($('cfg-estat')) $('cfg-estat').onchange = e => { cfg.estatPergunta = 2; Estatisticas.escolher(e.target.checked); const a = document.querySelector('.overlay-estat'); if (a) a.remove(); };
   $('cfg-backup').onclick = () => abrirBackup(voltar);
   $('cfg-apagar').onclick = () => {
     $('cfg-perigo').innerHTML = `
