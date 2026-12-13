@@ -39,7 +39,7 @@
 
   <section class="destaque">
     <h2>Resumo</h2>
-    <p>A Koba Studios <strong>não vende nenhum dado pessoal seu</strong>. O jogo não tem ferramentas de análise, e o seu progresso fica guardado só no seu aparelho. A única conta é a do <strong>ranking online, que é opcional</strong>: quem entra informa um e-mail só para fazer login (ele nunca aparece no ranking).</p>
+    <p>A Koba Studios <strong>não vende nenhum dado pessoal seu</strong>. O seu progresso fica guardado só no seu aparelho, e o jogo só envia estatísticas anônimas de uso se você permitir. A única conta é a do <strong>ranking online, que é opcional</strong>: quem entra informa um e-mail só para fazer login (ele nunca aparece no ranking).</p>
     <p>O jogo tem dois recursos <strong>opcionais</strong> que envolvem o Google: <strong>anúncios recompensados</strong>, que só aparecem quando você escolhe assistir um em troca de um prêmio, o <strong>Pacote Fundador</strong>, uma compra feita pela Google Play, e o <strong>ranking online</strong>, que usa o Firebase do Google. Os detalhes estão nas seções 3, 4 e 7.</p>
   </section>
 
@@ -57,7 +57,7 @@
     <h2>2. O que o jogo não faz</h2>
     <ul>
       <li>Não pede nome real, telefone, localização, contatos, câmera ou microfone. E-mail, só se você quiser entrar no ranking online (seção 7).</li>
-      <li>Não usa serviços de análise (como Google Analytics) nem rastreia o que você faz no jogo.</li>
+      <li>Não envia estatísticas de uso sem a sua permissão (veja a seção 7A) e não liga o que você faz no jogo ao seu nome ou e-mail.</li>
       <li>Não mostra anúncios sem você pedir: não há banners nem vídeos que interrompem o jogo.</li>
       <li>Não vende nem compartilha dados com ninguém.</li>
     </ul>
@@ -92,19 +92,32 @@
       <li><strong>No ranking aparecem:</strong> o apelido que você escolher, seu nível, o ícone do ramo do seu negócio, a dificuldade e o seu patrimônio no jogo. Use um apelido, não o seu nome completo. Apelidos ofensivos podem ser removidos.</li>
       <li><strong>Quando é enviado:</strong> ao entrar no ranking, ao tocar em Atualizar e a cada fechamento de mês no jogo. Nada mais do seu jogo é enviado.</li>
       <li><strong>Invasões (opcional, dentro do ranking):</strong> se você ligar as invasões em 🌎 Império › 🦹 Invasões, outros jogadores passam a ver seu apelido, seu nível, o caixa da sua empresa no jogo, o nível de defesa (e se tem cofre) e se você está jogando naquele momento. Enquanto o jogo estiver aberto, isso é atualizado a cada minuto e meio. Cada invasão guarda o apelido de quem invadiu, quem foi invadido, o resultado e o valor no jogo, e é apagada assim que a pessoa invadida vê. Ao sair das invasões, seu perfil é apagado na hora.</li>
-      <li><strong>Apagar:</strong> dá para apagar a conta e sair do ranking a qualquer momento (seção 8). Isso também apaga o seu perfil das invasões.</li>
+      <li><strong>Saques e forças:</strong> cada tentativa de saque e cada "força" também deixa uma marca com quem fez, para quem e o dia, sem o resultado nem o valor. Ela serve só para o servidor limitar a 1 por colega por dia.</li>
+      <li><strong>Visitas ao escritório:</strong> quem está no ranking publica a planta do escritório no jogo: os móveis e onde estão, piso, paredes, terreno, a aparência do seu personagem e o nome da empresa no jogo. Outros jogadores do ranking podem abrir essa planta para visitar. Quando alguém "dá uma força" no seu escritório, fica guardado o apelido de quem ajudou e o dia, e isso é apagado assim que o seu jogo recebe.</li>
+      <li><strong>Apagar:</strong> dá para apagar a conta e sair do ranking a qualquer momento (seção 8). Isso também apaga o seu perfil das invasões e a planta do escritório.</li>
     </ul>
     <p>O Google processa esses dados de acordo com a <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener">política de privacidade do Firebase</a>.</p>
   </section>
 
+  <section id="estatisticas">
+    <h2>7A. Estatísticas anônimas (opcional)</h2>
+    <p>Na primeira vez que você abre o jogo, ele pergunta se pode enviar estatísticas anônimas de uso. <strong>Só envia se você tocar em "Pode"</strong>, e dá para mudar a qualquer momento em <strong>⚙️ Configurações › Enviar estatísticas anônimas</strong>.</p>
+    <ul>
+      <li><strong>O que vai:</strong> momentos do jogo, como começar um jogo, escolher o ramo, inaugurar, subir de nível, assistir um anúncio de prêmio, comprar o Pacote Fundador, entrar no ranking ou nas invasões e o resultado de uma invasão. Também vão a versão do jogo, se ele está rodando no app da Play Store, no app instalado ou no navegador, e erros técnicos que derrubam alguma tela.</li>
+      <li><strong>O que não vai:</strong> nome, e-mail, apelido, nome da empresa, nada que você digitar e a sua localização exata.</li>
+      <li><strong>Para que serve:</strong> saber quantas pessoas jogam por dia e por mês, quantas voltam no dia seguinte e onde o jogo fica difícil ou dá erro, para melhorar o jogo.</li>
+      <li><strong>Quem processa:</strong> o Google Analytics para Firebase. Ele usa um identificador aleatório guardado no aparelho (um cookie), de acordo com a <a href="https://policies.google.com/technologies/partner-sites" target="_blank" rel="noopener">política do Google</a>. Desligamos os "sinais do Google" e a personalização de anúncios: essas estatísticas não são usadas para anúncios.</li>
+    </ul>
+  </section>
+
   <section>
     <h2>8. Apagar seus dados</h2>
-    <p>Você pode apagar tudo a qualquer momento: use <strong>Recomeçar do zero</strong> no menu (ou <strong>Apagar progresso salvo</strong> nas Configurações), limpe os dados do site no navegador ou desinstale o app (os números da jornada do beta só somem dessas duas últimas formas). A compra do Pacote Fundador continua ligada à sua conta Google e pode ser restaurada. Para sair do ranking e apagar a conta dele, use <strong>Menu › 🏆 Ranking › Minha conta › Sair do ranking e apagar minha conta</strong>: o e-mail e a sua linha no ranking são apagados na hora.</p>
+    <p>Você pode apagar tudo a qualquer momento: use <strong>Recomeçar do zero</strong> no menu (ou <strong>Apagar progresso salvo</strong> nas Configurações), limpe os dados do site no navegador ou desinstale o app (os números da jornada do beta só somem dessas duas últimas formas). A compra do Pacote Fundador continua ligada à sua conta Google e pode ser restaurada. Para sair do ranking e apagar a conta dele, use <strong>Menu › 🏆 Ranking › Minha conta › Sair do ranking e apagar minha conta</strong>: o e-mail e a sua linha no ranking são apagados na hora. Para parar as estatísticas, desligue <strong>Enviar estatísticas anônimas</strong> nas Configurações. O que já foi enviado é anônimo e é apagado automaticamente pelo Google Analytics em no máximo 14 meses.</p>
   </section>
 
   <section>
     <h2>9. Crianças</h2>
-    <p>O jogo é indicado para maiores de 13 anos. Fora o ranking online opcional (seção 7), a Koba Studios não coleta dados de ninguém. Menores de 13 anos não devem entrar no ranking.</p>
+    <p>O jogo é indicado para maiores de 13 anos. Fora o ranking online (seção 7) e as estatísticas anônimas (seção 7A), que são opcionais, a Koba Studios não coleta dados de ninguém. Menores de 13 anos não devem entrar no ranking.</p>
   </section>
 
   <section>
@@ -118,7 +131,7 @@
   </section>
 
   <footer>
-    Última atualização: 7 de dezembro de 2026<br>
+    Última atualização: 13 de dezembro de 2026<br>
     <a href="./">← Voltar ao jogo</a>
   </footer>
 </main>

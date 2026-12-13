@@ -626,6 +626,7 @@ function inaugurar() {
   n.mes.repInicio = estado.reputacao;
   estado.reputacao = Math.min(100, estado.reputacao + 2);
   registrar(`Inauguração da ${emp.nome}! 🎉`);
+  evento('inaugurar', { ramo: estado.segmento, dia: estado.dia });
   estado.mensagens.push({ de: 'Tio Ernesto', texto: `Parabéns pela inauguração da ${emp.nome}! 🎉 Tô orgulhoso. Vou mandar a família toda aí!` });
   estado.naoLidas++;
   salvar(); fecharOverlay(); render();

@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '1.39.1';
+const VERSAO_APP = '1.40.0';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -32,6 +32,7 @@ const PACOTE_FUNDADOR = { sku: 'pacote_fundador' };
 // Os dois valores aparecem no console do Firebase em Configurações do projeto › Seus apps › Web.
 // (A apiKey do Firebase para web não é secreta: quem protege os dados são as regras do Firestore.)
 const FIREBASE = { apiKey: 'AIzaSyA4PzZC_9KAz2nu6vAvue-jQcIXhUgfKno', projectId: 'do-zero-ao-imperio-cf3c9',
+  measurementId: 'G-FW8TP177F8',   // v1.40: ID de medição do Google Analytics (G-XXXXXXX), em Configurações do projeto › Seus apps. Vazio = sem estatísticas
   googleClientId: '67974881252-hd91fip01c3vhi537634e05vkf1gsa4c.apps.googleusercontent.com',   // v1.38: ID do cliente OAuth da Web (Google Cloud › Credenciais). Vazio = sem o botão "Entrar com Google"
 };
 // Fase de beta: selo BETA, botão de feedback na tela inicial e convites nos níveis abaixo.
@@ -71,6 +72,10 @@ function abrirConfiguracoes(voltar) {
         <label for="cfg-vibrar">📳 Vibração</label>
         <input type="checkbox" id="cfg-vibrar" ${cfg.vibracao ? 'checked' : ''}>
       </div>` : ''}
+      ${typeof Estatisticas !== 'undefined' && Estatisticas.configurado() ? `<div class="cfg-linha cfg-chave">
+        <label for="cfg-estat">📊 Enviar estatísticas anônimas</label>
+        <input type="checkbox" id="cfg-estat" ${cfg.estatisticas === true ? 'checked' : ''}>
+      </div>` : ''}
       <div class="cfg-linha cfg-chave">
         <label>💾 Backup do progresso</label>
         <button class="btn btn-mini" id="cfg-backup">Exportar / Importar</button>
@@ -96,6 +101,7 @@ function abrirConfiguracoes(voltar) {
     if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
   });
   if ($('cfg-vibrar')) $('cfg-vibrar').onchange = e => { cfg.vibracao = e.target.checked; salvarCfg(); vibrar('conquista'); };
+  if ($('cfg-estat')) $('cfg-estat').onchange = e => { Estatisticas.escolher(e.target.checked); const a = document.querySelector('.aviso-estat'); if (a) a.remove(); };
   $('cfg-backup').onclick = () => abrirBackup(voltar);
   $('cfg-apagar').onclick = () => {
     $('cfg-perigo').innerHTML = `

@@ -158,7 +158,7 @@ async function carregarPvp() {
 async function alternarPvp(ligar) {
   pvpErro = '';
   try {
-    if (ligar) { await criarPerfil(); pvp().ativo = true; toast('Você entrou nas invasões! Cuide das defesas.', '🦹'); }
+    if (ligar) { await criarPerfil(); pvp().ativo = true; evento('join_group', { group_id: 'invasoes' }); toast('Você entrou nas invasões! Cuide das defesas.', '🦹'); }
     else { await apagarPerfil(); pvp().ativo = false; pvpPerfil = null; toast('Você saiu das invasões. Ninguém mais te vê na lista.', '🏳️'); }
     salvar();
     await carregarPvp();
@@ -183,6 +183,7 @@ function treinarEquipe(tipo) {
   if (estado.dinheiro < custo) return;
   estado.dinheiro -= custo;
   pvp().equipe = { tipo, nivel: nv + 1 };
+  evento('equipe_ataque', { tipo, nivel: nv + 1 });
   const eq = EQUIPES_ATAQUE[tipo];
   registrar(`${eq.icone} ${eq.nome} treinada até o nível ${nv + 1}.`);
   toast(`${eq.nome} no nível ${nv + 1}!`, eq.icone);
@@ -375,6 +376,7 @@ async function concluirInvasao(sucesso) {
     return;
   }
   pvp().saqueados[a.id] = diaUTC();
+  evento('invasao', { resultado: sucesso ? 'roubou' : 'pego', briga: j.briga, revide: !!j.revide, equipe: eqAtaque() ? eqAtaque().tipo : 'nenhuma' });
   delete pvp().emAndamento;
   pvp().historico.forEach(h => { if (h.uid === a.id) h.revidou = true; });   // v1.39: já foi à forra
   if (sucesso) {

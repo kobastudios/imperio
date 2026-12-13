@@ -509,6 +509,7 @@ function comecarJogo(dificuldade) {
   estado = estadoInicial();
   estado.dificuldade = DIFICULDADES[dificuldade] ? dificuldade : "normal";
   garantirTudo();
+  evento('tutorial_begin');
   limparAndantes();
   naTitulo = false;
   sairDaHome();
@@ -723,6 +724,7 @@ function telaDetalhe(id) {
 function escolherSegmento(s) {
   estado.segmento = s.id;
   estado.dificuldade = difDoRamo(s.id);   // v1.38: cada ramo tem a sua dificuldade
+  evento('escolher_ramo', { ramo: s.id, dificuldade: estado.dificuldade }); Estatisticas.propriedades({ ramo: s.id, dificuldade: estado.dificuldade });
   registrar(`Você decidiu: seu negócio será de ${s.nome}.`);
   estado.mensagens.push({ de: 'Tio Ernesto', texto: `${s.nome}? Gostei! 👏 Mas antes de abrir as portas, dá um jeito nessa sala, hein. Tá precisando!` });
   estado.naoLidas++;

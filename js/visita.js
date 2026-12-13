@@ -131,6 +131,7 @@ async function visitar(uid, apelido) {
   Iso.camera && Iso.camera('centro');
   render();
   desenharBarraVisita();
+  evento('visita', { com_saque: !!alvoPvp });
   som && som('porta');
 }
 function sairVisita(silencioso) {
@@ -224,6 +225,7 @@ async function darForca() {
   const premiou = pr.n < VISITA.premiosDia;
   if (premiou) { pr.n++; mudarRep(VISITA.repDa); }
   stat('ajudas');
+  evento('forca');
   registrar(`🤝 Você deu uma força no escritório de ${v.apelido}.`);
   salvar();
   toast(premiou ? `Você arrumou a bagunça de ${v.apelido}: +${VISITA.repDa} de reputação para você!` : `Você deu uma força para ${v.apelido}! (a reputação de hoje já foi; amanhã tem mais)`, '🤝');

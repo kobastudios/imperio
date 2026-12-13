@@ -117,6 +117,7 @@ const Fundador = (() => {
       if (token && typeof s.acknowledge === 'function') { try { await s.acknowledge(token, 'onetime'); } catch (e) {} }
       await resp.complete('success');
       marcar(true);
+      evento('purchase', { currency: 'BRL', items: [{ item_id: PACOTE_FUNDADOR.sku }] });
       return 'ok';
     } catch (e) {
       return e && e.name === 'AbortError' ? 'cancelado' : 'erro';
@@ -145,7 +146,7 @@ function botaoPremio(idCaixa, nome, rotulo, aoGanhar) {
       b.disabled = false; b.textContent = `📺 ${rotulo}`;
       b.onclick = () => { b.disabled = true; mostrar(); };
     },
-    aoVer: () => { if ($(idCaixa)) aoGanhar(); },
+    aoVer: () => { if ($(idCaixa)) { evento('ad_reward', { premio: nome }); aoGanhar(); } },
     aoFalhar: motivo => {
       const c = $(idCaixa);
       if (c) c.innerHTML = motivo === 'dismissed' ? '<small class="premio-aviso">O prêmio vem só com o anúncio até o fim.</small>' : '';

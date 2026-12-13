@@ -67,6 +67,7 @@ function guardarSessao(d) {
 }
 async function entrarComLink(email, oobCode) {
   guardarSessao(await chamar(URL_AUTH('signInWithEmailLink'), { email, oobCode }));
+  evento('login', { method: 'email' });
   delete rk.pendente; salvarRk();
 }
 // ---------- v1.38: login com Google (redirecionamento, sem script de fora) ----------
@@ -92,6 +93,7 @@ async function verificarVoltaGoogle() {
     guardarSessao(await chamar(URL_AUTH('signInWithIdp'), { postBody: `id_token=${encodeURIComponent(h.get('id_token'))}&providerId=google.com`,
       requestUri: voltaGoogle(), returnSecureToken: true }));
     delete rk.pendente; salvarRk();
+    evento('login', { method: 'google' });
     toast(rk.apelido ? 'Conectado ao ranking com o Google!' : 'Conectado! Abra o 🏆 Ranking e escolha seu apelido.', '🏆');
   } catch (e) { toast(erroFirebase(e), '⚠️'); }
 }

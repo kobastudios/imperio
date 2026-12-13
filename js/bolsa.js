@@ -188,6 +188,7 @@ function vendaPara(segId) {
 function trocarRamo(s) {
   if (mesesNoRamo() < MESES_MIN_VENDA) { toast(`A loja precisa de ${MESES_MIN_VENDA} meses fechados neste ramo para ser vendida`, "⏳"); return; }
   const venda = vendaPara(s.id), sair = new Set(venda.sair), antigo = segAtual(), v = venda.valor;
+  evento('trocar_ramo', { de: antigo ? antigo.id : '', para: s.id });
   estado.moveis = estado.moveis.filter(m => !sair.has(m));
   estado.dinheiro += v;
   estado.segmento = s.id;
