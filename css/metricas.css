@@ -145,3 +145,17 @@ body.corpo-tv { background: #1d1424; color: #fff5e1; overflow: hidden; cursor: n
 #tv-eventos b { color: #ffb547; margin-right: .3vw; }
 .tv-calmo { opacity: .6; grid-column: 1 / -1; }
 .tv-status { margin: 0; text-align: center; font-size: 1.8vh; opacity: .6; min-height: 1em; }
+
+/* celular: topo compacto, rola junto com a página, controles menores em até duas linhas */
+@media (max-width: 600px) {
+  .mt-topo { position: static; gap: .45rem .6rem; padding: .5rem .75rem; }
+  .mt-logo { width: 30px; height: 30px; border-radius: 8px; }
+  .mt-nome { min-width: 0; }
+  .mt-nome strong { font-size: 1rem; }
+  .mt-nome span { display: none; }
+  .mt-controles { flex: 1 0 100%; gap: .4rem; }
+  .mt-controles > * { white-space: nowrap; }
+  #mt-plat { font-size: .78rem; padding: .2rem .4rem; }
+  .mt-periodos { gap: .3rem; }
+  .mt-periodos button, .mt-agora, .mt-link-tv { padding: .2rem .6rem; font-size: .78rem; }
+}
