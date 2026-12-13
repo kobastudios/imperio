@@ -38,6 +38,14 @@ service cloud.firestore {
     function perfilDepois(uid) {
       return getAfter(/databases/$(database)/documents/pvp/$(uid)).data;
     }
+    // v1.39.1: data do servidor (UTC) e "marca do dia": um documento que só pode ser criado, nunca apagado
+    function hoje() {
+      return string(request.time.year() * 10000 + request.time.month() * 100 + request.time.day());
+    }
+    function marcaNova(tipo, para) {
+      return !exists(/databases/$(database)/documents/marcas/$(tipo + '_' + request.auth.uid + '_' + para + '_' + hoje()))
+        && existsAfter(/databases/$(database)/documents/marcas/$(tipo + '_' + request.auth.uid + '_' + para + '_' + hoje()));
+    }
     // perfil de quem topou participar: o que os outros jogadores veem para escolher quem invadir
     match /pvp/{uid} {
       allow read: if true;
@@ -79,8 +87,11 @@ service cloud.firestore {
         && perfilDepois(request.auth.uid).ultimaInvasao == request.time
         // alvo protegido (acabou de ser roubado) não pode ser invadido
         && perfil(request.resource.data.para).protegidoAte < request.time
+        // 1 tentativa de saque por colega por dia (vale também quando é pego)
+        && marcaNova('saque', request.resource.data.para)
         && ((request.resource.data.resultado == 'roubou'
-              && request.resource.data.valor <= perfil(request.resource.data.para).caixa * (perfil(request.resource.data.para).cofre ? 0.1 : 0.2))
+              && request.resource.data.valor <= perfil(request.resource.data.para).caixa * (perfil(request.resource.data.para).cofre ? 0.1 : 0.2)
+              && request.resource.data.valor <= 100000)
           || (request.resource.data.resultado == 'pego'
               && request.resource.data.valor <= perfilDepois(request.auth.uid).caixa * 0.05));
     }
@@ -111,8 +122,18 @@ service cloud.firestore {
         && request.resource.data.apelidoDe is string && request.resource.data.apelidoDe.size() <= 20
         && request.resource.data.criado == request.time
         && exists(/databases/$(database)/documents/escritorios/$(request.resource.data.para))
-        && id == request.resource.data.de + '_' + request.resource.data.para + '_'
-          + string(request.time.year() * 10000 + request.time.month() * 100 + request.time.day());
+        && id == request.resource.data.de + '_' + request.resource.data.para + '_' + hoje()
+        && marcaNova('forca', request.resource.data.para);
+    }
+    // marcas do dia (saque e força): só quem age cria, ninguém lê nem apaga; servem para as regras acima
+    match /marcas/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['de', 'para', 'tipo', 'criado'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string && request.resource.data.para != request.auth.uid
+        && request.resource.data.tipo in ['saque', 'forca']
+        && request.resource.data.criado == request.time
+        && id == request.resource.data.tipo + '_' + request.auth.uid + '_' + request.resource.data.para + '_' + hoje();
     }
     // todo o resto fica fechado
     match /{document=**} {

@@ -160,6 +160,7 @@ function motivoSaque() {
   if (!pvpLiberado()) return `Saquear libera no nível ${PVP.nivel}`;
   if (!pvp().ativo || !podeUsarPvp()) return 'Entre nas invasões (🌎 Império › 🦹 Invasões) para saquear';
   if (!a) return `${v.apelido} não participa das invasões`;
+  if (jaSaqueeiHoje(v.uid)) return `Você já tentou saquear ${v.apelido} hoje`;
   if (protegido(a)) return `${v.apelido} está protegido(a) por ${horas(a.protegidoAte - Date.now())}`;
   const espera = proximaInvasao() - Date.now();
   if (espera > 0) return `Sua próxima invasão é em ${horas(espera)}`;
@@ -192,7 +193,7 @@ function desenharBarraVisita() {
 }
 function erroVisita(e) {
   const c = String((e && e.message) || e);
-  if (/ALREADY_EXISTS|409/.test(c)) return 'Você já deu uma força para essa pessoa hoje. Volte amanhã!';
+  if (/ALREADY_EXISTS|FAILED_PRECONDITION|409/.test(c)) return 'Você já deu uma força para essa pessoa hoje. Volte amanhã!';
   if (/PERMISSION_DENIED|403/.test(c)) return 'O servidor recusou. Se for perto da virada do dia, tente de novo em 1 minuto (e confira se a data do aparelho está certa).';
   return erroFirebase(e);
 }
@@ -208,9 +209,13 @@ async function darForca() {
       update: { name: nomeDoc(`ajudas/${rk.uid}_${v.uid}_${hoje}`), fields: {
         de: { stringValue: rk.uid }, apelidoDe: { stringValue: rk.apelido }, para: { stringValue: v.uid } } },
       updateTransforms: agoraServidor(['criado']), currentDocument: { exists: false },
+    }, {   // v1.39.1: marca do dia, que ninguém apaga (a força acima o colega apaga depois de ver)
+      update: { name: nomeDoc(`marcas/forca_${rk.uid}_${v.uid}_${hoje}`), fields: {
+        de: { stringValue: rk.uid }, para: { stringValue: v.uid }, tipo: { stringValue: 'forca' } } },
+      updateTransforms: agoraServidor(['criado']), currentDocument: { exists: false },
     }]);
   } catch (e) {
-    if (/ALREADY_EXISTS|409/.test(String(e && e.message))) { vis().ajudei[v.uid] = hoje; salvar(); }
+    if (/ALREADY_EXISTS|FAILED_PRECONDITION|409/.test(String(e && e.message))) { vis().ajudei[v.uid] = hoje; salvar(); }
     toast(erroVisita(e), '⚠️'); desenharBarraVisita(); return;
   }
   vis().ajudei[v.uid] = hoje;

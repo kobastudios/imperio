@@ -15,9 +15,10 @@ const PVP = {
   pulso: 90,                  // segundos entre atualizações do seu perfil enquanto joga
   planos: {
     discreto: { nome: 'Discreto', icone: '🤫', parte: 0.5, zona: 1, desc: 'Leva metade do máximo, mais fácil de dar certo' },
-    ousado: { nome: 'Ousado', icone: '😈', parte: 1, zona: 0.78, desc: 'Leva o máximo (20% do caixa, 10% se tiver cofre), mais difícil' },
+    ousado: { nome: 'Ousado', icone: '😈', parte: 1, zona: 0.78, desc: 'Leva o máximo (20% do caixa, 10% se tiver cofre, até R$ 100 mil), mais difícil' },
   },
   multa: 0.05,                // pego no flagra: paga até 5% do seu caixa ao dono
+  teto: 100000,               // v1.39.1: um saque leva no máximo R$ 100 mil (o servidor confere)
   repPego: 5,
 };
 const DEFESAS = [
@@ -52,6 +53,8 @@ function garantirEstadoPvp() {
   p.historico = Array.isArray(p.historico) ? p.historico.slice(-12) : [];
   p.ultimoRoubo = +p.ultimoRoubo || 0;
   p.ultimaIndenizacao = +p.ultimaIndenizacao || 0;
+  p.saqueados = p.saqueados && typeof p.saqueados === 'object' ? p.saqueados : {};   // v1.39.1: { uid: dia } — 1 saque por colega por dia
+  if (typeof diaUTC === 'function') { const hojeS = diaUTC(); Object.keys(p.saqueados).forEach(k => { if (p.saqueados[k] !== hojeS) delete p.saqueados[k]; }); }
   p.equipe = p.equipe && EQUIPES_ATAQUE[p.equipe.tipo] ? { tipo: p.equipe.tipo, nivel: Math.max(0, Math.min(3, p.equipe.nivel | 0)) } : null;
   estado.pvp = p;
 }
@@ -132,10 +135,13 @@ const podeUsarPvp = () => rankingAtivo() && logado() && !!rk.apelido;
 const proximaInvasao = () => pvpPerfil && pvpPerfil.ultimaInvasao ? pvpPerfil.ultimaInvasao + PVP.intervaloH * 3600e3 : 0;
 const alvoOnline = a => a.vistoEm && Date.now() - a.vistoEm < PVP.online * 1000;
 const protegido = a => a.protegidoAte && a.protegidoAte > Date.now();
-const maximoDe = a => Math.floor((a.caixa || 0) * (a.cofre ? 0.1 : 0.2) * 0.99);
+const maximoDe = a => Math.min(PVP.teto, Math.floor((a.caixa || 0) * (a.cofre ? 0.1 : 0.2) * 0.99));
+const jaSaqueeiHoje = uid => pvp().saqueados[uid] === diaUTC();
+const erroDePrecondicao = e => /ALREADY_EXISTS|FAILED_PRECONDITION|409/.test(String(e && e.message));
 const horas = ms => { const m = Math.max(1, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)}h${String(m % 60).padStart(2, '0')}` : `${m} min`; };
 function erroPvp(e) {
   const c = String((e && e.message) || e);
+  if (/ALREADY_EXISTS|FAILED_PRECONDITION|409/.test(c)) return 'Você já tentou saquear essa pessoa hoje. Cada colega só pode ser saqueado 1 vez por dia.';
   if (/PERMISSION_DENIED|403/.test(c)) return 'O servidor recusou. Ou o alvo mudou (atualize a lista), ou ainda não deu 6 horas da sua última invasão, ou as invasões ainda não foram ligadas no servidor.';
   return erroFirebase(e);
 }
@@ -220,7 +226,7 @@ function htmlInvasoes() {
 
   const prox = proximaInvasao(), espera = prox - Date.now();
   const alvos = (pvpAlvos || []).map(a => {
-    const max = Math.floor(maximoDe(a) * PVP.planos[pvpPlano].parte), bloqueio = protegido(a) ? `🛡️ protegido(a) por ${horas(a.protegidoAte - Date.now())}` : '';
+    const max = Math.floor(maximoDe(a) * PVP.planos[pvpPlano].parte), bloqueio = jaSaqueeiHoje(a.id) ? '✔️ já tentou hoje' : protegido(a) ? `🛡️ protegido(a) por ${horas(a.protegidoAte - Date.now())}` : '';
     return `<li class="pvp-alvo">
       <span class="pvp-on ${alvoOnline(a) ? 'sim' : ''}" title="${alvoOnline(a) ? 'Jogando agora: o dono vai sair na mão com você' : 'Fora do jogo'}"></span>
       <span class="rk-nome"><strong>${esc(a.apelido || '?')}</strong><small>Nível ${a.nivel || 0} · caixa ≈${fmt(a.caixa || 0)} · ${rotuloDefesa(a.defesa || 0)}${a.cofre ? ' · 🔐 cofre' : ''}${alvoOnline(a) ? ' · 🥊 na loja agora' : ''}</small></span>
@@ -229,7 +235,7 @@ function htmlInvasoes() {
         : `<button class="btn-mini" data-pvp-invadir="${esc(a.id)}" ${espera > 0 ? 'disabled' : ''}>🦹 Levar até ${fmt(max)}</button>`}
     </li>`;
   }).join('');
-  const hist = p.historico.slice().reverse().map(h => `<li>${h.icone} ${esc(h.texto)}${h.uid && !h.revidou ? ` <button class="btn-mini" data-pvp-revidar="${esc(h.uid)}" ${espera > 0 ? 'disabled' : ''} title="Invadir de volta quem te roubou">⚔️ Revidar</button>` : ''}</li>`).join('');
+  const hist = p.historico.slice().reverse().map(h => `<li>${h.icone} ${esc(h.texto)}${h.uid && !h.revidou ? ` <button class="btn-mini" data-pvp-revidar="${esc(h.uid)}" ${espera > 0 || jaSaqueeiHoje(h.uid) ? 'disabled' : ''} title="Invadir de volta quem te roubou">⚔️ Revidar</button>` : ''}</li>`).join('');
   return `
     ${pvpErro ? `<div class="aviso">⚠️ ${esc(pvpErro)}</div>` : ''}
     <div class="org-card">
@@ -274,6 +280,7 @@ function ligarInvasoes() {
 // A faixa encolhe com a defesa do alvo; com o dono na loja, vira briga (mais rápida).
 let jogoInv = null;
 function prepararInvasao(alvo, revide) {
+  if (jaSaqueeiHoje(alvo.id)) { toast(`Você já tentou saquear ${alvo.apelido} hoje. Volte amanhã!`, '⏳'); return; }
   const briga = alvoOnline(alvo), plano = PVP.planos[pvpPlano], bon = bonusAtaque(briga);
   const zona = Math.min(0.5, Math.max(0.09, (0.3 - (alvo.defesa || 0) * 0.0017) * plano.zona - (briga ? 0.04 : 0)) * bon.zona);
   const etapas = briga
@@ -352,16 +359,22 @@ async function concluirInvasao(sucesso) {
           de: { stringValue: rk.uid }, apelidoDe: { stringValue: rk.apelido }, para: { stringValue: a.id },
           resultado: { stringValue: sucesso ? 'roubou' : 'pego' }, valor: { doubleValue: valor }, briga: { booleanValue: j.briga } } },
         updateTransforms: agoraServidor(['criado']), currentDocument: { exists: false } },
+      // v1.39.1: marca do dia — o servidor só aceita 1 tentativa de saque por colega por dia
+      { update: { name: nomeDoc(`marcas/saque_${rk.uid}_${a.id}_${diaUTC()}`), fields: {
+          de: { stringValue: rk.uid }, para: { stringValue: a.id }, tipo: { stringValue: 'saque' } } },
+        updateTransforms: agoraServidor(['criado']), currentDocument: { exists: false } },
     ]);
   } catch (e) {
     jogoInv = null;
-    if (/PERMISSION_DENIED|403/.test(String(e && e.message))) delete pvp().emAndamento;   // recusado: não aconteceu
+    if (erroDePrecondicao(e)) pvp().saqueados[a.id] = diaUTC();   // já tinha tentado hoje
+    if (/PERMISSION_DENIED|403/.test(String(e && e.message)) || erroDePrecondicao(e)) delete pvp().emAndamento;   // recusado: não aconteceu
     salvar();
     pvpErro = erroPvp(e);
     if (j.retomada) return;
     abrirImperio('pvp');
     return;
   }
+  pvp().saqueados[a.id] = diaUTC();
   delete pvp().emAndamento;
   pvp().historico.forEach(h => { if (h.uid === a.id) h.revidou = true; });   // v1.39: já foi à forra
   if (sucesso) {
