@@ -11,20 +11,31 @@ const GA = (() => {
   const INICIO = '2026-12-01';   // antes disso o jogo não mandava estatísticas
   const CHAVE = 'mt_token';
 
-  // ---------- login (token guardado só nesta aba; renova sozinho sem tela, se a sessão Google continuar aberta) ----------
-  function lerToken() { try { return JSON.parse(sessionStorage.getItem(CHAVE) || 'null'); } catch (e) { return null; } }
+  // ---------- login ----------
+  // v1.61.1: o acesso fica guardado neste navegador (não só na aba) e, quando vence (o Google dá 1 h),
+  // renova sozinho e sem tela, já dizendo ao Google qual conta usar (quem tem várias contas caía sempre).
+  const CONTA = 'mt_conta';   // e-mail da conta que entrou: só fica neste navegador, para renovar sem perguntar
+  const guardado = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+  function lerToken() { try { return JSON.parse(guardado(CHAVE) || 'null'); } catch (e) { return null; } }
   const token = () => { const t = lerToken(); return t && t.ate > Date.now() + 60000 ? t.valor : null; };
   const venceEm = () => { const t = lerToken(); return t ? t.ate - Date.now() : 0; };
+  const jaEntrou = () => !!guardado(CONTA) || !!lerToken();   // já entrou antes neste navegador: dá para tentar renovar sem tela
+  const simples = () => guardado('mt_sem_idtoken') === '1';   // o Google recusou o id_token uma vez: usa só o token (renova sem dizer a conta)
   function entrar(silencioso) {
-    const estado = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const estado = Math.random().toString(36).slice(2) + Date.now().toString(36), nonce = Math.random().toString(36).slice(2);
     sessionStorage.setItem('mt_estado', estado);
     if (silencioso) sessionStorage.setItem('mt_silencioso', '1'); else sessionStorage.removeItem('mt_silencioso');
+    const conta = guardado(CONTA);
     const p = new URLSearchParams({ client_id: FIREBASE.googleClientId, redirect_uri: location.origin + location.pathname,
-      response_type: 'token', scope: ESCOPO, state: estado, include_granted_scopes: 'false', prompt: silencioso ? 'none' : 'select_account' });
+      response_type: simples() ? 'token' : 'token id_token', scope: simples() ? ESCOPO : `openid email ${ESCOPO}`, state: estado, nonce, include_granted_scopes: 'false',
+      prompt: silencioso ? 'none' : 'select_account', ...(silencioso && conta ? { login_hint: conta } : {}) });
     sessionStorage.setItem('mt_busca', location.search);   // o Google só volta para o endereço sem ?tv=1: guarda para restaurar
     location.href = `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
   }
-  function sair() { sessionStorage.removeItem(CHAVE); }
+  function sair() { try { localStorage.removeItem(CHAVE); localStorage.removeItem(CONTA); } catch (e) {} sessionStorage.removeItem(CHAVE); }
+  function emailDoIdToken(t) {   // lê o e-mail de dentro do id_token (só para a próxima renovação; não sai daqui)
+    try { const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b)))).email || null; } catch (e) { return null; }
+  }
   // volta do Google: devolve '' se deu certo, ou a mensagem de erro
   function lerVolta() {
     if (!location.hash.includes('access_token=') && !location.hash.includes('error=')) return null;
@@ -33,14 +44,22 @@ const GA = (() => {
     sessionStorage.removeItem('mt_busca');
     const esperado = sessionStorage.getItem('mt_estado'), silencioso = sessionStorage.getItem('mt_silencioso');
     sessionStorage.removeItem('mt_estado'); sessionStorage.removeItem('mt_silencioso');
-    if (h.get('error')) return silencioso ? 'A sessão expirou. Entre de novo.' : h.get('error') === 'access_denied' ? 'Login cancelado.' : 'Não deu para entrar com o Google. Tente de novo.';
+    if (h.get('error')) {
+      if (['unsupported_response_type', 'invalid_request'].includes(h.get('error')) && !simples()) { try { localStorage.setItem('mt_sem_idtoken', '1'); } catch (e) {} return 'O Google pediu outro jeito de entrar. Toque em Entrar de novo.'; }
+      if (silencioso) { try { localStorage.removeItem(CHAVE); } catch (e) {} return 'A sessão do Google expirou. Entre de novo.'; }
+      return h.get('error') === 'access_denied' ? 'Login cancelado.' : 'Não deu para entrar com o Google. Tente de novo.';
+    }
     if (!esperado || h.get('state') !== esperado) return 'Login não reconhecido. Tente de novo.';
     if (!(h.get('scope') || '').includes('analytics.readonly')) return 'O Google não liberou a leitura do Analytics. Marque a permissão ao entrar.';
-    sessionStorage.setItem(CHAVE, JSON.stringify({ valor: h.get('access_token'), ate: Date.now() + (+h.get('expires_in') || 3600) * 1000 }));
+    try {
+      localStorage.setItem(CHAVE, JSON.stringify({ valor: h.get('access_token'), ate: Date.now() + (+h.get('expires_in') || 3600) * 1000 }));
+      const email = h.get('id_token') && emailDoIdToken(h.get('id_token'));
+      if (email) localStorage.setItem(CONTA, email);
+    } catch (e) { return 'Este navegador não deixou guardar o login.'; }
     return '';
   }
   // renova antes de vencer (a página sai e volta num instante); usado pela TV e pelo painel aberto muito tempo
-  function renovarSePreciso() { if (lerToken() && venceEm() < 5 * 60000) { entrar(true); return true; } return false; }
+  function renovarSePreciso() { if (jaEntrou() && venceEm() < 5 * 60000) { entrar(true); return true; } return false; }
 
   // ---------- Analytics ----------
   class ErroApi extends Error { constructor(msg, status) { super(msg); this.status = status; } }
@@ -116,5 +135,5 @@ const GA = (() => {
   const diaGA = n => diaISO(n).replace(/-/g, '');
   const rotuloDia = ga => `${+ga.slice(6, 8)}/${+ga.slice(4, 6)}`;
 
-  return { PROPRIEDADE, INICIO, token, entrar, sair, lerVolta, renovarSePreciso, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
+  return { PROPRIEDADE, INICIO, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
 })();

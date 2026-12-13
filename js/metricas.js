@@ -8,6 +8,7 @@
 const { fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia } = GA;
 const $m = id => document.getElementById(id);
 const erroVolta = GA.lerVolta();   // antes de ler o endereço: devolve o ?tv=1 depois do login
+if (erroVolta === '') sessionStorage.removeItem('mt_renovou');
 const busca = new URLSearchParams(location.search);
 const EXEMPLO = busca.has('exemplo'), TV = busca.has('tv');
 
@@ -449,7 +450,7 @@ async function ciclarTV(tudo) {
     if (tudo || EXEMPLO) desenharTV(tvDados); else desenharAgoraTV(tvDados);
     $m('tv-status').textContent = '';
   } catch (e) {
-    if (e.status === 401) { if (!GA.renovarSePreciso()) GA.entrar(true); return; }
+    if (e.status === 401) { renovarOuEntrar('A sessão expirou. Entre de novo.'); return; }
     $m('tv-status').textContent = 'Sem conexão com o Analytics agora. Tentando de novo…';
   }
 }
@@ -463,8 +464,14 @@ function mostrarEntrar(msg) {
   $m('mt-erro').textContent = msg || '';
   $m('mt-exemplo').href = TV ? '?tv=1&exemplo=1' : '?exemplo=1';
 }
+// v1.61.1: sessão caída (401) renova sozinha uma vez; se falhar de novo logo em seguida, pede o login
+function renovarOuEntrar(msg) {
+  const ultima = +sessionStorage.getItem('mt_renovou') || 0;
+  if (GA.jaEntrou() && Date.now() - ultima > 2 * 60000) { sessionStorage.setItem('mt_renovou', Date.now()); GA.entrar(true); return; }
+  GA.sair(); mostrarEntrar(msg);
+}
 function tratarErro(e) {
-  if (e.status === 401) { GA.sair(); mostrarEntrar('A sessão expirou. Entre de novo.'); }
+  if (e.status === 401) renovarOuEntrar('A sessão expirou. Entre de novo.');
   else if (e.status === 403) mostrarEntrar(/has not been used|disabled/i.test(e.message) ? 'A Google Analytics Data API ainda não está ativada no Google Cloud.' : 'Esta conta não tem acesso ao Analytics do jogo. Entre com a conta certa.');
   else mostrarEntrar('Não deu para carregar os números: ' + e.message);
 }
@@ -508,6 +515,8 @@ function iniciarTV() {
   document.addEventListener('dblclick', () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); else document.exitFullscreen(); });
 }
 
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !EXEMPLO && (dados || tvDados)) GA.renovarSePreciso(); });
 $m('mt-btn-entrar').onclick = () => GA.entrar(false);
 if (EXEMPLO || GA.token()) (TV ? iniciarTV : iniciarPainel)();
+else if (erroVolta === null && GA.jaEntrou()) GA.entrar(true);   // já entrou antes neste navegador: renova sem tela
 else mostrarEntrar(erroVolta || '');
