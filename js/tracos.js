@@ -57,6 +57,23 @@ const JEITO_RAMO = {
     desc: 'Agência famosa atrai cliente sozinha: com reputação acima de 60, a procura sobe até 20%, crescendo junto com a reputação.',
     procura: () => 1 + Math.max(0, Math.min(0.2, (estado.reputacao - 60) / 40 * 0.2)),
   },
+  ecommerce: {
+    icone: '🛍️', nome: 'Datas promocionais',
+    desc: 'Black Friday, Natal, Dia das Mães, Dia das Crianças e outras datas do calendário dão o dobro do aumento de procura na loja online.',
+    procura: () => modsDo('procura').filter(m => DATAS_PROMO.includes(m.id) && m.valor > 0).reduce((p, m) => p * (1 + m.valor), 1),
+  },
+  educacao: {
+    icone: '🎒', nome: 'Matrículas',
+    desc: 'Nos 5 primeiros dias de cada mês, a procura sobe 50%. No resto do mês, fica 10% menor.',
+    procura: () => diaDoMes() <= 5 ? 1.5 : 0.9,
+    rotuloDia: () => diaDoMes() <= 5 ? '🎒 matrículas: procura +50%' : '',
+  },
+  consultoria: {
+    icone: '🤝', nome: 'Indicação',
+    desc: 'Cliente satisfeito indica: cerca de 1 em cada 8 traz outro cliente no mesmo dia, se der tempo e houver capacidade para atender.',
+    indicacao: 1 / 8,
+    rotuloDia: () => diaAtual && diaAtual.indicacoes ? `🤝 ${diaAtual.indicacoes} indicação(ões) hoje` : '',
+  },
 };
 
 const jeitoAtual = () => (estado && JEITO_RAMO[estado.segmento]) || null;
@@ -91,4 +108,16 @@ function receberAdiados() {   // no começo de cada dia, os clientes de ontem bu
   estado.dinheiro += n.aReceber;
   n.aReceber = 0;
   som('caixa');
+}
+// v1.59: datas do calendário que contam como promoção para o e-commerce
+const DATAS_PROMO = ['blackfriday', 'natal', 'maes', 'criancas', 'carnaval', 'junina'];
+// consultoria: cliente feliz pode indicar outro, que chega ainda hoje se couber na agenda
+function indicacaoTraco(res) {
+  const t = jeitoAtual(), n = estado.negocio, d = diaAtual;
+  if (!t || !t.indicacao || !d || res.humor !== 'feliz' || Math.random() >= t.indicacao) return;
+  if (n.progressoDia > 0.85 || d.atendidos + agenda.length >= Math.floor(capacidade().efetiva)) return;
+  agenda.push(Math.min(0.94, n.progressoDia + 0.03 + Math.random() * 0.06));
+  agenda.sort((a, b) => a - b);
+  d.demanda++;
+  d.indicacoes = (d.indicacoes || 0) + 1;
 }

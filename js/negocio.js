@@ -197,6 +197,7 @@ function chegadaCliente() {
   else estado.dinheiro += total;
   som('caixa');
   n.totalClientes++;
+  indicacaoTraco(res);   // v1.59: consultoria ganha indicações
   if (n.totalClientes === 1) {
     registrar('Primeiro cliente atendido! 🎉');
     toast('Primeiro cliente atendido!', '🥳');
