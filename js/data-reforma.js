@@ -225,6 +225,16 @@ const MOVEIS = [
   { id: 'mesaCompartilhada', nome: 'Mesa compartilhada', icone: '🪴', preco: 1600, w: 2, d: 1, segs: ['coworking'], exclusivo: 'coworking' },
   { id: 'lockers', nome: 'Armários pessoais', icone: '🔐', preco: 900, w: 1, d: 1, segs: ['coworking'], exclusivo: 'coworking' },
   { id: 'muralComunidade', nome: 'Mural da comunidade', icone: '📌', preco: 600, w: 2, d: 1, segs: ['coworking'], exclusivo: 'coworking' },
+  // v1.54 · exclusivos de consultoria, energia solar e marketing
+  { id: 'reuniaoExecutiva', nome: 'Mesa de reunião executiva', icone: '💼', preco: 2600, w: 2, d: 1, segs: ['consultoria'], exclusivo: 'consultoria' },
+  { id: 'quadroEstrategia', nome: 'Quadro de estratégia', icone: '🗂️', preco: 700, w: 2, d: 1, segs: ['consultoria'], exclusivo: 'consultoria' },
+  { id: 'loungeEspera', nome: 'Lounge de espera', icone: '🛋️', preco: 1500, w: 2, d: 1, segs: ['consultoria'], exclusivo: 'consultoria' },
+  { id: 'painelSolarDemo', nome: 'Painel solar de exposição', icone: '☀️', preco: 1600, w: 2, d: 1, segs: ['solar'], exclusivo: 'solar' },
+  { id: 'bancadaInversor', nome: 'Bancada de inversores', icone: '🔋', preco: 2200, w: 1, d: 1, segs: ['solar'], exclusivo: 'solar' },
+  { id: 'maqueteSolar', nome: 'Maquete de casa solar', icone: '🏡', preco: 1100, w: 1, d: 1, segs: ['solar'], exclusivo: 'solar' },
+  { id: 'telaoMetricas', nome: 'Telão de métricas', icone: '📈', preco: 2000, w: 2, d: 1, segs: ['marketing'], exclusivo: 'marketing' },
+  { id: 'mesaCriacao', nome: 'Mesa de criação', icone: '🎨', preco: 1700, w: 1, d: 1, segs: ['marketing'], exclusivo: 'marketing' },
+  { id: 'cantinhoFoto', nome: 'Cantinho de fotos', icone: '📸', preco: 1200, w: 2, d: 1, segs: ['marketing'], exclusivo: 'marketing' },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },

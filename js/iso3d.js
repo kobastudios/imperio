@@ -1676,6 +1676,98 @@ const Iso3D = (() => {
       C(1.08, 0.24, 0.93, 0.035, 0.16, '#2fb36d', { rough: 0.3 });                       // detergente
       C(1.08, 0.24, 1.09, 0.012, 0.04, '#ffffff');
     },
+    // ---------- v1.54 · exclusivos de consultoria, energia solar e marketing ----------
+    reuniaoExecutiva({ B, C, L }) {   // mesa de reunião escura com cadeiras de couro e tela
+      C(L / 2, 0.5, 0, 0.12, 0.7, '#2b2f36');
+      B(0.12, 0.22, 0.7, L - 0.24, 0.56, 0.05, '#3a2a20', { map: texMadeira() });
+      [0.4, L / 2, L - 0.4].forEach(u => [[0.06, 0], [0.82, Math.PI]].forEach(([v]) => {
+        B(u - 0.12, v, 0, 0.24, 0.14, 0.42, '#1d1f24', { rough: 0.5 });                     // cadeira
+        B(u - 0.12, v < 0.5 ? v - 0.02 : v + 0.12, 0.42, 0.24, 0.04, 0.38, '#1d1f24', { rough: 0.5 });
+      }));
+      B(L / 2 - 0.2, 0.4, 0.75, 0.4, 0.2, 0.012, '#f7f4ee', { sombra: false });              // papéis
+      C(0.4, 0.4, 0.75, 0.035, 0.1, '#f7f4ee'); C(L - 0.4, 0.6, 0.75, 0.035, 0.1, '#f7f4ee');   // xícaras
+      B(L / 2 - 0.08, 0.5, 0.75, 0.16, 0.1, 0.02, '#26282c');                                // viva-voz
+    },
+    quadroEstrategia({ B, L }) {   // quadro de estratégia com post-its, setas e gráfico
+      [0.06, L - 0.12].forEach(u => { B(u, 0.3, 0, 0.06, 0.06, 1.75, '#c9ced6', { metal: 0.6, rough: 0.3 }); B(u - 0.08, 0.16, 0, 0.22, 0.34, 0.04, '#c9ced6', { metal: 0.6 }); });
+      B(0.1, 0.33, 0.6, L - 0.2, 0.04, 1.1, '#f7f4ee', { rough: 0.25 });
+      const cores = ['#ffd166', '#f472b6', '#2ea8e6', '#2fb36d'];
+      for (let c = 0; c < 3; c++) for (let l = 0; l < 3; l++) B(0.22 + c * 0.32, 0.372, 0.75 + l * 0.27, 0.2, 0.005, 0.2, cores[(c + l) % 4], { sombra: false });
+      B(0.22, 0.372, 1.58, 0.84, 0.005, 0.03, '#2b2f36', { sombra: false });                // título
+      [0.3, 0.45, 0.62, 0.78].forEach((h, i) => B(L - 0.75 + i * 0.13, 0.372, 0.75, 0.09, 0.005, h, ['#2ea8e6', '#2fb36d', '#ff9f1c', '#e84a5f'][i], { sombra: false }));   // gráfico
+    },
+    loungeEspera({ B, C, S, L }) {   // duas poltronas de couro com mesinha e revistas
+      [0.08, L - 0.68].forEach(u => {
+        B(u, 0.2, 0.08, 0.6, 0.62, 0.3, '#8a4a2a', { rough: 0.45 });                       // assento
+        B(u, 0.14, 0.08, 0.6, 0.12, 0.72, '#8a4a2a', { rough: 0.45 });                     // encosto
+        [u, u + 0.5].forEach(x => B(x, 0.2, 0.08, 0.1, 0.62, 0.48, '#7a3f22', { rough: 0.45 }));   // braços
+        [[u + 0.04, 0.24], [u + 0.52, 0.24], [u + 0.04, 0.76], [u + 0.52, 0.76]].forEach(([x, v]) => B(x, v, 0, 0.04, 0.04, 0.08, '#2b2f36'));
+      });
+      C(L / 2, 0.5, 0, 0.18, 0.42, '#2b2f36');
+      C(L / 2, 0.5, 0.42, 0.2, 0.03, '#e2b77a', { map: texMadeira() });
+      B(L / 2 - 0.1, 0.42, 0.45, 0.16, 0.2, 0.015, '#2ea8e6'); B(L / 2 - 0.06, 0.46, 0.465, 0.16, 0.2, 0.015, '#e84a5f');
+      S(L / 2 + 0.1, 0.6, 0.5, 0.05, '#4cbf5a');
+    },
+    painelSolarDemo({ B, C, L }) {   // painel solar de exposição num cavalete
+      [0.2, L - 0.26].forEach(u => { B(u, 0.6, 0, 0.06, 0.06, 0.95, '#c9ced6', { metal: 0.7, rough: 0.3 }); B(u, 0.2, 0, 0.06, 0.06, 0.45, '#c9ced6', { metal: 0.7, rough: 0.3 }); });
+      const p = B(0.06, 0.15, 0.4, L - 0.12, 0.7, 0.05, '#c9ced6', { metal: 0.6, rough: 0.3 }); p.rotation.x = 0.55; p.position.y += 0.32;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
+        const c = B(0.1 + i * (L - 0.2) / 6, 0.18 + j * 0.22, 0.45, (L - 0.2) / 6 - 0.02, 0.2, 0.01, '#1f3f7a', { metal: 0.4, rough: 0.15, sombra: false });
+        c.rotation.x = 0.55; c.position.y += 0.32 + 0.03; c.position.z += 0.0;
+      }
+      B(L / 2 - 0.25, 0.86, 0, 0.5, 0.08, 0.32, '#ffd166', { rough: 0.5 });                  // plaquinha de economia
+      B(L / 2 - 0.18, 0.94, 0.08, 0.36, 0.005, 0.14, '#2b2f36', { sombra: false });
+    },
+    bancadaInversor({ B, C, S }) {   // bancada com inversor, bateria e cabos
+      [0.1, 0.84].forEach(u => B(u, 0.2, 0, 0.06, 0.6, 0.74, '#3a3f47', { metal: 0.4, rough: 0.4 }));
+      B(0.06, 0.16, 0.74, 0.88, 0.68, 0.05, '#e2b77a', { map: texMadeira() });
+      B(0.14, 0.3, 0.79, 0.34, 0.2, 0.42, '#f7f4ee', { rough: 0.3 });                        // inversor
+      B(0.2, 0.502, 1.02, 0.22, 0.005, 0.1, '#2b2f36', { sombra: false });
+      S(0.24, 0.505, 0.92, 0.018, '#2fd37a', { emis: 0x2fd37a, emisI: 1 });
+      B(0.56, 0.34, 0.79, 0.3, 0.32, 0.26, '#2fb36d', { rough: 0.4 });                       // bateria
+      [0.62, 0.78].forEach((u, i) => C(u, 0.42, 1.05, 0.02, 0.04, i ? '#e84a5f' : '#2b2f36'));
+      C(0.5, 0.6, 0.8, 0.012, 0.3, '#e84a5f', { deitadoU: true }); C(0.5, 0.64, 0.8, 0.012, 0.3, '#2b2f36', { deitadoU: true });   // cabos
+      B(0.2, 0.2, 0.08, 0.6, 0.5, 0.25, '#ff9f1c', { rough: 0.5 });                          // caixa de ferramentas embaixo
+    },
+    maqueteSolar({ B, C, S }) {   // maquete de casinha com painéis no telhado, num pedestal
+      B(0.18, 0.18, 0, 0.64, 0.64, 0.8, '#f7f4ee', { rough: 0.35 });
+      B(0.22, 0.22, 0.8, 0.56, 0.56, 0.02, '#4cbf5a', { rough: 0.9 });                       // gramado
+      B(0.32, 0.36, 0.82, 0.36, 0.3, 0.2, '#ffd166', { rough: 0.5 });                        // casinha
+      [-1, 1].forEach(s => { const t = B(0, 0.33, 0, 0.24, 0.36, 0.03, '#1f3f7a', { metal: 0.4, rough: 0.15 }); t.position.set(0.5 + s * 0.1, 1.08, 0.51); t.rotation.z = -s * 0.6; });   // telhado com painéis
+      B(0.46, 0.655, 0.82, 0.08, 0.005, 0.12, '#8a5a2b', { sombra: false });
+      C(0.72, 0.72, 0.82, 0.008, 0.3, '#2b2f36'); S(0.72, 0.72, 1.14, 0.05, '#ffd166', { emis: 0xffb000, emisI: 0.8 });   // sol
+    },
+    telaoMetricas({ B, L }) {   // telão de métricas com gráficos acesos
+      [0.2, L - 0.26].forEach(u => B(u, 0.4, 0, 0.06, 0.06, 0.9, '#2b2f36'));
+      B(0.1, 0.25, 0, L - 0.2, 0.4, 0.04, '#2b2f36');
+      B(0.06, 0.38, 0.85, L - 0.12, 0.06, 0.9, '#1d1f24', { rough: 0.3 });
+      B(0.1, 0.441, 0.89, L - 0.2, 0.005, 0.82, '#16233a', { emis: 0x16233a, emisI: 0.6, sombra: false });
+      [0.25, 0.4, 0.33, 0.55, 0.48, 0.68].forEach((h, i) => B(0.2 + i * 0.13, 0.446, 0.95, 0.09, 0.004, h, '#2ea8e6', { emis: 0x2ea8e6, emisI: 0.8, sombra: false }));
+      B(L - 0.75, 0.446, 1.45, 0.55, 0.004, 0.18, '#2fd37a', { emis: 0x2fd37a, emisI: 0.9, sombra: false });   // número grande
+      B(L - 0.75, 0.446, 1.2, 0.4, 0.004, 0.08, '#ffd166', { emis: 0xffb000, emisI: 0.8, sombra: false });
+      B(L - 0.75, 0.446, 1.02, 0.5, 0.004, 0.08, '#f472b6', { emis: 0xf472b6, emisI: 0.8, sombra: false });
+    },
+    mesaCriacao({ B, C, S }) {   // mesa de criação: monitor grande, mesa digitalizadora e paleta
+      [0.1, 0.84].forEach(u => B(u, 0.2, 0, 0.06, 0.6, 0.74, '#f7f4ee'));
+      B(0.06, 0.16, 0.74, 0.88, 0.68, 0.05, '#f7f4ee', { rough: 0.3 });
+      B(0.44, 0.24, 0.79, 0.12, 0.1, 0.2, '#c9ced6', { metal: 0.6 });
+      B(0.16, 0.22, 0.98, 0.68, 0.04, 0.42, '#1d1f24');                                      // monitor
+      [['#f472b6', 0.2], ['#ffd166', 0.4], ['#2ea8e6', 0.6]].forEach(([c, u]) => B(u, 0.262, 1.04, 0.18, 0.004, 0.3, c, { emis: new T3.Color(c).getHex(), emisI: 0.35, sombra: false }));
+      B(0.2, 0.46, 0.79, 0.4, 0.28, 0.015, '#26282c', { rough: 0.3 });                       // mesa digitalizadora
+      C(0.66, 0.58, 0.8, 0.008, 0.18, '#f7f4ee', { deitadoU: true });                        // caneta
+      ['#e84a5f', '#ffd166', '#2fb36d', '#2ea8e6', '#7b61ff'].forEach((c, i) => S(0.7 + (i % 3) * 0.05, 0.36 + Math.floor(i / 3) * 0.05, 0.8, 0.02, c, { sy: 0.5 }));   // amostras de cor
+    },
+    cantinhoFoto({ B, C, S, L }) {   // fundo de fotos com ring light e banquinho
+      [0.08, L - 0.14].forEach(u => B(u, 0.1, 0, 0.06, 0.06, 1.9, '#2b2f36'));
+      C(L / 2, 0.13, 1.85, 0.06, L - 0.16, '#2b2f36', { deitadoU: true });
+      B(0.14, 0.12, 0.05, L - 0.28, 0.02, 1.78, '#f9c6dc', { rough: 0.9 });                  // fundo rosa
+      [0.3, 0.6, 0.9, 1.2].forEach((z, i) => S(0.3 + (i % 2) * (L - 0.6), 0.16, z + 0.3, 0.08, ['#ffd166', '#2ea8e6', '#f472b6', '#2fb36d'][i]));   // balões
+      C(L / 2, 0.55, 0, 0.12, 0.5, '#ffd166', { rough: 0.5 });                               // banquinho
+      C(L / 2 + 0.6, 0.85, 0, 0.08, 0.03, '#2b2f36'); C(L / 2 + 0.6, 0.85, 0.03, 0.012, 1.25, '#2b2f36');   // pedestal
+      C(L / 2 + 0.6, 0.85, 1.3, 0.18, 0.04, '#fff7e8', { deitadoV: true, emis: 0xfff0d0, emisI: 0.9 });   // ring light
+      C(L / 2 + 0.6, 0.84, 1.3, 0.12, 0.05, '#2b2f36', { deitadoV: true });
+      B(L / 2 + 0.56, 0.82, 1.24, 0.08, 0.02, 0.13, '#1d1f24');                              // celular
+    },
     // ---------- v1.53 · exclusivos de marmitas, estúdio e coworking ----------
     seladora({ B, C }) {   // bancada inox com seladora e pilhas de marmitas prontas
       const inox = { metal: 0.75, rough: 0.3 };
