@@ -56,10 +56,13 @@ Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
 2. Preencha **Presença na loja** com os textos e as imagens da pasta `loja/`.
 3. Em **Conteúdo do app**, responda:
    - política de privacidade: o link acima;
-   - anúncios: **não**;
+   - anúncios: **não** enquanto o AdSense não estiver ligado; **sim** quando os anúncios recompensados entrarem no ar;
    - classificação etária: questionário (deve sair **Livre**);
    - público-alvo: **13+**;
-   - segurança dos dados: **não coleta** e **não compartilha**.
+   - segurança dos dados (desde a v1.40):
+     - coleta ou compartilha dados? **sim**; criptografados em trânsito? **sim**; dá para pedir exclusão? **sim** (link da política);
+     - **E-mail** e **IDs do usuário** (login do ranking): coletados, não compartilhados, opcionais, para **funcionalidade do app** e **gerenciamento da conta**;
+     - **Interações no app**, **registros de falhas**, **diagnóstico** e **IDs do dispositivo** (estatísticas anônimas, só com permissão): coletados, não compartilhados, opcionais, para **análise**.
 4. Em **Testes → Teste fechado**, crie uma faixa, envie o `app-release.aab` e adicione os e-mails dos testadores.
 5. Depois dos 14 dias com 12+ testadores, peça **acesso à produção** e publique.
 
