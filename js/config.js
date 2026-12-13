@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '1.38.0';
+const VERSAO_APP = '1.38.1';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -32,7 +32,7 @@ const PACOTE_FUNDADOR = { sku: 'pacote_fundador' };
 // Os dois valores aparecem no console do Firebase em Configurações do projeto › Seus apps › Web.
 // (A apiKey do Firebase para web não é secreta: quem protege os dados são as regras do Firestore.)
 const FIREBASE = { apiKey: 'AIzaSyA4PzZC_9KAz2nu6vAvue-jQcIXhUgfKno', projectId: 'do-zero-ao-imperio-cf3c9',
-  googleClientId: '',   // v1.38: ID do cliente OAuth da Web (Google Cloud › Credenciais). Vazio = sem o botão "Entrar com Google"
+  googleClientId: '67974881252-hd91fip01c3vhi537634e05vkf1gsa4c.apps.googleusercontent.com',   // v1.38: ID do cliente OAuth da Web (Google Cloud › Credenciais). Vazio = sem o botão "Entrar com Google"
 };
 // Fase de beta: selo BETA, botão de feedback na tela inicial e convites nos níveis abaixo.
 // Para o lançamento, mude ativo para false.
