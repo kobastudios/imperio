@@ -235,6 +235,16 @@ const MOVEIS = [
   { id: 'telaoMetricas', nome: 'Telão de métricas', icone: '📈', preco: 2000, w: 2, d: 1, segs: ['marketing'], exclusivo: 'marketing' },
   { id: 'mesaCriacao', nome: 'Mesa de criação', icone: '🎨', preco: 1700, w: 1, d: 1, segs: ['marketing'], exclusivo: 'marketing' },
   { id: 'cantinhoFoto', nome: 'Cantinho de fotos', icone: '📸', preco: 1200, w: 2, d: 1, segs: ['marketing'], exclusivo: 'marketing' },
+  // v1.55 · exclusivos de software, e-commerce e educação
+  { id: 'estacaoDev', nome: 'Estação dev com 3 monitores', icone: '👨‍💻', preco: 2400, w: 1, d: 1, segs: ['software'], exclusivo: 'software' },
+  { id: 'servidorRack', nome: 'Rack de servidores', icone: '🖧', preco: 2000, w: 1, d: 1, segs: ['software'], exclusivo: 'software' },
+  { id: 'quadroKanban', nome: 'Quadro kanban', icone: '📋', preco: 700, w: 2, d: 1, segs: ['software'], exclusivo: 'software' },
+  { id: 'estanteEstoque', nome: 'Estante de estoque', icone: '📦', preco: 1300, w: 2, d: 1, segs: ['ecommerce'], exclusivo: 'ecommerce' },
+  { id: 'mesaEmbalagem', nome: 'Mesa de embalagem', icone: '🎁', preco: 1200, w: 1, d: 1, segs: ['ecommerce'], exclusivo: 'ecommerce' },
+  { id: 'pilhaPedidos', nome: 'Carrinho de pedidos', icone: '🚚', preco: 800, w: 1, d: 1, segs: ['ecommerce'], exclusivo: 'ecommerce' },
+  { id: 'lousaDigital', nome: 'Estúdio de aula com lousa digital', icone: '🧑‍🏫', preco: 2600, w: 2, d: 1, segs: ['educacao'], exclusivo: 'educacao' },
+  { id: 'lousaVerde', nome: 'Lousa verde clássica', icone: '🟩', preco: 700, w: 2, d: 1, segs: ['educacao'], exclusivo: 'educacao' },
+  { id: 'cantinhoLeitura', nome: 'Cantinho de leitura', icone: '📚', preco: 1300, w: 2, d: 1, segs: ['educacao'], exclusivo: 'educacao' },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },

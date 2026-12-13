@@ -12,15 +12,15 @@
 //  venda:      ícone que aparece a cada venda
 const OPERACAO = {
   marketing:   { presencial: false, kit: ['estacao'], servico: { estacao: 3, mesa: 1, mesaEmPe: 1, mesaCriacao: 3 }, ticket: 70, custoVar: 0.15, demanda: 5, soloMax: 5, fixo: 250, venda: '📣' },
-  ecommerce:   { presencial: false, kit: ['estacao', 'gondola'], servico: { estacao: 12, gondola: 10, bancada: 10 }, ticket: 35, custoVar: 0.55, demanda: 16, soloMax: 18, fixo: 300, venda: '📦' },
-  software:    { presencial: false, kit: ['estacao'], servico: { estacao: 3 }, ticket: 120, custoVar: 0.05, demanda: 2, soloMax: 4, fixo: 200, venda: '💻' },
+  ecommerce:   { presencial: false, kit: ['estacao', 'gondola'], servico: { estacao: 12, gondola: 10, bancada: 10, estanteEstoque: 10, mesaEmbalagem: 10 }, ticket: 35, custoVar: 0.55, demanda: 16, soloMax: 18, fixo: 300, venda: '📦' },
+  software:    { presencial: false, kit: ['estacao'], servico: { estacao: 3, estacaoDev: 3 }, ticket: 120, custoVar: 0.05, demanda: 2, soloMax: 4, fixo: 200, venda: '💻' },
   cafeteria:   { presencial: true, kit: ['balcao', 'cafeteira', 'mesinha'], servico: { balcao: 25, cafeteira: 20, mesinha: 8, sofa: 6, caixa: 15, fogao: 10, vitrine: 12, carrinhoCafe: 14 }, ticket: 9, custoVar: 0.35, demanda: 45, soloMax: 40, fixo: 400, venda: '☕' },
   marmitas:    { presencial: false, kit: ['geladeira', 'bancada'], servico: { geladeira: 20, bancada: 15, balcao: 8, fogao: 18, caixa: 8, vitrine: 10, seladora: 15, panelao: 16 }, ticket: 12, custoVar: 0.45, demanda: 30, soloMax: 30, fixo: 350, venda: '🥗' },
   petshop:     { presencial: true, kit: ['banheira', 'balcao'], servico: { banheira: 8, gondola: 12, balcao: 10, caixa: 8, mesaTosa: 8, prateleiraPet: 10 }, ticket: 30, custoVar: 0.4, demanda: 18, soloMax: 16, fixo: 350, venda: '🐶' },
   estetica:    { presencial: true, kit: ['cadeira_salao'], servico: { cadeira_salao: 9, maca: 7, lavatorio: 7, manicure: 6 }, ticket: 28, custoVar: 0.2, demanda: 14, soloMax: 10, fixo: 300, venda: '💇' },
   academia:    { presencial: true, kit: ['treino', 'bebedouro'], servico: { treino: 10, balcao: 4, esteira: 9, bicicleta: 7, rackHalteres: 8, sacoBoxe: 6 }, ticket: 15, custoVar: 0.1, demanda: 20, soloMax: 22, fixo: 450, venda: '🏋️' },
   assistencia: { presencial: true, kit: ['bancada', 'balcao'], servico: { bancada: 7, balcao: 6, gondola: 8, estacaoSolda: 7, armarioPecas: 6 }, ticket: 40, custoVar: 0.4, demanda: 12, soloMax: 10, fixo: 250, venda: '🔧' },
-  educacao:    { presencial: false, kit: ['estacao'], servico: { estacao: 5, podcast: 6 }, ticket: 45, custoVar: 0.1, demanda: 6, soloMax: 8, fixo: 200, venda: '🎓' },
+  educacao:    { presencial: false, kit: ['estacao'], servico: { estacao: 5, podcast: 6, lousaDigital: 5 }, ticket: 45, custoVar: 0.1, demanda: 6, soloMax: 8, fixo: 200, venda: '🎓' },
   consultoria: { presencial: true, kit: ['mesa', 'reuniao'], servico: { reuniao: 3, mesa: 1, mesaEmPe: 1, reuniaoExecutiva: 3 }, ticket: 90, custoVar: 0.1, demanda: 3, soloMax: 4, fixo: 250, venda: '📊' },
   estudio:     { presencial: true, kit: ['podcast', 'estacao'], servico: { podcast: 3, estacao: 2, mesaSom: 3, cameraTripe: 2 }, ticket: 70, custoVar: 0.15, demanda: 5, soloMax: 5, fixo: 300, venda: '🎙️' },
   solar:       { presencial: true, kit: ['mesa', 'bancada'], servico: { mesa: 1, reuniao: 1, bancada: 1, mesaEmPe: 1, bancadaInversor: 1 }, ticket: 1100, custoVar: 0.62, demanda: 0.5, soloMax: 1, fixo: 400, venda: '☀️' },
@@ -40,7 +40,8 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   casinhaPet: 0.06, torrador: 0.06, lousaCardapio: 0.04, espelhoAcademia: 0.05,
   espelhoCamarim: 0.06, painelFerramentas: 0.05, varalRoupas: 0.05,
   motoEntrega: 0.06, paredeAcustica: 0.06, muralComunidade: 0.05, lockers: 0.04,
-  quadroEstrategia: 0.05, loungeEspera: 0.06, painelSolarDemo: 0.06, maqueteSolar: 0.05, telaoMetricas: 0.06, cantinhoFoto: 0.05 };
+  quadroEstrategia: 0.05, loungeEspera: 0.06, painelSolarDemo: 0.06, maqueteSolar: 0.05, telaoMetricas: 0.06, cantinhoFoto: 0.05,
+  servidorRack: 0.06, quadroKanban: 0.05, pilhaPedidos: 0.04, lousaVerde: 0.05, cantinhoLeitura: 0.06 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };
