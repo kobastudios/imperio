@@ -5,7 +5,7 @@
 
 const rotinas = [];   // uma por posto, na mesma ordem de visuaisEquipe()
 const ROTINA = { vel: 1.7, almoco: 5, cafe: 3, papo: 4.5, chancePapo: 0.14 };
-const COPA_TIPOS = ['cafeteira', 'frigobar', 'bebedouro', 'geladeira', 'snacks', 'mesaAlmoco', 'microondas', 'bistro', 'pia', 'fruteira', 'cozinhaEquipe', 'ilhaCozinha', 'mesaRefeitorio', 'cafeBarista'];
+const COPA_TIPOS = ['cafeteira', 'frigobar', 'bebedouro', 'geladeira', 'snacks', 'mesaAlmoco', 'microondas', 'bistro', 'pia', 'fruteira', 'cozinhaEquipe', 'ilhaCozinha', 'mesaRefeitorio', 'cafeBarista', 'microRetro', 'geladeiraRetro', 'snacksBebidas', 'espresso'];
 const DESCANSO_TIPOS = ['sofa', 'puff', 'poltrona', 'mesinha', 'pingpong', 'videogame', 'rede', 'sofaL', 'massagem', 'pebolim', 'dardos', 'sinuca', 'bancoJardim', 'chesterfield', 'setupGamer', 'arcade'];
 const FALAS_ALMOCO = ['Hora do almoço! 🍱', 'Bateu a fome 😋', 'Vou comer e já volto'];
 const FALAS_ALMOCO_FORA = ['Vou almoçar ali fora 🍱', 'Já volto, vou comer!'];

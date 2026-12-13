@@ -9,11 +9,11 @@
 // de 4 em diante, são precisos 2 itens para valer o total.
 const BEM_ESTAR = [
   { id: 'descanso', icone: '🛋️', nome: 'Canto de descanso', tipos: ['sofa', 'puff', 'poltrona', 'rede', 'sofaL', 'massagem', 'bancoJardim', 'chesterfield'], max: 20 },
-  { id: 'copa', icone: '🧃', nome: 'Copa', tipos: ['frigobar', 'bebedouro', 'geladeira', 'cafeteira', 'snacks', 'mesaAlmoco', 'microondas', 'bistro', 'pia', 'fruteira', 'cozinhaEquipe', 'ilhaCozinha', 'mesaRefeitorio', 'cafeBarista', 'adega'], max: 20 },
+  { id: 'copa', icone: '🧃', nome: 'Copa', tipos: ['frigobar', 'bebedouro', 'geladeira', 'cafeteira', 'snacks', 'mesaAlmoco', 'microondas', 'bistro', 'pia', 'fruteira', 'cozinhaEquipe', 'ilhaCozinha', 'mesaRefeitorio', 'cafeBarista', 'adega', 'microRetro', 'geladeiraRetro', 'snacksBebidas', 'espresso'], max: 20 },
   { id: 'verde', icone: '🪴', nome: 'Verde', tipos: ['planta', 'mureta', 'aquario', 'costela', 'jardim', 'bonsai', 'oliveira'], max: 15 },
   { id: 'lazer', icone: '🎮', nome: 'Lazer', tipos: ['videogame', 'pingpong', 'pebolim', 'dardos', 'sinuca', 'esteira', 'bicicleta', 'setupGamer', 'arcade'], max: 15 },
   { id: 'luz', icone: '💡', nome: 'Boa iluminação', tipos: ['luminaria', 'neon', 'arco', 'lareira', 'divisoria_led', 'divisoria_neon', 'posteJardim'], max: 10 },
-  { id: 'arte', icone: '🖼️', nome: 'Capricho na decoração', tipos: ['tapete', 'estante', 'trofeu', 'placa', 'estatua', 'coroa', 'relogio', 'lousa', 'nichos', 'biombo', 'escultura', 'vitrola', 'piano', 'globo', 'mesaCentro', 'quadroBranco', 'telao', 'divisoria_ripado', 'divisoria_ripado_curta', 'robo', 'mesaMarmore'], max: 10 },
+  { id: 'arte', icone: '🖼️', nome: 'Capricho na decoração', tipos: ['tapete', 'estante', 'trofeu', 'placa', 'estatua', 'coroa', 'relogio', 'lousa', 'nichos', 'biombo', 'escultura', 'vitrola', 'piano', 'globo', 'mesaCentro', 'quadroBranco', 'telao', 'divisoria_ripado', 'divisoria_ripado_curta', 'robo', 'mesaMarmore', 'trofeuEstrela'], max: 10 },
   { id: 'armario', icone: '🗄️', nome: 'Armários da equipe', tipos: ['armario', 'cabideiro', 'arquivo'], max: 10 },
 ];
 const categoriaBem = tipo => BEM_ESTAR.find(c => c.tipos.includes(tipo));

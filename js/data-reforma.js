@@ -189,6 +189,12 @@ const MOVEIS = [
   { id: 'adega', nome: 'Adega climatizada', icone: '🍷', preco: 3200, w: 1, d: 1, segs: [] },
   { id: 'chesterfield', nome: 'Sofá Chesterfield de couro', icone: '🛋️', preco: 3600, w: 3, d: 1, segs: [] },
   { id: 'mesaMarmore', nome: 'Mesa de centro de mármore', icone: '🪨', preco: 2100, w: 2, d: 1, segs: [] },
+  // v1.45 · Pack Retrô (5 itens): copa colorida e troféu
+  { id: 'microRetro', nome: 'Micro-ondas retrô', icone: '🍿', preco: 450, w: 1, d: 1, segs: [] },
+  { id: 'geladeiraRetro', nome: 'Geladeira retrô rosa', icone: '🩷', preco: 1200, w: 1, d: 1, segs: [] },
+  { id: 'snacksBebidas', nome: 'Máquina de snacks e latinhas', icone: '🥤', preco: 1400, w: 1, d: 1, segs: [] },
+  { id: 'espresso', nome: 'Cafeteira espresso com moedor', icone: '☕', preco: 1500, w: 1, d: 1, segs: [] },
+  { id: 'trofeuEstrela', nome: 'Troféu Estrela de Ouro', icone: '⭐', preco: 1800, w: 1, d: 1, segs: [] },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
