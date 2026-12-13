@@ -74,3 +74,19 @@ const CALCAS = ['#2f3b52', '#3d3d46', '#5b4a3a', '#2b4c7e', '#6b6f78'];
 // detalhes que deixam cada cliente diferente (metade sai sem nada)
 const EXTRAS_CLIENTE = ['mochila', 'bolsa', 'chapeu', 'oculosSol', 'sacola', 'fones'];
 const CORES_EXTRA = ['#c0392b', '#2c3e50', '#8e6c4a', '#16a085', '#d35400', '#7d3c98', '#f1c40f'];
+
+// v1.50: o que o cliente traz, de acordo com o ramo (cerca de 6 em cada 10 trazem algo)
+const ITENS_CLIENTE_RAMO = {
+  cafeteria:   ['copo', 'copo', 'notebook'],
+  petshop:     ['cachorro', 'cachorro', 'cachorro'],
+  estetica:    ['bolsa', 'oculosSol'],
+  academia:    ['garrafa', 'garrafa', 'toalha'],
+  assistencia: ['notebook', 'notebook', 'celular'],
+  consultoria: ['pasta', 'pasta', 'notebook'],
+  solar:       ['pasta', 'pasta'],
+  estudio:     ['violao', 'violao', 'fones'],
+  coworking:   ['notebook', 'notebook', 'copo', 'mochila'],
+  lavanderia:  ['cesto', 'cesto', 'sacola'],
+};
+const ROUPA_CLIENTE_RAMO = { academia: { regata: true, calca: '#1f2937' }, consultoria: { camisa: '#f7f4ee' }, solar: { camisa: '#f7f4ee' } };
+const CORES_CACHORRO = ['#c98a4f', '#f2e6d0', '#3a2a20', '#e0b070', '#8b6b4a'];

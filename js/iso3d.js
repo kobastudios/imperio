@@ -2525,6 +2525,58 @@ const Iso3D = (() => {
       const ol = malha(geoArredondada(0.21, 0.06, 0.03), lente, cabeca, false); ol.position.set(0, 0.008, 0.2);
       const el = malha(GEO.box, material('#2b2f36', fosco), cabeca, false); el.scale.set(0.215, 0.012, 0.012); el.position.set(0, 0.04, 0.205);
     }
+    // v1.50: o que o cliente traz, de acordo com o ramo
+    if (o.item) {
+      const mao = bracos[o.acessorio === 'celular' ? 0 : 1], it = o.item, f = fosco;
+      if (it === 'copo') {   // copo de café para viagem
+        const c = malha(GEO.cil, material('#f7f4ee', f), mao); c.scale.set(0.055, 0.14, 0.055); c.position.set(0, -0.52, 0.07);
+        const l = malha(GEO.cil, material('#b07a4f', f), mao); l.scale.set(0.058, 0.055, 0.058); l.position.set(0, -0.52, 0.07);
+        const tp = malha(GEO.cil, material('#4a3226', f), mao); tp.scale.set(0.06, 0.025, 0.06); tp.position.set(0, -0.44, 0.07);
+      }
+      if (it === 'garrafa') {   // garrafinha de água
+        const c = malha(GEO.cil, material('#2ea8e6', { rough: 0.35 }), mao); c.scale.set(0.045, 0.2, 0.045); c.position.set(0, -0.54, 0.06);
+        const tp = malha(GEO.cil, material('#f7f4ee', f), mao); tp.scale.set(0.034, 0.04, 0.034); tp.position.set(0, -0.42, 0.06);
+      }
+      if (it === 'celular') { const c = malha(geoArredondada(0.09, 0.17, 0.02), material('#1d1f24', { rough: 0.3 }), mao); c.position.set(0, -0.5, 0.055); }
+      if (it === 'notebook') {   // notebook fechado na mão
+        const nb = malha(geoArredondada(0.035, 0.27, 0.38), material('#a9b0bb', { rough: 0.4 }), mao); nb.position.set(0.035, -0.47, 0.02);
+      }
+      if (it === 'pasta') {   // pasta executiva
+        const p = malha(geoArredondada(0.09, 0.22, 0.34), material('#5a3a22', { rough: 0.5 }), mao); p.position.set(0, -0.62, 0);
+        const al = malha(GEO.box, material('#2b2522', f), mao); al.scale.set(0.02, 0.03, 0.08); al.position.set(0, -0.52, 0);
+      }
+      if (it === 'toalha') { const tw = malha(geoArredondada(0.1, 0.22, 0.03), material('#f7f4ee', f), mao); tw.position.set(0, -0.56, 0.03); }
+      if (it === 'cesto') {   // cesto de roupa na frente do corpo
+        const c = malha(geoArredondada(0.34, 0.15, 0.24), material('#e2c99a', f), g); c.position.set(0, 0.8, frente + 0.12);
+        [['#e84a5f', -0.08], ['#2ea8e6', 0.04], ['#ffd166', 0.1]].forEach(([cor, x]) => { const r = malha(GEO_P.esf, material(cor, f), g); r.scale.set(0.08, 0.045, 0.08); r.position.set(x, 0.88, frente + 0.12); });
+      }
+      if (it === 'violao') {   // capa de violão nas costas
+        const cor = material('#2b2f36', f), costas = -(0.17 * prof + 0.06);
+        const b1 = malha(GEO_P.esf, cor, g); b1.scale.set(0.15, 0.17, 0.06); b1.position.set(0.04, 0.78, costas);
+        const b2 = malha(GEO_P.esf, cor, g); b2.scale.set(0.11, 0.12, 0.055); b2.position.set(0.02, 1.0, costas);
+        const br = malha(geoArredondada(0.05, 0.42, 0.04), cor, g); br.position.set(-0.02, 1.3, costas); br.rotation.z = 0.12;
+      }
+      if (it === 'cachorro') {   // cachorrinho na coleira, ao lado
+        const pelo = material(o.corItem || '#c98a4f', { rough: 0.8 }), esc = material('#2b2522', { rough: 0.6 });
+        const cx = 0.4, cz = 0.22, ec = 1.6, dg = new T3.Group(); dg.position.set(cx, 0, cz); dg.scale.setScalar(ec); g.add(dg);
+        const corpoC = malha(GEO_P.esf, pelo, dg); corpoC.scale.set(0.09, 0.085, 0.16); corpoC.position.y = 0.2;
+        const cab = malha(GEO_P.esf, pelo, dg); cab.scale.set(0.085, 0.08, 0.085); cab.position.set(0, 0.3, 0.15);
+        const foc = malha(GEO_P.esf, pelo, dg); foc.scale.set(0.045, 0.04, 0.05); foc.position.set(0, 0.28, 0.23);
+        const nar = malha(GEO_P.esf, esc, dg); nar.scale.setScalar(0.018); nar.position.set(0, 0.295, 0.275);
+        [-1, 1].forEach(s => {
+          const or = malha(GEO_P.esf, esc, dg); or.scale.set(0.03, 0.06, 0.02); or.position.set(s * 0.065, 0.3, 0.13); or.rotation.z = s * 0.4;
+          const ol = malha(GEO_P.esf, esc, dg, false); ol.scale.setScalar(0.013); ol.position.set(s * 0.035, 0.32, 0.225);
+          [-0.09, 0.09].forEach(z => { const p = malha(GEO.cil, pelo, dg); p.scale.set(0.025, 0.14, 0.025); p.position.set(s * 0.05, 0.07, z); });
+        });
+        const rabo = malha(GEO_P.esf, pelo, dg); rabo.scale.set(0.02, 0.02, 0.07); rabo.position.set(0, 0.27, -0.17); rabo.rotation.x = -0.7;
+        const col = malha(GEO.cil, material('#e84a5f', f), dg); col.scale.set(0.06, 0.02, 0.06); col.position.set(0, 0.25, 0.11); col.rotation.x = 0.5;
+        // guia: da mão até a coleira
+        const a = new T3.Vector3(0.21 * corpo + 0.03, OMBRO - 0.47, 0.02), b = new T3.Vector3(cx, 0.25 * ec, cz + 0.11 * ec);
+        const gui = malha(GEO.cil, material('#e84a5f', f), g); const d = b.clone().sub(a);
+        gui.scale.set(0.006, d.length(), 0.006); gui.position.copy(a).add(b).multiplyScalar(0.5);
+        gui.quaternion.setFromUnitVectors(new T3.Vector3(0, 1, 0), d.normalize());
+      }
+    }
     // detalhes de variedade dos clientes comuns
     if (o.extra) {
       const cor = material(o.corExtra || '#2c3e50', fosco), costas = -(0.17 * prof + 0.05);
@@ -2888,7 +2940,8 @@ const Iso3D = (() => {
     st.andantes.forEach(a => {
       let m = modelosClientes.get(a);
       if (!m) {
-        m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, roupa: a.roupa, corpo: a.corpo || 1, acessorio: ACESSORIO_TIPO[a.tipo], extra: a.extra, corExtra: a.corExtra });
+        m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, roupa: a.roupa, corpo: a.corpo || 1, acessorio: ACESSORIO_TIPO[a.tipo], extra: a.extra, corExtra: a.corExtra,
+          regata: a.regata, item: a.item, corItem: a.corItem });   // v1.50: item do ramo
         m.px = a.x; m.py = a.y; m.rot = Math.atan2(1, 0); m.seed = Math.random() * 9;
         grupoClientes.add(m.g); modelosClientes.set(a, m);
       }

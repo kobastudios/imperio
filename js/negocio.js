@@ -370,6 +370,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
     estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), calca: sorteia(CALCAS), roupa: Math.random() < 0.2 ? 'vestido' : 'camiseta',
     extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
+    ...clienteDoRamo(),
     tipo, humor: 'neutro', resultado: res, total, alvo: alvo.centro,
     pausa: tipo === 'indeciso' ? Math.floor(pts.length / 2) : -1,   // o indeciso para no meio do caminho
     fala: null, falaVida: 0,
@@ -849,4 +850,16 @@ function mostrarFalencia() {
     fecharOverlay();
     telaTitulo();
   };
+}
+
+// v1.50: item e roupa de cliente que combinam com o ramo
+function clienteDoRamo() {
+  const seg = estado.segmento, itens = ITENS_CLIENTE_RAMO[seg], roupa = ROUPA_CLIENTE_RAMO[seg] || {};
+  const r = {};
+  if (itens && Math.random() < 0.6) {
+    const it = sorteia(itens);
+    if (EXTRAS_CLIENTE.includes(it)) r.extra = it; else { r.item = it; r.corItem = sorteia(CORES_CACHORRO); }
+  }
+  if (Math.random() < 0.7) Object.assign(r, roupa);
+  return r;
 }
