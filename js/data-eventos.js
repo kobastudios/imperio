@@ -176,13 +176,13 @@ const EVENTOS = [
   },
   {
     id: 'clima', icone: '☔', titulo: 'Previsão de chuva forte', peso: 2, cond: () => !temMod('clima'),
-    texto: () => op().presencial
+    texto: () => chuvaAjuda() ? "A previsão é de temporal pelos próximos 3 dias. Ninguém vai conseguir secar roupa em casa!" : op().presencial
       ? 'A previsão é de temporal pelos próximos 3 dias. Pouca gente vai sair de casa.'
       : 'Temporal pelos próximos 3 dias: todo mundo em casa, grudado no celular e no computador.',
     escolhas: () => [
-      { rotulo: 'Fazer o quê, né?', dica: op().presencial ? 'procura −30% por 3 dias' : 'procura +20% por 3 dias',
-        fazer: () => { addMod({ id: 'clima', tipo: 'procura', valor: op().presencial ? -0.3 : 0.2, dias: 3, rotulo: 'Chuva forte', icone: '☔' });
-          return op().presencial ? 'Dias mais calmos. Bom momento para organizar a casa.' : 'Ótimo para quem atende à distância!'; } },
+      { rotulo: 'Fazer o quê, né?', dica: chuvaAjuda() ? 'procura +40% por 3 dias' : op().presencial ? 'procura −30% por 3 dias' : 'procura +20% por 3 dias',
+        fazer: () => { addMod({ id: 'clima', tipo: 'procura', valor: chuvaAjuda() ? 0.4 : op().presencial ? -0.3 : 0.2, dias: 3, rotulo: 'Chuva forte', icone: '☔' });
+          return chuvaAjuda() ? 'Fila de cesto na porta: a lavanderia vai trabalhar sem parar!' : op().presencial ? 'Dias mais calmos. Bom momento para organizar a casa.' : 'Ótimo para quem atende à distância!'; } },
     ],
   },
   {

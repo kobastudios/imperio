@@ -267,6 +267,7 @@ function fecharMes() {
     n.emprestimo.restantes--;
     if (n.emprestimo.restantes <= 0) { n.emprestimo = null; quitado = true; stat('quitou', true); }
   }
+  mensalidadesTraco(m);   // v1.57: academia recebe mensalidades
   const salarios = Math.round(m.salarios || 0), marketing = m.marketing || 0;   // marketing já foi pago no lançamento
   const beneficios = custoBeneficios();
   estado.dinheiro -= contas + parcela + salarios + beneficios;
@@ -275,7 +276,7 @@ function fecharMes() {
     mes: n.historico.length + 1, receita: m.receita, ausencia: m.ausencia || 0, insumos: m.insumos, salarios, marketing, contas, parcela, beneficios,
     filiais: fil.total, detalheFiliais: fil.detalhes,
     lucro: m.receita - m.insumos - salarios - marketing - contas - parcela - beneficios + fil.total, clientes: m.clientes, perdidos: m.perdidos,
-    rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, lives: m.lives || null,
+    rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, mensalidades: m.mensalidades || 0, lives: m.lives || null,
     freelas: m.freelas || 0, freelaDias: m.freelaDias || 0,
   };
   freioMes = freioMercado();   // v1.36.3: mercado saturado acima de R$ 100 mi
@@ -536,7 +537,7 @@ function atualizarRelogio() {
   const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${diaAtual.atendidos} atendido(s)`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');
   const camp = estado.marketing && estado.marketing.ativas.length;
   const live = liveHoje(), rotLive = live && live.fase === 1 ? ' · 🔴 AO VIVO' : live && live.fase === 0 ? ' · 🔴 live às 18h' : '';
-  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${camp} campanha(s)` : '') + rotLive + (freelasHoje() && diaAtual && !diaAtual.fechado ? ` · 🧑‍💻 ${freelasHoje()} freela(s)` : '');
+  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${camp} campanha(s)` : '') + rotLive + (rotuloDiaTraco() && diaAtual && !diaAtual.fechado ? ` · ${rotuloDiaTraco()}` : "") + (freelasHoje() && diaAtual && !diaAtual.fechado ? ` · 🧑‍💻 ${freelasHoje()} freela(s)` : '');
   const efeitos = estado.eventos ? evs().mods : [];
   const sinal = m => m.tipo === 'procura' ? ` ${m.valor > 0 ? '+' : '−'}${Math.round(Math.abs(m.valor) * 100)}%`
     : m.tipo === 'insumos' ? ` insumos +${Math.round(m.valor * 100)}%` : '';
@@ -713,6 +714,7 @@ function linhasRelatorio(r) {
   const linha = (rot, v, cls = '') => `<tr class="${cls}"><td>${rot}</td><td>${v}</td></tr>`;
   return `<table class="tabela">
     ${linha('Faturamento', fmt(r.receita), 'pos')}
+    ${r.mensalidades ? linha("↳ 🏋️ mensalidades dos alunos", fmt(r.mensalidades), "neutro") : ""}
     ${r.lives && r.lives.receita ? linha(`↳ 🔴 vindo de ${r.lives.n} live(s)`, fmt(r.lives.receita), 'neutro') : ''}
     ${linha('Insumos e produtos', '− ' + fmt(r.insumos), 'neg')}
     ${r.salarios ? linha(r.parcial ? 'Salários (acumulados)' : 'Salários da equipe', '− ' + fmt(r.salarios), 'neg') : ''}

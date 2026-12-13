@@ -23,6 +23,24 @@ const JEITO_RAMO = {
     desc: 'Sábado tem 60% mais procura. De segunda a sexta, a procura é 10% menor.',
     procura: () => diaSemana() === 5 ? 1.6 : 0.9,
   },
+  marmitas: {
+    icone: '🍱', nome: 'Hora do almoço',
+    desc: 'A procura é 6% maior, e os pedidos se concentram perto do meio-dia.',
+    procura: () => 1.06,
+    horario: () => Math.max(0.04, Math.min(0.94, 0.4 + (Math.random() + Math.random() + Math.random() - 1.5) * 0.28)),
+  },
+  academia: {
+    icone: '🏋️', nome: 'Mensalidades',
+    desc: 'Aparecem 10% menos clientes avulsos, mas no fechamento do mês entram mensalidades: mais 20% do que os alunos pagaram no mês.',
+    procura: () => 0.9,
+    mensalidade: 0.2,
+  },
+  lavanderia: {
+    icone: '🌧️', nome: 'Dia de chuva',
+    desc: 'Em dia de chuva ninguém seca roupa em casa: a procura sobe 35%. E o temporal, que espanta o cliente das outras lojas, aqui enche a casa.',
+    procura: () => choveHoje() ? 1.35 : 1,
+    rotuloDia: () => choveHoje() ? '🌧️ chuva: procura +35%' : '',
+  },
 };
 
 const jeitoAtual = () => (estado && JEITO_RAMO[estado.segmento]) || null;
@@ -33,3 +51,17 @@ const htmlTraco = id => {
   const t = JEITO_RAMO[id];
   return t ? `<div class="aviso aviso-traco">${t.icone} <strong>Jeito do ramo: ${t.nome}.</strong> ${t.desc}</div>` : '';
 };
+
+// chuva do dia: sorteio fixo por dia (o mesmo valor em todas as telas), cerca de 1 dia em 6
+const choveHoje = () => { const x = Math.sin(estado.dia * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x) < 0.17; };
+const chuvaAjuda = () => !!estado && estado.segmento === 'lavanderia';
+const rotuloDiaTraco = () => { const t = jeitoAtual(); return t && t.rotuloDia ? t.rotuloDia() : ''; };
+// academia: mensalidades entram no fechamento do mês
+function mensalidadesTraco(m) {
+  const t = jeitoAtual();
+  if (!t || !t.mensalidade || !m.receita) return 0;
+  const v = Math.round(m.receita * t.mensalidade);
+  estado.dinheiro += v; m.receita += v; m.mensalidades = v;
+  registrar(`${t.icone} Mensalidades do mês: +${fmt(v)}.`);
+  return v;
+}
