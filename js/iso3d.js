@@ -23,6 +23,8 @@ const Iso3D = (() => {
   let pickaveis = [], animar = [], luzesParede = [], porta = null, voce = null, modelosEquipe = [];
   const modelosClientes = new Map();
   const ray = new T3.Raycaster(), mouse = new T3.Vector2(), chao = new T3.Plane(new T3.Vector3(0, 1, 0), 0);
+  // v1.46: estilo visual claro (luz suave, creme e madeira). ?estilo=antigo mostra o visual de antes, para comparar
+  const CLARO = (() => { try { return new URLSearchParams(location.search).get('estilo') !== 'antigo'; } catch (e) { return true; } })();
   const st = {
     conservacao: 5, escuro: 0.5, escuroAlvo: 0.5, marcador: null, nome: '', notificacao: false, interativo: false,
     reparos: {}, corParede: null, piso: null, moveis: [], tema: null,
@@ -266,7 +268,7 @@ const Iso3D = (() => {
   }
   const PX = 64;
   function texChao() {
-    const c = novaTela(W * PX, D * PX), g = c.getContext('2d'), novo = st.piso;
+    const c = novaTela(W * PX, D * PX), g = c.getContext('2d'), novo = CLARO && st.piso && st.piso.tipo === 'madeira' ? { ...st.piso, a: '#c98a4f', b: '#bb7e45' } : st.piso;
     for (let gx = 0; gx < W; gx++) for (let gy = 0; gy < D; gy++) {
       const x0 = gx * PX, y0 = gy * PX;
       if (!novo) {
@@ -566,9 +568,11 @@ const Iso3D = (() => {
 
   // ---------- estrutura da sala ----------
   function construirSala(g) {
-    const cp = st.corParede || { dir: '#b9c7b9', esq: '#97ad9f' };
+    let cp = st.corParede || { dir: '#b9c7b9', esq: '#97ad9f' };
+    if (CLARO && cp.id === 'gelo') cp = { ...cp, dir: '#f2dfbd', esq: '#e3cda6' };   // creme quentinho
+    const madeiraClara = CLARO ? '#d98b4a' : null;
     // base e piso
-    caixa(g, -ESP, -ESP, -0.45, W + 2 * ESP, D + 2 * ESP, 0.45, '#8a6e50', { sombra: false });
+    caixa(g, -ESP, -ESP, -0.45, W + 2 * ESP, D + 2 * ESP, 0.45, CLARO ? '#c98450' : '#8a6e50', { sombra: false });
     // cada parede num grupo próprio: a câmera gira 360° e esconde as que ficam entre ela e a sala
     const gD = new T3.Group(), gE = new T3.Group(); g.add(gD, gE);
     paredesVis = { dir: [gD], esq: [gE], frente: [], lado: [], tocos: {} };
@@ -579,10 +583,11 @@ const Iso3D = (() => {
     piso.rotation.x = -Math.PI / 2; piso.position.set(W / 2, 0.001, D / 2); piso.receiveShadow = true;
     g.add(piso);
     // paredes (corpo + superfície interna texturizada)
-    caixa(gD, -ESP, -ESP, 0, W + ESP, ESP, H, '#7d8b80', { sombra: false });
-    caixa(gE, -ESP, 0, 0, ESP, D, H, '#6a7a6f', { sombra: false });
+    caixa(gD, -ESP, -ESP, 0, W + ESP, ESP, H, CLARO ? '#eadcc2' : '#7d8b80', { sombra: false });
+    caixa(gE, -ESP, 0, 0, ESP, D, H, CLARO ? '#dccdb0' : '#6a7a6f', { sombra: false });
+    if (CLARO) { caixa(gD, -ESP - 0.03, -ESP - 0.03, H, W + ESP + 0.03, ESP + 0.1, 0.11, madeiraClara, { sombra: false, rough: 0.5 }); caixa(gE, -ESP - 0.03, 0.07, H, ESP + 0.1, D - 0.07, 0.11, '#c97c3d', { sombra: false, rough: 0.5 }); } else {
     caixa(gD, -ESP, -ESP, H, W + ESP, ESP, 0.02, '#efe6d3', { sombra: false });
-    caixa(gE, -ESP, 0, H, ESP, D, 0.02, '#e4dac4', { sombra: false });
+    caixa(gE, -ESP, 0, H, ESP, D, 0.02, '#e4dac4', { sombra: false }); }
     const paredeMat = tex => { const m = new T3.MeshStandardMaterial({ map: tex, roughness: 0.92 }); m.bumpMap = tex; m.bumpScale = 0.006; return m; };
     planoParede(gD, 'dir', 0, W, 0, H, paredeMat(texParede(W, cp.dir, 'dir')));
     const pe = planoParede(gE, 'esq', 0, D, 0, H, paredeMat(texParede(D, cp.esq, 'esq')));
@@ -590,7 +595,7 @@ const Iso3D = (() => {
     // oclusão de ambiente: cantos e encontro parede/chão ficam mais escuros, como numa sala real
     const ao = texAO();
     const faixa = (x, y, z, w, h, rx, ry, rz, forca = 0.32, pai = g) => {
-      const p = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0x000000, alphaMap: ao, transparent: true, opacity: forca, depthWrite: false }));
+      const p = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: CLARO ? 0x5a3a1a : 0x000000, alphaMap: ao, transparent: true, opacity: CLARO ? forca * 0.45 : forca, depthWrite: false }));
       p.rotation.set(rx, ry, rz); p.scale.set(w, h, 1); p.position.set(x, z, y); p.renderOrder = 1;
       pai.add(p);
     };
@@ -611,13 +616,13 @@ const Iso3D = (() => {
 
     // janelas
     const janela = (x0, x1, z0, z1, limpa) => {
-      naDir(gD, x0, x1, z0, z1, '#6d5236', 0.06, { map: texMadeira() });
+      naDir(gD, x0, x1, z0, z1, (CLARO && limpa ? '#c98450' : '#6d5236'), 0.06, { map: texMadeira() });
       naDir(gD, x0 + 0.1, x1 - 0.1, z0 + 0.1, z1 - 0.1, limpa ? '#cdeaf3' : '#8a8a70', 0.07,
         { emis: limpa ? 0x7fb8d0 : 0x202015, emisI: limpa ? 0.55 : 0.4, rough: 0.15, metal: 0.1 });
       const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
-      naDir(gD, xm - 0.03, xm + 0.03, z0 + 0.1, z1 - 0.1, '#6d5236', 0.09);
-      naDir(gD, x0 + 0.1, x1 - 0.1, zm - 0.03, zm + 0.03, '#6d5236', 0.09);
-      naDir(gD, x0 - 0.08, x1 + 0.08, z0 - 0.08, z0, '#efe6d3', 0.14);   // peitoril
+      naDir(gD, xm - 0.03, xm + 0.03, z0 + 0.1, z1 - 0.1, (CLARO && limpa ? '#c98450' : '#6d5236'), 0.09);
+      naDir(gD, x0 + 0.1, x1 - 0.1, zm - 0.03, zm + 0.03, (CLARO && limpa ? '#c98450' : '#6d5236'), 0.09);
+      naDir(gD, x0 - 0.08, x1 + 0.08, z0 - 0.08, z0, CLARO ? '#f7efe0' : '#efe6d3', 0.14);   // peitoril
     };
     if (rep('janelas')) janela(1.5, 3.3, 1.4, 2.75, true);
     else {
@@ -642,7 +647,7 @@ const Iso3D = (() => {
     }
 
     // feixe de luz da janela (no chão e "volume" no ar)
-    const fx = rep('janelas') ? 0.3 : 0.16;
+    const fx = (rep('janelas') ? 0.3 : 0.16) * (CLARO ? 0.45 : 1);
     const quad = (pts, op) => {
       const geo = new T3.BufferGeometry();
       geo.setAttribute('position', new T3.Float32BufferAttribute(pts.flatMap(p => [p[0], p[2], p[1]]), 3));
@@ -3243,8 +3248,8 @@ const Iso3D = (() => {
     const c = st.conservacao / 100, ciclo = cicloDoDia();
     luzesParede.forEach(({ luz, bulbo }) => { luz.intensity = 0.9 * f * ciclo.lampadas; bulbo.material.emissiveIntensity = 1.6 * f * (0.5 + ciclo.lampadas * 0.5); });
     luminarias.forEach(({ luz, cone }) => { luz.intensity = 0.25 + 2.4 * ciclo.noite; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
-    hemi.intensity = (0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
-    sol.intensity = (1.1 + c * 0.5) * ciclo.sol; sol.color.copy(ciclo.corSol);
+    hemi.intensity = (CLARO ? 0.5 + c * 0.1 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
+    sol.intensity = (CLARO ? 0.95 + c * 0.3 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? ciclo.corSol.clone().lerp(new T3.Color(0xfff6ea), 0.5) : ciclo.corSol);
     janelaLuz.intensity = (rep('janelas') ? 0.55 : 0.18) * ciclo.janela; janelaLuz.color.copy(ciclo.corJanela);
     posicionarSol(ciclo.h);
     animarPoeira(ciclo);
@@ -3310,14 +3315,14 @@ const Iso3D = (() => {
     renderer.setClearColor(0x000000, 0);
     // fluxo de cor "físico": cores em sRGB, cálculo de luz linear e tone mapping de cinema
     renderer.outputEncoding = T3.sRGBEncoding;
-    renderer.toneMapping = T3.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.95;
+    renderer.toneMapping = T3.ACESFilmicToneMapping; renderer.toneMappingExposure = CLARO ? 1.06 : 0.95;
     renderer.physicallyCorrectLights = false;
     scene = new T3.Scene();
     scene.environment = criarAmbiente();
     camera = new T3.OrthographicCamera(-1, 1, 1, -1, 1, 200);
-    hemi = new T3.HemisphereLight(0xfff1dc, 0x6b5a48, 0.35); scene.add(hemi);
+    hemi = new T3.HemisphereLight(0xfff1dc, CLARO ? 0xd9c4a6 : 0x6b5a48, 0.35); scene.add(hemi);
     sol = new T3.DirectionalLight(0xffe7c4, 1.5);
-    sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.015; sol.shadow.radius = 5;
+    sol.castShadow = true; sol.shadow.mapSize.set(4096, 4096); sol.shadow.bias = -0.0004; sol.shadow.normalBias = 0.015; sol.shadow.radius = CLARO ? 9 : 5;
     scene.add(sol, sol.target);
     // luz fria e suave entrando pelas janelas (sem sombra)
     janelaLuz = new T3.DirectionalLight(0xcfe4ff, 0.45);
