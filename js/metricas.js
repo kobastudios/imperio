@@ -68,6 +68,8 @@ async function buscar(P, plat) {
     /* 19 */ d.nivel ? R([d.nivel], ['eventCount'], { dimensionFilter: F(ev('falencia')), orderBys: [{ metric: { metricName: 'eventCount' }, desc: true }], limit: 8 }) : null,
     /* 20 */ d.premio ? R(['eventName', d.premio], ['eventCount'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['ad_oferta', 'ad_reward'] } } }) }) : null,
     /* 21 */ d.motivo ? R([d.motivo], ['eventCount'], { dimensionFilter: F(ev('recomecar')) }) : null,
+    /* 22 */ porDim(d.ramo, 'inaugurar'),
+    /* 23 */ porDim(d.ramo, 'falencia'),
   ];
   // retenção: coortes de 1 dia (exigência da API para granularidade diária)
   const coortes = (inicio, qtd, fim) => {
@@ -109,6 +111,7 @@ async function buscar(P, plat) {
   D.tutorial = pares(16); D.pulos = pares(17);
   D.tempoNivel = rep[18] ? L(rep[18]).filter(l => +l.d[0] > 1).map(l => [l.d[0], l.m[1] ? l.m[0] / l.m[1] : 0]) : null;
   D.falencias = pares(19); D.motivos = pares(21);
+  D.ramosInaug = pares(22); D.ramosFal = pares(23);
   if (rep[20]) { D.ofertas = {}; L(rep[20]).forEach(l => { const k = l.d[1]; D.ofertas[k] = D.ofertas[k] || { oferta: 0, viu: 0 }; D.ofertas[k][l.d[0] === 'ad_oferta' ? 'oferta' : 'viu'] += l.m[0]; }); }
   D.ret = {}; D.coorte = [];
   if (ret) {
@@ -131,9 +134,11 @@ function exemplo(P) {
     exemplo: true, faltando: [], plat: plataforma, agora: 3, total: 1287, mau: 412,
     hoje: { v: 31, ant: 25 }, novosHoje: { v: 9, ant: 7 }, ativos: { v: 84 * P / 7, ant: 64 * P / 7 }, novos: { v: 41 * P / 7, ant: 45 * P / 7 }, tempo: { v: 842, ant: 760 }, sessoes: { v: 230 * P / 7, ant: 180 * P / 7 },
     dias, calor, coorte,
-    eventos: { first_visit: { n: 142, u: 142 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 } },
+    eventos: { first_visit: { n: 142, u: 142 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 }, trocar_ramo: { n: 6, u: 5 } },
     niveis: [['2', 96], ['3', 88], ['4', 74], ['5', 61], ['6', 52], ['7', 44], ['8', 37], ['9', 32], ['10', 28], ['11', 21], ['12', 15], ['15', 6]],
     ramos: [['cafeteria', 38], ['ecommerce', 27], ['marmitas', 22], ['software', 18], ['academia', 13], ['petshop', 9]],
+    ramosInaug: [['cafeteria', 35], ['ecommerce', 21], ['marmitas', 20], ['software', 11], ['academia', 12], ['petshop', 9]],
+    ramosFal: [['cafeteria', 3], ['ecommerce', 4], ['marmitas', 1], ['software', 4], ['academia', 1]],
     dif: [['normal', 71], ['tranquilo', 29], ['desafiador', 9]],
     platLista: [['play', 61], ['web', 34], ['app', 14]],
     inv: [['roubou', 25], ['pego', 16]],
@@ -239,14 +244,15 @@ function desenharPainel() {
   $m('mt-tempo-nivel').innerHTML = !D.tempoNivel ? semCampo('minutos') : D.tempoNivel.length
     ? barras([...D.tempoNivel].sort((a, b) => +a[0] - +b[0]).slice(0, 14), { cor: '#7b61ff', rotulo: k => `Nível ${esc(k)}`, valor: v => `${Math.round(v)} min` }) + '<p class="mt-letra">Média de minutos reais de jogo até chegar em cada nível (só conta a partir da v1.44).</p>'
     : vazio('Ainda sem níveis com tempo medido (começa na v1.44).');
-  $m('mt-ramos').innerHTML = D.ramos ? barras(D.ramos.slice(0, 8), { cor: '#7b61ff', rotulo: nomeRamo }) : semCampo('ramo');
+  $m('mt-ramos').innerHTML = D.ramos ? barras(D.ramos, { cor: '#7b61ff', rotulo: nomeRamo }) : semCampo('ramo');
   $m('mt-niveis').innerHTML = D.niveis ? barras([...D.niveis].sort((a, b) => +a[0] - +b[0]).slice(-12), { cor: '#e8890c', rotulo: k => `Nível ${esc(k)}` }) : semCampo('level');
   $m('mt-dif').innerHTML = D.dif ? barras(D.dif, { cor: '#a8743f', rotulo: k => NOMES_DIF[k] || esc(k), pct: true }) : semCampo('dificuldade');
   desenharCalor(D);
+  desenharRamos(D);
   $m('mt-estados').innerHTML = D.estados && D.estados.length ? barras(D.estados, { cor: '#2fb36d', rotulo: nomeEstado }) : vazio('Ainda sem dados de região no período.');
   desenharOfertas(D);
-  const fal = ev(D, 'falencia'), rec = ev(D, 'recomecar');
-  $m('mt-falencias').innerHTML = `<div class="mt-duo"><div><small>💸 Falências</small><p class="mt-num">${fmtN(fal.n)}</p></div><div><small>🔄 Recomeços</small><p class="mt-num">${fmtN(rec.n)}</p></div></div>`
+  const fal = ev(D, 'falencia'), rec = ev(D, 'recomecar'), troca = ev(D, 'trocar_ramo');
+  $m('mt-falencias').innerHTML = `<div class="mt-duo"><div><small>💸 Falências</small><p class="mt-num">${fmtN(fal.n)}</p></div><div><small>🔄 Recomeços</small><p class="mt-num">${fmtN(rec.n)}</p></div><div><small>🔀 Trocas de ramo</small><p class="mt-num">${fmtN(troca.n)}</p></div></div>`
     + (D.falencias && D.falencias.length ? `<p class="mt-letra">Níveis em que mais quebram:</p>${barras(D.falencias.slice(0, 5), { cor: '#e84a5f', rotulo: k => `Nível ${esc(k)}` })}` : !D.falencias ? semCampo('nivel') : '')
     + (D.motivos && D.motivos.length ? `<p class="mt-letra">Recomeços: ${D.motivos.map(([k, v]) => `${k === 'apagou' ? 'apagou o progresso' : k === 'novo_jogo' ? 'começou outro jogo' : esc(k)} ${fmtN(v)}`).join(' · ')}</p>` : '');
   $m('mt-plat-bloco').innerHTML = D.platLista ? barras(D.platLista, { cor: '#2ea8e6', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semCampo('plataforma');
@@ -319,6 +325,18 @@ function desenharCalor(D) {
   }
   let pico = null; D.calor.forEach(([dw, h, v]) => { if (!pico || v > pico[2]) pico = [dw, h, v]; });
   $m('mt-calor').innerHTML = html + `</div><p class="mt-letra">Horário de pico: <b>${DIAS_SEMANA[pico[0]]} às ${pico[1]}h</b>. Bom momento para soltar novidades.</p>`;
+}
+function desenharRamos(D) {   // escolheram → inauguraram → faliram, por ramo (campo "ramo" dos eventos)
+  const el = $m('mt-ramo-desemp');
+  if (!D.ramos) { el.innerHTML = semCampo('ramo'); return; }
+  const esc_ = Object.fromEntries(D.ramos), ina = Object.fromEntries(D.ramosInaug || []), fal = Object.fromEntries(D.ramosFal || []);
+  const ids = [...new Set([...Object.keys(esc_), ...Object.keys(ina), ...Object.keys(fal)])].sort((a, b) => (esc_[b] || 0) - (esc_[a] || 0) || (ina[b] || 0) - (ina[a] || 0));
+  if (!ids.length) { el.innerHTML = vazio('Ainda sem ramos escolhidos no período.'); return; }
+  const taxa = (v, base, ruim) => { if (!base) return '<td>–</td>'; const p = pct(v || 0, base); const cls = ruim ? (p <= 10 ? 'bom' : p <= 25 ? 'medio' : '') : (p >= 70 ? 'bom' : p >= 45 ? 'medio' : ''); return `<td><span class="mt-selo ${cls}">${p}%</span> <small>${fmtN(v || 0)}</small></td>`; };
+  el.innerHTML = `<div class="mt-rolar"><table class="mt-tabela"><tr><th>Ramo</th><th>Escolheram</th><th>Inauguraram</th><th>Faliram</th></tr>${ids.map(id => {
+    const e = esc_[id] || 0, i = ina[id] || 0;
+    return `<tr><td>${nomeRamo(id)}</td><td>${fmtN(e)}</td>${taxa(i, e, false)}${taxa(fal[id], i, true)}</tr>`;
+  }).join('')}</table></div><p class="mt-letra">Inauguraram: % de quem escolheu o ramo. Faliram: % de quem inaugurou. Todos contam jogadores no período; quem escolheu antes do período pode inaugurar ou falir dentro dele.</p>`;
 }
 function desenharOfertas(D) {
   const anuncio = Object.entries(D.ofertas || {});
