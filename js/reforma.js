@@ -326,7 +326,7 @@ function filtrarBusca(lista) {
 function htmlMoveis() {
   const seg = estado.segmento;
   if (catObra === 'rec' && !seg) catObra = 'tudo';
-  const todos = MOVEIS.filter(m => !m.fixa);
+  const todos = MOVEIS.filter(m => !m.fixa && (!m.exclusivo || m.exclusivo === seg));   // v1.51: exclusivo só no catálogo do ramo
   const cats = CATS_MOVEIS.filter(c => c.id !== 'rec' || seg).map(c => ({ ...c, n: todos.filter(m => noFiltro(m, c.id, seg)).length })).filter(c => c.n);
   const chips = `<div class="obra-cats" role="tablist">${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
     <input type="search" class="campo obra-busca" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
@@ -342,7 +342,7 @@ function htmlMoveis() {
       const semGente = !bloqueado && !travaNivel && semGenteParaMovel(m.id);
       const rec = m.segs.includes(seg);
       return `<button data-nome="${esc(semAcento(m.nome))}" class="item-movel ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
-        ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : rec ? '<span class="rec">Recomendado</span>' : ''}
+        ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
         <span class="item-icone">${m.icone}</span>
         <span class="item-nome">${m.nome}</span>
         <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b>${categoriaBem(m.id) ? ` <span class="item-bem" title="Bem-estar da equipe: ${categoriaBem(m.id).nome}">💚</span>` : ''}${seg && precisaOperador(m.id) ? ` <span class="item-bem" title="Só atende com alguém operando: você, um funcionário ou um freelancer">👤${semGente ? ' contrate antes' : ''}</span>` : ''}</span>

@@ -896,6 +896,7 @@ button { touch-action: manipulation; }
 .rec-fundador { background: linear-gradient(180deg, #ffd65a, #e8a90c); color: #4a3200; }
 .item-fundador { border-color: #f2c14e; }
 .rec-nivel { background: linear-gradient(180deg, #8fd0f2, #2e8fc8); color: #fff; }
+.rec-exclusivo { background: linear-gradient(180deg, #ffd98a, #f0a030); color: #4a2a00; }   /* v1.51: móvel exclusivo do ramo */
 .item-nivel { border-color: #8fd0f2; }
 .premio-nivel { background: #fff8ec; border: 2px dashed #f2c14e; border-radius: 12px; padding: .5rem .7rem; margin: .5rem 0; text-align: left; }
 .premio-nivel small { display: block; font-size: .7rem; text-transform: uppercase; letter-spacing: .05em; color: var(--marrom); font-weight: 700; margin-bottom: .2rem; }

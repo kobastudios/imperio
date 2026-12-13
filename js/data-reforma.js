@@ -195,6 +195,16 @@ const MOVEIS = [
   { id: 'snacksBebidas', nome: 'Máquina de snacks e latinhas', icone: '🥤', preco: 1400, w: 1, d: 1, segs: [] },
   { id: 'espresso', nome: 'Cafeteira espresso com moedor', icone: '☕', preco: 1500, w: 1, d: 1, segs: [] },
   { id: 'trofeuEstrela', nome: 'Troféu Estrela de Ouro', icone: '⭐', preco: 1800, w: 1, d: 1, segs: [] },
+  // v1.51 · exclusivos de ramo (só aparecem no catálogo do ramo)
+  { id: 'mesaTosa', nome: 'Mesa de tosa', icone: '✂️', preco: 1600, w: 1, d: 1, segs: ['petshop'], exclusivo: 'petshop' },
+  { id: 'casinhaPet', nome: 'Casinha de cachorro', icone: '🏠', preco: 900, w: 1, d: 1, segs: ['petshop'], exclusivo: 'petshop' },
+  { id: 'prateleiraPet', nome: 'Estante de ração e brinquedos', icone: '🦴', preco: 1300, w: 1, d: 1, segs: ['petshop'], exclusivo: 'petshop' },
+  { id: 'torrador', nome: 'Torrador de café', icone: '🫘', preco: 2200, w: 1, d: 1, segs: ['cafeteria'], exclusivo: 'cafeteria' },
+  { id: 'lousaCardapio', nome: 'Lousa de cardápio', icone: '📝', preco: 500, w: 1, d: 1, segs: ['cafeteria'], exclusivo: 'cafeteria' },
+  { id: 'carrinhoCafe', nome: 'Carrinho de café', icone: '🛒', preco: 1800, w: 1, d: 1, segs: ['cafeteria'], exclusivo: 'cafeteria' },
+  { id: 'rackHalteres', nome: 'Rack de halteres', icone: '🏋️', preco: 1700, w: 2, d: 1, segs: ['academia'], exclusivo: 'academia' },
+  { id: 'sacoBoxe', nome: 'Saco de pancada', icone: '🥊', preco: 1100, w: 1, d: 1, segs: ['academia'], exclusivo: 'academia' },
+  { id: 'espelhoAcademia', nome: 'Espelho de academia', icone: '🪞', preco: 900, w: 2, d: 1, segs: ['academia'], exclusivo: 'academia' },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
