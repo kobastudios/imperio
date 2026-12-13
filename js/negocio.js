@@ -140,6 +140,7 @@ function iniciarDia() {
   else if (fechadoPorEvento()) motivo = fechadoPorEvento();
   else if (estado.energia < 15) motivo = 'Exausto: dia de descanso';
   n.folgaAmanha = false;
+  receberAdiados();   // v1.58: clientes de ontem buscam o aparelho
   verificarSemana();
   if (motivo) { diaAtual = { fechado: true, motivo }; agenda = []; if (freelasHoje()) { n.freelasHoje = 0; render(); } return; }
 
@@ -184,13 +185,16 @@ function chegadaCliente() {
     if (o.presencial && andantes.length < 6) criarAndante(tipo, res);
     return;
   }
-  const preco = ticketAtual(), extra = Math.round(preco * (res.extra || 0)), gorjeta = Math.round(preco * (res.gorjeta || 0));
+  const sorte = sorteClienteTraco();   // v1.58: contrato grande do software
+  const preco = Math.round(ticketAtual() * multTicketTraco() * sorte), extra = Math.round(preco * (res.extra || 0)), gorjeta = Math.round(preco * (res.gorjeta || 0));
+  if (sorte > 1) { toast(`Contrato grande fechado: ${fmt(preco)}!`, "📑"); registrar(`📑 Contrato grande fechado: ${fmt(preco)}.`); }
   const total = preco + extra + gorjeta;
   d.atendidos++;
   d.receita += total;
   d.gorjetas = (d.gorjetas || 0) + gorjeta;
   d.custo += o.ticket * o.custoVar * (1 + (res.extra || 0));   // o insumo custa o mesmo, com ou sem desconto
-  estado.dinheiro += total;
+  if (pagamentoAdiado()) n.aReceber = (n.aReceber || 0) + total;   // v1.58: assistência recebe no dia seguinte
+  else estado.dinheiro += total;
   som('caixa');
   n.totalClientes++;
   if (n.totalClientes === 1) {

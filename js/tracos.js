@@ -41,6 +41,22 @@ const JEITO_RAMO = {
     procura: () => choveHoje() ? 1.35 : 1,
     rotuloDia: () => choveHoje() ? '🌧️ chuva: procura +35%' : '',
   },
+  assistencia: {
+    icone: '🔧', nome: 'Conserto demora',
+    desc: 'Cada conserto paga 25% mais, mas o dinheiro só entra no dia seguinte, quando o cliente busca o aparelho.',
+    ticket: 1.25, adiado: true,
+    rotuloDia: () => estado.negocio && estado.negocio.aReceber ? `🔧 a receber amanhã: ${fmt(estado.negocio.aReceber)}` : '',
+  },
+  software: {
+    icone: '📑', nome: 'Contrato grande',
+    desc: 'De vez em quando (cerca de 1 cliente em 30) uma empresa fecha um contrato grande, que paga 4 vezes o normal.',
+    sorte: () => Math.random() < 1 / 30 ? 4 : 1,
+  },
+  marketing: {
+    icone: '🚀', nome: 'Campanha viral',
+    desc: 'Agência famosa atrai cliente sozinha: com reputação acima de 60, a procura sobe até 20%, crescendo junto com a reputação.',
+    procura: () => 1 + Math.max(0, Math.min(0.2, (estado.reputacao - 60) / 40 * 0.2)),
+  },
 };
 
 const jeitoAtual = () => (estado && JEITO_RAMO[estado.segmento]) || null;
@@ -64,4 +80,15 @@ function mensalidadesTraco(m) {
   estado.dinheiro += v; m.receita += v; m.mensalidades = v;
   registrar(`${t.icone} Mensalidades do mês: +${fmt(v)}.`);
   return v;
+}
+// v1.58: preço por cliente (assistência), contrato grande (software) e dinheiro que entra no dia seguinte
+const multTicketTraco = () => { const t = jeitoAtual(); return (t && t.ticket) || 1; };
+const sorteClienteTraco = () => { const t = jeitoAtual(); return t && t.sorte ? t.sorte() : 1; };
+const pagamentoAdiado = () => { const t = jeitoAtual(); return !!(t && t.adiado); };
+function receberAdiados() {   // no começo de cada dia, os clientes de ontem buscam os aparelhos
+  const n = estado.negocio;
+  if (!n || !n.aReceber) return;
+  estado.dinheiro += n.aReceber;
+  n.aReceber = 0;
+  som('caixa');
 }
