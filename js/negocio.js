@@ -277,7 +277,8 @@ function fecharMes() {
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, lives: m.lives || null,
     freelas: m.freelas || 0, freelaDias: m.freelaDias || 0,
   };
-  fecharMesImperio(rel); fecharMesPorte(rel); fecharMesGrupo(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
+  freioMes = freioMercado();   // v1.36.3: mercado saturado acima de R$ 100 mi
+  fecharMesImperio(rel); fecharMesPorte(rel); fecharMesGrupo(rel); fecharMesSaturacao(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   if (typeof fecharMesBolsa === 'function') fecharMesBolsa(rel);   // v1.36: parte dos acionistas e cotação

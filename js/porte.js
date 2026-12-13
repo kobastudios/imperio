@@ -103,3 +103,21 @@ EVENTOS.push(
     ],
   },
 );
+
+// ---------- mercado saturado (v1.36.3) ----------
+// Acima de R$ 100 milhões de patrimônio, cada real a mais rende menos: o império, o grupo, as franquias e
+// os investimentos passam a render uma fração do normal (raiz quadrada: 1 bi → 32%, 10 bi → 10%).
+// Sem isso o patrimônio crescia uns 3% ao mês sobre o total, para sempre, e quem jogava mais disparava.
+const SATURACAO = { inicio: 1e8, expoente: 0.5 };
+let freioMes = 1;   // calculado uma vez no começo do fechamento do mês
+function freioMercado() {
+  const p = patrimonio();
+  return p <= SATURACAO.inicio ? 1 : Math.pow(SATURACAO.inicio / p, SATURACAO.expoente);
+}
+// chamado depois do império e do grupo: corta a parte positiva do que eles renderam no mês
+function fecharMesSaturacao(rel) {
+  if (freioMes >= 1 || !(rel.imperio > 0)) return;
+  const perda = Math.round(rel.imperio * (1 - freioMes));
+  estado.dinheiro -= perda; rel.lucro -= perda; rel.imperio -= perda;
+  (rel.detalheImperio = rel.detalheImperio || []).push({ icone: '🧭', nome: `Mercado saturado (império e grupo rendem ${Math.round(freioMes * 100)}%)`, valor: -perda });
+}

@@ -83,14 +83,14 @@ function fecharMesImperio(rel) {
   if (franquiasLiberadas()) i.interessados = Math.min(6, i.interessados + FRANQUIA.interessadosMes + (estado.reputacao >= 80 ? 1 : 0) + Math.floor(unidadesProprias() / 15));
   // investimentos
   const inv = i.invest;
-  if (inv.renda) { const v = Math.round(inv.renda * taxaInvest(defInvest('renda'))); inv.renda += v; detalhes.push({ icone: '🏦', nome: 'Renda fixa (reinvestido)', valor: v, reinvestido: true }); }
+  if (inv.renda) { const v = Math.round(inv.renda * taxaInvest(defInvest('renda')) * freioMes); inv.renda += v;   /* v1.36.3: freio do mercado saturado */ detalhes.push({ icone: '🏦', nome: 'Renda fixa (reinvestido)', valor: v, reinvestido: true }); }
   if (inv.imoveis) {
     const d = defInvest('imoveis'), aluguel = Math.round(inv.imoveis * d.taxa);
-    inv.imoveis = Math.round(inv.imoveis * (1 + d.valoriza + d.risco * gauss()));
+    inv.imoveis = Math.round(inv.imoveis * (1 + d.valoriza * freioMes + d.risco * gauss()));
     total += aluguel; detalhes.push({ icone: '🏠', nome: 'Aluguéis recebidos', valor: aluguel });
   }
   if (inv.bolsa) {
-    const d = defInvest('bolsa'), r = Math.max(-0.25, d.taxa + d.risco * gauss()), v = Math.round(inv.bolsa * r);
+    const d = defInvest('bolsa'), r = Math.max(-0.25, d.taxa * freioMes + d.risco * gauss()), v = Math.round(inv.bolsa * r);
     inv.bolsa = Math.max(0, inv.bolsa + v);
     detalhes.push({ icone: '📈', nome: `Fundo de ações (${r >= 0 ? '+' : ''}${(r * 100).toFixed(1).replace('.', ',')}%)`, valor: v, reinvestido: true });
   }
