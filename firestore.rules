@@ -135,6 +135,22 @@ service cloud.firestore {
         && request.resource.data.criado == request.time
         && id == request.resource.data.tipo + '_' + request.auth.uid + '_' + request.resource.data.para + '_' + hoje();
     }
+    // ---------- jogo salvo na conta (v1.67) ----------
+    // só o próprio dono lê, grava e apaga; ninguém mais vê
+    match /saves/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['dados', 'dia', 'dinheiro', 'nivel', 'empresa', 'seg', 'marca', 'versao', 'atualizado'])
+        && request.resource.data.dados is string && request.resource.data.dados.size() <= 900000
+        && request.resource.data.dia is int && request.resource.data.dia >= 1
+        && request.resource.data.dinheiro is number
+        && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
+        && request.resource.data.empresa is string && request.resource.data.empresa.size() <= 60
+        && request.resource.data.seg is string && request.resource.data.seg.size() <= 20
+        && request.resource.data.marca is string && request.resource.data.marca.size() <= 24
+        && request.resource.data.versao is string && request.resource.data.versao.size() <= 12
+        && request.resource.data.atualizado is timestamp;
+    }
     // todo o resto fica fechado
     match /{document=**} {
       allow read, write: if false;

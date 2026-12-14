@@ -59,9 +59,10 @@ Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
    - anúncios: **não** enquanto o AdSense não estiver ligado; **sim** quando os anúncios recompensados entrarem no ar;
    - classificação etária: questionário (deve sair **Livre**);
    - público-alvo: **13+**;
-   - segurança dos dados (desde a v1.40; revisado na v1.42):
+   - segurança dos dados (desde a v1.40; revisado na v1.42 e na v1.67):
      - coleta ou compartilha dados? **sim**; criptografados em trânsito? **sim**; dá para pedir exclusão? **sim** (link da política);
      - **E-mail** e **IDs do usuário** (login do ranking): coletados, não compartilhados, opcionais, para **funcionalidade do app** e **gerenciamento da conta**;
+     - v1.67: **Outros conteúdos gerados pelo usuário** (o jogo salvo na conta, para continuar em outro aparelho): coletado, não compartilhado, **opcional** (só quem entra com a conta), para **funcionalidade do app**;
      - **Interações no app**, **registros de falhas**, **diagnóstico** e **IDs do dispositivo** (estatísticas anônimas, ligadas por padrão depois do aceite dos Termos, com opção de desligar em Configurações): coletados, não compartilhados, para **análise**. Em "a coleta é obrigatória?", marque **opcional** (o jogador pode desligar), e use o link da política, que explica o legítimo interesse;
 4. Em **Testes → Teste fechado**, crie uma faixa, envie o `app-release.aab` e adicione os e-mails dos testadores.
 5. Depois dos 14 dias com 12+ testadores, peça **acesso à produção** e publique.

@@ -69,6 +69,7 @@ async function entrarComLink(email, oobCode) {
   guardarSessao(await chamar(URL_AUTH('signInWithEmailLink'), { email, oobCode }));
   evento('login', { method: 'email' });
   delete rk.pendente; salvarRk();
+  if (typeof aoEntrarNaConta === 'function') aoEntrarNaConta();   // v1.67: traz o jogo da conta
 }
 // ---------- v1.38: login com Google (redirecionamento, sem script de fora) ----------
 // O Google devolve um id_token no fim do endereço (#id_token=...); o Firebase troca por uma sessão normal.
@@ -94,6 +95,7 @@ async function verificarVoltaGoogle() {
       requestUri: voltaGoogle(), returnSecureToken: true }));
     delete rk.pendente; salvarRk();
     evento('login', { method: 'google' });
+    if (typeof aoEntrarNaConta === 'function') aoEntrarNaConta();   // v1.67: traz o jogo da conta
     toast(rk.apelido ? 'Conectado ao ranking com o Google!' : 'Conectado! Abra o 🏆 Ranking e escolha seu apelido.', '🏆');
   } catch (e) { toast(erroFirebase(e), '⚠️'); }
 }
@@ -108,7 +110,7 @@ async function tokenValido() {
   guardarSessao(d);
   return rk.token;
 }
-function sairRanking() { ['uid', 'refresh', 'token', 'expira', 'email', 'apelido'].forEach(k => delete rk[k]); salvarRk(); }
+function sairRanking() { if (typeof nv === 'object') nv.conferida = ''; ['uid', 'refresh', 'token', 'expira', 'email', 'apelido', 'rkDia', 'rankingEscolhido', 'nuvemMarca', 'nuvemQuando'].forEach(k => delete rk[k]); salvarRk(); }
 
 // ---------- pontuação ----------
 // ---------- temporadas mensais (v1.36.1) ----------
@@ -138,6 +140,7 @@ function minhaPontuacao() {
 const campo = v => typeof v === 'number' ? (Number.isInteger(v) && Math.abs(v) < 9e15 ? { integerValue: String(v) } : { doubleValue: v }) : { stringValue: String(v) };
 async function enviarPontuacao() {
   if (!rankingAtivo() || !logado() || !rk.apelido || estado.etapa !== 'jogo') return false;   // vale também na tela inicial (link aberto de fora)
+  if (typeof rankingPodeEnviar === 'function' && !rankingPodeEnviar()) return false;   // v1.67: confere a nuvem antes e não deixa um jogo mais atrasado sobrescrever
   const p = minhaPontuacao(), fields = {};
   Object.entries(p).forEach(([k, v]) => { fields[k] = campo(v); });
   fields.pontos = { doubleValue: p.pontos };   // sempre número com vírgula: patrimônio pode passar de bilhões
@@ -150,6 +153,7 @@ async function enviarPontuacao() {
     await chamar(`${URL_DOCS()}/ranking/${rk.uid}`, { fields }, { metodo: 'PATCH', headers: { Authorization: `Bearer ${await tokenValido()}` } });
   }
   if (typeof publicarEscritorio === 'function') publicarEscritorio().catch(() => {});   // v1.39: planta para as visitas
+  rk.rkDia = Math.max(rk.rkDia || 0, p.dia);
   rk.ultimoEnvio = Date.now(); salvarRk();
   return true;
 }
@@ -174,6 +178,7 @@ async function apagarMeusDados(conta) {
   await fetch(`${URL_DOCS()}/ranking/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
   await fetch(`${URL_DOCS()}/pvp/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});   // sai das invasões também
   await fetch(`${URL_DOCS()}/escritorios/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});   // e tira o escritório das visitas
+  await fetch(`${URL_DOCS()}/saves/${rk.uid}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});   // v1.67: e o jogo salvo na conta
   if (estado && estado.pvp) { estado.pvp.ativo = false; salvar(); }
   if (conta) await chamar(URL_AUTH('delete'), { idToken: token });
   sairRanking();
@@ -297,7 +302,7 @@ function abrirRanking(voltar) {
   if (conta) conta.onclick = () => $('rk-opcoes').classList.toggle('oculto');
   const apagar = $('rk-apagar');
   if (apagar) apagar.onclick = () => {
-    $('rk-opcoes').innerHTML = `<p class="confirmar">Apagar sua conta e tirar você do ranking? Isso não mexe no seu jogo salvo.</p>
+    $('rk-opcoes').innerHTML = `<p class="confirmar">Apagar sua conta, tirar você do ranking e apagar o jogo guardado na conta? O jogo deste aparelho continua aqui.</p>
       <div class="acoes"><button class="btn btn-perigo" id="rk-sim">Sim, apagar</button><button class="btn" id="rk-nao">Cancelar</button></div>`;
     $('rk-nao').onclick = () => abrirRanking(voltar);
     acao('rk-sim', async () => { await apagarMeusDados(true); rkLista = null; toast('Conta apagada e removida do ranking.', '🗑️'); });
@@ -376,7 +381,7 @@ function convidarLoginGoogle() {
       <h2>Entre com sua conta Google</h2>
       <ul class="estat-lista">
         <li>🌎 Seu império aparece no ranking com os outros jogadores.</li>
-        <li>📱 Entrando com a mesma conta, seu lugar no ranking vai junto para outro aparelho.</li>
+        <li>☁️ Seu jogo fica guardado na conta: entrando em outro aparelho, ele vai junto.</li>
         <li>🔒 No ranking só aparece o apelido que você escolher, nunca o seu email.</li>
       </ul>
       <button class="btn btn-google btn-grande" id="convite-google"><span class="g-logo">G</span> Entrar com Google</button>

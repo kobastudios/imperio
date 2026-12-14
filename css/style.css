@@ -1196,3 +1196,9 @@ button { touch-action: manipulation; }
 .grupo-onde { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-bottom: .6rem; }
 .grupo-onde .btn-mini { margin-left: auto; }
 .btn-mini.btn-gerir { background: #fff1d6; border-color: var(--laranja); font-weight: 600; }
+/* v1.67: escolher entre o jogo da conta e o do aparelho */
+.nuvem-comparar { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; width: 100%; }
+.nuvem-caixa { display: grid; gap: .15rem; text-align: left; background: var(--creme, #fbf3e4); border: 1px solid var(--borda, #eadcc3); border-radius: 12px; padding: .55rem .65rem; font-size: .85rem; }
+.nuvem-caixa strong { font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--tinta-2); }
+.nuvem-caixa small { color: var(--tinta-2); font-size: .75rem; }
+@media (max-width: 420px) { .nuvem-comparar { grid-template-columns: 1fr; } }
