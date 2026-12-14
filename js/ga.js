@@ -30,6 +30,7 @@ const GA = (() => {
     const p = new URLSearchParams({ client_id: FIREBASE.googleClientId, redirect_uri: location.origin + location.pathname,
       response_type: simples() ? 'token' : 'token id_token', scope: simples() ? ESCOPO : `openid email ${ESCOPO}`, state: estado, nonce, include_granted_scopes: 'false',
       ...(silencioso === 'direto' ? {} : { prompt: silencioso ? 'none' : 'select_account' }), ...(silencioso && conta ? { login_hint: conta } : {}) });
+    passo(`foi ao Google: ${silencioso === 'direto' ? 'direto' : silencioso ? 'sem tela' : 'escolher conta'}${conta && silencioso ? ', com a conta lembrada' : ''}${simples() ? ', modo simples' : ''}`);
     sessionStorage.setItem('mt_busca', location.search);   // o Google só volta para o endereço sem ?tv=1: guarda para restaurar
     location.href = `https://accounts.google.com/o/oauth2/v2/auth?${p}`;
   }
@@ -37,29 +38,39 @@ const GA = (() => {
   function emailDoIdToken(t) {   // lê o e-mail de dentro do id_token (só para a próxima renovação; não sai daqui)
     try { const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); return JSON.parse(decodeURIComponent(escape(atob(b)))).email || null; } catch (e) { return null; }
   }
+  // diagnóstico: os últimos passos do login ficam neste navegador (sem token, sem e-mail) e aparecem na tela de entrar
+  function passo(txt) {
+    try { const l = JSON.parse(guardado('mt_passos') || '[]'); l.push(`${new Date().toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' })} · ${txt}`); localStorage.setItem('mt_passos', JSON.stringify(l.slice(-10))); } catch (e) {}
+  }
+  const passos = () => { try { return JSON.parse(guardado('mt_passos') || '[]'); } catch (e) { return []; } };
   const INDO = 'indo';   // lerVolta já mandou para o Google de novo
   // volta do Google: devolve '' se deu certo, ou a mensagem de erro
   function lerVolta() {
-    if (!location.hash.includes('access_token=') && !location.hash.includes('error=')) return null;
+    if (!location.hash.includes('access_token=') && !location.hash.includes('error=')) {
+      if (sessionStorage.getItem('mt_estado')) { passo(`voltou do Google sem resposta${location.hash ? ' (endereço com #)' : ''}`); sessionStorage.removeItem('mt_estado'); }
+      return null;
+    }
     const h = new URLSearchParams(location.hash.slice(1));
     history.replaceState(null, '', location.pathname + (sessionStorage.getItem('mt_busca') || location.search));   // tira o token da barra de endereço e devolve o ?tv=1
     sessionStorage.removeItem('mt_busca');
     const esperado = sessionStorage.getItem('mt_estado'), silencioso = sessionStorage.getItem('mt_silencioso');
     sessionStorage.removeItem('mt_estado'); sessionStorage.removeItem('mt_silencioso');
     if (h.get('error')) {
+      passo(`Google respondeu erro: ${h.get('error')} (etapa ${silencioso || 'escolher conta'})`);
       if (['unsupported_response_type', 'invalid_request'].includes(h.get('error')) && !simples()) { try { localStorage.setItem('mt_sem_idtoken', '1'); } catch (e) {} return 'O Google pediu outro jeito de entrar. Toque em Entrar de novo.'; }
       try { localStorage.setItem('mt_diag', JSON.stringify({ erro: h.get('error'), etapa: silencioso || '0', conta: !!guardado(CONTA), quando: new Date().toISOString() })); } catch (e) {}
       if (silencioso === '1') { entrar('direto'); return INDO; }   // sem tela não deu: tenta de novo deixando o Google mostrar o que precisar
       if (silencioso) { try { localStorage.removeItem(CHAVE); } catch (e) {} return `A sessão do Google expirou. Entre de novo. (código: ${h.get('error')})`; }
       return h.get('error') === 'access_denied' ? 'Login cancelado.' : 'Não deu para entrar com o Google. Tente de novo.';
     }
-    if (!esperado || h.get('state') !== esperado) return 'Login não reconhecido. Tente de novo.';
-    if (!(h.get('scope') || '').includes('analytics.readonly')) return 'O Google não liberou a leitura do Analytics. Marque a permissão ao entrar.';
+    if (!esperado || h.get('state') !== esperado) { passo(esperado ? 'login não bateu com o pedido' : 'login voltou numa aba que não pediu'); return 'Login não reconhecido. Tente de novo.'; }
+    if (!(h.get('scope') || '').includes('analytics.readonly')) { passo('Google não liberou o Analytics'); return 'O Google não liberou a leitura do Analytics. Marque a permissão ao entrar.'; }
     try {
       localStorage.setItem(CHAVE, JSON.stringify({ valor: h.get('access_token'), ate: Date.now() + (+h.get('expires_in') || 3600) * 1000 }));
       const email = h.get('id_token') && emailDoIdToken(h.get('id_token'));
       if (email) localStorage.setItem(CONTA, email);
-    } catch (e) { return 'Este navegador não deixou guardar o login.'; }
+    } catch (e) { passo('o navegador não deixou guardar o login'); return 'Este navegador não deixou guardar o login.'; }
+    passo(`entrou (vale ${Math.round((+h.get('expires_in') || 3600) / 60)} min${token() ? '' : ', mas o acesso não ficou guardado'})`);
     return '';
   }
   // renova antes de vencer (a página sai e volta num instante); usado pela TV e pelo painel aberto muito tempo
@@ -139,5 +150,5 @@ const GA = (() => {
   const diaGA = n => diaISO(n).replace(/-/g, '');
   const rotuloDia = ga => `${+ga.slice(6, 8)}/${+ga.slice(4, 6)}`;
 
-  return { PROPRIEDADE, INICIO, INDO, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
+  return { PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
 })();

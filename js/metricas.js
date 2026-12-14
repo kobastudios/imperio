@@ -493,15 +493,19 @@ function mostrarEntrar(msg) {
   ['modo-painel', 'modo-tv'].forEach(id => { $m(id).hidden = true; });
   $m('mt-entrar').hidden = false;
   $m('mt-erro').textContent = msg || '';
+  const l = EXEMPLO ? [] : GA.passos(), caixa = $m('mt-passos');
+  if (caixa) { caixa.hidden = !l.length; caixa.querySelector('ol').innerHTML = l.slice().reverse().map(p => `<li>${GA.esc(p)}</li>`).join(''); }
   $m('mt-exemplo').href = TV ? '?tv=1&exemplo=1' : '?exemplo=1';
 }
 // v1.61.1: sessão caída (401) renova sozinha uma vez; se falhar de novo logo em seguida, pede o login
 function renovarOuEntrar(msg) {
   const ultima = +sessionStorage.getItem('mt_renovou') || 0;
+  GA.passo(`o Analytics recusou o acesso (401)${GA.jaEntrou() && Date.now() - ultima > 2 * 60000 ? ': renovando' : ': pedindo login de novo'}`);
   if (GA.jaEntrou() && Date.now() - ultima > 2 * 60000) { sessionStorage.setItem('mt_renovou', Date.now()); GA.entrar(true); return; }
   GA.sair(); mostrarEntrar(msg);
 }
 function tratarErro(e) {
+  if (e.status !== 401) GA.passo(`o Analytics respondeu ${e.status || 'sem status'}: ${String(e.message || '').slice(0, 90)}`);
   if (e.status === 401) renovarOuEntrar('A sessão expirou. Entre de novo.');
   else if (e.status === 403) mostrarEntrar(/has not been used|disabled/i.test(e.message) ? 'A Google Analytics Data API ainda não está ativada no Google Cloud.' : 'Esta conta não tem acesso ao Analytics do jogo. Entre com a conta certa.');
   else mostrarEntrar('Não deu para carregar os números: ' + e.message);
@@ -550,4 +554,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && !E
 $m('mt-btn-entrar').onclick = () => GA.entrar(false);
 if (EXEMPLO || GA.token()) (TV ? iniciarTV : iniciarPainel)();
 else if (erroVolta === null && GA.jaEntrou()) GA.entrar(true);   // já entrou antes neste navegador: renova sem tela
-else mostrarEntrar(erroVolta || '');
+else {
+  if (!EXEMPLO) GA.passo(erroVolta === '' ? 'voltou com login, mas sem acesso guardado' : erroVolta === null ? 'tela de entrar (sem login guardado)' : 'tela de entrar com aviso');
+  mostrarEntrar(erroVolta || '');
+}

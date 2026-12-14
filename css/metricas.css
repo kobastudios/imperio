@@ -177,3 +177,7 @@ body.corpo-tv { background: #1d1424; color: #fff5e1; overflow: hidden; cursor: n
 .mt-nota-topo strong { font-size: 2.2rem; line-height: 1; }
 .mt-nota-topo small { color: var(--tinta-2); }
 .mt-nota-estrelas { font-size: 1.3rem; letter-spacing: .05em; background: linear-gradient(90deg, #f5a623 var(--p), #e6dccb var(--p)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* diagnóstico do login: últimos passos, do mais novo para o mais velho */
+.mt-passos { margin-top: .6rem; text-align: left; font-size: .74rem; color: var(--suave, #8a7a66); max-width: 100%; }
+.mt-passos summary { cursor: pointer; text-align: center; }
+.mt-passos ol { margin: .4rem 0 0; padding-left: 1.1rem; display: grid; gap: .15rem; font-family: ui-monospace, monospace; }
