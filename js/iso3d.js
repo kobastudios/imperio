@@ -4068,6 +4068,7 @@ const Iso3D = (() => {
     animarPoeira(ciclo);
 
     renderer.render(scene, camera);
+    if (QUALIDADES[qualidade].penumbra && !penumbraOff) try { desenharPenumbra(); } catch (e) { penumbraOff = true; renderer.setRenderTarget(null); console.error(e); }
     desenharCamada2D();
     medirDesempenho(ts);
     requestAnimationFrame(quadro);
@@ -4273,10 +4274,143 @@ const Iso3D = (() => {
     if (desempRuins >= 2) { desempRuins = 0; window.dispatchEvent(new CustomEvent('dzi-lento', { detail: { fps: Math.round(fps), qualidade } })); }
   }
 
+  // ---------- v1.65: penumbra entre os objetos (oclusão de ambiente em tempo real) ----------
+  // Depois do quadro normal: (1) desenha só a profundidade da cena, em meia resolução; (2) calcula, para cada
+  // ponto, quanto ele está "fechado" pelos vizinhos (embaixo da mesa, entre cadeiras, no vão da estante);
+  // (3) escurece a tela multiplicando por esse valor, com um desfoque que respeita as bordas.
+  // Só na qualidade Alta em computador: no celular o custo não compensa.
+  const PEN = { raio: 1.0, forca: 3.0, amostras: 12 };
+  let pen = null;
+  const QUAD_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const PEN_COMUM = `
+    uniform sampler2D tProf; uniform vec4 uCam; uniform vec2 uPerto; uniform vec2 uTam;
+    float prof(vec2 uv) { return texture2D(tProf, uv).x; }
+    // câmera ortográfica: a posição no espaço da câmera sai direto do uv e da profundidade
+    vec3 posVista(vec2 uv, float d) { return vec3(mix(uCam.x, uCam.y, uv.x), mix(uCam.z, uCam.w, uv.y), -(uPerto.x + d * (uPerto.y - uPerto.x))); }
+  `;
+  function criarPenumbra() {
+    const rtProf = new T3.WebGLRenderTarget(1, 1, { minFilter: T3.NearestFilter, magFilter: T3.NearestFilter, depthBuffer: true });
+    rtProf.depthTexture = new T3.DepthTexture(1, 1, T3.UnsignedIntType);
+    const rtAO = new T3.WebGLRenderTarget(1, 1, { minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, depthBuffer: false });
+    const uniComuns = () => ({ tProf: { value: rtProf.depthTexture }, uCam: { value: new T3.Vector4() }, uPerto: { value: new T3.Vector2() }, uTam: { value: new T3.Vector2() } });
+    const matAO = new T3.ShaderMaterial({
+      uniforms: { ...uniComuns(), uRaio: { value: PEN.raio }, uForca: { value: PEN.forca }, uPx: { value: 1 } },
+      vertexShader: QUAD_VS, depthTest: false, depthWrite: false,
+      fragmentShader: PEN_COMUM + `
+        uniform float uRaio, uForca, uPx; varying vec2 vUv;
+        const int N = ${PEN.amostras};
+        void main() {
+          float d = prof(vUv);
+          if (d >= 0.9999) { gl_FragColor = vec4(1.0); return; }
+          vec3 p = posVista(vUv, d);
+          // normal pelos vizinhos (o lado mais parecido, para não "vazar" nas bordas)
+          vec2 tx = 1.0 / uTam;
+          vec3 pr = posVista(vUv + vec2(tx.x, 0.0), prof(vUv + vec2(tx.x, 0.0))), pl = posVista(vUv - vec2(tx.x, 0.0), prof(vUv - vec2(tx.x, 0.0)));
+          vec3 pu = posVista(vUv + vec2(0.0, tx.y), prof(vUv + vec2(0.0, tx.y))), pd = posVista(vUv - vec2(0.0, tx.y), prof(vUv - vec2(0.0, tx.y)));
+          vec3 dx = abs(pr.z - p.z) < abs(p.z - pl.z) ? pr - p : p - pl;
+          vec3 dy = abs(pu.z - p.z) < abs(p.z - pd.z) ? pu - p : p - pd;
+          vec3 n = normalize(cross(dx, dy));
+          // espiral de amostras, girada por pixel num padrão 4x4 (o desfoque depois apaga o padrão)
+          vec2 f = mod(floor(gl_FragCoord.xy), 4.0);
+          float giro = (f.x * 4.0 + f.y) * 0.3927 + fract(sin(dot(f, vec2(12.9898, 78.233))) * 43758.5453) * 0.4;
+          float r2 = uRaio * uRaio, oc = 0.0;
+          for (int i = 0; i < N; i++) {
+            float a = (float(i) + 0.5) / float(N);
+            float ang = a * 2.3999632 * float(N) + giro;
+            vec2 off = vec2(cos(ang), sin(ang)) * a * uRaio * uPx;
+            vec2 uv2 = vUv + off * tx;
+            vec3 v = posVista(uv2, prof(uv2)) - p;
+            float vv = dot(v, v), vn = dot(v, n);
+            float cai = max(0.0, 1.0 - vv / r2);
+            oc += max(0.0, vn / sqrt(vv + 1e-4) - 0.12) * cai;
+          }
+          float ao = clamp(1.0 - uForca * oc / float(N), 0.0, 1.0);
+          gl_FragColor = vec4(vec3(ao), 1.0);
+        }`,
+    });
+    // desfoque que respeita as bordas, ainda em meia resolução (em tela cheia custava caro)
+    const rtBlur = new T3.WebGLRenderTarget(1, 1, { minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, depthBuffer: false });
+    const matBlur = new T3.ShaderMaterial({
+      uniforms: { ...uniComuns(), tAO: { value: rtAO.texture } },
+      vertexShader: QUAD_VS, depthTest: false, depthWrite: false,
+      fragmentShader: PEN_COMUM + `
+        uniform sampler2D tAO; varying vec2 vUv;
+        void main() {
+          vec2 tx = 1.0 / uTam;
+          float d0 = prof(vUv), soma = 0.0, peso = 0.0;
+          if (d0 >= 0.9999) { gl_FragColor = vec4(1.0); return; }
+          float z0 = uPerto.x + d0 * (uPerto.y - uPerto.x);
+          for (int x = -2; x <= 1; x++) for (int y = -2; y <= 1; y++) {
+            vec2 uv2 = vUv + (vec2(float(x), float(y)) + 0.5) * tx;
+            float z = uPerto.x + prof(uv2) * (uPerto.y - uPerto.x);
+            float w = 1.0 / (0.02 + abs(z - z0) * 8.0);
+            soma += texture2D(tAO, uv2).x * w; peso += w;
+          }
+          float ao = soma / peso;
+          gl_FragColor = vec4(vec3(ao), 1.0);
+        }`,
+    });
+    // multiplica a cor que já está na tela; o alfa (fundo transparente) fica como está
+    const matMisturar = new T3.ShaderMaterial({
+      uniforms: { tAO: { value: rtBlur.texture } },
+      vertexShader: QUAD_VS, depthTest: false, depthWrite: false, transparent: true,
+      blending: T3.CustomBlending, blendEquation: T3.AddEquation, blendSrc: T3.DstColorFactor, blendDst: T3.ZeroFactor,
+      blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor,
+      fragmentShader: 'uniform sampler2D tAO; varying vec2 vUv; void main() { gl_FragColor = vec4(vec3(texture2D(tAO, vUv).x), 1.0); }',
+    });
+    const quad = new T3.Mesh(new T3.PlaneGeometry(2, 2), matAO); quad.frustumCulled = false;
+    const cenaQuad = new T3.Scene(); cenaQuad.add(quad);
+    const camQuad = new T3.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const matProf = new T3.MeshBasicMaterial({ colorWrite: false });
+    return { rtProf, rtAO, rtBlur, matAO, matBlur, matMisturar, quad, cenaQuad, camQuad, matProf, w: 0, h: 0, vez: 0, assin: '' };
+  }
+  // o que não deve entrar na profundidade: transparentes (vidro, sombras falsas, poeira) e linhas da grade
+  const foraDaPenumbra = o => !o.isMesh || (o.material && (Array.isArray(o.material) ? o.material[0] : o.material).transparent);
+  function desenharPenumbra(forcar) {
+    if (!pen) pen = criarPenumbra();
+    // resolução pelo tamanho da tela em pontos (não pelos pixels físicos): numa tela retina custaria 4x mais
+    const w = Math.max(1, Math.round(cw * 0.6)), h = Math.max(1, Math.round(ch * 0.6));
+    let mudou = !!forcar;
+    if (w !== pen.w || h !== pen.h) { pen.w = w; pen.h = h; pen.rtProf.setSize(w, h); pen.rtAO.setSize(w, h); pen.rtBlur.setSize(w, h); mudou = true; }
+    // quase tudo fica parado: recalcula a cada 3 quadros, ou já, se a câmera mexeu (girar, zoom, arrastar)
+    const assin = [camera.left, camera.right, camera.top, camera.bottom, camera.position.x, camera.position.z].map(v => v.toFixed(4)).join();
+    if (assin !== pen.assin) { pen.assin = assin; mudou = true; }
+    if (mudou || ++pen.vez % 3 === 0) calcularPenumbra(w, h);
+    // 3) escurece a tela (barato: uma leitura por pixel)
+    pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null);
+    const auto = renderer.autoClear; renderer.autoClear = false;
+    renderer.render(pen.cenaQuad, pen.camQuad);
+    renderer.autoClear = auto;
+  }
+  function calcularPenumbra(w, h) {
+    // 1) profundidade, sem refazer o mapa de sombras e sem os objetos transparentes
+    const escondidos = [];
+    scene.traverseVisible(o => { if (o !== scene && (o.isMesh || o.isPoints || o.isLine || o.isSprite) && foraDaPenumbra(o)) escondidos.push(o); });
+    escondidos.forEach(o => { o.visible = false; });
+    const autoSombra = renderer.shadowMap.autoUpdate;
+    renderer.shadowMap.autoUpdate = false; scene.overrideMaterial = pen.matProf;
+    renderer.setRenderTarget(pen.rtProf); renderer.clear(); renderer.render(scene, camera);
+    scene.overrideMaterial = null; renderer.shadowMap.autoUpdate = autoSombra;
+    escondidos.forEach(o => { o.visible = true; });
+    // uniformes da câmera (ortográfica, com o zoom já aplicado em left/right/top/bottom)
+    const cam4 = [camera.left / camera.zoom, camera.right / camera.zoom, camera.bottom / camera.zoom, camera.top / camera.zoom];
+    [pen.matAO, pen.matBlur].forEach(m => {
+      m.uniforms.uCam.value.set(...cam4); m.uniforms.uPerto.value.set(camera.near, camera.far); m.uniforms.uTam.value.set(w, h);
+    });
+    pen.matAO.uniforms.uPx.value = w / (cam4[1] - cam4[0]);   // pixels por metro
+    pen.matAO.uniforms.uForca.value = PEN.forca; pen.matAO.uniforms.uRaio.value = PEN.raio;
+    const verCru = !!PEN.ver;   // teste: mostra só a penumbra, em cinza
+    if (pen.matMisturar.userData.cru !== verCru) { pen.matMisturar.userData.cru = verCru; pen.matMisturar.blending = verCru ? T3.NoBlending : T3.CustomBlending; pen.matMisturar.needsUpdate = true; }
+    // 2) quanto cada ponto está fechado
+    pen.quad.material = pen.matAO; renderer.setRenderTarget(pen.rtAO); renderer.render(pen.cenaQuad, pen.camQuad);
+    pen.quad.material = pen.matBlur; renderer.setRenderTarget(pen.rtBlur); renderer.render(pen.cenaQuad, pen.camQuad);
+  }
+
   // ---------- qualidade gráfica ----------
   let qualidade = 'alta';
+  let penumbraOff = (() => { try { return new URLSearchParams(location.search).get('penumbra') === '0'; } catch (e) { return false; } })();   // ?penumbra=0 desliga (para comparar)
   const QUALIDADES = {
-    alta: { sombra: window.matchMedia('(pointer: coarse)').matches ? 2048 : 4096, dpr: 2, sombras: true },   // celular: sombra mais leve, quase igual na tela pequena
+    alta: { sombra: window.matchMedia('(pointer: coarse)').matches ? 2048 : 4096, dpr: 2, sombras: true, penumbra: !window.matchMedia('(pointer: coarse)').matches },   // celular: sombra mais leve, quase igual na tela pequena
     media: { sombra: 2048, dpr: 1.25, sombras: true },
     baixa: { sombra: 1024, dpr: 1, sombras: false },
   };
@@ -4331,7 +4465,7 @@ const Iso3D = (() => {
 
   // estatística do último quadro (chamadas de desenho, triângulos), para medir o peso da cena
   const estatisticas = () => renderer ? { ...renderer.info.render, geometrias: renderer.info.memory.geometries, malhas: (() => { const conta = g => { let n = 0, s = 0; g.traverse(o => { if (o.isMesh && o.visible) { n++; if (o.castShadow) s++; } }); return n + "/" + s; }; return { sala: conta(grupoSala), equipe: conta(grupoEquipe), clientes: conta(grupoClientes), resto: conta(scene) }; })() } : null;
-  return { init, set, retrato, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  return { init, set, retrato, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D
