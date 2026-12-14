@@ -181,3 +181,8 @@ body.corpo-tv { background: #1d1424; color: #fff5e1; overflow: hidden; cursor: n
 .mt-passos { margin-top: .6rem; text-align: left; font-size: .74rem; color: var(--suave, #8a7a66); max-width: 100%; }
 .mt-passos summary { cursor: pointer; text-align: center; }
 .mt-passos ol { margin: .4rem 0 0; padding-left: 1.1rem; display: grid; gap: .15rem; font-family: ui-monospace, monospace; }
+/* metas em degraus */
+.mt-degraus { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; }
+.mt-degrau { font-size: .75rem; padding: .2rem .55rem; border-radius: 99px; background: #f3e8cf; color: var(--tinta-2); }
+.mt-degrau.feito { background: #d8f3e3; color: #1d7a48; font-weight: 700; }
+.mt-degrau.agora { background: #fff; color: var(--tinta); font-weight: 700; box-shadow: inset 0 0 0 2px #2fb36d; }

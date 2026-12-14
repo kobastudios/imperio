@@ -19,6 +19,9 @@ let dados = null;
 
 const PASSOS = ['camera', 'notebook', 'celular', 'reforma', 'abertura', 'tempo', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
 const NOMES_PASSO = { camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', abertura: '🚀 Abertura', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
+// metas do lançamento em degraus (a última de cada lista é a meta final)
+const METAS_ATIVOS = [100, 1000, 5000, 10000, 25000, 50000, 100000];
+const METAS_RECEITA = [1000, 5000, 10000, 25000, 50000, 100000];
 const NOMES_DIF = { tranquilo: '😌 Tranquilo', normal: '💼 Normal', desafiador: '🔥 Desafiador' };
 const NOMES_PLAT = { play: '📱 App da Play Store', app: '🏠 App instalado', web: '🌐 Navegador' };
 const NOMES_PREMIO = { ausencia: '💤 Dobrar ganhos de quando esteve fora', energia: '⚡ Recarregar energia' };
@@ -239,10 +242,21 @@ function desenharPainel() {
   const fb = D.fb;
   $m('mt-total').textContent = fmtN(D.total);
   $m('mt-total-sub').innerHTML = `<b>+${fmtN(D.novosHoje.v)}</b> novos hoje${fb ? ` · <b>${fmtN(fb.ranking)}</b> com conta no ranking` : ''}<br><small>Cada aparelho conta como um jogador, desde as estatísticas (dez/2026).</small>`;
-  const metaMau = (typeof METAS_DEV !== 'undefined' && METAS_DEV.mau) || 100000;
-  $m('mt-metas').innerHTML = `<div class="mt-ret"><div class="mt-ret-topo"><span>Ativos no mês</span><b>${fmtN(D.mau)} de ${fmtN(metaMau)}</b></div><div class="mt-trilho"><div style="width:${Math.min(100, D.mau / metaMau * 100)}%;background:#2fb36d"></div></div></div>
-    <p class="mt-letra">${(D.mau / metaMau * 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}% da meta de ${fmtN(metaMau)} ativos por mês${typeof METAS_DEV !== 'undefined' ? ` até ${esc(METAS_DEV.lancamento)}` : ''}.</p>
-    ${typeof METAS_DEV !== 'undefined' && METAS_DEV.receita ? `<p class="mt-letra">Meta de receita: R$ ${fmtN(METAS_DEV.receita)} (acompanhe no Play Console e no AdSense). Pacotes Fundador no período: <b>${fmtN(ev(D, 'purchase').n)}</b>.</p>` : ''}`;
+  // metas em degraus: mostra o próximo degrau (mais perto) e a escada até a meta final
+  const ladder = (valor, degraus, fmt) => {
+    const prox = degraus.find(d => valor < d) || degraus[degraus.length - 1];
+    const ant = degraus[degraus.indexOf(prox) - 1] || 0;
+    const pct = Math.max(0, Math.min(100, (valor - ant) / (prox - ant) * 100));
+    const chips = degraus.map(d => `<span class="mt-degrau${valor >= d ? ' feito' : d === prox ? ' agora' : ''}">${valor >= d ? '✓ ' : ''}${fmt(d)}</span>`).join('');
+    return { prox, pct, chips, falta: Math.max(0, prox - valor), tudo: valor >= degraus[degraus.length - 1] };
+  };
+  const am = ladder(D.mau, METAS_ATIVOS, fmtN), rc = ladder(0, METAS_RECEITA, v => 'R$ ' + fmtN(v));
+  $m('mt-metas').innerHTML = `<div class="mt-ret"><div class="mt-ret-topo"><span>Ativos no mês · próxima meta</span><b>${fmtN(D.mau)} de ${fmtN(am.prox)}</b></div><div class="mt-trilho"><div style="width:${am.pct}%;background:#2fb36d"></div></div></div>
+    <p class="mt-letra">${am.tudo ? '🎉 Meta final batida!' : `Faltam <b>${fmtN(am.falta)}</b> jogadores ativos para o próximo degrau.`}</p>
+    <div class="mt-degraus">${am.chips}</div>
+    <div class="mt-ret" style="margin-top:1rem"><div class="mt-ret-topo"><span>Receita · primeira meta</span><b>R$ ${fmtN(METAS_RECEITA[METAS_RECEITA.length - 1])}</b></div></div>
+    <div class="mt-degraus">${rc.chips.replace(' agora', '')}</div>
+    <p class="mt-letra">A receita vem do Play Console e do AdSense (o painel ainda não lê esses valores). Pacotes Fundador no período: <b>${fmtN(ev(D, 'purchase').n)}</b>.</p>`;
 
   const s = k => D.dias.map(d => d[k]);
   const K = [
@@ -458,10 +472,10 @@ function desenharTV(T) {
   $m('tv-hoje-d').textContent = dh === null ? '' : `${dh >= 0 ? '▲ +' : '▼ '}${dh}% vs. ontem`;
   $m('tv-hoje-d').className = dh === null ? '' : dh >= 0 ? 'sobe' : 'desce';
   $m('tv-ranking').textContent = T.ranking === null ? '–' : fmtN(T.ranking);
-  const meta = (typeof METAS_DEV !== 'undefined' && METAS_DEV.mau) || 100000;
+  const meta = METAS_ATIVOS.find(d => T.mau < d) || METAS_ATIVOS[METAS_ATIVOS.length - 1], antes = METAS_ATIVOS[METAS_ATIVOS.indexOf(meta) - 1] || 0;   // próximo degrau
   $m('tv-mau').textContent = fmtN(T.mau);
-  $m('tv-meta-barra').style.width = Math.min(100, T.mau / meta * 100) + '%';
-  $m('tv-meta').textContent = `meta: ${fmtN(meta)}`;
+  $m('tv-meta-barra').style.width = Math.max(0, Math.min(100, (T.mau - antes) / (meta - antes) * 100)) + '%';
+  $m('tv-meta').textContent = `próxima meta: ${fmtN(meta)}`;
   const el = $m('tv-dias'); graficoLinhas(el, T.dias, { altura: el.clientHeight || 160, grosso: 4 });
 }
 function desenharAgoraTV(T) {

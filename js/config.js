@@ -36,7 +36,7 @@ const FIREBASE = { apiKey: 'AIzaSyA4PzZC_9KAz2nu6vAvue-jQcIXhUgfKno', projectId:
   googleClientId: '67974881252-hd91fip01c3vhi537634e05vkf1gsa4c.apps.googleusercontent.com',   // v1.38: ID do cliente OAuth da Web (Google Cloud › Credenciais). Vazio = sem o botão "Entrar com Google"
 };
 // Metas do lançamento (painel do desenvolvedor e metricas.html). receita em R$.
-const METAS_DEV = { mau: 100000, receita: 3000000, lancamento: 'janeiro de 2027' };
+const METAS_DEV = { mau: 100000, receita: 100000, lancamento: 'janeiro de 2027' };
 // Fase de beta: selo BETA, botão de feedback na tela inicial e convites nos níveis abaixo.
 // Para o lançamento, mude ativo para false.
 const BETA = { ativo: true, convidarNos: [5, 12, 22] };
