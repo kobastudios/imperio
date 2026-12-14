@@ -13,7 +13,7 @@ const Iso3D = (() => {
   if (T3.ColorManagement) T3.ColorManagement.legacyMode = false;   // cores em hex passam a ser tratadas como sRGB
   let W = 10, D = 8; const H = 3.4, ESP = 0.3;
   // v1.37: terreno = sala (W×D) + espaços 4×4 comprados; TWd×TDd é o retângulo que contém tudo
-  let TWd = 10, TDd = 8, lotesR = [];
+  let TWd = 10, TDd = 8, lotesR = [], lotesJ = '[]';
   const tw = () => Math.max(W, TWd), td = () => Math.max(D, TDd);
   const meuR = (x, y) => (x >= 0 && y >= 0 && x < W && y < D) || lotesR.some(([lx, ly]) => x >= lx && x < lx + 4 && y >= ly && y < ly + 4);
   let cv, ctx, glc, renderer, scene, camera, cw = 0, ch = 0, dpr = 1, escala = 60;
@@ -505,12 +505,12 @@ const Iso3D = (() => {
   // sumir quando fica entre a câmera e a sala, como as paredes originais.
   function construirTerreno(g, cp, corRodape, semSombra) {
     // piso dos espaços
-    lotesR.forEach(([lx, ly]) => {
+    lotesR.forEach(([lx, ly], i) => {
       caixa(g, lx, ly, -0.45, 4, 4, 0.45, '#8a6e50', { sombra: false });
       const sw = W, sd = D; W = 4; D = 4;
       const tex = texChao();
       W = sw; D = sd;
-      const piso = new T3.Mesh(new T3.PlaneGeometry(4, 4), new T3.MeshStandardMaterial({ roughness: 0.7, map: tex }));
+      const piso = new T3.Mesh(new T3.PlaneGeometry(4, 4), new T3.MeshStandardMaterial({ roughness: 0.7, map: tex, polygonOffset: true, polygonOffsetFactor: 1 + i, polygonOffsetUnits: 1 + i }));   // v1.68: espaços podem se sobrepor
       piso.rotation.x = -Math.PI / 2; piso.position.set(lx + 2, 0.001, ly + 2); piso.receiveShadow = true;
       g.add(piso);
     });
@@ -554,6 +554,30 @@ const Iso3D = (() => {
         caixa(gp, rodape[0], rodape[1], 0, rodape[2], rodape[3], 0.18, corRodape, semSombra);
         caixa(gt, x, y, 0, w, d, 0.16, '#6f7d72', semSombra);
         caixa(gt, x, y, 0.16, w, d, 0.02, '#f1e9d8', semSombra);
+        // v1.68: acabamento igual ao das paredes da sala: papel/pintura, moldura do teto e janelas
+        const len = a1 - a0, mid = (a0 + a1) / 2;
+        const tex = texParede(len, corpo, lado === 'esq' || lado === 'lado' ? 'esq' : 'dir');
+        const pm = new T3.MeshStandardMaterial({ map: tex, roughness: 0.92 }); pm.bumpMap = tex; pm.bumpScale = 0.006;
+        const pl = new T3.Mesh(new T3.PlaneGeometry(len, H), pm); pl.receiveShadow = true;
+        if (lado === 'dir') pl.position.set(mid, H / 2, l + 0.006);
+        else if (lado === 'frente') { pl.rotation.y = Math.PI; pl.position.set(mid, H / 2, l - 0.006); }
+        else if (lado === 'esq') { pl.rotation.y = Math.PI / 2; pl.position.set(l + 0.006, H / 2, mid); }
+        else { pl.rotation.y = -Math.PI / 2; pl.position.set(l - 0.006, H / 2, mid); }
+        gp.add(pl);
+        // peça presa na face de dentro da parede: [início, fim] ao longo dela, alturas z0..z1, saliência esp
+        const naFace = (b0, b1, z0, z1, cor, esp, o) => lado === 'dir' ? caixa(gp, b0, l, z0, b1 - b0, esp, z1 - z0, cor, o)
+          : lado === 'frente' ? caixa(gp, b0, l - esp, z0, b1 - b0, esp, z1 - z0, cor, o)
+          : lado === 'esq' ? caixa(gp, l, b0, z0, esp, b1 - b0, z1 - z0, cor, o) : caixa(gp, l - esp, b0, z0, esp, b1 - b0, z1 - z0, cor, o);
+        naFace(a0, a1, H - 0.1, H, '#f6f1e6', 0.045, semSombra);   // moldura do teto
+        const madeira = CLARO ? '#c98450' : '#6d5236';
+        for (let b = a0 + 0.9; b + 1.8 <= a1 - 0.7; b += 3.2) {
+          const b1 = b + 1.8, z0 = 1.3, z1 = 2.75, bm = b + 0.9, zm = (z0 + z1) / 2;
+          naFace(b, b1, z0, z1, madeira, 0.06, { map: texMadeira() });
+          naFace(b + 0.1, b1 - 0.1, z0 + 0.1, z1 - 0.1, '#cdeaf3', 0.07, { emis: 0x7fb8d0, emisI: 0.55, rough: 0.15, metal: 0.1 });
+          naFace(bm - 0.03, bm + 0.03, z0 + 0.1, z1 - 0.1, madeira, 0.09);
+          naFace(b + 0.1, b1 - 0.1, zm - 0.03, zm + 0.03, madeira, 0.09);
+          naFace(b - 0.08, b1 + 0.08, z0 - 0.08, z0, CLARO ? '#f7efe0' : '#efe6d3', 0.14);   // peitoril
+        }
       });
       fundir(gp); fundir(gt);
     }
@@ -4237,6 +4261,7 @@ const Iso3D = (() => {
       else if (k === 'terreno') {   // v1.37
         const t = valores[k] || { dims: [W, D], lotes: [] };
         lotesR = t.lotes || [];
+        const jl = JSON.stringify(lotesR); if (jl !== lotesJ) { lotesJ = jl; sujo = true; }
         st.terreno = t;
         if (t.dims[0] !== TWd || t.dims[1] !== TDd) { TWd = t.dims[0]; TDd = t.dims[1]; sujo = true; if (renderer) ajustar(); }
       }

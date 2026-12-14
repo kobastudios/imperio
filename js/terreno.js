@@ -46,7 +46,11 @@ const tilesForaTerreno = () => atualizarCacheTerreno().fora;   // quadrados do r
 const noTerreno = (x, y) => x >= 0 && y >= 0 && x < TW() && y < TD() && !tilesForaTerreno().has(`${x},${y}`);
 
 const custoLote = (n = lotes().length) => Math.round(custoDif(LOTE.custo) * Math.pow(1 + LOTE.sobe, n) / 100) * 100;
-const aluguelLotes = () => lotes().length * LOTE.aluguel;
+// v1.68: quadrados que o espaço com canto em (x, y) acrescenta (um espaço pode cobrir parte do que já é seu)
+function novosDoLote(x, y) { let n = 0; for (let i = 0; i < LOTE.tam; i++) for (let j = 0; j < LOTE.tam; j++) if (!noTerreno(x + i, y + j)) n++; return n; }
+const cheio = () => LOTE.tam * LOTE.tam;
+const custoLoteEm = (x, y) => Math.max(100, Math.round(custoLote() * novosDoLote(x, y) / cheio() / 100) * 100);
+const aluguelLotes = () => Math.round(lotes().reduce((s, o) => s + (o.n || cheio()), 0) / cheio() * LOTE.aluguel);   // proporcional aos quadrados novos
 const vagasLotes = () => lotes().length * LOTE.equipe;
 
 // por que não dá para comprar o espaço com canto em (x, y)? (null = pode)
@@ -55,14 +59,16 @@ function motivoLote(x, y) {
   if (lotes().length >= LOTE.max) return `Máximo de ${LOTE.max} espaços`;
   if (x < 0 || y < 0) return 'O terreno só cresce para a direita e para a frente';
   if (x + LOTE.tam > LOTE.limite || y + LOTE.tam > LOTE.limite) return `O terreno vai até ${LOTE.limite}×${LOTE.limite}`;
-  let contato = 0;
+  let contato = 0, novos = 0;
   for (let i = 0; i < LOTE.tam; i++) for (let j = 0; j < LOTE.tam; j++) {
-    if (noTerreno(x + i, y + j)) return 'Já é seu';
+    if (noTerreno(x + i, y + j)) { contato += LOTE.contato; continue; }   // v1.68: pode cobrir parte do que já é seu (preenche sobras menores que 4)
+    novos++;
     if (i === 0 && noTerreno(x - 1, y + j)) contato++;
     if (i === LOTE.tam - 1 && noTerreno(x + LOTE.tam, y + j)) contato++;
     if (j === 0 && noTerreno(x + i, y - 1)) contato++;
     if (j === LOTE.tam - 1 && noTerreno(x + i, y + LOTE.tam)) contato++;
   }
+  if (!novos) return 'Já é seu';
   if (contato < LOTE.contato) return 'Precisa encostar na sala ou em outro espaço';
   return null;
 }
@@ -73,7 +79,9 @@ function loteParaQuadrado(tx, ty) {
   for (let dx = 0; dx < LOTE.tam; dx++) for (let dy = 0; dy < LOTE.tam; dy++) {
     const x = tx - dx, y = ty - dy;
     if (!motivoLote(x, y)) {
-      const dist = Math.abs(dx - 1.5) + Math.abs(dy - 1.5);   // prefere o quadrado tocado no meio do espaço
+      // primeiro o que fecha mais buracos dentro do terreno; depois o que acrescenta mais; depois o tocado no meio
+      let dentro = 0; for (let i = 0; i < LOTE.tam; i++) for (let j = 0; j < LOTE.tam; j++) if (x + i < TW() && y + j < TD() && !noTerreno(x + i, y + j)) dentro++;
+      const dist = -dentro * 1000 + (cheio() - novosDoLote(x, y)) * 10 + Math.abs(dx - 1.5) + Math.abs(dy - 1.5);
       if (!melhor || dist < melhor.dist) melhor = { x, y, dist };
     }
   }
@@ -83,12 +91,12 @@ function loteParaQuadrado(tx, ty) {
 const loteDoQuadrado = (tx, ty) => lotes().findIndex(o => tx >= o.x && tx < o.x + LOTE.tam && ty >= o.y && ty < o.y + LOTE.tam);
 
 function comprarLote(x, y) {
-  const motivo = motivoLote(x, y), custo = custoLote();
+  const motivo = motivoLote(x, y), custo = custoLoteEm(x, y), n = novosDoLote(x, y);
   if (motivo) { toast(motivo, '🚫'); return false; }
   if (estado.dinheiro < custo) { toast('Caixa insuficiente', '💸'); return false; }
   estado.dinheiro -= custo;
-  lotes().push({ x, y, c: custo });
-  registrar(`🧱 Terreno ampliado: novo espaço 4×4 (${fmt(custo)}). Aluguel +${fmt(LOTE.aluguel)}/mês.`);
+  lotes().push({ x, y, c: custo, n });
+  registrar(`🧱 Terreno ampliado: ${n === cheio() ? 'novo espaço 4×4' : `mais ${n} quadrados`} (${fmt(custo)}). Aluguel +${fmt(Math.round(LOTE.aluguel * n / cheio()))}/mês.`);
   toast('Espaço novo no terreno!', '🧱'); som('nivel');
   return true;
 }
@@ -142,12 +150,12 @@ function htmlTerreno() {
   for (let y = 0; y < md; y++) for (let x = 0; x < mw; x++) {
     const meu = noTerreno(x, y), base = x < bw && y < bd;
     const cls = ['tr-c', meu ? (base ? 'tr-base' : 'tr-lote') : 'tr-livre', ocup.has(`${x},${y}`) ? 'tr-movel' : '',
-      naPrevia(prev, x, y) ? 'tr-previa' : '', naPrevia(dem, x, y) ? 'tr-demolir' : '', x === 0 && y === portaY() ? 'tr-porta' : ''].filter(Boolean).join(' ');
+      naPrevia(prev, x, y) && !meu ? 'tr-previa' : '', naPrevia(dem, x, y) ? 'tr-demolir' : '', x === 0 && y === portaY() ? 'tr-porta' : ''].filter(Boolean).join(' ');
     celulas += `<button class="${cls}" data-tr="${x},${y}" aria-label="Quadrado ${x}, ${y}"></button>`;
   }
-  const custo = custoLote(), n = lotes().length;
+  const custo = prev ? custoLoteEm(prev.x, prev.y) : custoLote(), n = lotes().length, nq = prev ? novosDoLote(prev.x, prev.y) : cheio();
   let acao;
-  if (prev) acao = `<div class="acoes"><button class="btn btn-primario" id="tr-comprar" ${estado.dinheiro < custo ? 'disabled' : ''}>🧱 Comprar este espaço · ${fmt(custo)}</button><button class="btn" id="tr-cancelar">Cancelar</button></div>`;
+  if (prev) acao = `<div class="acoes"><button class="btn btn-primario" id="tr-comprar" ${estado.dinheiro < custo ? 'disabled' : ''}>🧱 ${nq === cheio() ? 'Comprar este espaço' : `Completar ${nq} quadrados`} · ${fmt(custo)}</button><button class="btn" id="tr-cancelar">Cancelar</button></div>`;
   else if (dem) {
     const mot = motivoDemolir(loteSel.demolir);
     acao = mot ? `<p class="sub-card">⚠️ ${mot}.</p><div class="acoes"><button class="btn" id="tr-cancelar">Ok</button></div>`
