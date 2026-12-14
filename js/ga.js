@@ -78,15 +78,33 @@ const GA = (() => {
 
   // ---------- Analytics ----------
   class ErroApi extends Error { constructor(msg, status) { super(msg); this.status = status; } }
+  // O Google limita quantos pedidos a propriedade atende ao mesmo tempo (erro 429 "concurrent requests").
+  // Por isso vão no máximo 2 por vez, numa fila; e um 429 espera um pouco e tenta de novo (até 4 vezes).
+  const MAX_JUNTOS = 2, ESPERAS_429 = [1500, 3000, 6000, 12000];
+  let emAndamento = 0;
+  const fila = [];
+  const dorme = ms => new Promise(r => setTimeout(r, ms));
+  async function vez() {
+    if (emAndamento >= MAX_JUNTOS) await new Promise(r => fila.push(r));
+    emAndamento++;
+  }
+  function liberar() { emAndamento--; const prox = fila.shift(); if (prox) prox(); }
   async function chamar(caminho, corpo) {
-    const r = await fetch(API + caminho, {
-      method: corpo ? 'POST' : 'GET',
-      headers: { Authorization: `Bearer ${token()}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
-      body: corpo ? JSON.stringify(corpo) : undefined,
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new ErroApi((j.error && j.error.message) || `Erro ${r.status}`, r.status);
-    return j;
+    for (let tentativa = 0; ; tentativa++) {
+      await vez();
+      let r, j;
+      try {
+        r = await fetch(API + caminho, {
+          method: corpo ? 'POST' : 'GET',
+          headers: { Authorization: `Bearer ${token()}`, ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
+          body: corpo ? JSON.stringify(corpo) : undefined,
+        });
+        j = await r.json().catch(() => ({}));
+      } finally { liberar(); }
+      if (r.ok) return j;
+      if (r.status === 429 && tentativa < ESPERAS_429.length) { await dorme(ESPERAS_429[tentativa] + Math.random() * 500); continue; }
+      throw new ErroApi((j.error && j.error.message) || `Erro ${r.status}`, r.status);
+    }
   }
   const relatorio = corpo => chamar(`${PROPRIEDADE}:runReport`, corpo);
   const tempoReal = corpo => chamar(`${PROPRIEDADE}:runRealtimeReport`, corpo);
