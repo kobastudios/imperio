@@ -8,6 +8,7 @@
 const { fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia } = GA;
 const $m = id => document.getElementById(id);
 const erroVolta = GA.lerVolta();   // antes de ler o endereço: devolve o ?tv=1 depois do login
+if (erroVolta === GA.INDO) throw new Error('indo para o Google');   // a página já está saindo: não desenha nada
 if (erroVolta === '') sessionStorage.removeItem('mt_renovou');
 const busca = new URLSearchParams(location.search);
 const EXEMPLO = busca.has('exemplo'), TV = busca.has('tv');
