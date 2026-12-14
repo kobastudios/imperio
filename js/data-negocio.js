@@ -41,7 +41,13 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   espelhoCamarim: 0.06, painelFerramentas: 0.05, varalRoupas: 0.05,
   motoEntrega: 0.06, paredeAcustica: 0.06, muralComunidade: 0.05, lockers: 0.04,
   quadroEstrategia: 0.05, loungeEspera: 0.06, painelSolarDemo: 0.06, maqueteSolar: 0.05, telaoMetricas: 0.06, cantinhoFoto: 0.05,
-  servidorRack: 0.06, quadroKanban: 0.05, pilhaPedidos: 0.04, lousaVerde: 0.05, cantinhoLeitura: 0.06 };
+  servidorRack: 0.06, quadroKanban: 0.05, pilhaPedidos: 0.04, lousaVerde: 0.05, cantinhoLeitura: 0.06,
+  // v1.64 · Pack Decoração
+  monstera: 0.04, cactos: 0.03, orquidea: 0.04, cerejeira: 0.07, vasosCeramica: 0.04, gaiola: 0.03, luminariaGlobos: 0.04, aparadorAbajur: 0.05,
+  lanternaPedra: 0.05, totemMarca: 0.06, cavalete: 0.04, espelhoChao: 0.05, tapeteRedondo: 0.05, estanteEscada: 0.04, fonteZen: 0.06,
+  cristaleira: 0.06, mastroBandeira: 0.04, carrinhoBar: 0.05, telescopio: 0.05, mesaXadrez: 0.04,
+  // v1.64: itens das v1.38 e v1.45 que não contavam no ambiente da loja
+  oliveira: 0.05, bancoJardim: 0.03, posteJardim: 0.03, arcade: 0.04, robo: 0.07, adega: 0.06, chesterfield: 0.08, mesaMarmore: 0.06, trofeuEstrela: 0.06, geladeiraRetro: 0.03 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };

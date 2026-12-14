@@ -16,6 +16,10 @@ const BEM_ESTAR = [
   { id: 'arte', icone: '🖼️', nome: 'Capricho na decoração', tipos: ['tapete', 'estante', 'trofeu', 'placa', 'estatua', 'coroa', 'relogio', 'lousa', 'nichos', 'biombo', 'escultura', 'vitrola', 'piano', 'globo', 'mesaCentro', 'quadroBranco', 'telao', 'divisoria_ripado', 'divisoria_ripado_curta', 'robo', 'mesaMarmore', 'trofeuEstrela'], max: 10 },
   { id: 'armario', icone: '🗄️', nome: 'Armários da equipe', tipos: ['armario', 'cabideiro', 'arquivo'], max: 10 },
 ];
+// v1.64 · Pack Decoração: cada item novo cuida de uma necessidade
+[['verde', ['monstera', 'cactos', 'orquidea', 'cerejeira', 'gaiola', 'fonteZen']], ['luz', ['luminariaGlobos', 'aparadorAbajur', 'lanternaPedra', 'totemMarca']],
+  ['arte', ['vasosCeramica', 'cavalete', 'espelhoChao', 'tapeteRedondo', 'estanteEscada', 'cristaleira', 'mastroBandeira', 'carrinhoBar', 'telescopio']], ['lazer', ['mesaXadrez']]]
+  .forEach(([id, tipos]) => BEM_ESTAR.find(c => c.id === id).tipos.push(...tipos));
 const categoriaBem = tipo => BEM_ESTAR.find(c => c.tipos.includes(tipo));
 
 // 0 a 100. Móvel que já é posto de atendimento do segmento (ex.: a geladeira da cafeteria) não conta:
