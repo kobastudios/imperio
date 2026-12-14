@@ -67,7 +67,7 @@ function abrirPainelDev(voltar) {
     <div class="card card-largo card-dev">
       <button class="nav-fechar canto" id="dev-fechar" aria-label="Fechar">✕</button>
       <h2>🛠️ Painel do desenvolvedor</h2>
-      <p class="sub-card">v${VERSAO_APP} · estatísticas ${Estatisticas.configurado() ? (Estatisticas.ligado() ? 'ligadas neste aparelho' : 'configuradas, desligadas neste aparelho') : '<b>sem ID de medição</b> (preencha FIREBASE.measurementId)'} · rodando como ${Estatisticas.plataforma}</p>
+      <p class="sub-card">v${VERSAO_APP} · estatísticas ${Estatisticas.configurado() ? (Estatisticas.ligado() ? 'ligadas neste aparelho' : (Estatisticas.equipe() ? 'desligadas: aparelho da equipe' : 'configuradas, desligadas neste aparelho')) : '<b>sem ID de medição</b> (preencha FIREBASE.measurementId)'} · rodando como ${Estatisticas.plataforma}</p>
       ${devErro ? `<div class="aviso">⚠️ ${esc(devErro)}</div>` : ''}
       ${!d ? '<p class="sub-card">Carregando números do servidor…</p>' : `
       <div class="dev-kpis">
@@ -93,10 +93,12 @@ function abrirPainelDev(voltar) {
       </div>
       <h4>🔗 Onde ver o resto</h4>
       <ul class="dev-links">${DEV.links().map(([ic, t, u]) => `<li><a href="${u}" target="_blank" rel="noopener">${ic} ${t}</a></li>`).join('')}</ul>
+      <label class="fb-check"><input type="checkbox" id="dev-equipe" ${Estatisticas.equipe() ? 'checked' : ''}> 👷 Este aparelho é da equipe: não conta como jogador na dashboard (nem os erros dele)</label>
       <div class="acoes"><button class="btn" id="dev-atualizar">🔄 Atualizar</button><button class="btn btn-primario" id="dev-ok">Fechar</button></div>
     </div>`, 'fechavel');
   const fechar = () => { fecharOverlay(); if (voltar) voltar(); };
   $('dev-fechar').onclick = fechar; $('dev-ok').onclick = fechar;
+  $('dev-equipe').onchange = e => { Estatisticas.marcarEquipe(e.target.checked); toast(e.target.checked ? 'Este aparelho não conta mais nas estatísticas' : 'Este aparelho volta a contar nas estatísticas', '👷'); abrirPainelDev(voltar); };
   $('dev-atualizar').onclick = () => { devCache = null; devErro = ''; abrirPainelDev(voltar); };
   if (!devCache && !devErro && rankingAtivo()) {
     dadosDev().then(x => { devCache = x; }).catch(e => { devErro = erroFirebase(e); })

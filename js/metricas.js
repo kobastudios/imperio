@@ -136,7 +136,7 @@ function exemplo(P) {
     exemplo: true, faltando: [], plat: plataforma, agora: 3, total: 1287, mau: 412,
     hoje: { v: 31, ant: 25 }, novosHoje: { v: 9, ant: 7 }, ativos: { v: 84 * P / 7, ant: 64 * P / 7 }, novos: { v: 41 * P / 7, ant: 45 * P / 7 }, tempo: { v: 842, ant: 760 }, sessoes: { v: 230 * P / 7, ant: 180 * P / 7 },
     dias, calor, coorte,
-    eventos: { first_visit: { n: 142, u: 142 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 }, trocar_ramo: { n: 6, u: 5 } },
+    eventos: { first_visit: { n: 142, u: 142 }, avaliacao_5: { n: 9, u: 9 }, avaliacao_4: { n: 6, u: 6 }, avaliacao_3: { n: 2, u: 2 }, avaliacao_2: { n: 1, u: 1 }, avaliacao_1: { n: 0, u: 0 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 }, trocar_ramo: { n: 6, u: 5 } },
     niveis: [['2', 96], ['3', 88], ['4', 74], ['5', 61], ['6', 52], ['7', 44], ['8', 37], ['9', 32], ['10', 28], ['11', 21], ['12', 15], ['15', 6]],
     ramos: [['cafeteria', 38], ['ecommerce', 27], ['marmitas', 22], ['software', 18], ['academia', 13], ['petshop', 9]],
     ramosInaug: [['cafeteria', 35], ['ecommerce', 21], ['marmitas', 20], ['software', 11], ['academia', 12], ['petshop', 9]],
@@ -166,6 +166,18 @@ function linhaTendencia(vals, cor) {
   const pts = vals.map((v, i) => `${(vals.length === 1 ? 50 : i * w / (vals.length - 1)).toFixed(1)},${(h - 3 - ((v - mn) / ((mx - mn) || 1)) * (h - 6)).toFixed(1)}`).join(' ');
   return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${cor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
+// os dias do começo do período em que o jogo ainda não mandava estatísticas saem do gráfico,
+// e as comparações com um período sem dados viram "sem comparação" em vez de "▲ novo"
+function aparar(D) {
+  const antes = D.dias.slice(0, -1);
+  D.semOntem = antes.length > 0 && antes.every(d => !d.ativos);
+  let k = 0; while (k < D.dias.length - 2 && !D.dias[k].ativos) k++;
+  D.semAnterior = k > 0;
+  if (k) D.dias = D.dias.slice(k);
+  return D;
+}
+const semComparar = '<span class="mt-delta igual">sem comparação</span>';
+const desdeQuando = D => `dados desde ${rotuloDia(D.dias[0].d)}`;
 function delta(v, ant, tipo) {
   if (!ant && !v) return '<span class="mt-delta igual">–</span>';
   if (!ant) return '<span class="mt-delta sobe">▲ novo</span>';
@@ -184,19 +196,23 @@ const ev = (D, e) => D.eventos[e] || { n: 0, u: 0 };
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
 function graficoLinhas(el, dias, { altura, rotulos = true, grosso = 2.5 } = {}) {
+  const parcial = dias.length > 1 && dias[dias.length - 1].d === diaGA(0);   // hoje ainda não acabou: último trecho tracejado
   const W = el.clientWidth || 600, H = altura || el.clientHeight || 210, pe = rotulos ? 30 : 4, pd = 8, pt = 10, pb = rotulos ? 22 : 6;
   const n = dias.length, mx = Math.max(4, ...dias.map(d => Math.max(d.ativos, d.novos)));
   const topo = Math.ceil(mx / 4) * 4;
   const x = i => pe + (n === 1 ? (W - pe - pd) / 2 : i * (W - pe - pd) / (n - 1)), y = v => pt + (1 - v / topo) * (H - pt - pb);
-  const linha = k => dias.map((d, i) => `${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`).join(' ');
+  const ponto = (d, i, k) => `${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`;
+  const linha = (k, ate = dias.length) => dias.slice(0, ate).map((d, i) => ponto(d, i, k)).join(' ');
+  const fimHoje = k => parcial ? `<polyline points="${ponto(dias[n - 2], n - 2, k)} ${ponto(dias[n - 1], n - 1, k)}" fill="none" stroke="${k === 'ativos' ? '#ff9f1c' : '#2ea8e6'}" stroke-width="${grosso * (k === 'ativos' ? 1 : 0.8)}" stroke-dasharray="2 5" stroke-linecap="round" opacity=".75"/>` : '';
+  const corte = parcial ? n - 1 : n;
   let g = '';
   for (let i = 0; i <= 4; i++) { const v = topo * i / 4; g += `<line x1="${pe}" x2="${W - pd}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/>${rotulos ? `<text x="${pe - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${fmtN(v)}</text>` : ''}`; }
   if (rotulos) { const passo = Math.max(1, Math.ceil(n / 8)); dias.forEach((d, i) => { if (i % passo === 0 || i === n - 1) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${rotuloDia(d.d)}</text>`; }); }
   const area = `${x(0)},${y(0)} ${linha('ativos')} ${x(n - 1)},${y(0)}`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Jogadores ativos e novos por dia">${g}
     <polygon points="${area}" fill="rgba(255,159,28,.16)"/>
-    <polyline points="${linha('ativos')}" fill="none" stroke="#ff9f1c" stroke-width="${grosso}" stroke-linejoin="round" stroke-linecap="round"/>
-    <polyline points="${linha('novos')}" fill="none" stroke="#2ea8e6" stroke-width="${grosso * 0.8}" stroke-dasharray="5 4" stroke-linejoin="round"/>
+    <polyline points="${linha('ativos', corte)}" fill="none" stroke="#ff9f1c" stroke-width="${grosso}" stroke-linejoin="round" stroke-linecap="round"/>${fimHoje('ativos')}
+    <polyline points="${linha('novos', corte)}" fill="none" stroke="#2ea8e6" stroke-width="${grosso * 0.8}" stroke-dasharray="5 4" stroke-linejoin="round"/>${fimHoje('novos')}
     <line class="guia" y1="${pt}" y2="${H - pb}" stroke="#a8743f" stroke-dasharray="3 3" visibility="hidden"/>
     <circle class="p1" r="4.5" fill="#ff9f1c" stroke="#fff" stroke-width="2" visibility="hidden"/>
     <circle class="p2" r="4" fill="#2ea8e6" stroke="#fff" stroke-width="2" visibility="hidden"/>
@@ -211,7 +227,7 @@ function comDica(el, dias, geo) {
     [['.p1', 'ativos'], ['.p2', 'novos']].forEach(([s, k]) => { const c = el.querySelector(s); c.setAttribute('cx', geo.x(i)); c.setAttribute('cy', geo.y(d[k])); c.setAttribute('visibility', 'visible'); });
     const gl = el.querySelector('.guia'); gl.setAttribute('x1', geo.x(i)); gl.setAttribute('x2', geo.x(i)); gl.setAttribute('visibility', 'visible');
     dica.hidden = false; dica.style.left = Math.max(80, Math.min(geo.W - 80, geo.x(i))) + 'px';
-    dica.innerHTML = `<b>${rotuloDia(d.d)}</b> · ${fmtN(d.ativos)} ativos · ${fmtN(d.novos)} novos`;
+    dica.innerHTML = `<b>${rotuloDia(d.d)}${d.d === diaGA(0) ? ' (hoje, parcial)' : ''}</b> · ${fmtN(d.ativos)} ativos · ${fmtN(d.novos)} novos`;
   };
   const esconder = () => { dica.hidden = true; ['.p1', '.p2', '.guia'].forEach(s => el.querySelector(s).setAttribute('visibility', 'hidden')); };
   alvo.addEventListener('mousemove', mostrar); alvo.addEventListener('touchstart', mostrar, { passive: true }); alvo.addEventListener('mouseleave', esconder);
@@ -230,11 +246,11 @@ function desenharPainel() {
 
   const s = k => D.dias.map(d => d[k]);
   const K = [
-    ['👥 Jogadores hoje', fmtN(D.hoje.v), delta(D.hoje.v, D.hoje.ant), 'vs. ontem', s('ativos')],
-    [`📅 Jogadores em ${P} dias`, fmtN(D.ativos.v), delta(D.ativos.v, D.ativos.ant), 'vs. período anterior', s('ativos')],
-    ['🆕 Novos jogadores', fmtN(D.novos.v), delta(D.novos.v, D.novos.ant), 'vs. período anterior', s('novos')],
-    ['⏱️ Tempo médio por sessão', fmtTempo(D.tempo.v), delta(D.tempo.v, D.tempo.ant, 'tempo'), 'vs. período anterior', s('tempo')],
-    ['🎮 Sessões', fmtN(D.sessoes.v), delta(D.sessoes.v, D.sessoes.ant), 'vs. período anterior', s('sessoes')],
+    ['👥 Jogadores hoje', fmtN(D.hoje.v), D.semOntem ? semComparar : delta(D.hoje.v, D.hoje.ant), D.semOntem ? 'primeiro dia com dados' : 'vs. ontem', s('ativos')],
+    [`📅 Jogadores em ${P} dias`, fmtN(D.ativos.v), D.semAnterior ? semComparar : delta(D.ativos.v, D.ativos.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('ativos')],
+    ['🆕 Novos jogadores', fmtN(D.novos.v), D.semAnterior ? semComparar : delta(D.novos.v, D.novos.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('novos')],
+    ['⏱️ Tempo médio por sessão', fmtTempo(D.tempo.v), D.semAnterior ? semComparar : delta(D.tempo.v, D.tempo.ant, 'tempo'), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('tempo')],
+    ['🎮 Sessões', fmtN(D.sessoes.v), D.semAnterior ? semComparar : delta(D.sessoes.v, D.sessoes.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('sessoes')],
   ];
   $m('mt-kpis').innerHTML = K.map(k => `<div class="mt-cartao mt-kpi"><small>${k[0]}</small><div class="mt-valor"><strong>${k[1]}</strong>${k[2]}</div>${linhaTendencia(k[4], '#ff9f1c')}<small>${k[3]}</small></div>`).join('');
 
@@ -258,7 +274,7 @@ function desenharPainel() {
     + (D.falencias && D.falencias.length ? `<p class="mt-letra">Níveis em que mais quebram:</p>${barras(D.falencias.slice(0, 5), { cor: '#e84a5f', rotulo: k => `Nível ${esc(k)}` })}` : !D.falencias ? semCampo('nivel') : '')
     + (D.motivos && D.motivos.length ? `<p class="mt-letra">Recomeços: ${D.motivos.map(([k, v]) => `${k === 'apagou' ? 'apagou o progresso' : k === 'novo_jogo' ? 'começou outro jogo' : esc(k)} ${fmtN(v)}`).join(' · ')}</p>` : '');
   $m('mt-plat-bloco').innerHTML = D.platLista ? barras(D.platLista, { cor: '#2ea8e6', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semCampo('plataforma');
-  desenharVersoes(D);
+  desenharVersoes(D); desenharNotas(D);
   $m('mt-erros').innerHTML = !D.erros ? semCampo('description') : D.erros.length
     ? `<ul class="mt-erros">${D.erros.slice(0, 6).map(([t, n]) => `<li><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
   desenharFirebase(D);
@@ -267,6 +283,9 @@ function desenharPainel() {
   const avisos = [];
   if (D.exemplo) avisos.push('Dados de exemplo, só para ver o layout. <a href="metricas.html">Ver os dados reais</a>');
   else if (!D.ativos.v) avisos.push('Ainda não há jogadores no período. Os números do Analytics podem levar algumas horas para aparecer.');
+  const novaV = typeof VERSAO_APP !== 'undefined' && (D.versoes || []).find(([v]) => v === VERSAO_APP), errosNova = novaV ? novaV[2] : 0;
+  if (errosNova) avisos.push(`⚠️ <b>A versão mais nova (v${esc(VERSAO_APP)}) teve ${fmtN(errosNova)} erro${errosNova > 1 ? 's' : ''} no período.</b> <a href="#mt-erros">Ver os erros</a>`);
+  $m('mt-erros').closest('.mt-cartao').classList.toggle('mt-alerta', errosNova > 0);
   if (D.plat) avisos.push(`Mostrando só <b>${NOMES_PLAT[D.plat] || esc(D.plat)}</b>. Retenção, ranking e “jogando agora” contam todas as plataformas.`);
   $m('mt-aviso').hidden = !avisos.length; $m('mt-aviso').innerHTML = avisos.join('<br>');
   const cfgEl = $m('mt-config');
@@ -349,6 +368,16 @@ function desenharOfertas(D) {
     + `<small class="mt-letra" style="margin:.6rem 0 0;display:block">⭐ Pacote Fundador</small><div class="mt-funil-mini"><span>${fmtN(fo)} viram</span><span>→ ${fmtN(ck)} tocaram em comprar</span><span>→ <b>${fmtN(cp)} compraram</b></span></div>`
     + `<p class="mt-letra">${fo ? `Conversão: ${pct(cp, fo)}% de quem viu a oferta.` : 'As ofertas são medidas a partir da v1.44.'}</p>`;
 }
+// v1.62: nota de 1 a 5 que o jogador dá no jogo (convite nos níveis 5, 12 e 22 e no feedback)
+function desenharNotas(D) {
+  const q = [5, 4, 3, 2, 1].map(n => [n, ev(D, `avaliacao_${n}`).u]), tot = q.reduce((s, [, u]) => s + u, 0);
+  if (!tot) { $m('mt-notas').innerHTML = vazio('Ainda ninguém deu nota no período. O jogo pede a nota nos níveis 5, 12 e 22 (a partir da v1.62).'); return; }
+  const media = q.reduce((s, [n, u]) => s + n * u, 0) / tot;
+  const cor = n => n >= 4 ? '#2fb36d' : n === 3 ? '#f5a623' : '#e5484d';
+  $m('mt-notas').innerHTML = `<div class="mt-nota-topo"><strong>${media.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><span class="mt-nota-estrelas" style="--p:${media / 5 * 100}%">★★★★★</span><small>${fmtN(tot)} nota${tot > 1 ? 's' : ''}</small></div>`
+    + q.map(([n, u]) => `<div class="mt-linha"><span>${n} ★</span><div><div class="mt-barra fina" style="width:${Math.max(2, u / tot * 100)}%;background:${cor(n)}"></div></div><span>${fmtN(u)}</span></div>`).join('')
+    + `<p class="mt-letra">${pct(q[0][1] + q[1][1], tot)}% deram 4 ou 5 estrelas. Os comentários chegam pelo feedback.</p>`;
+}
 function desenharVersoes(D) {
   if (!D.versoes) { $m('mt-versoes').innerHTML = semCampo('versao'); return; }
   if (!D.versoes.length) { $m('mt-versoes').innerHTML = vazio('Ainda sem dados no período.'); return; }
@@ -393,6 +422,7 @@ async function buscarTV() {
   L(rep[1]).forEach((l, k) => { const q = hd >= 0 ? l.d[hd] : (k ? 'anterior' : 'atual'); if (q === 'atual') { hj.v = l.m[0]; hj.novos = l.m[1]; } else hj.ant = l.m[0]; });
   const porData = Object.fromEntries(L(rep[2]).map(l => [l.d[0], l.m]));
   const dias = []; for (let n = 13; n >= 0; n--) { const g = diaGA(n), m = porData[g] || [0, 0]; dias.push({ d: g, ativos: m[0], novos: m[1] }); }
+  while (dias.length > 2 && !dias[0].ativos) dias.shift();   // dias antes das estatísticas não entram
   return { total: L(rep[0])[0] ? L(rep[0])[0].m[0] : 0, hoje: hj, dias, mau: L(rep[3])[0] ? L(rep[3])[0].m[0] : 0, ...agora, ranking: fb ? fb.ranking : null };
 }
 async function buscarAgoraTV() {
@@ -479,7 +509,7 @@ function tratarErro(e) {
 async function carregarPainel() {
   document.body.classList.add('carregando');
   try {
-    dados = EXEMPLO ? exemplo(periodo) : await buscar(periodo, plataforma);
+    dados = aparar(EXEMPLO ? exemplo(periodo) : await buscar(periodo, plataforma));
     $m('mt-entrar').hidden = true; $m('modo-painel').hidden = false;
     desenharPainel();
   } catch (e) { tratarErro(e); } finally { document.body.classList.remove('carregando'); }

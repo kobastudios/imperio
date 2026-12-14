@@ -17,7 +17,13 @@ const Estatisticas = (() => {
   const termosAceitos = () => (cfg.termos || 0) >= TERMOS_VERSAO;
   // v1.61: cópia de desenvolvimento no computador local não conta como jogador real
   const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.protocol === 'file:';
-  const ligado = () => !local && configurado() && termosAceitos() && cfg.estatisticas !== false;
+  // v1.62: aparelho marcado como da equipe (painel do desenvolvedor) não conta nos números
+  const equipe = () => { try { return localStorage.getItem('dzi_equipe') === '1'; } catch (e) { return false; } };
+  const ligado = () => !local && !equipe() && configurado() && termosAceitos() && cfg.estatisticas !== false;
+  function marcarEquipe(sim) {
+    try { if (sim) localStorage.setItem('dzi_equipe', '1'); else localStorage.removeItem('dzi_equipe'); } catch (e) {}
+    if (sim && carregado) { try { window['ga-disable-' + FIREBASE.measurementId] = true; } catch (e) {} }
+  }
 
   // de onde o jogo está rodando: app da Play Store (TWA), app instalado (PWA) ou navegador
   const plataforma = (() => {
@@ -108,6 +114,6 @@ const Estatisticas = (() => {
   });
 
   window.addEventListener('load', () => { carregar(); setTimeout(pedirTermos, 1200); });
-  return { evento, propriedades, escolher, ligado, configurado, plataforma };
+  return { evento, propriedades, escolher, ligado, configurado, plataforma, equipe, marcarEquipe };
 })();
 const evento = (nome, params) => Estatisticas.evento(nome, params);

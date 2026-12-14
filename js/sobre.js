@@ -81,15 +81,15 @@ function resumoFeedback() {
   ].join('\n');
 }
 
-function abrirFeedback(voltar) {
+function abrirFeedback(voltar, notaInicial = 0) {
   const temEmail = !!FEEDBACK.email, temZap = !!FEEDBACK.whatsapp;
-  let nota = 0;
+  let nota = notaInicial;
   abrirOverlay(`
     <div class="card card-config card-feedback">
       <h2>💬 ${BETA.ativo ? 'Feedback do beta' : 'Enviar feedback'}</h2>
       <p class="sub-card">Achou um bug, uma parte chata ou tem uma ideia? Conta pra gente! Nada pessoal vai junto.</p>
       <label class="fb-rotulo">Que nota você dá para o jogo até agora?</label>
-      <div class="fb-notas" id="fb-notas">${[1, 2, 3, 4, 5].map(n => `<button type="button" class="fb-nota" data-nota="${n}">${'⭐'.repeat(n)}</button>`).join('')}</div>
+      <div class="fb-estrelas" id="fb-notas">${estrelasNota(nota)}</div>
       <label class="fb-rotulo" for="fb-bom">O que você mais curtiu?</label>
       <textarea id="fb-bom" class="backup-texto" rows="2" maxlength="600"></textarea>
       <label class="fb-rotulo" for="fb-texto">O que foi chato, confuso ou deu bug?</label>
@@ -104,10 +104,7 @@ function abrirFeedback(voltar) {
       <p class="backup-msg" id="fb-msg"></p>
       <div class="acoes"><button class="btn" id="fb-voltar">← Voltar</button></div>
     </div>`, '');
-  ui.overlay.querySelectorAll('[data-nota]').forEach(b => b.onclick = () => {
-    nota = +b.dataset.nota;
-    ui.overlay.querySelectorAll('[data-nota]').forEach(x => x.classList.toggle('ativo', +x.dataset.nota === nota));
-  });
+  ligarEstrelas($('fb-notas'), n => { nota = n; });
   const mensagem = () => {
     const bom = $('fb-bom').value.trim(), ruim = $('fb-texto').value.trim();
     const partes = [

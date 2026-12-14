@@ -74,16 +74,48 @@ function betaFim(motivo) {
   if (p && !p.fim) { p.fim = motivo; p.dia = estado.dia; p.nivel = estado.metas.nivel; salvarBeta(); }
 }
 
+
+// v1.62: nota de 1 a 5 vai para as estatísticas (só o número, nunca o texto). Conta uma vez por versão;
+// se o jogador trocar a nota logo em seguida, só a última vale.
+let tNota = 0;
+function registrarNota(n) {
+  n = Math.max(1, Math.min(5, Math.round(n) || 0));
+  clearTimeout(tNota);
+  tNota = setTimeout(() => {
+    let antes = null; try { antes = JSON.parse(localStorage.getItem('dzi_nota') || 'null'); } catch (e) {}
+    if (antes && antes.v === VERSAO_APP && antes.n === n) return;
+    try { localStorage.setItem('dzi_nota', JSON.stringify({ n, v: VERSAO_APP })); } catch (e) {}
+    evento(`avaliacao_${n}`, { nota: n });
+  }, 2500);
+}
+const estrelasNota = (sel = 0) => [1, 2, 3, 4, 5].map(n => `<button type="button" class="fb-estrela${n <= sel ? ' ativo' : ''}" data-estrela="${n}" aria-label="${n} de 5">★</button>`).join('');
+function ligarEstrelas(caixa, aoEscolher) {
+  caixa.querySelectorAll('[data-estrela]').forEach(b => b.onclick = () => {
+    const n = +b.dataset.estrela;
+    caixa.querySelectorAll('[data-estrela]').forEach(x => x.classList.toggle('ativo', +x.dataset.estrela <= n));
+    registrarNota(n); aoEscolher(n);
+  });
+}
+
 function convidarFeedback(nv) {
   beta.convite = 0; salvarBeta();
   abrirOverlay(`
     <div class="card card-beta">
       <div class="card-emoji">🧪</div>
-      <h2>Você está no beta!</h2>
-      <p>Chegou ao nível ${nv}. Conta pra gente em 1 minuto o que está achando: é isso que decide o que melhora no jogo.</p>
-      <div class="acoes"><button class="btn btn-primario" id="beta-sim">💬 Dar feedback</button><button class="btn" id="beta-nao">Agora não</button></div>
+      <h2>Que nota você dá?</h2>
+      <p>Chegou ao nível ${nv}! Toque nas estrelas: é isso que decide o que melhora no jogo.</p>
+      <div class="fb-estrelas" id="beta-estrelas">${estrelasNota()}</div>
+      <p class="sub-card" id="beta-obrigado" hidden></p>
+      <div class="acoes"><button class="btn btn-primario" id="beta-sim" hidden>💬 Contar o porquê</button><button class="btn" id="beta-nao">Agora não</button></div>
     </div>`);
-  $('beta-sim').onclick = () => abrirFeedback(fecharOverlay);
+  let nota = 0;
+  ligarEstrelas($('beta-estrelas'), n => {
+    nota = n;
+    $('beta-obrigado').hidden = false;
+    $('beta-obrigado').textContent = n >= 4 ? 'Valeu! 💛 Quer contar do que mais gostou?' : 'Valeu pela sinceridade! O que deixaria o jogo melhor?';
+    $('beta-sim').hidden = false; $('beta-nao').textContent = 'Fechar';
+  });
+  $('beta-sim').onclick = () => abrirFeedback(fecharOverlay, nota);
   $('beta-nao').onclick = fecharOverlay;
 }
 

@@ -168,3 +168,12 @@ body.corpo-tv { background: #1d1424; color: #fff5e1; overflow: hidden; cursor: n
   .mt-periodos { gap: .3rem; }
   .mt-periodos button, .mt-agora, .mt-link-tv { padding: .2rem .6rem; font-size: .78rem; }
 }
+/* aviso de erro na versão mais nova */
+.mt-cartao.mt-alerta { border-color: #e5484d; box-shadow: 0 0 0 3px rgba(229, 72, 77, .15); }
+.mt-cartao.mt-alerta h2::after { content: " · versão nova com erro"; color: #c62f35; font-size: .78rem; font-weight: 600; }
+#mt-erros { scroll-margin-top: 90px; }
+/* nota dos jogadores */
+.mt-nota-topo { display: flex; align-items: baseline; gap: .6rem; margin-bottom: .5rem; }
+.mt-nota-topo strong { font-size: 2.2rem; line-height: 1; }
+.mt-nota-topo small { color: var(--tinta-2); }
+.mt-nota-estrelas { font-size: 1.3rem; letter-spacing: .05em; background: linear-gradient(90deg, #f5a623 var(--p), #e6dccb var(--p)); -webkit-background-clip: text; background-clip: text; color: transparent; }
