@@ -513,7 +513,7 @@ function tratarErro(e) {
 async function carregarPainel() {
   document.body.classList.add('carregando');
   try {
-    dados = aparar(EXEMPLO ? exemplo(periodo) : await buscar(periodo, plataforma));
+    dados = aparar(EXEMPLO ? exemplo(periodo) : await buscar(periodo, plataforma)); ultimaCarga = Date.now();
     $m('mt-entrar').hidden = true; $m('modo-painel').hidden = false;
     desenharPainel();
   } catch (e) { tratarErro(e); } finally { document.body.classList.remove('carregando'); }
@@ -535,7 +535,20 @@ function iniciarPainel() {
     if (GA.renovarSePreciso()) return;
     try { const r = await GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }); $m('mt-agora').textContent = fmtN(r.rows ? +r.rows[0].metricValues[0].value : 0); } catch (e) {}
   }, 60000);
+  // tudo de novo a cada 5 min enquanto a aba estiver à vista (e logo ao voltar para ela, se passou disso)
+  setInterval(() => { if (!document.hidden) atualizarQuieto(); }, 5 * 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultimaCarga > 5 * 60000) atualizarQuieto(); });
   carregarPainel();
+}
+// recarrega sem tela de "carregando" e sem tirar o que está na tela se a internet falhar
+let ultimaCarga = Date.now(), atualizando = false;
+async function atualizarQuieto() {
+  if (EXEMPLO || !dados || atualizando || $m('modo-painel').hidden || document.body.classList.contains('carregando')) return;
+  if (GA.renovarSePreciso()) return;
+  atualizando = true;
+  try { dados = aparar(await buscar(periodo, plataforma)); ultimaCarga = Date.now(); desenharPainel(); }
+  catch (e) { if (e.status === 401 || e.status === 403) tratarErro(e); }   // sem conexão: fica com os números de antes
+  finally { atualizando = false; }
 }
 function iniciarTV() {
   document.title = 'TV · Do Zero ao Império';
