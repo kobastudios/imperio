@@ -358,3 +358,35 @@ if (document.readyState === 'complete') verificarLinkLogin();
 else window.addEventListener('load', verificarLinkLogin, { once: true });
 if (document.readyState === 'complete') verificarVoltaGoogle();
 else window.addEventListener('load', verificarVoltaGoogle, { once: true });
+
+// ---------- v1.66: convite para entrar com o Google logo na abertura ----------
+// Aparece uma vez (depois dos Termos), para quem ainda não entrou. "Jogar sem conta" fecha e não volta;
+// dá para entrar depois pelo 🏆 Ranking.
+function convidarLoginGoogle() {
+  if (!googleAtivo() || logado() || rk.convite || location.hash.includes('id_token=') || document.querySelector('.overlay-login')) return;
+  // espera os Termos e qualquer janela que já esteja aberta
+  const aberta = !$('overlay').classList.contains('oculto') && !$('overlay').querySelector('.card-home');   // a tela inicial não conta: o convite vem por cima dela
+  if (document.querySelector('.overlay-estat') || aberta) { setTimeout(convidarLoginGoogle, 800); return; }
+  const el = document.createElement('div');
+  el.className = 'overlay overlay-estat overlay-login';
+  el.setAttribute('role', 'dialog');
+  el.setAttribute('aria-modal', 'true');
+  el.innerHTML = `<div class="card card-estat">
+      <div class="card-emoji">🏆</div>
+      <h2>Entre com sua conta Google</h2>
+      <ul class="estat-lista">
+        <li>🌎 Seu império aparece no ranking com os outros jogadores.</li>
+        <li>📱 Entrando com a mesma conta, seu lugar no ranking vai junto para outro aparelho.</li>
+        <li>🔒 No ranking só aparece o apelido que você escolher, nunca o seu email.</li>
+      </ul>
+      <button class="btn btn-google btn-grande" id="convite-google"><span class="g-logo">G</span> Entrar com Google</button>
+      <button class="btn btn-link" id="convite-pular">Jogar sem conta</button>
+      <p class="estat-letra">Dá para entrar depois em 🏆 Ranking.</p>
+    </div>`;
+  document.body.appendChild(el);
+  const decidir = escolha => { rk.convite = escolha; salvarRk(); evento('convite_login', { escolha }); };
+  $('convite-google').onclick = () => { $('convite-google').disabled = true; decidir('google'); entrarComGoogle(); };
+  $('convite-pular').onclick = () => { decidir('pular'); el.remove(); };
+}
+if (document.readyState === 'complete') setTimeout(convidarLoginGoogle, 1800);
+else window.addEventListener('load', () => setTimeout(convidarLoginGoogle, 1800), { once: true });
