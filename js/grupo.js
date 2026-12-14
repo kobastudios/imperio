@@ -75,13 +75,14 @@ function garantirEstadoGrupo() {
   g.suspeita = Number.isFinite(g.suspeita) ? Math.max(0, Math.min(100, g.suspeita)) : 0;
   g.advogado = !!g.advogado;
   estado.grupo = g;
+  if (typeof garantirEmpresaAtiva === 'function') garantirEmpresaAtiva();   // v1.63: empresa que você está tocando
 }
 const grp = () => estado.grupo;
 const grupoLiberado = () => temVantagem(GRUPO.nivel);
 const defSeg = id => SEGMENTOS.find(s => s.id === id);
 const sedeAtual = () => GRUPO.sedes.find(s => s.id === grp().sede);
 const proximaSede = () => GRUPO.sedes[GRUPO.sedes.indexOf(sedeAtual()) + 1];
-const nomeGrupo = () => grp().nome || `Grupo ${(estado.empresa.nome || 'Império').split(' ')[0]}`;
+const nomeGrupo = () => grp().nome || `Grupo ${((typeof lojaMatriz === 'function' ? lojaMatriz() : estado).empresa.nome || 'Império').split(' ')[0]}`;   // v1.63: o nome vem da matriz
 
 // ---------- sinergias ----------
 // soma de um efeito em todas as empresas do grupo (cada segmento só aparece uma vez)
@@ -132,10 +133,14 @@ function fecharMesGrupo(rel) {
   const g = grp(), det = rel.detalheImperio = rel.detalheImperio || [];
   let total = 0;
   g.empresas.forEach(e => {
-    const v = Math.round(lucroEmpresa(e, e.m) * (1 - GRUPO.variacao + Math.random() * GRUPO.variacao * 2));
-    e.m++; total += v;
-    det.push({ icone: defSeg(e.seg).icone, nome: `${nomeGrupo()} · ${e.nome}`, valor: v });
+    const r = resultadoEmpresaMes(e);   // v1.63: a que você está tocando já conta na loja; as já assumidas vão no piloto automático
+    e.m++;
+    if (!r) return;
+    total += r.valor;
+    det.push({ icone: defSeg(e.seg).icone, nome: `${nomeGrupo()} · ${e.nome}${r.piloto ? ' (piloto automático)' : ''}`, valor: r.valor });
   });
+  const mz = resultadoMatrizMes();
+  if (mz !== null) { total += mz; const lm = lojaMatriz(); det.push({ icone: (defSeg(lm.segmento) || {}).icone || '🏢', nome: `Matriz · ${(lm.empresa && lm.empresa.nome) || 'sua loja'} (piloto automático)`, valor: mz }); }
   // por baixo dos panos
   if (temIlegal()) {
     let ganho = 0, sobe = 0;
@@ -211,6 +216,7 @@ function treinarGerenteGrupo(i) {
   salvar(); render(); abrirImperio();
 }
 function venderEmpresa(i) {
+  if (grp().empresas[i] && grp().empresas[i].id && grp().empresas[i].id === grp().ativa) return;   // v1.63: não vende a empresa em que você está
   const g = grp(), e = g.empresas[i];
   if (!e) return;
   if (confirmandoGrupo !== 'vender:' + i) { confirmandoGrupo = 'vender:' + i; abrirImperio(); return; }
@@ -271,27 +277,34 @@ function htmlGrupo() {
   if (!grupoLiberado()) return `<div class="aviso">🔒 Libera no nível ${GRUPO.nivel} da carreira (${NIVEIS[GRUPO.nivel].nome}). Você está no nível ${estado.metas.nivel}.</div>
     <p class="sub-card">Com o grupo você abre empresas de outros segmentos que trabalham umas para as outras: a agência faz o marketing da loja, a cafeteria cuida do lanche da equipe, a energia solar baixa as contas...</p>`;
   const g = grp(), sede = sedeAtual(), prox = proximaSede(), cheia = g.empresas.length >= sede.vagas;
-  const lucroMes = g.empresas.reduce((s, e) => s + lucroEmpresa(e, e.m), 0);
+  const lucroMes = g.empresas.reduce((s, e) => { if (e.id === g.ativa) return s; return s + rendaPiloto(e).valor; }, 0)
+    + (naMatriz() ? 0 : (pilotoAutomatico(g.matriz) || 0));
   const c = k => confirmandoGrupo === k;
   const empresas = g.empresas.map((e, i) => {
     const s = defSeg(e.seg), amp = custoAmpliar(e), tr = custoTreinoGerente(e), venda = Math.round((e.investido || investidoAte(e.porte)) * GRUPO.venda);
     return `<div class="imp-camada grupo-emp">
       <div class="imp-topo"><span>${s.icone}</span><div><strong>${esc(e.nome)} · ${GRUPO.portes[e.porte].nome}</strong>
-        <small>Gerente ${'★'.repeat(e.ger)}${'☆'.repeat(5 - e.ger)} · ≈${fmt(lucroEmpresa(e))}/mês madura${e.m < 2 ? ` (${e.m ? '2º' : '1º'} mês: ${pctG(GRUPO.maturidade[e.m])})` : ''}</small>
+        <small>Gerente ${'★'.repeat(e.ger)}${'☆'.repeat(5 - e.ger)} · ${previsaoEmpresa(e)}${!e.loja && e.id !== g.ativa && e.m < 2 ? ` (${e.m ? '2º' : '1º'} mês: ${pctG(GRUPO.maturidade[e.m])})` : ''}</small>
         <small class="grupo-sin">🔗 ${textoSinergia(e.seg, e.porte)}</small></div></div>
       <div class="imp-acoes">
         ${amp ? `<button class="btn-mini ${c('ampliar:' + i) ? 'confirmar' : ''}" data-g-ampliar="${i}" ${estado.dinheiro < amp ? 'disabled' : ''}>${c('ampliar:' + i) ? `Confirmar ${fmt(amp)}?` : `📈 Virar ${GRUPO.portes[e.porte + 1].nome} · ${fmt(amp)}`}</button>` : '<span class="imp-cheia">✓ Porte máximo</span>'}
         <button class="btn-mini" data-g-treinar="${i}" ${e.ger >= 5 || estado.dinheiro < tr ? 'disabled' : ''}>🎓 ${e.ger >= 5 ? 'Gerente 5★' : 'Treinar gerente · ' + fmt(tr)}</button>
-        <button class="btn-mini perigo ${c('vender:' + i) ? 'confirmar' : ''}" data-g-vender="${i}">${c('vender:' + i) ? `Vender por ${fmt(venda)}?` : '🤝 Vender'}</button>
+        ${e.id && e.id === g.ativa ? '<button class="btn-mini" disabled>📍 Você está aqui</button>' : `<button class="btn-mini btn-gerir" data-g-gerir="${i}">🎮 ${e.loja ? 'Ir para lá' : 'Assumir a gestão'}</button>`}
+        <button class="btn-mini perigo ${c('vender:' + i) ? 'confirmar' : ''}" data-g-vender="${i}" ${e.id && e.id === g.ativa ? 'disabled title="Volte para a matriz para vender esta empresa"' : ''}>${c('vender:' + i) ? `Vender por ${fmt(venda)}?` : '🤝 Vender'}</button>
       </div></div>`;
   }).join('');
   const custo = custoAbrir();
-  const opcoes = SEGMENTOS.filter(s => SINERGIAS[s.id] && s.id !== estado.segmento && !g.empresas.some(e => e.seg === s.id)).map(s => `
+  const opcoes = SEGMENTOS.filter(s => SINERGIAS[s.id] && s.id !== segMatriz() && !g.empresas.some(e => e.seg === s.id)).map(s => `
     <button class="grupo-opcao ${c('abrir:' + s.id) ? 'sel' : ''}" data-g-abrir="${s.id}" ${cheia || estado.dinheiro < custo ? 'disabled' : ''}>
       <span class="grupo-op-ic">${s.icone}</span><strong>${s.nome}</strong><small>${textoSinergia(s.id)}</small>
       <em>${c('abrir:' + s.id) ? `Confirmar ${fmt(custo)}?` : fmt(custo)}</em>
     </button>`).join('');
+  const ativa = empresaAtiva(), lm = lojaMatriz();
+  const onde = `<div class="aviso ${ativa ? 'aviso-info' : ''} grupo-onde">${ativa
+    ? `<span>📍 Você está em <b>${esc(ativa.nome)}</b>. A matriz (${esc((lm.empresa && lm.empresa.nome) || 'sua loja')}) está no piloto automático, rendendo ${pctG(GESTAO_GRUPO.piloto)} da média dela.</span> <button class="btn-mini" data-g-gerir="matriz">🏠 Voltar para a matriz</button>`
+    : `<span>🏠 Você está na matriz. Toque em <b>🎮 Assumir a gestão</b> numa empresa para tocá-la igual à matriz; enquanto isso, as outras rendem ${pctG(GESTAO_GRUPO.piloto)} da média delas no piloto automático.</span>`}</div>`;
   return `
+    ${g.empresas.length ? onde : ''}
     <div class="grupo-cab">
       <div class="grupo-nome-linha"><input id="grupo-nome" maxlength="24" value="${esc(nomeGrupo())}" aria-label="Nome do grupo"><button class="btn-mini" id="grupo-renomear">✏️ Renomear</button></div>
       <div class="detalhe-numeros">
@@ -340,6 +353,7 @@ function ligarGrupo() {
   q('[data-g-ampliar]', b => ampliarEmpresa(+b.dataset.gAmpliar));
   q('[data-g-treinar]', b => treinarGerenteGrupo(+b.dataset.gTreinar));
   q('[data-g-vender]', b => venderEmpresa(+b.dataset.gVender));
+  q('[data-g-gerir]', b => b.dataset.gGerir === 'matriz' ? trocarEmpresa(null) : trocarEmpresa(idEmpresaGrupo(grp().empresas[+b.dataset.gGerir])));
   q('[data-g-ilegal]', b => alternarIlegal(b.dataset.gIlegal));
   const s = $('grupo-sede'), r = $('grupo-renomear'), a = $('grupo-advogado'), n = $('grupo-nome');
   if (s) s.onclick = comprarSede;

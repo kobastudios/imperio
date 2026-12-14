@@ -130,7 +130,7 @@ function diasParaFimTemporada() {
 }
 
 function minhaPontuacao() {
-  const nv = estado.metas ? estado.metas.nivel : 0, seg = SEGMENTOS.find(s => s.id === estado.segmento);
+  const nv = estado.metas ? estado.metas.nivel : 0, seg = SEGMENTOS.find(s => s.id === (typeof segMatriz === 'function' ? segMatriz() : estado.segmento));   // v1.63: o ranking mostra o ramo da matriz
   return { apelido: rk.apelido, pontos: Math.max(0, patrimonio()), nivel: nv, titulo: nv ? nivelAtual().nome : 'Começando',
     icone: seg ? seg.icone : '🏁', dificuldade: estado.dificuldade || 'normal', dia: estado.dia,
     temporada: temporadaAtual(), crescimento: crescimentoTemporada() };

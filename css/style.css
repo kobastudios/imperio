@@ -1192,3 +1192,7 @@ button { touch-action: manipulation; }
 .fb-estrela { font: inherit; font-size: 2.1rem; line-height: 1; cursor: pointer; padding: .1rem .2rem; border: 0; background: none; color: #d9cdb8; transition: transform .12s, color .12s; }
 .fb-estrela.ativo { color: #f5a623; }
 .fb-estrela:hover { transform: scale(1.12); }
+/* v1.63: gestão direta das empresas do grupo */
+.grupo-onde { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; margin-bottom: .6rem; }
+.grupo-onde .btn-mini { margin-left: auto; }
+.btn-mini.btn-gerir { background: #fff1d6; border-color: var(--laranja); font-weight: 600; }
