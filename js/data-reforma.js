@@ -284,7 +284,7 @@ const MOVEIS = [
   { id: 'cantinhoFoto', nome: 'Cantinho de fotos', icone: '📸', preco: 1200, w: 2, d: 1, segs: ['marketing'], exclusivo: 'marketing' },
   // v1.55 · exclusivos de software, e-commerce e educação
   { id: 'estacaoDev', nome: 'Estação dev com 3 monitores', icone: '👨‍💻', preco: 2400, w: 1, d: 1, segs: ['software'], exclusivo: 'software' },
-  { id: 'servidorRack', nome: 'Rack de servidores', icone: '🖧', preco: 2000, w: 1, d: 1, segs: ['software'], exclusivo: 'software' },
+  { id: 'servidorRack', nome: 'Rack de servidores pro', icone: '🖧', preco: 2000, w: 1, d: 1, segs: ['software'], exclusivo: 'software' },
   { id: 'quadroKanban', nome: 'Quadro kanban', icone: '📋', preco: 700, w: 2, d: 1, segs: ['software'], exclusivo: 'software' },
   { id: 'estanteEstoque', nome: 'Estante de estoque', icone: '📦', preco: 1300, w: 2, d: 1, segs: ['ecommerce'], exclusivo: 'ecommerce' },
   { id: 'mesaEmbalagem', nome: 'Mesa de embalagem', icone: '🎁', preco: 1200, w: 1, d: 1, segs: ['ecommerce'], exclusivo: 'ecommerce' },
