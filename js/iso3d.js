@@ -22,6 +22,8 @@ const Iso3D = (() => {
   let grupoSala, grupoEquipe, grupoClientes, grupoFantasma, grupoGrade, sol, hemi, janelaLuz, luminarias = [];
   let pickaveis = [], animar = [], luzesParede = [], porta = null, voce = null, modelosEquipe = [];
   let caixasEntrega = [];   // v1.86: caixas de móveis que chegaram (balançam até alguém abrir)
+  let chavesAntes = null;   // v1.95: móveis da última montagem (para saber qual é novo)
+  const popsAtivos = new Map();   // chave do móvel → início do pop
   const modelosClientes = new Map();
   const ray = new T3.Raycaster(), mouse = new T3.Vector2(), chao = new T3.Plane(new T3.Vector3(0, 1, 0), 0);
   // v1.46: estilo visual claro (luz suave, creme e madeira). ?estilo=antigo mostra o visual de antes, para comparar
@@ -1142,6 +1144,22 @@ const Iso3D = (() => {
     const seed = Math.random() * 6;
     animar.push(() => { copa.rotation.z = Math.sin(t * 1.1 + seed) * amp; copa.rotation.x = Math.sin(t * 0.8 + seed * 1.7) * amp; });
   }
+  // v1.95: contorno de luz (rim light) — borda clara onde a superfície vira de lado para a câmera.
+  // Separa pessoas e móveis do chão. Um uniforme compartilhado (cor × força) acompanha o dia e a noite.
+  const RIM = { cor: { value: new T3.Color(0xfff1d6) }, forca: { value: 1 } };
+  function comContorno(mat, forca, expo) {
+    if (!mat || !mat.isMeshStandardMaterial || mat.transparent || mat.userData.rim) return;
+    mat.userData.rim = true;
+    mat.onBeforeCompile = sh => {
+      sh.uniforms.uRimCor = RIM.cor; sh.uniforms.uRimForca = RIM.forca;
+      sh.fragmentShader = 'uniform vec3 uRimCor;\nuniform float uRimForca;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        float rimK = 1.0 - clamp(dot(normalize(normal), vec3(0.0, 0.0, 1.0)), 0.0, 1.0);
+        totalEmissiveRadiance += uRimCor * (uRimForca * ${forca.toFixed(3)} * pow(rimK, ${expo.toFixed(1)}));`);
+    };
+    mat.customProgramCacheKey = () => 'rim' + forca + expo;
+  }
+  const contornarLuz = (obj, forca, expo) => obj.traverse(o => { if (o.isMesh) comContorno(o.material, forca, expo); });
   const MADEIRA = '#d9b382';
   const DESENHOS = {
     // a estante velha do tio (já vem na sala; dá para mover, não para vender)
@@ -3470,7 +3488,7 @@ const Iso3D = (() => {
       if (!construirMovel.avisados) construirMovel.avisados = {};
       if (!construirMovel.avisados[tipo]) { construirMovel.avisados[tipo] = 1; console.warn('[iso3d] desenho com erro:', tipo, e); }
     }
-    if (!o.fantasma) { fundir(m0); contornar(m0); }
+    if (!o.fantasma) { fundir(m0); contornar(m0); contornarLuz(m0, 0.22, 4); }
     girarGrupo(m0, rot, def.w, def.d);
     return g;
   }
@@ -3876,6 +3894,7 @@ const Iso3D = (() => {
     fundir(g, new Set([tronco, pescoco, gola]));
     contornar(g);
     // tudo num subgrupo, para poder "abaixar" o corpo ao sentar
+    contornarLuz(g, 0.55, 3);   // v1.95: contorno de luz no personagem
     const ajuste = new T3.Group(), porte = new T3.Group();
     porte.scale.setScalar(o.altura || 1);   // v1.94: gente mais alta e mais baixa
     [...g.children].forEach(c => porte.add(c));
@@ -4235,6 +4254,7 @@ const Iso3D = (() => {
       if (o.base) grupoSala.add(sombraContato(...o.base));
       if (!o.fixo) pickaveis.push(g);
     });
+    const chavesAgora = new Set(), novos = [], montados = [];
     st.moveis.forEach((mv, i) => {
       const g = construirMovel(mv.tipo, mv.rot, { mv }), def = defMovel(mv.tipo);
       if (def && !def.piso && !def.divisoria) {   // parede já tem sombra própria (fica na borda, não no meio)
@@ -4245,7 +4265,17 @@ const Iso3D = (() => {
       }
       g.position.set(mv.x, 0, mv.y); g.userData.id = 'm' + i;
       grupoSala.add(g); pickaveis.push(g);
+      // v1.95: móvel que acabou de ser colocado (ou movido/girado) entra com um "pop"
+      const chave = mv.tipo + '|' + mv.x + '|' + mv.y + '|' + (mv.rot || 0); chavesAgora.add(chave);
+      if (chavesAntes && !chavesAntes.has(chave) && def) novos.push(chave);
+      if (def) montados.push({ g, mv, def, chave });
     });
+    // o relógio do pop só começa no primeiro quadro desenhado (montar a sala leva um tempinho e "comeria" a animação);
+    // se a sala for remontada logo em seguida, o pop continua de onde estava
+    if (novos.length <= 3) novos.forEach(c => popsAtivos.set(c, 0));
+    for (const [c, feito] of popsAtivos) if (feito > 0.8) popsAtivos.delete(c);
+    montados.forEach(({ g, mv, def, chave }) => { if (popsAtivos.has(chave)) popMovel(g, mv, def, chave); });
+    chavesAntes = chavesAgora;
     // v1.86: entregas — área marcada no chão; a caminho = móvel transparente; chegou = caixa de papelão
     caixasEntrega = [];
     (st.entregas || []).forEach(en => {
@@ -4287,6 +4317,29 @@ const Iso3D = (() => {
     sujo = false;
   }
 
+  // v1.95: "pop" de móvel novo — cresce do chão passando um tiquinho do tamanho e assenta, com uma nuvem de poeira
+  function popMovel(g, mv, def, chave) {
+    // o tempo do pop anda por quadro, no máximo 1/30 s de cada vez: montar a sala (lento) não "pula" a animação
+    const [w, d] = tamanho(def, mv.rot), DUR = 0.5;
+    let ultimo = null;
+    const poeira = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0xffffff, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false }));
+    poeira.rotation.x = -Math.PI / 2; poeira.position.set(mv.x + w / 2, 0.02, mv.y + d / 2); poeira.renderOrder = 2; poeira.raycast = () => {};
+    grupoSala.add(poeira);
+    const coloca = s => { g.scale.set(s, s, s); g.position.set(mv.x + (w / 2) * (1 - s), 0, mv.y + (d / 2) * (1 - s)); };
+    const mola = k => k >= 1 ? 1 : 1 - Math.cos(k * Math.PI * 2.5) * Math.exp(-k * 5) * 0.6;   // sobe até ~1,08 e assenta
+    coloca(mola(Math.min(1, (popsAtivos.get(chave) || 0) / DUR)));
+    animar.push(() => {
+      let feito = popsAtivos.get(chave) || 0;
+      if (ultimo != null) feito += Math.min(1 / 30, Math.max(0, t - ultimo));
+      ultimo = t; popsAtivos.set(chave, feito);
+      const k = Math.min(1, feito / DUR);
+      coloca(mola(k));
+      const kp = Math.min(1, feito / 0.7);
+      poeira.visible = kp < 1;
+      poeira.scale.set((Math.max(w, d) + 0.4) * (0.6 + kp * 0.9), (Math.max(w, d) + 0.4) * (0.6 + kp * 0.9), 1);
+      poeira.material.opacity = Math.sin(kp * Math.PI) * 0.55;
+    });
+  }
   function reconstruirEquipe() {
     modelosEquipe.forEach(m => { grupoEquipe.remove(m.g); descartar(m.g); });
     modelosEquipe = st.funcionarios.map((f, i) => {
@@ -4809,6 +4862,7 @@ const Iso3D = (() => {
     const c = st.conservacao / 100, ciclo = cicloDoDia();
     luzesParede.forEach(({ luz, bulbo }) => { luz.intensity = 0.9 * f * ciclo.lampadas; bulbo.material.emissiveIntensity = 1.6 * f * (0.5 + ciclo.lampadas * 0.5); });
     luminarias.forEach(({ luz, cone }) => { luz.intensity = 0.25 + 2.4 * ciclo.noite; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
+    RIM.forca.value = Math.max(0.35, Math.min(1, ciclo.ambiente)) * (CLARO ? 1 : 0.7);   // v1.95: contorno mais fraco à noite
     hemi.intensity = (CLARO ? 0.5 + c * 0.1 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
     sol.intensity = (CLARO ? 0.95 + c * 0.3 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? ciclo.corSol.clone().lerp(new T3.Color(0xfff6ea), 0.5) : ciclo.corSol);
     janelaLuz.intensity = (rep('janelas') ? 0.55 : 0.18) * ciclo.janela; janelaLuz.color.copy(ciclo.corJanela);
