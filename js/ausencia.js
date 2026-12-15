@@ -37,7 +37,30 @@ function verificarAusencia() {
   if (!antes || !estado.negocio.aberto) return;
   const fora = Date.now() - antes;
   if (fora >= AUSENCIA.minimoMin * 60000) ausenciaPendente = Math.max(ausenciaPendente, fora);
+  else if (typeof bonusPendente === 'function' && bonusPendente()) ausenciaPendente = Math.max(ausenciaPendente, 1);   // v1.72: o bônus vem no mesmo cartão
   mostrarAusencia();
+}
+
+// v1.72: "sessão de 1 minuto" — um cartão só na volta: vendas do período + bônus diário + até 3 atalhos do que decidir
+function atalhosVolta(energiaExtra = 0) {
+  const a = [], mk = estado.marketing;
+  if (typeof Pwa !== 'undefined' && Pwa.temAtualizacao()) a.push({ icone: '⬆️', texto: 'Versão nova do jogo pronta', botao: 'Atualizar', fazer: () => Pwa.atualizarAgora() });
+  if (estado.dinheiro < 0) a.push({ icone: '🏦', texto: `Caixa no vermelho (${fmt(estado.dinheiro)})`, botao: 'Banco', fazer: abrirBanco });
+  if (typeof rivaisAtivos === 'function') {
+    const rv = rivaisAtivos().find(r => r.proxJogada && r.proxJogada <= estado.dia + 7);
+    if (rv) a.push({ icone: defRival(rv.id).icone, texto: `${defRival(rv.id).curto} está tramando alguma coisa`, botao: 'Ver', fazer: () => { rv.proxJogada = 0; mostrarJogada(rv); } });
+  }
+  if (typeof franquiasLiberadas === 'function' && franquiasLiberadas() && estado.imperio && (estado.imperio.candidatos || []).length) {
+    const n = estado.imperio.candidatos.length;
+    a.push({ icone: '🤝', texto: `${n} candidato${n > 1 ? 's' : ''} a franquia esperando`, botao: 'Ver', fazer: () => abrirImperio('franquias') });
+  }
+  if (mk && !mk.ativas.length) {
+    const ult = Object.entries(mk.ultimaVez || {}).sort((x, y) => y[1] - x[1])[0];
+    if (ult && estado.dia - ult[1] <= 30) a.push({ icone: '📣', texto: 'Nenhuma campanha no ar', botao: 'Relançar', fazer: abrirMarketing });
+  }
+  if (estado.sala.conservacao < 50) a.push({ icone: '🧹', texto: `Sala com ${Math.round(estado.sala.conservacao)}% de conservação`, botao: 'Reforma', fazer: abrirObra });
+  if (estado.energia + energiaExtra < 25 && !estado.negocio.folgaAmanha) a.push({ icone: '😴', texto: `Energia em ${Math.round(estado.energia + energiaExtra)}%`, botao: 'Folga amanhã', fazer: descansar });
+  return a.slice(0, 3);
 }
 
 function mostrarAusencia() {
@@ -46,35 +69,56 @@ function mostrarAusencia() {
   const horas = Math.min(AUSENCIA.maxHoras, fora / 3600000);
   const ganho = Math.round(lucroDiarioEstimado() * AUSENCIA.diasPorHora * horas);
   const energia = Math.min(100 - Math.round(estado.energia), Math.round(AUSENCIA.energiaPorHora * horas));
-  if (ganho <= 0 && energia < 5) return;
+  const temBonus = typeof bonusPendente === 'function' && bonusPendente();
+  const diaB = temBonus ? diaDaSequencia() : 0, bonus = temBonus ? valorBonus(diaB) : 0, seteDias = diaB === 7;
+  const atalhos = atalhosVolta(Math.max(0, energia));
+  if (ganho <= 0 && energia < 5 && !bonus && (!atalhos.length || fora < AUSENCIA.minimoMin * 60000)) return;
+  const curta = fora < AUSENCIA.minimoMin * 60000;
   const quem = equipe().length ? (equipe().length === 1 ? `${equipe()[0].nome} cuidou` : 'Sua equipe cuidou') : 'Seus clientes fiéis mantiveram o movimento';
+  const total = ganho + bonus;
   abrirOverlay(`
     <div class="card card-ausencia">
-      <div class="card-emoji">🌙</div>
+      <div class="card-emoji">${curta ? '☀️' : '🌙'}</div>
       <h2>${flex('Bem-vindo(a)')} de volta!</h2>
-      <p>Você ficou fora por <strong>${duracaoTexto(fora)}</strong>. ${ganho > 0 ? `${quem} da loja enquanto isso.` : 'Deu para descansar bastante.'}</p>
+      ${curta ? '' : `<p>Você ficou fora por <strong>${duracaoTexto(fora)}</strong>. ${ganho > 0 ? `${quem} da loja enquanto isso.` : 'Deu para descansar bastante.'}</p>`}
       <div class="ausencia-ganhos">
         ${ganho > 0 ? `<div><small>Vendas no período</small><strong class="ok">+${fmt(ganho)}</strong></div>` : ''}
+        ${bonus ? `<div><small>☀️ Bônus diário · dia ${diaB}/7</small><strong class="ok">+${fmt(bonus)}</strong></div>` : ''}
         ${energia >= 5 ? `<div><small>Energia recuperada</small><strong class="roxo">+${energia}%</strong></div>` : ''}
+        <div><small>Caixa agora</small><strong>${fmt(estado.dinheiro + total)}</strong></div>
       </div>
+      ${bonus ? `<p class="sub-card">${seteDias ? '🎁 7 dias seguidos: energia cheia e ⭐ +3!' : diaB > 1 ? `${diaB} dias seguidos! Volte amanhã para o bônus crescer.` : 'Volte amanhã: o bônus cresce a cada dia seguido.'}</p>` : ''}
       ${fora / 3600000 > AUSENCIA.maxHoras ? `<p class="sub-card">O acúmulo vai até ${AUSENCIA.maxHoras} horas. Volte antes para não deixar dinheiro na mesa!</p>` : ''}
-      ${ganho > 0 ? '<div class="premio-caixa" id="aus-premio"></div>' : ''}
-      <div class="acoes"><button class="btn btn-primario" id="aus-ok">${ganho > 0 ? '💰 Coletar' : 'Continuar'}</button></div>
+      ${atalhos.length ? `<h4 class="volta-titulo">Para decidir agora</h4><div class="volta-atalhos">${atalhos.map((x, i) => `
+        <div class="volta-atalho"><span>${x.icone}</span><small>${esc(x.texto)}</small><button class="btn-mini" data-atalho="${i}">${x.botao} ›</button></div>`).join('')}</div>` : ''}
+      ${total > 0 ? '<div class="premio-caixa" id="aus-premio"></div>' : ''}
+      <div class="acoes"><button class="btn btn-primario" id="aus-ok">${total > 0 ? (bonus && ganho > 0 ? '💰 Coletar tudo' : '💰 Coletar') : 'Continuar'}</button></div>
     </div>`, '');
+  let coletou = false;
   const coletar = (mult = 1) => {
-    const total = ganho * mult;
-    estado.dinheiro += total;
+    if (coletou) return; coletou = true;
     estado.energia = Math.min(100, estado.energia + Math.max(0, energia));
     if (ganho > 0) {
-      estado.negocio.mes.receita += total;
-      estado.negocio.mes.ausencia = (estado.negocio.mes.ausencia || 0) + total;   // v1.36.1: não entra na base do próximo cálculo
-      registrar(`Enquanto você esteve fora (${duracaoTexto(fora)}), a loja rendeu ${fmt(total)}${mult > 1 ? ' (dobrado)' : ''}.`);
-      som('moeda');
+      const v = ganho * mult;
+      estado.dinheiro += v;
+      estado.negocio.mes.receita += v;
+      estado.negocio.mes.ausencia = (estado.negocio.mes.ausencia || 0) + v;   // v1.36.1: não entra na base do próximo cálculo
+      registrar(`Enquanto você esteve fora (${duracaoTexto(fora)}), a loja rendeu ${fmt(v)}${mult > 1 ? ' (dobrado)' : ''}.`);
     }
+    if (bonus && estado.bonusDiario.ultimo !== hojeTexto()) {
+      const v = bonus * mult;
+      estado.bonusDiario = { ultimo: hojeTexto(), seq: diaB };
+      estado.dinheiro += v;
+      if (seteDias) { estado.energia = 100; estado.reputacao = Math.min(100, estado.reputacao + 3); if (typeof confete === 'function') confete(90, 2600); }
+      registrar(`🎁 Bônus diário (dia ${diaB} da sequência): ${fmt(v)}${mult > 1 ? ' (dobrado)' : ''}.`);
+    }
+    if (total > 0) som(seteDias ? 'festa' : 'moeda');
     salvar(); fecharOverlay(); render();
   };
   $('aus-ok').onclick = () => coletar(1);
-  if (ganho > 0) botaoPremio('aus-premio', 'ganhos_offline', `Dobrar para ${fmt(ganho * 2)}`, () => coletar(2));
+  // atalho: coleta primeiro (nada fica para trás) e abre a tela certa
+  ui.overlay.querySelectorAll('[data-atalho]').forEach(b => b.onclick = () => { coletar(1); atalhos[+b.dataset.atalho].fazer(); });
+  if (total > 0) botaoPremio('aus-premio', ganho > 0 ? 'ganhos_offline' : 'bonus_diario', `Dobrar para ${fmt(total * 2)}`, () => coletar(2));
 }
 
 // grava a hora em que o app foi para o fundo e confere a volta

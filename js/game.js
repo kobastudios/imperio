@@ -933,7 +933,9 @@ Iso.init($('cena'), {
 });
 Iso.set({ andantes, bolhas });
 if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
-telaTitulo();
+// v1.72: quem já tem jogo salvo entra direto na loja (a tela inicial fica no ☰ → 🏠 Tela inicial)
+if (estado && estado.etapa === 'jogo' && carregar()) continuar();
+else telaTitulo();
 
 // No celular o relógio ocupa a largura toda: os Objetivos ficam sempre logo abaixo dele,
 // qualquer que seja a altura do relógio (efeitos de campanha, fonte maior, tela estreita).

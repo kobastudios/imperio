@@ -1220,3 +1220,15 @@ button { touch-action: manipulation; }
 .rv-log em { font-style: normal; font-weight: 700; }
 .rv-placa { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .6rem; margin: .5rem auto; border: 2px dashed var(--borda); border-radius: var(--raio); max-width: 16rem; }
 .rv-placa span { font-size: 2rem; }
+
+/* v1.72: cartão da volta com atalhos */
+.volta-titulo { margin: .8rem 0 .3rem; text-align: left; }
+.volta-atalhos { display: flex; flex-direction: column; gap: .35rem; }
+.volta-atalho { display: flex; align-items: center; gap: .5rem; padding: .4rem .55rem; border: 2px solid var(--borda); border-radius: var(--raio); background: var(--papel); text-align: left; }
+.volta-atalho > span { font-size: 1.3rem; }
+.volta-atalho small { flex: 1; }
+.card-ausencia .ausencia-ganhos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .4rem; }
+.card-ausencia .ausencia-ganhos > div { margin: 0; padding: .45rem .4rem; min-width: 0; }
+.card-ausencia .ausencia-ganhos small { font-size: .62rem; letter-spacing: .02em; }
+.card-ausencia .ausencia-ganhos strong { font-size: 1.15rem; }
+.card-ausencia .card-emoji { font-size: 2.2rem; margin: 0; }
