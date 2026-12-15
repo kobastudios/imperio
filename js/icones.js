@@ -98,7 +98,7 @@ const EMOJI_ICONE = {};
   ['banco', '🏦 🏛️'], ['lua', '😴 💤 🌙'], ['pessoas', '👥 🧑‍🤝‍🧑'], ['acordo', '🤝'], ['megafone', '📣 📢'],
   ['predios', '🏙️ 🏢 🏬 🏪 🏘️ 🌆 🏗️'], ['globo', '🌎 🌍 🌐 🗺️'], ['espadas', '🥊 ⚔️'], ['foguete', '🚀'],
   ['trofeu', '🏆 🏅 🎖️'], ['medalha', '🥇 🥈 🥉'], ['coroa', '👑'], ['estrela', '⭐ ★ 🌟'], ['brilho', '✨'],
-  ['raio', '⚡ 🔋'], ['diamante', '💎'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁'], ['arvore', '🎄'],
+  ['raio', '⚡ 🔋'], ['diamante', '💎'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁 🎅 🤶'], ['brilho', '❄️ ⛄'], ['arvore', '🎄'],
   ['alerta', '⚠️ 🚨'], ['vassoura', '🧹 🧽'], ['etiqueta', '🏷️'], ['notebook', '💻 🖥️ 🧑‍💻'], ['dinheiro', '💰 💵 💸 💳'],
   ['festa', '🎉 🥳 🎈'], ['check', '✅ ✔️'], ['fechar', '✕ ❌ 🚫'], ['ponto', '🔴 🟢 🟠 🟡'], ['prancheta', '📋 📝 📄 📑 🧾 📒 📘'],
   ['casa', '🏠 🏡'], ['calendario', '📅 🗓️'], ['coracao', '❤️ 💛 💚 💜 🩷'], ['cafe', '☕'], ['celular', '📱 📲 📳'],

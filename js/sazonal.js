@@ -241,8 +241,13 @@ function abrirEvento() {
   if (abaEvento === 'missoes') {
     const missoes = e.missoes.map(m => {
       const feito = !!ev.missoes[m.id], pr = !feito && m.prog ? m.prog(ev) : null;
-      return `<div class="sz-missao ${feito ? 'feita' : ''}"><span>${feito ? '✅' : m.icone}</span>
-        <div><strong>${m.nome}</strong><small>${m.desc}${pr ? ` · ${Math.min(pr[0], pr[1])}/${pr[1]}` : ''}</small></div><em>+${m.pts} ${e.moeda}</em></div>`;
+      // v1.84: mesmo cartão das missões da semana (medalha, selo do prêmio e barra)
+      const pct = feito ? 100 : pr ? Math.min(100, Math.round(pr[0] / pr[1] * 100)) : 0;
+      const txt = feito ? 'Cumprida' : pr ? `${Math.min(pr[0], pr[1])} / ${pr[1]}` : 'A fazer';
+      return `<div class="obj semanal sz-cartao ${feito ? 'feito' : ''}"><span class="sem-ic">${feito ? '✅' : m.icone}</span>
+        <div class="sem-corpo"><div class="sem-topo"><strong>${m.nome}</strong><span class="sem-premio">+${m.pts} ${e.moeda}</span></div>
+        <small class="sem-desc">${m.desc}</small>
+        <div class="sem-barra"><i style="width:${pct}%"></i><span>${txt}</span></div></div></div>`;
     }).join('');
     const trilha = e.trilha.map((p, i) => `<div class="sz-premio ${i < ev.trilha ? 'ganho' : ''}"><span>${p.icone}</span><strong>${p.pts} ${e.moeda}</strong><small>${p.nome}${p.diamantes ? ` · ${p.diamantes} 💎` : ''}${p.trofeu ? ' · troféu' : ''}</small></div>`).join('');
     corpo = `<h4>🎯 Missões de Natal</h4><div class="sz-missoes">${missoes}</div>

@@ -104,6 +104,19 @@ function sortearEvento() {
 }
 
 // ---------- cartão do evento ----------
+// v1.84: a dica "US$ 300 · +1 reputação · força do Rui −6" vira selinhos coloridos (bom = verde, ruim = vermelho, custo = dourado)
+function chipsDica(dica) {
+  return String(dica || '').split(' · ').filter(Boolean).map(p => {
+    const t = p.trim(), forca = /força d/i.test(t);
+    const menos = /[−-]\s?\d/.test(t), mais = /\+\s?\d/.test(t);
+    let tipo = 'neutro';
+    if (forca) tipo = menos ? 'bom' : mais ? 'ruim' : 'neutro';
+    else if (/^US\$/.test(t)) tipo = 'custo';
+    else if (menos) tipo = 'ruim';
+    else if (mais) tipo = 'bom';
+    return `<span class="ev-chip ev-${tipo}">${esc(t)}</span>`;
+  }).join('');
+}
 function mostrarEvento(ev) {
   const ctx = ev.preparar ? ev.preparar() : {};
   if (!ctx) return;
@@ -119,11 +132,13 @@ function mostrarEvento(ev) {
       <div class="evento-selo">${ev.selo || 'Imprevisto'} · Dia ${estado.dia}</div>
       <div class="card-emoji evento-emoji">${ev.icone}</div>
       <h2>${esc(ev.titulo)}</h2>
-      <p>${esc(ev.texto(ctx))}</p>
+      <p class="evento-texto">${esc(ev.texto(ctx))}</p>
+      <div class="evento-pergunta">O que você faz?</div>
       <div class="evento-escolhas">
         ${escolhas.map((c, i) => `
           <button class="evento-escolha" data-escolha="${i}" ${c.custo && c.custo > estado.dinheiro && algumaCabe ? 'disabled' : ''}>
-            <strong>${esc(c.rotulo)}</strong><small>${esc(c.dica)}</small>
+            <span class="ev-num">${i + 1}</span>
+            <span class="ev-txt"><strong>${esc(c.rotulo)}</strong><span class="ev-chips">${chipsDica(c.dica)}</span></span>
           </button>`).join('')}
       </div>
     </div>`);
