@@ -57,6 +57,7 @@ function salvarConta() { const c = conta(); c.rev = (c.rev || 0) + 1; try { loca
 function normalizarConta(c) {
   c = c && typeof c === 'object' ? c : {};
   return {
+    ...c,   // v1.75: guarda também liga, amigos, curtidas etc.
     trofeus: c.trofeus && typeof c.trofeus === 'object' ? c.trofeus : {},
     imperios: c.imperios && typeof c.imperios === 'object' ? c.imperios : {},
     porTemporada: c.porTemporada && typeof c.porTemporada === 'object' ? c.porTemporada : {},
@@ -79,6 +80,8 @@ function garantirConta() {
   novo.criada = Math.min(a.criada, b.criada);
   novo.migrou = a.migrou || b.migrou;
   novo.itens = [...new Set([...a.itens, ...b.itens])];
+  if (Array.isArray(velho.amigos)) { novo.amigos = Array.isArray(novo.amigos) ? novo.amigos : []; velho.amigos.forEach(x => { if (x && !novo.amigos.some(y => y.uid === x.uid)) novo.amigos.push(x); }); }
+  if (velho.curtiu) novo.curtiu = { ...velho.curtiu, ...(novo.curtiu || {}) };
   Object.entries(velho.eventos).forEach(([k, v]) => { if (!novo.eventos[k]) novo.eventos[k] = v; });
   estado.conta = novo;
   try { localStorage.setItem(CONTA_KEY, JSON.stringify(novo)); } catch (e) {}

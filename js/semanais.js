@@ -96,6 +96,7 @@ function darPremio(m) {
 function concluirMeta(m) {
   const def = defMetaSemana(m.id);
   m.feita = true;
+  stat('metasSemanais');   // v1.75: conta para a liga
   darPremio(m);
   registrar(`📅 Meta da semana cumprida: ${def.nome(m.alvo)} (${textoPremio(def.premio, m.premio)}).`);
   toast(`Meta da semana: ${def.nome(m.alvo)}! ${textoPremio(def.premio, m.premio)}`, '🎯');

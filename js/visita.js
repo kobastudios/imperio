@@ -82,14 +82,15 @@ async function publicarEscritorio() {
   if (!rankingAtivo() || !logado() || !rk.apelido || estado.etapa !== 'jogo' || !estado.segmento) return;
   const planta = plantaEscritorio();
   if (planta.length > VISITA.maxSala) return;
-  const assinatura = `${rk.uid}|${rk.apelido}|${estado.metas.nivel}|${estado.segmento}|${planta}`;
+  const assinatura = `${rk.uid}|${rk.apelido}|${estado.metas.nivel}|${estado.segmento}|${planta}|${!!(estado.conta && estado.conta.aceitaPecas)}`;
   let h = 0; for (let i = 0; i < assinatura.length; i++) h = (h * 31 + assinatura.charCodeAt(i)) | 0;
   if (rk.escHash === h && Date.now() - (rk.escEm || 0) < VISITA.republicarH * 3600e3) return;
   await commitar([{
     update: { name: nomeDoc(`escritorios/${rk.uid}`), fields: {
       apelido: { stringValue: rk.apelido }, nivel: { integerValue: String(estado.metas.nivel) },
       seg: { stringValue: estado.segmento }, empresa: { stringValue: String(estado.empresa.nome || '').slice(0, 40) },
-      sala: { stringValue: planta } } },
+      sala: { stringValue: planta }, pegadinhas: { booleanValue: !!(estado.conta && estado.conta.aceitaPecas) } } },
+    updateMask: { fieldPaths: ['apelido', 'nivel', 'seg', 'empresa', 'sala', 'pegadinhas'] },   // v1.75: não mexe nas curtidas
     updateTransforms: agoraServidor(['atualizado']),
   }]);
   rk.escHash = h; rk.escEm = Date.now(); salvarRk();
@@ -119,14 +120,11 @@ async function visitar(uid, apelido) {
   let doc, alvoPvp = null;
   try {
     doc = await lerEscritorio(uid);
-    if (pvp().ativo && podeUsarPvp()) {
-      [alvoPvp, pvpPerfil] = await Promise.all([lerPerfil(uid).catch(() => null), pvpPerfil ? pvpPerfil : lerPerfil(rk.uid).catch(() => null)]);
-    }
   } catch (e) { toast(erroVisita(e), '⚠️'); return; }
   const planta = doc && lerPlanta(doc.sala);
   if (!planta) { toast(`${apelido || 'Esse jogador'} ainda não abriu o escritório para visitas (precisa atualizar o jogo e abrir o ranking).`, '🚪'); return; }
   const seg = SEGMENTOS.find(s => s.id === doc.seg);
-  visitaAtual = { uid, apelido: doc.apelido || apelido || '?', nivel: doc.nivel || 0, seg, empresa: doc.empresa || '', planta, alvoPvp };
+  visitaAtual = { uid, apelido: doc.apelido || apelido || '?', nivel: doc.nivel || 0, seg, empresa: doc.empresa || '', planta, alvoPvp, curtidas: doc.curtidas || 0, pegadinhas: !!doc.pegadinhas };   // v1.75: curtidas e pegadinhas no lugar do saque
   Iso.set({ andantes: [] });   // os seus clientes ficam na sua loja
   Iso.camera && Iso.camera('centro');
   render();
@@ -170,28 +168,28 @@ function motivoSaque() {
 function desenharBarraVisita() {
   const v = visitaAtual;
   if (!v) return;
-  const semSaque = motivoSaque(), ajudei = jaAjudeiHoje(v.uid), podeAjudar = podeUsarPvp();
+  const ajudei = jaAjudeiHoje(v.uid), podeAjudar = podeUsarPvp();
+  const curti = typeof garantirSocial === 'function' && !!garantirSocial().curtiu[v.uid];
+  const semPeca = typeof motivoSemPeca === 'function' ? motivoSemPeca(v) : 'indisponível';
   barraVisita.innerHTML = `
     <div class="visita-info">
       <strong>🏢 Escritório de ${esc(v.apelido)}</strong>
-      <small>${v.seg ? `${v.seg.icone} ${esc(v.seg.nome)} · ` : ''}Nível ${v.nivel}${v.empresa ? ` · ${esc(v.empresa)}` : ''}</small>
+      <small>${v.seg ? `${v.seg.icone} ${esc(v.seg.nome)} · ` : ''}Nível ${v.nivel}${v.empresa ? ` · ${esc(v.empresa)}` : ''} · ❤️ ${v.curtidas || 0}</small>
     </div>
     <div class="visita-acoes">
+      <button class="btn ${curti ? '' : 'btn-curtir'}" id="vis-curtir" ${curti || !podeAjudar ? 'disabled' : ''} title="${curti ? 'Você já curtiu este escritório' : !podeAjudar ? 'Entre no ranking com um apelido para curtir' : 'Gostou da decoração? Deixe um like'}">❤️ ${curti ? 'Curtido' : 'Curtir'}</button>
       <button class="btn" id="vis-ajudar" ${ajudei || !podeAjudar ? 'disabled' : ''} title="${ajudei ? 'Você já deu uma força hoje. Volte amanhã!' : !podeAjudar ? 'Entre no ranking com um apelido para ajudar' : 'Arruma a bagunça e dá uma moral: +reputação para os dois'}">🤝 ${ajudei ? 'Ajudou hoje' : 'Dar uma força'}</button>
-      <button class="btn" id="vis-saquear" ${semSaque ? 'disabled' : ''} title="${esc(semSaque || 'Tentar levar parte do caixa (minigame)')}">🦹 Saquear</button>
+      ${semPeca && !souAmigoVisita(v) ? '' : `<button class="btn" id="vis-peca" ${semPeca ? 'disabled' : ''} title="${esc(semPeca || 'Pregar uma peça leve no amigo')}">🤡 Pegadinha</button>`}
       <button class="btn btn-primario" id="vis-voltar">🏠 Voltar</button>
     </div>
-    ${semSaque && pvpLiberado() ? `<small class="visita-nota">🦹 ${esc(semSaque)}</small>` : ''}`;
+    ${semPeca && souAmigoVisita(v) ? `<small class="visita-nota">🤡 ${esc(semPeca)}</small>` : ''}`;
   barraVisita.classList.remove('oculto');
   $('vis-voltar').onclick = () => sairVisita();
   $('vis-ajudar').onclick = darForca;
-  $('vis-saquear').onclick = () => {
-    const a = visitaAtual && visitaAtual.alvoPvp;
-    if (!a || motivoSaque()) return;
-    sairVisita(true);
-    prepararInvasao(a);
-  };
+  $('vis-curtir').onclick = () => curtirEscritorio();
+  if ($('vis-peca')) $('vis-peca').onclick = () => escolherPegadinha();
 }
+const souAmigoVisita = v => typeof souAmigo === 'function' && souAmigo(v.uid);
 function erroVisita(e) {
   const c = String((e && e.message) || e);
   if (/ALREADY_EXISTS|FAILED_PRECONDITION|409/.test(c)) return 'Você já deu uma força para essa pessoa hoje. Volte amanhã!';

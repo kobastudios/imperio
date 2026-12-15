@@ -197,7 +197,7 @@ function abrirRanking(voltar) {
     corpo = '<div class="aviso aviso-info">🏗️ O ranking online ainda está sendo preparado. Volte numa próxima atualização!</div>';
   } else if (!rankingLiberado()) {
     const nv = (estado && estado.metas && estado.metas.nivel) || 0;
-    corpo = `<div class="aviso aviso-info">🔒 O ranking abre no <strong>nível ${RANKING_NIVEL}: ${NIVEIS[RANKING_NIVEL].icone} ${NIVEIS[RANKING_NIVEL].nome}</strong>, junto com as invasões entre jogadores. Primeiro firme o seu negócio; depois é hora de medir forças com os outros.</div>
+    corpo = `<div class="aviso aviso-info">🔒 O ranking abre no <strong>nível ${RANKING_NIVEL}: ${NIVEIS[RANKING_NIVEL].icone} ${NIVEIS[RANKING_NIVEL].nome}</strong>. Primeiro firme o seu negócio; depois é hora de medir forças com os outros, na liga da semana e entre amigos.</div>
       <p class="sub-card">Você está no nível ${nv}${nv && NIVEIS[nv] ? ` (${NIVEIS[nv].icone} ${NIVEIS[nv].nome})` : ""}. Faltam ${Math.max(0, RANKING_NIVEL - nv)} nível(is).</p>`;
   } else if (!logado()) {
     corpo = `
@@ -224,26 +224,8 @@ function abrirRanking(voltar) {
       </div>
       <p class="rk-letra">Use um apelido, não o seu nome completo. Apelidos ofensivos são removidos.</p>`;
   } else {
-    const eu = rk.uid, lista = rkLista || [], temp = rkAba === 'temporada';
-    const minhaPos = lista.findIndex(l => l.uid === eu);
-    const pct = v => `${v >= 0 ? '+' : ''}${(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
     corpo = `
-      <div class="abas abas-ranking">
-        <button class="aba ${temp ? 'ativa' : ''}" data-rk-aba="temporada">📅 Temporada</button>
-        <button class="aba ${temp ? '' : 'ativa'}" data-rk-aba="lendas">👑 Lendas</button>
-      </div>
-      <p class="sub-card">${temp
-        ? `Temporada de <strong>${nomeTemporada(temporadaAtual())}</strong>: vence quem mais fizer o patrimônio crescer, em %, durante o mês. Todo mundo começa do zero no dia 1. Termina em ${diasParaFimTemporada()} dia(s).`
-        : `Os ${RK_LIMITE} maiores patrimônios de todos os tempos. Sua pontuação é atualizada a cada fechamento de mês.`}</p>
-      ${rkCarregando ? '<p class="sub-card">Carregando…</p>' : ''}
-      ${lista.length ? `<ol class="rk-lista">${lista.map((l, i) => `
-        <li class="${l.uid === eu ? 'eu' : ''}">
-          <span class="rk-pos">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
-          <span class="rk-nome"><strong>${esc(l.apelido || '?')}</strong><small>${esc(l.icone || '')} Nível ${l.nivel || 0} · ${temp ? fmt(l.pontos || 0) : esc(l.titulo || '')}${l.dificuldade && l.dificuldade !== 'normal' ? ` · ${esc(l.dificuldade)}` : ''}</small></span>
-          <span class="rk-pontos">${temp ? pct(l.crescimento) : fmt(l.pontos || 0)}</span>
-          ${l.uid !== eu ? `<button class="btn-mini rk-visitar" data-visitar="${esc(l.uid)}" data-apelido="${esc(l.apelido || '')}" title="Visitar o escritório">👀</button>` : '<span class="rk-visitar"></span>'}
-        </li>`).join('')}</ol>` : !rkCarregando && !rkErro ? `<p class="sub-card">${temp ? 'Ninguém pontuou nesta temporada ainda. Feche um mês no jogo para entrar!' : 'Ninguém no ranking ainda. Seja o primeiro!'}</p>` : ''}
-      ${lista.length && minhaPos < 0 ? `<p class="sub-card">Você ainda não está entre os ${RK_LIMITE} primeiros. ${temp ? `Seu crescimento nesta temporada: <strong>${pct(crescimentoTemporada())}</strong>` : `Seu patrimônio: <strong>${fmt(patrimonio())}</strong>`}.</p>` : ''}
+      ${htmlSocial()}
       <div class="acoes">
         <button class="btn" id="rk-atualizar">🔄 Atualizar</button>
         <button class="btn" id="rk-conta">⚙️ Minha conta</button>
@@ -290,9 +272,10 @@ function abrirRanking(voltar) {
     try { await enviarPontuacao(); } catch (e) { delete rk.apelido; salvarRk(); throw e; }
     await carregarRanking();
   });
-  acao('rk-atualizar', async () => { await enviarPontuacao(); await carregarRanking(); });
+  acao('rk-atualizar', async () => { await enviarPontuacao(); if (typeof enviarLiga === 'function') await enviarLiga(true).catch(() => {}); await carregarRanking(); });
   acao('rk-trocar', async () => { delete rk.apelido; salvarRk(); });
   acao('rk-sair', async () => { sairRanking(); rkLista = null; });
+  if (logado() && rk.apelido && typeof ligarSocial === 'function') ligarSocial(() => abrirRanking(voltar));
   document.querySelectorAll('[data-visitar]').forEach(b => b.onclick = () => { rkErro = ''; visitar(b.dataset.visitar, b.dataset.apelido); });
   document.querySelectorAll('[data-rk-aba]').forEach(b => b.onclick = () => {
     if (rkAba === b.dataset.rkAba) return;
@@ -312,7 +295,7 @@ function abrirRanking(voltar) {
     carregarRanking().catch(e => { rkErro = erroFirebase(e); }).finally(() => { rkCarregando = false; if ($('rk-fechar')) abrirRanking(voltar); });
   }
 }
-async function carregarRanking() { const aba = rkAba, l = await lerRanking(aba === 'temporada' ? temporadaAtual() : 0); if (aba === rkAba) rkLista = l; }   // ignora resposta de aba antiga
+async function carregarRanking() { const aba = rkAba, l = await carregarAbaSocial(aba); if (aba === rkAba) rkLista = l; }   // v1.75: abas sociais   // ignora resposta de aba antiga
 
 // ---------- volta do link do email ----------
 async function verificarLinkLogin() {

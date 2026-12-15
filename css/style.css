@@ -1284,3 +1284,29 @@ button { touch-action: manipulation; }
 .sz-podio-1 { border-color: #e2b12f !important; } .sz-podio-2 { border-color: #9fb0c4 !important; } .sz-podio-3 { border-color: #c98a4b !important; }
 .rec-evento { background: #d62828; color: #fff; }
 @media (max-width: 520px) { .sz-trilha { grid-template-columns: 1fr 1fr; } .sz-topo strong { font-size: .9rem; } }
+
+/* v1.75: ranking social (liga, amigos, curtidas) */
+.abas-rolar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: .35rem; scrollbar-width: none; }
+.abas-rolar::-webkit-scrollbar { display: none; }
+.abas-rolar .aba { flex: 0 0 auto; white-space: nowrap; }
+.lg-topo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0 .3rem; }
+.lg-topo > div { background: var(--creme); border: 2px solid var(--borda); border-radius: 14px; padding: .45rem; text-align: center; min-width: 0; }
+.lg-topo small { display: block; font-size: .7rem; opacity: .75; }
+.lg-topo strong { font-size: 1.05rem; }
+.lg-escada { display: flex; justify-content: center; align-items: center; gap: .35rem; font-size: 1.3rem; margin: .2rem 0; }
+.lg-escada span { opacity: .35; filter: grayscale(1); }
+.lg-escada span.feita { opacity: .7; filter: none; }
+.lg-escada span.atual { opacity: 1; filter: none; transform: scale(1.35); }
+.lg-escada i { font-style: normal; opacity: .4; font-size: .9rem; }
+.rk-lista li.rk-top-1 { background: linear-gradient(90deg, #fff4cf, #fff); border-color: #e2b12f; }
+.rk-lista li.rk-top-2 { background: linear-gradient(90deg, #eef2f7, #fff); border-color: #9fb0c4; }
+.rk-lista li.rk-top-3 { background: linear-gradient(90deg, #fbe9da, #fff); border-color: #c98a4b; }
+.amg-codigo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; background: var(--creme); border: 2px solid var(--borda); border-radius: 14px; padding: .5rem .7rem; margin: .5rem 0; }
+.amg-codigo small { display: block; font-size: .7rem; opacity: .75; }
+.amg-codigo strong { font-size: 1.4rem; letter-spacing: .15em; }
+.btn-whats { background: #25d366 !important; color: #fff !important; border-color: #1da851 !important; }
+.amg-pecas { display: flex; gap: .4rem; align-items: center; font-size: .85rem; margin: .3rem 0 .5rem; }
+.btn-curtir { background: #ffe3e8 !important; border-color: #e84a5f !important; }
+.peca-opcao { width: 100%; text-align: left; cursor: pointer; font: inherit; }
+.peca-opcao:hover { border-color: #e84a5f; }
+@media (max-width: 520px) { .amg-codigo { flex-direction: column; align-items: stretch; text-align: center; } .lg-topo strong { font-size: .9rem; } }

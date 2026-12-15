@@ -101,7 +101,10 @@ service cloud.firestore {
       allow read: if true;
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if logadoComo(uid)
-        && request.resource.data.keys().hasOnly(['apelido', 'nivel', 'seg', 'empresa', 'sala', 'atualizado'])
+        && request.resource.data.keys().hasOnly(['apelido', 'nivel', 'seg', 'empresa', 'sala', 'atualizado', 'curtidas', 'pegadinhas'])
+        // v1.75: o dono não mexe nas próprias curtidas
+        && request.resource.data.get('curtidas', 0) == (resource == null ? 0 : resource.data.get('curtidas', 0))
+        && request.resource.data.get('pegadinhas', false) is bool
         && request.resource.data.apelido is string
         && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
         && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
@@ -109,6 +112,12 @@ service cloud.firestore {
         && request.resource.data.empresa is string && request.resource.data.empresa.size() <= 40
         && request.resource.data.sala is string && request.resource.data.sala.size() <= 40000
         && request.resource.data.atualizado == request.time;
+      // v1.75: curtida de outra pessoa: só soma 1, uma vez por dupla (junto com o documento da curtida)
+      allow update: if request.auth != null && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['curtidas'])
+        && request.resource.data.curtidas == resource.data.get('curtidas', 0) + 1
+        && !exists(/databases/$(database)/documents/curtidas/$(request.auth.uid + '_' + uid))
+        && existsAfter(/databases/$(database)/documents/curtidas/$(request.auth.uid + '_' + uid));
     }
     // "dar uma força": 1 por dupla por dia (o nome do documento leva a data do servidor)
     match /ajudas/{id} {
@@ -131,7 +140,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['de', 'para', 'tipo', 'criado'])
         && request.resource.data.de == request.auth.uid
         && request.resource.data.para is string && request.resource.data.para != request.auth.uid
-        && request.resource.data.tipo in ['saque', 'forca']
+        && request.resource.data.tipo in ['saque', 'forca', 'peca']
         && request.resource.data.criado == request.time
         && id == request.resource.data.tipo + '_' + request.auth.uid + '_' + request.resource.data.para + '_' + hoje();
     }
@@ -154,6 +163,69 @@ service cloud.firestore {
     // todo o resto fica fechado
     match /{document=**} {
       allow read, write: if false;
+    }
+    // ---------- v1.75: liga semanal, amigos, curtidas e pegadinhas ----------
+    function semanaServidor() {
+      return math.floor((request.time.toMillis() - 345600000) / 604800000);
+    }
+    match /liga/{uid} {
+      allow read: if true;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if logadoComo(uid)
+        && request.resource.data.keys().hasOnly(['apelido', 'icone', 'liga', 'semana', 'pontos', 'nivel', 'atualizado'])
+        && request.resource.data.apelido is string
+        && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
+        && request.resource.data.icone is string && request.resource.data.icone.size() <= 8
+        && request.resource.data.semana == semanaServidor()
+        && request.resource.data.pontos is int && request.resource.data.pontos >= 0 && request.resource.data.pontos <= 700
+        && request.resource.data.liga is int && request.resource.data.liga >= 0 && request.resource.data.liga <= 4
+        && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
+        && request.resource.data.atualizado is timestamp
+        // começa no Bronze; na mesma semana a liga não muda e os pontos só sobem; de uma semana para outra, sobe ou desce 1
+        && (resource == null
+          ? request.resource.data.liga == 0
+          : (resource.data.semana == request.resource.data.semana
+            ? (request.resource.data.liga == resource.data.liga && request.resource.data.pontos >= resource.data.pontos)
+            : (request.resource.data.liga - resource.data.liga <= 1 && resource.data.liga - request.resource.data.liga <= 1)));
+    }
+    // código de amigo (6 letras): aponta para a conta de quem criou; não muda depois
+    match /codigos/{codigo} {
+      allow read: if true;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null
+        && codigo.matches('^[A-Z0-9]{6}$')
+        && request.resource.data.keys().hasOnly(['uid', 'criado'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.criado == request.time;
+    }
+    // curtida: uma por dupla, para sempre (o contador fica no escritório)
+    match /curtidas/{id} {
+      allow read: if request.auth != null
+        && (resource.data.de == request.auth.uid || resource.data.para == request.auth.uid);
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['de', 'para', 'criado'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string && request.resource.data.para != request.auth.uid
+        && request.resource.data.criado == request.time
+        && id == request.auth.uid + '_' + request.resource.data.para
+        && exists(/databases/$(database)/documents/escritorios/$(request.resource.data.para));
+    }
+    // pegadinha: só entre quem topou (os dois), 1 por dupla por dia; quem recebeu lê e apaga
+    match /pegadinhas/{id} {
+      allow read: if request.auth != null
+        && (resource.data.para == request.auth.uid || resource.data.de == request.auth.uid);
+      allow delete: if request.auth != null && resource.data.para == request.auth.uid;
+      allow create: if logadoComo(request.resource.data.de)
+        && request.resource.data.keys().hasOnly(['de', 'apelidoDe', 'para', 'tipo', 'criado'])
+        && request.resource.data.para is string
+        && request.resource.data.de != request.resource.data.para
+        && request.resource.data.apelidoDe is string && request.resource.data.apelidoDe.size() <= 20
+        && request.resource.data.tipo in ['cartaz', 'oferta', 'pizza']
+        && request.resource.data.criado == request.time
+        && get(/databases/$(database)/documents/escritorios/$(request.resource.data.para)).data.get('pegadinhas', false) == true
+        && get(/databases/$(database)/documents/escritorios/$(request.auth.uid)).data.get('pegadinhas', false) == true
+        && id == request.resource.data.de + '_' + request.resource.data.para + '_' + hoje()
+        && marcaNova('peca', request.resource.data.para);
     }
     // ---------- v1.74: eventos sazonais (Natal, Páscoa...) ----------
     // cada evento só aceita pontos enquanto está no ar (pelo relógio do servidor). Para um evento novo, acrescente uma linha aqui.

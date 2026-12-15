@@ -144,7 +144,7 @@ function resgatar(id, frac) {
 function abrirImperio(aba) {
   if (!emJogo()) return;
   if (aba) { abaImperio = aba; confirmandoImp = null; confirmandoGrupo = null; if (typeof confirmandoBolsa !== 'undefined') confirmandoBolsa = null; }
-  const abas = [['regioes', '🗺️ Regiões'], ['grupo', '🏢 Grupo'], ['pvp', '🦹 Invasões'], ['franquias', '🤝 Franquias'], ['invest', '💰 Investimentos'], ['bolsa', '📈 Bolsa e vendas']];
+  const abas = [['regioes', '🗺️ Regiões'], ['grupo', '🏢 Grupo'], ['franquias', '🤝 Franquias'], ['invest', '💰 Investimentos'], ['bolsa', '📈 Bolsa e vendas']];
   const trava = n => `<div class="aviso">🔒 Libera no nível ${n} da carreira (${NIVEIS[n].nome}). Você está no nível ${estado.metas.nivel}.</div>`;
   let corpo = '';
 

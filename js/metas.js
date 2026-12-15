@@ -109,6 +109,7 @@ function verificarConquistas() {
   });
   if (typeof verificarTrofeus === 'function') { try { verificarTrofeus(); } catch (e) { console.warn('troféus', e); } }   // v1.73: troféus da conta (nunca derruba a tela)
   if (typeof verificarEvento === 'function') { try { verificarEvento(); } catch (e) { console.warn('evento', e); } }   // v1.74: eventos sazonais
+  if (typeof verificarSocial === 'function') { try { verificarSocial(); } catch (e) { console.warn('social', e); } }   // v1.75: liga, amigos e pegadinhas
 }
 // Níveis: só celebra quando a tela está livre (chamado pelo loop)
 function verificarNivel(dt) {
