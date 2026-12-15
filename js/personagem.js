@@ -27,6 +27,8 @@ const OPC_ESTAMPA = [{ id: 'liso', rotulo: 'Lisa' }, { id: 'listras', rotulo: 'L
 const OPC_EXTRA = [
   { id: 'nenhum', rotulo: 'Nenhum' }, { id: 'oculos', rotulo: '👓 Óculos' }, { id: 'oculosSol', rotulo: '🕶️ Escuros' }, { id: 'bone', rotulo: '🧢 Boné' },
   { id: 'fone', rotulo: '🎧 Fone' }, { id: 'relogio', rotulo: '⌚ Relógio' }, { id: 'cachecol', rotulo: '🧣 Cachecol' }, { id: 'brincos', rotulo: '✨ Brincos' },
+  // v1.86 · exclusivos da 💎 Loja (ficam na conta para sempre)
+  { id: 'coroa', rotulo: '👑 Coroa', diamante: 150 }, { id: 'cartola', rotulo: '🎩 Cartola', diamante: 100 }, { id: 'colarOuro', rotulo: '📿 Colar de ouro', diamante: 60 },
 ];
 const OPC_SAPATO = ['#33302d', '#f2efe9', '#b8323f', '#2b5fb4', '#8b5e3c', '#2fb36d', '#ffd166', '#f472b6'];
 const perfilPadrao = () => ({ pronome: 'ele', pele: '#f1c27d', cabelo: '#3d2817', estilo: 'curto', camisa: '#e8833a', calca: '#2f3b52', roupa: 'camiseta', estampa: 'liso', acess: 'nenhum', sapato: '#33302d' });
@@ -113,7 +115,7 @@ function abrirCriacao(aoConcluir, editando = false) {
               <button type="button" class="cri-opcao ${p.estampa === o.id ? 'ativo' : ''}" data-campo="estampa" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
             <label class="cri-rotulo">Acessório</label>
             <div class="cri-opcoes cri-opcoes-mini">${OPC_EXTRA.map(o => `
-              <button type="button" class="cri-opcao ${p.acess === o.id ? 'ativo' : ''}" data-campo="acess" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
+              <button type="button" class="cri-opcao ${p.acess === o.id ? 'ativo' : ''}" data-campo="acess" data-valor="${o.id}" ${acessTravado(o) ? 'data-travado="1"' : ''}>${acessTravado(o) ? `🔒 ${o.rotulo} · ${o.diamante} 💎` : o.rotulo}</button>`).join('')}</div>
             <label class="cri-rotulo">Cor do tênis</label>
             <div class="cri-swatches">${swatches(OPC_SAPATO, 'sapato')}</div>
           </section>
@@ -156,11 +158,11 @@ function abrirCriacao(aoConcluir, editando = false) {
     if (previa) previa.atualizar(p);
   };
   atualizar();
-  ui.overlay.querySelectorAll('[data-campo]').forEach(b => b.onclick = () => { p[b.dataset.campo] = b.dataset.valor; if (typeof som === 'function') som('clique'); atualizar(); });
+  ui.overlay.querySelectorAll('[data-campo]').forEach(b => b.onclick = () => { if (b.dataset.travado) { toast('Exclusivo: desbloqueie na 💎 Loja (toque no 💎 no topo da tela).', '💎'); return; } p[b.dataset.campo] = b.dataset.valor; if (typeof som === 'function') som('clique'); atualizar(); });
   $('cri-aleatorio').onclick = () => {
     p.pele = sorteia(OPC_PELE); p.cabelo = sorteia(OPC_CABELO); p.camisa = sorteia(OPC_CAMISA); p.estilo = sorteia(OPC_ESTILO).id; p.calca = sorteia(OPC_CALCA);
     p.roupa = sorteia(OPC_ROUPA.filter(r => r.id !== 'vestido' || p.pronome === 'ela')).id; p.sapato = sorteia(OPC_SAPATO);
-    p.estampa = Math.random() < 0.5 ? 'liso' : sorteia(OPC_ESTAMPA).id; p.acess = Math.random() < 0.4 ? 'nenhum' : sorteia(OPC_EXTRA).id;
+    p.estampa = Math.random() < 0.5 ? 'liso' : sorteia(OPC_ESTAMPA).id; p.acess = Math.random() < 0.4 ? 'nenhum' : sorteia(OPC_EXTRA.filter(o => !o.diamante)).id;
     if (typeof som === 'function') som('clique'); atualizar();
   };
   function fechar() { if (previa) previa.parar(); }
@@ -185,3 +187,6 @@ function abrirCriacao(aoConcluir, editando = false) {
 // Níveis e conquistas do jogador acompanham o pronome escolhido
 flexionarCampos(NIVEIS, ['nome', 'fala']);
 flexionarCampos(CONQUISTAS, ['nome']);
+
+// v1.86: acessório exclusivo ainda não desbloqueado na 💎 Loja
+function acessTravado(o) { return !!o.diamante && !(typeof temItemConta === 'function' && temItemConta('roupa_' + o.id)); }

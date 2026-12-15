@@ -213,8 +213,10 @@ function htmlTrofeus() {
     ${trofeusDeEvento().length ? grupo('📅 Eventos · só durante a temporada', trofeusDeEvento()) : ''}
     <h4>💎 Usar diamantes</h4>
     ${usos}
-    <p class="sub-card">Mais usos chegam com os eventos: móveis e visuais exclusivos de temporada.</p>`;
+    <button class="btn btn-primario" id="tr-loja">💎 Abrir a Loja de diamantes</button>
+    <p class="sub-card">Na loja: móveis, paredes, pisos e acessórios exclusivos, e ofertas que trocam toda semana.</p>`;
 }
 function ligarTrofeus() {
+  const bl = document.getElementById('tr-loja'); if (bl) bl.onclick = () => abrirLojaDiamantes('ofertas');   // v1.86
   ui.overlay.querySelectorAll('[data-diamante]').forEach(b => b.onclick = () => usarDiamantes(b.dataset.diamante));
 }

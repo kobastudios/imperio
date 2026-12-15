@@ -50,7 +50,7 @@ const temVantagem = n => !!estado && !!estado.metas && estado.metas.nivel >= n;
 const precoMovel = def => Math.round(def.preco * (temVantagem(2) ? 0.9 : 1) * multGrupoMoveis() / 10) * 10;
 const multProcuraNivel = () => temVantagem(10) ? 1.05 : 1;
 const multCustoFilial = () => temVantagem(14) ? 0.9 : 1;
-const movelLiberado = def => (!def.nivel || temVantagem(def.nivel)) && (!def.evento || (typeof temItemConta === 'function' && temItemConta(def.id)));
+const movelLiberado = def => (!def.nivel || temVantagem(def.nivel)) && (!def.evento || (typeof temItemConta === 'function' && temItemConta(def.id))) && (!def.diamante || (typeof temItemConta === 'function' && temItemConta(def.id)));
 
 function pagarPremioNivel(i) {
   const p = NIVEIS[i] && NIVEIS[i].premio;

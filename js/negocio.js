@@ -54,7 +54,7 @@ const operadores = () => vagasDono() + (estado.equipe ? equipe().length : 0) + f
 // v1.30: só dá para comprar móvel de trabalho até ter gente para todos (equipe + freelancers que você deixou chamar)
 const limiteMoveisTrabalho = () => vagasDono() + (estado.equipe ? equipe().length : 0) + (estado.freelas && estado.freelas.auto ? estado.freelas.max : 0);
 const moveisTrabalho = () => estado.moveis.filter(m => precisaOperador(m.tipo)).length;
-const semGenteParaMovel = tipo => !!estado.segmento && precisaOperador(tipo) && moveisTrabalho() >= limiteMoveisTrabalho();
+const semGenteParaMovel = tipo => !!estado.segmento && precisaOperador(tipo) && moveisTrabalho() + (typeof moveisTrabalhoACaminho === 'function' ? moveisTrabalhoACaminho() : 0) >= limiteMoveisTrabalho();
 // móveis de atendimento: os de autoatendimento sempre rendem; dos que precisam de gente,
 // os que mais rendem ganham alguém primeiro e o que sobrar fica parado
 // v1.36.1: móvel cercado (sem nenhum quadrado livre que dê para alcançar a partir da porta) não atende:

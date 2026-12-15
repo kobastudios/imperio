@@ -71,6 +71,7 @@ function tilesOcupados(semLugarVoce = false) {
   const s = new Set(OCUPADO_FIXO().map(p => p.join(',')));
   tilesForaTerreno().forEach(k => s.add(k));   // v1.37: o retângulo do terreno tem buracos onde não há espaço comprado
   if (!reparoFeito('tralhas')) OCUPADO_TRALHAS.forEach(p => s.add(p.join(',')));
+  if (typeof tilesEntregas === 'function') tilesEntregas().forEach(k => s.add(k));   // v1.86: lugar marcado para a entrega
   estado.moveis.forEach(m => {
     const def = defMovel(m.tipo);
     if (!def || def.piso || def.divisoria) return;   // v1.35: divisória fica na borda, não ocupa o piso
@@ -232,6 +233,7 @@ function renderObra() {
   ui.obra.querySelectorAll('.aba').forEach(b => b.onclick = () => { abaObra = b.dataset.aba; cancelarColocacao(); loteSel = null; renderObra(); });
 
   ui.obra.querySelectorAll('[data-reparo]').forEach(b => b.onclick = () => executarReparo(b.dataset.reparo, +b.dataset.opcao));
+  ui.obra.querySelectorAll('[data-agilizar-obra]').forEach(b => b.onclick = () => { agilizar('obra', b.dataset.agilizarObra); renderObra(); });   // v1.86
   ui.obra.querySelectorAll('[data-variante]').forEach(b => b.onclick = () => {
     const r = REPAROS.find(x => x.id === b.dataset.para);
     escolhaVariante[r.id] = b.dataset.variante;
@@ -262,6 +264,10 @@ function htmlReparos() {
         + (mudou ? `<button class="opcao" data-trocar="${r.id}" ${custo > estado.dinheiro ? 'disabled' : ''}><span class="opcao-nome">Trocar para ${lista.find(v => v.id === sel).nome}</span><span class="opcao-info">${fmt(custo)} · 1 dia</span></button>` : '');
     } else if (feito) {
       corpo = '<div class="status-ok">✓ Concluído</div>';
+    } else if (reparoEmObra(r.id)) {   // v1.86: obra em andamento
+      const ob = estado.obras.find(x => x.id === r.id), falta = ob.fim - Date.now();
+      corpo = `<div class="status-obra">🔨 Em obra · fica pronta em <b data-fim="${ob.fim}">${fmtEspera(falta)}</b>
+        <button class="btn-mini" data-tipo="obra" data-agilizar-obra="${r.id}">Agilizar · ${custoAgilizar(falta)} 💎</button></div>`;
     } else if (bloqueio) {
       corpo = `<div class="status-bloq">🔒 Primeiro: ${bloqueio}</div>`;
     } else {
@@ -342,7 +348,7 @@ function htmlMoveis() {
       const semGente = !bloqueado && !travaNivel && semGenteParaMovel(m.id);
       const rec = m.segs.includes(seg);
       return `<button data-nome="${esc(semAcento(m.nome))}" class="item-movel ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
-        ${m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}🎄 Natal</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
+        ${m.diamante ? `<span class="rec rec-diamante">${travaNivel ? "🔒 " : ""}💎 Exclusivo</span>` : m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}🎄 Natal</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
         <span class="item-icone">${m.icone}</span>
         <span class="item-nome">${m.nome}</span>
         <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b>${categoriaBem(m.id) ? ` <span class="item-bem" title="Bem-estar da equipe: ${categoriaBem(m.id).nome}">💚</span>` : ''}${seg && precisaOperador(m.id) ? ` <span class="item-bem" title="Só atende com alguém operando: você, um funcionário ou um freelancer">👤${semGente ? ' contrate antes' : ''}</span>` : ''}</span>
@@ -353,15 +359,16 @@ function htmlMoveis() {
 // amostras de cor/piso de um reparo
 function amostras(r, lista, sel) {
   return `<div class="variantes">${lista.map(v => `
-    <button class="amostra ${v.id === sel ? 'sel' : ''}" data-para="${r.id}" data-variante="${v.id}" title="${v.nome}"
+    <button class="amostra ${v.id === sel ? 'sel' : ''} ${v.diamante ? 'amostra-dm' : ''} ${typeof varianteBloqueada === 'function' && varianteBloqueada(r.variantes, v.id) ? 'amostra-trava' : ''}" data-para="${r.id}" data-variante="${v.id}" title="${v.nome}"
       style="background:${r.variantes === 'parede' ? `linear-gradient(135deg, ${v.dir} 50%, ${v.esq} 50%)` : `repeating-conic-gradient(${v.a} 0 25%, ${v.b} 0 50%) 0 0 / 14px 14px`}"></button>`).join('')}
-    <span class="variante-nome">${lista.find(v => v.id === sel).nome}</span></div>`;
+    <span class="variante-nome">${lista.find(v => v.id === sel).nome}${varianteBloqueada(r.variantes, sel) ? ' · <b class="dm-aviso">💎 exclusivo: desbloqueie na Loja</b>' : ''}</span></div>`;
 }
 // trocar a cor ou o piso depois de pronto: custa o serviço profissional, sem ganhar conservação de novo
 const custoTroca = r => r.opcoes[r.opcoes.length - 1].custo;
 function trocarVariante(id) {
   const r = REPAROS.find(x => x.id === id), custo = custoTroca(r);
   if (!reparoFeito(id) || custo > estado.dinheiro) return;
+  if (varianteBloqueada(r.variantes, escolhaVariante[id])) { abrirLojaDiamantes('visual'); return; }   // v1.86
   estado.dinheiro -= custo;
   som('obra');
   passarDias(1, 0);
@@ -376,10 +383,21 @@ function trocarVariante(id) {
 // ---------- reparos ----------
 function executarReparo(id, iOpcao) {
   const r = REPAROS.find(x => x.id === id), o = r.opcoes[iOpcao];
-  if (reparoFeito(id) || o.custo > estado.dinheiro || o.energia > estado.energia) return;
+  if (reparoFeito(id) || reparoEmObra(id) || o.custo > estado.dinheiro || o.energia > estado.energia) return;
+  if (r.variantes && varianteBloqueada(r.variantes, escolhaVariante[id])) { abrirLojaDiamantes('visual'); return; }
   estado.dinheiro -= o.custo;
   som('obra');
   passarDias(o.dias, o.energia);
+  // v1.86: a obra leva um tempinho para ficar pronta (dá para agilizar com diamantes)
+  const s = novaObra(id, iOpcao, o.dias, escolhaVariante[id]);
+  previaObra = null;
+  toast(`${r.nome}: obra começou! Fica pronta em ${fmtEspera(s * 1000)}.`, r.icone);
+  salvar(); render(); renderObra();
+}
+function concluirReparo(id, iOpcao, variante) {
+  const r = REPAROS.find(x => x.id === id), o = r && r.opcoes[iOpcao];
+  if (!o || reparoFeito(id)) return;
+  if (variante) escolhaVariante[id] = variante;
   estado.sala.reparos[id] = true;
   previaObra = null;
   if (r.variantes === 'parede') estado.sala.parede = escolhaVariante[id];
@@ -407,6 +425,7 @@ function concluirReforma() {
 function iniciarColocacao(tipo, original = null) {
   const def = defMovel(tipo);
   if (!original && def.fundador && !Fundador.ativo()) { abrirFundador(); return; }
+  if (!original && def.diamante && !movelLiberado(def)) { abrirLojaDiamantes('decoracao'); return; }   // v1.86: exclusivo de diamante
   if (!original && def.evento && !movelLiberado(def)) { if (typeof abrirEvento === 'function') abrirEvento(); else toast('Prêmio de evento', '🔒'); return; }
   if (!original && !movelLiberado(def)) { toast(`Prêmio do nível ${def.nivel}: ${NIVEIS[def.nivel].nome}`, '🔒'); return; }
   if (!original && semGenteParaMovel(tipo)) { avisoSemGente(def); return; }
@@ -457,12 +476,13 @@ function colocarMovel(tx, ty) {
     if (precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
     if (semGenteParaMovel(def.id)) { avisoSemGente(def); return; }
     estado.dinheiro -= precoMovel(def);
-    toast(`${def.nome} comprado!`, def.icone);
   }
   // cadeira no seu lugar ao lado da mesa do tio: já vira de frente para a mesa (e você senta nela)
   const mt = estado.moveis.find(m => m.tipo === 'mesaTio');
   if (def.id === 'cadeira' && mt && lugarVoce(mt.x, mt.y, mt.rot).join() === [tx, ty].join()) colocando.rot = ((mt.rot || 0) + 1) % 4;
-  estado.moveis.push({ tipo: def.id, x: tx, y: ty, rot: colocando.rot, ...(colocando.original && colocando.original.estilo ? { estilo: colocando.original.estilo } : {}) });
+  const novo = { tipo: def.id, x: tx, y: ty, rot: colocando.rot, ...(colocando.original && colocando.original.estilo ? { estilo: colocando.original.estilo } : {}) };
+  if (colocando.original || typeof novaEntrega !== 'function') estado.moveis.push(novo);
+  else { const s = novaEntrega(novo); toast(`Pedido feito! ${def.nome} chega em ${fmtEspera(s * 1000)}.`, '📦'); }   // v1.86: chega numa caixa
   // v1.36.1: qualquer peça (parede ou móvel) que isole o atendimento: avisa, porque móvel cercado não rende
   if (estado.segmento) {
     const isolados = estado.moveis.filter(m => op().servico[m.tipo] && movelBloqueado(m));

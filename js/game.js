@@ -155,6 +155,7 @@ function render() {
     corParede: CORES_PAREDE.find(c => c.id === (previaObra && previaObra.tipo === 'parede' ? previaObra.id : estado.sala.parede)) || null,
     piso: PISOS.find(p => p.id === (previaObra && previaObra.tipo === 'piso' ? previaObra.id : estado.sala.piso)) || null,
     moveis: estado.moveis,
+    entregas: (estado.entregas || []).map(e => ({ id: e.id, tipo: e.tipo, x: e.x, y: e.y, rot: e.rot, chegou: Date.now() >= e.fim })),   // v1.86
     porta: portaY(),
     construcao: obraAberta,
     funcionarios: visEq,
@@ -251,6 +252,7 @@ function renderHud() {
     </div>
     <button class="hud-menu" id="btn-menu" aria-label="Menu">☰</button>`;
   $('btn-menu').onclick = abrirMenu;
+  if (typeof pilulaDiamantes === 'function') pilulaDiamantes();   // v1.86: 💎 no topo
   const bEnergia = $('hud-energia').closest('.bolha');
   bEnergia.classList.add('bolha-toque', 'bolha-energia');
   bEnergia.title = 'Energia: toque para ver como recuperar';
@@ -934,6 +936,7 @@ Iso.init($('cena'), {
   colocar: colocarMovel, cancelar: cancelarColocacao, podeColocar,
   tick: tickNegocio,
   caminho: (de, para) => { try { return caminhoBFS(de, para, tilesLivres()); } catch (e) { return null; } },
+  abrirCaixa: id => abrirEntrega(id),   // v1.86: você chegou na caixa do móvel
 });
 Iso.set({ andantes, bolhas });
 if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
