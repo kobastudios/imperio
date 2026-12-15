@@ -73,9 +73,9 @@ function agilizar(tipo, id) {
   const falta = it.fim - agora();
   if (falta <= 0) return;
   const custo = custoAgilizar(falta);
-  if (!gastarDiamantes(custo)) { toast(`Faltam diamantes (precisa de ${custo} 💎)`, '💎'); if (typeof abrirLojaDiamantes === 'function') abrirLojaDiamantes(); return; }
+  if (!gastarDiamantes(custo)) { toast(`Faltam barras de ouro (precisa de ${custo} 💎)`, '💎'); if (typeof abrirLojaDiamantes === 'function') abrirLojaDiamantes(); return; }
   it.fim = agora();
-  registrar(`💎 Agilizou ${tipo === 'obra' ? 'uma obra' : 'uma entrega'} (−${custo} diamantes).`);
+  registrar(`💎 Agilizou ${tipo === 'obra' ? 'uma obra' : 'uma entrega'} (−${custo} barras de ouro).`);
   tickEntregas(true);
   salvar(); render();
 }
@@ -124,7 +124,7 @@ function desenharEntregas() {
       <span class="sem-ic">${it.icone}</span>
       <div class="sem-corpo"><strong>${esc(it.nome)}</strong>
         <div class="sem-barra"><i style="width:${pct}%"></i><span>${pronto ? (it.tipo === 'obra' ? 'Pronto!' : 'Na caixa · abrindo') : (it.tipo === 'obra' ? 'Em obra · ' : 'A caminho · ') + fmtEspera(falta)}</span></div></div>
-      ${pronto ? '' : `<button class="entrega-agil" data-tipo="${it.tipo}" data-agilizar="${it.id}" title="Agilizar com diamantes">${custoAgilizar(falta)} 💎</button>`}
+      ${pronto ? '' : `<button class="entrega-agil" data-tipo="${it.tipo}" data-agilizar="${it.id}" title="Agilizar com barras de ouro">${custoAgilizar(falta)} 💎</button>`}
     </div>`;
   }).join('');
   if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = `<div class="entregas-titulo">📦 Entregas e obras</div>${html}`; }

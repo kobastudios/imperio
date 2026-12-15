@@ -154,7 +154,7 @@ function mostrarChegadaEvento(e, ev) {
       <p>Até <b>${fim}</b>, junte ${e.moeda} ${e.moedaNome} atendendo clientes, voltando todo dia e cumprindo as missões de Natal.</p>
       <ul class="lista-sazonal">
         <li>🎄 <b>Presente de boas-vindas:</b> uma Árvore de Natal no catálogo de móveis, que fica com você para sempre</li>
-        <li>⛄🎁🦌 Enfeites exclusivos e 💎 diamantes pelo caminho</li>
+        <li>⛄🎁🦌 Enfeites exclusivos e 💎 barras de ouro pelo caminho</li>
         <li>🥇🥈🥉 Pódio no placar do evento: até 500 💎 e troféus que só existem neste Natal</li>
         <li>🛍️ Clima de Natal: +${Math.round(e.procura * 100)}% de clientes durante o evento</li>
       </ul>

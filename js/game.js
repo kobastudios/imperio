@@ -155,6 +155,7 @@ function render() {
     corParede: CORES_PAREDE.find(c => c.id === (previaObra && previaObra.tipo === 'parede' ? previaObra.id : estado.sala.parede)) || null,
     piso: PISOS.find(p => p.id === (previaObra && previaObra.tipo === 'piso' ? previaObra.id : estado.sala.piso)) || null,
     moveis: estado.moveis,
+    carro: typeof temItemConta === 'function' && temItemConta('carroLuxo'),   // v1.87
     entregas: (estado.entregas || []).map(e => ({ id: e.id, tipo: e.tipo, x: e.x, y: e.y, rot: e.rot, chegou: Date.now() >= e.fim })),   // v1.86
     porta: portaY(),
     construcao: obraAberta,

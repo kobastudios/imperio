@@ -61,9 +61,12 @@ const CORES_PAREDE = [
   { id: 'ripado', nome: 'Ripado de madeira', dir: '#b98a5a', esq: '#a07548', padrao: 'ripado' },
   { id: 'bicolor', nome: 'Meia parede azul e branca', dir: '#f1f2f4', esq: '#dcdfe4', padrao: 'bicolor', base: '#4f6d8f' },
   // v1.86 · exclusivas de diamante
-  { id: 'imperial', nome: 'Imperial (marinho e dourado)', dir: '#33456e', esq: '#283858', padrao: 'bicolor', base: '#c9a24a', diamante: 70 },
+  { id: 'imperial', nome: 'Imperial (marinho e dourado)', dir: '#33456e', esq: '#283858', padrao: 'bicolor', base: '#c9a24a', diamante: 70, retirado: true },
   { id: 'esmeralda', nome: 'Esmeralda listrada', dir: '#2f7a5c', esq: '#256149', padrao: 'listras', diamante: 60 },
   { id: 'vinhoRipado', nome: 'Vinho com ripado', dir: '#7a2e3f', esq: '#612432', padrao: 'ripado', diamante: 60 },
+  // v1.87 · exclusivas novas (paleta própria, cara de escritório de verdade)
+  { id: 'tijoloGrafite', nome: 'Tijolo grafite', dir: '#5b5d63', esq: '#4a4c52', padrao: 'tijolo', diamante: 60 },
+  { id: 'boiserieSalvia', nome: 'Boiserie verde-sálvia', dir: '#b9c9b0', esq: '#a3b59a', padrao: 'boiserie', diamante: 60 },
 ];
 
 const PISOS = [
@@ -79,8 +82,9 @@ const PISOS = [
   { id: 'lajota', nome: 'Lajota de barro', a: '#c8744b', b: '#b8663f', tipo: 'lajota' },
   // v1.86 · exclusivos de diamante
   { id: 'marmoreNegro', nome: 'Mármore negro', a: '#3c3d44', b: '#303138', tipo: 'marmore', diamante: 80 },
-  { id: 'xadrezImperial', nome: 'Xadrez imperial', a: '#f1dfa6', b: '#2f3f66', diamante: 60 },
+  { id: 'xadrezImperial', nome: 'Xadrez imperial', a: '#f1dfa6', b: '#2f3f66', diamante: 60, retirado: true },
   { id: 'tacoNobre', nome: 'Taco nobre escuro', a: '#6d4529', b: '#55361f', tipo: 'espinha', diamante: 70 },
+  { id: 'ladrilhoTerracota', nome: 'Ladrilho terracota', a: '#efe2cc', b: '#b8613f', c: '#4f7a5e', tipo: 'ladrilho', diamante: 60 },   // v1.87
 ];
 
 // Catálogo de móveis. w x d = tamanho em quadrados do piso.
@@ -209,11 +213,14 @@ const MOVEIS = [
   { id: 'pilhaPresentes', nome: 'Pilha de presentes', icone: '🎁', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
   { id: 'renaLuz', nome: 'Rena de luz', icone: '🦌', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
   // v1.86 · exclusivos de diamante (desbloqueia uma vez na 💎 Loja e fica na conta para sempre; só decoração)
-  { id: 'estatuaOuro', nome: 'Estátua dourada', icone: '🗿', preco: 200, w: 1, d: 1, segs: [], diamante: 120 },
-  { id: 'aquario', nome: 'Aquário de peixes', icone: '🐠', preco: 300, w: 2, d: 1, segs: [], diamante: 150 },
+  { id: 'estatuaOuro', nome: 'Estátua dourada', icone: '🗿', preco: 200, w: 1, d: 1, segs: [], diamante: 120, retirado: true },
+  { id: 'aquario', nome: 'Aquário de peixes', icone: '🐠', preco: 300, w: 2, d: 1, segs: [], diamante: 150, retirado: true },
   { id: 'luminariaArco', nome: 'Luminária de arco', icone: '💡', preco: 150, w: 1, d: 1, segs: [], diamante: 90 },
   { id: 'tapetePersa', nome: 'Tapete persa', icone: '🟥', preco: 150, w: 2, d: 2, segs: [], piso: true, diamante: 80 },
   { id: 'poltronaChefe', nome: 'Poltrona do chefe', icone: '🛋️', preco: 250, w: 1, d: 1, segs: [], diamante: 110 },
+  // v1.87 · exclusivos com cara de negócio
+  { id: 'cofreAntigo', nome: 'Cofre antigo', icone: '💰', preco: 250, w: 1, d: 1, segs: [], diamante: 110 },
+  { id: 'trofeuEmpresa', nome: 'Troféu Empresa do Ano', icone: '🏆', preco: 200, w: 1, d: 1, segs: [], diamante: 120 },
   // v1.64 · Pack Decoração (20 itens): plantas, luz, arte e coleção
   { id: 'monstera', nome: 'Costela-de-adão', icone: '🌿', preco: 220, w: 1, d: 1, segs: [] },
   { id: 'cactos', nome: 'Trio de cactos', icone: '🌵', preco: 140, w: 1, d: 1, segs: [] },

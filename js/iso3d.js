@@ -67,7 +67,7 @@ const Iso3D = (() => {
 
   // v1.82: visual "traço de quadrinho" — sombra chapada em 3 tons + contorno escuro em personagens e móveis
   // (?estilo=antigo volta ao plástico liso)
-  const TOON = CLARO;
+  const TOON = false;   // v1.87: sem toon e sem contorno (fugir do visual "pixel art com contorno")
   let GRAD_TOON = null;
   function gradToon() {
     if (GRAD_TOON) return GRAD_TOON;
@@ -2432,6 +2432,33 @@ const Iso3D = (() => {
       B(0.28, 0.28, 1.6, 0.36, 0.3, 0.05, '#2b2f36');                                        // tampa
       B(0.77, 0.28, 0.92, 0.1, 0.34, 0.45, '#bcd6f2', { opac: 0.5, rough: 0.05 });          // tanque de água
     },
+    // ---- v1.87 · exclusivos com cara de negócio ----
+    cofreAntigo({ B, C, S }) {   // cofre de ferro verde-escuro com puxador dourado e disco de segredo
+      const ferro = { rough: 0.45, metal: 0.35 }, ouro = { metal: 0.9, rough: 0.22 };
+      B(0.18, 0.2, 0, 0.64, 0.6, 0.06, '#2a2d33', ferro);                                    // pés/base
+      B(0.16, 0.18, 0.06, 0.68, 0.62, 0.78, '#2f5a48', ferro);                               // corpo
+      B(0.14, 0.16, 0.84, 0.72, 0.66, 0.05, '#264a3b', ferro);                               // tampo
+      B(0.22, 0.79, 0.14, 0.56, 0.02, 0.62, '#36685a', ferro);                               // porta
+      B(0.24, 0.805, 0.16, 0.52, 0.006, 0.02, '#d9b24a', ouro); B(0.24, 0.805, 0.72, 0.52, 0.006, 0.02, '#d9b24a', ouro);   // filetes
+      const disco = C(0.42, 0.81, 0.48, 0.09, 0.03, '#d9b24a', ouro); disco.rotation.x = Math.PI / 2;
+      const miolo = C(0.42, 0.83, 0.48, 0.04, 0.02, '#3a3d44', ferro); miolo.rotation.x = Math.PI / 2;
+      B(0.6, 0.81, 0.36, 0.03, 0.04, 0.24, '#d9b24a', ouro);                                 // puxador
+      B(0.53, 0.81, 0.47, 0.1, 0.04, 0.03, '#d9b24a', ouro);
+    },
+    trofeuEmpresa({ B, C, S }) {   // troféu dourado em pedestal escuro com placa "Empresa do Ano"
+      const ouro = { metal: 0.9, rough: 0.2, emis: 0x6b4a00, emisI: 0.18 }, mad = { rough: 0.5 };
+      B(0.22, 0.22, 0, 0.56, 0.56, 0.62, '#3b2a20', mad);                                    // pedestal
+      B(0.19, 0.19, 0.62, 0.62, 0.62, 0.05, '#2c1f17', mad);
+      B(0.32, 0.785, 0.22, 0.36, 0.012, 0.16, '#d9b24a', ouro);                              // placa
+      B(0.35, 0.797, 0.3, 0.3, 0.004, 0.015, '#3b2a20', mad); B(0.38, 0.797, 0.26, 0.24, 0.004, 0.012, '#3b2a20', mad);
+      C(0.5, 0.5, 0.67, 0.14, 0.05, '#d9b24a', ouro);                                        // base do troféu
+      C(0.5, 0.5, 0.72, 0.04, 0.18, '#e3b23c', ouro);                                        // haste
+      const taca = C(0.5, 0.5, 0.9, 0.15, 0.22, '#f0c550', ouro);                            // taça
+      S(0.5, 0.5, 0.9, 0.15, '#e3b23c', ouro);
+      [-1, 1].forEach(s => { const a = C(0.5 + s * 0.17, 0.5, 1.0, 0.05, 0.1, '#e3b23c', ouro); a.rotation.z = Math.PI / 2; });   // alças
+      S(0.5, 0.5, 1.15, 0.05, '#fff1bf', ouro);                                              // estrela no topo
+      return taca;
+    },
     // ---- v1.86 · exclusivos de diamante ----
     estatuaOuro({ B, C, S }) {   // busto dourado num pedestal de mármore
       const ouro = { metal: 0.9, rough: 0.22, emis: 0x6b4a00, emisI: 0.22 }, marm = { rough: 0.25 };
@@ -3589,6 +3616,19 @@ const Iso3D = (() => {
       const c = malha(new T3.TorusGeometry(0.11, 0.014, 8, 24), material('#e3b23c', { metal: 0.9, rough: 0.2 }), g, false); c.rotation.x = Math.PI / 2 + 0.25; c.position.set(0, 1.24, 0.02);
       const m = malha(GEO_P.esf, material('#f2c14e', { metal: 0.9, rough: 0.2 }), g, false); m.scale.setScalar(0.03); m.position.set(0, 1.19, 0.13);
     }
+    // v1.87: exclusivos com cara de trabalho
+    if (extra === 'headset') {   // headset de call: arco fino, uma concha e o microfone na frente da boca
+      const pr = material('#30343f', { rough: 0.35 }), dz = material('#e3b23c', { metal: 0.8, rough: 0.25 });
+      const arco = malha(new T3.TorusGeometry(0.228, 0.011, 8, 24, Math.PI), pr, cabeca); arco.position.set(0, 0.0, -0.01);
+      [-1, 1].forEach(s => { const c = malha(GEO.cil, pr, cabeca); c.scale.set(0.055, 0.035, 0.055); c.rotation.z = Math.PI / 2; c.position.set(s * 0.222, -0.02, 0);
+        const a = malha(GEO.cil, dz, cabeca, false); a.scale.set(0.035, 0.008, 0.035); a.rotation.z = Math.PI / 2; a.position.set(s * 0.242, -0.02, 0); });
+      const haste = malha(GEO.box, pr, cabeca, false); haste.scale.set(0.012, 0.012, 0.2); haste.position.set(0.2, -0.1, 0.1); haste.rotation.y = -0.55;
+      const mic = malha(GEO_P.esf, pr, cabeca, false); mic.scale.setScalar(0.026); mic.position.set(0.1, -0.11, 0.2);
+    }
+    if (extra === 'cracha') {   // crachá dourado preso no peito
+      const c = malha(GEO.box, material('#e3b23c', { metal: 0.85, rough: 0.22, emis: 0x6b4a00, emisI: 0.15 }), g, false); c.scale.set(0.09, 0.06, 0.01); c.position.set(0.09, 1.08, 0.17);
+      const f = malha(GEO.box, material('#fff6dc', { rough: 0.6 }), g, false); f.scale.set(0.06, 0.012, 0.004); f.position.set(0.09, 1.075, 0.177);
+    }
     if (extra === 'relogio') { const r = malha(GEO.box, material('#d4af37', { metal: 0.9, rough: 0.2 }), bracos[0]); r.scale.set(0.095, 0.03, 0.095); r.position.y = -0.4; }
     if (extra === 'cachecol') { const c = malha(new T3.TorusGeometry(0.085, 0.04, 10, 20), material(o.calca || '#b8323f', fosco), g); c.rotation.x = Math.PI / 2; c.position.y = 1.27; }
     // v1.49: peças de uniforme de cada ramo
@@ -3922,10 +3962,62 @@ const Iso3D = (() => {
   }
 
   // ---------- cena estática (reconstruída quando o estado muda) ----------
+  // ---------- v1.87: a sala fica num terreno de verdade (grama, calçada, rua, árvores), como uma maquete ----------
+  function construirEntorno(pai) {
+    const g = new T3.Group();
+    const x0 = Math.min(0, ...lotesR.map(l => l[0])), z0 = Math.min(0, ...lotesR.map(l => l[1]));
+    const x1 = Math.max(W, ...lotesR.map(l => l[0] + 4)), z1 = Math.max(D, ...lotesR.map(l => l[1] + 4));
+    const ix0 = x0 - 3.2, iz0 = z0 - 3.2, ix1 = x1 + 4.2, iz1 = z1 + 5.6;
+    const sem = { sombra: false, rough: 0.95 };
+    caixa(g, ix0, iz0, -0.75, ix1 - ix0, iz1 - iz0, 0.7, '#8a6646', sem);                    // terra (lateral da maquete)
+    caixa(g, ix0, iz0, -0.09, ix1 - ix0, iz1 - iz0, 0.06, '#8cc265', sem);                   // grama
+    // calçada em L na frente da sala
+    caixa(g, x1 + 0.05, iz0 + 0.6, -0.07, 1.5, z1 - iz0 + 0.95, 0.07, '#d9d4c8', sem);
+    caixa(g, ix0 + 0.6, z1 + 0.05, -0.07, x1 - ix0 + 0.95, 1.5, 0.07, '#d9d4c8', sem);
+    for (let z = iz0 + 1.1; z < z1 + 1.4; z += 1) caixa(g, x1 + 0.05, z, -0.002, 1.5, 0.02, 0.003, '#bfb9ab', sem);   // juntas
+    for (let x = ix0 + 1.1; x < x1 + 1.4; x += 1) caixa(g, x, z1 + 0.05, -0.002, 0.02, 1.5, 0.003, '#bfb9ab', sem);
+    caixa(g, ix0 + 0.6, z1 + 1.55, -0.07, ix1 - ix0 - 0.6, 0.12, 0.1, '#bdb6a6', sem);       // meio-fio
+    // rua
+    caixa(g, ix0, z1 + 1.67, -0.1, ix1 - ix0, 2.8, 0.05, '#5d6470', sem);
+    for (let x = ix0 + 0.4; x < ix1 - 0.6; x += 1.4) caixa(g, x, z1 + 3.02, -0.048, 0.7, 0.09, 0.004, '#f4f1e6', sem);
+    // árvores (copa arredondada) e postes
+    const arvore = (x, z, s = 1) => {
+      const tr = malha(GEO.cil, material('#7a5236', { rough: 0.9 }), g, false); tr.scale.set(0.07 * s, 0.7 * s, 0.07 * s); tr.position.set(x, 0.35 * s - 0.05, z);
+      [[0, 1.0, 0, 0.42, '#5f9e48'], [0.2, 0.85, 0.12, 0.3, '#6fb253'], [-0.18, 0.9, -0.1, 0.32, '#579442'], [0.02, 1.28, 0.02, 0.28, '#7cc05e']].forEach(([dx, dy, dz, r, cor]) => {
+        const c = malha(GEO.esfera, material(cor, { rough: 0.85 }), g, false); c.scale.setScalar(r * s); c.position.set(x + dx * s, dy * s, z + dz * s);
+      });
+      g.add(sombraContato(x, z, 1.1 * s, 1.1 * s, 0.35));
+    };
+    const poste = (x, z) => {
+      const p = malha(GEO.cil, material('#3b4252', { rough: 0.5, metal: 0.4 }), g, false); p.scale.set(0.035, 1.9, 0.035); p.position.set(x, 0.9, z);
+      const l = malha(GEO.esfera, material('#fff4d6', { emis: 0xffe2a0, emisI: 0.6 }), g, false); l.scale.set(0.1, 0.07, 0.1); l.position.set(x, 1.9, z);
+    };
+    [[ix0 + 1.3, iz0 + 1.4, 1.1], [ix0 + 1.2, (z0 + z1) / 2, 0.95], [(x0 + x1) / 2, iz0 + 1.2, 1.05], [x1 + 2.6, iz0 + 1.3, 1], [x1 + 2.7, (z0 + z1) / 2 + 0.5, 1.15], [ix0 + 1.4, z1 + 0.9, 0.9]]
+      .forEach(([x, z, s]) => arvore(x, z, s));
+    poste(x1 + 1.35, z1 + 1.35); poste(x1 + 1.35, z0 + 1); poste(x0 + 1, z1 + 1.35);
+    // carro estacionado na rua (e o carro de luxo, se você desbloqueou na loja)
+    const carro = (x, z, cor, luxo) => {
+      const c = new T3.Group();
+      caixa(c, -0.75, -0.32, 0.12, 1.5, 0.64, 0.28, cor, { rough: luxo ? 0.25 : 0.5, metal: luxo ? 0.5 : 0.1 });
+      caixa(c, -0.38, -0.29, 0.4, 0.78, 0.58, 0.24, cor, { rough: luxo ? 0.25 : 0.5, metal: luxo ? 0.5 : 0.1 });
+      caixa(c, -0.34, -0.3, 0.43, 0.7, 0.6, 0.17, '#9fc4dd', { rough: 0.1, sombra: false });
+      [[-0.48, -0.33], [0.48, -0.33], [-0.48, 0.33], [0.48, 0.33]].forEach(([dx, dz]) => {
+        const r = malha(GEO.cil, material('#22252d', { rough: 0.8 }), c, false); r.scale.set(0.13, 0.08, 0.13); r.rotation.x = Math.PI / 2; r.position.set(dx, 0.13, dz);
+        if (luxo) { const a = malha(GEO.cil, material('#e3b23c', { metal: 0.9, rough: 0.2 }), c, false); a.scale.set(0.07, 0.085, 0.07); a.rotation.x = Math.PI / 2; a.position.set(dx, 0.13, dz); }
+      });
+      caixa(c, 0.74, -0.25, 0.22, 0.02, 0.12, 0.06, '#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false }); caixa(c, 0.74, 0.13, 0.22, 0.02, 0.12, 0.06, '#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false });
+      c.position.set(x, -0.05, z); g.add(c); g.add(sombraContato(x, z, 1.7, 0.8, 0.45));
+    };
+    carro(x0 + 2.2, z1 + 2.35, '#d9604f');
+    if (st.carro) carro(x1 - 1.2, z1 + 2.35, '#1f2230', true);
+    fundir(g);
+    pai.add(g);
+  }
   function reconstruir() {
     limparGrupo(grupoSala);
     pickaveis = []; animar = []; voce = null; luminarias = [];
     construirSala(grupoSala);
+    if (CLARO) construirEntorno(grupoSala);   // v1.87
     fundir(grupoSala);   // paredes, janelas e acabamentos viram poucas malhas
     OBJETOS.filter(o => !(o.tralha && rep('tralhas')) && !(o.naMesa && !mesaTioAtual())).forEach(o => {
       const g = new T3.Group(); g.userData.id = o.id; g.userData.fixo = !!o.fixo;
@@ -4270,6 +4362,13 @@ const Iso3D = (() => {
     ctx.fillText(conteudo, x, y - h / 2 + 1, w - 10);
     ctx.restore();
   }
+  // v1.87: falas viram um ícone no balão (sem texto, sem cara de chat)
+  function iconeFala(txt, ic) {
+    const m = String(txt || '').match(/\p{Extended_Pictographic}️?/u);
+    if (m) return m[0];
+    if (ic) return ic;
+    return /\?/.test(txt) ? '❓' : /!/.test(txt) ? '❗' : '💬';
+  }
   function pensamento(x, y, icone) {
     ctx.save();
     ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(45,32,20,.25)'; ctx.lineWidth = 1.5;
@@ -4309,7 +4408,9 @@ const Iso3D = (() => {
   function desenharCamada2D() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, cw, ch);
-    if (st.nome && voce) {
+    // v1.87: o nome só aparece no começo e quando o mouse/toque está perto de você
+    const pertoVoce = st.tileHover && Math.abs(st.tileHover[0] + 0.5 - vocePos.x) < 1.3 && Math.abs(st.tileHover[1] + 0.5 - vocePos.y) < 1.3;
+    if (st.nome && voce && (t < 5 || pertoVoce)) {
       const [x, y] = tela(vocePos.x, vocePos.y, 2.2 + Math.sin(t * 2) * 0.012);
       pilula(x, y, st.nome, 'rgba(30,30,45,.78)');
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(st.nome, x, y + 1);
@@ -4318,7 +4419,7 @@ const Iso3D = (() => {
       const f = st.funcionarios[i], r = st.rotinas[i];
       if (!f || !m.g.visible) return;
       const [x, y] = tela(m.g.position.x, m.g.position.z, 2.1);
-      if (r && r.fala) balao(x, y - 6, r.fala, '');
+      if (r && r.fala) pensamento(x + 8, y - 2 + Math.sin(t * 3 + i) * 1.2, iconeFala(r.fala));   // v1.87: ícone, sem texto
       else if (f.triste) {
         ctx.font = '18px "Segoe UI Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('💢', x + 14, y - 4 + Math.sin(t * 4) * 2);
@@ -4327,13 +4428,12 @@ const Iso3D = (() => {
     // móvel que precisa de alguém e está sem ninguém: soninho em cima
     if (!st.construcao) st.parados.forEach((pm, i) => {
       const [x, y] = tela(pm.x, pm.y, 1.45 + Math.sin(t * 2 + i) * 0.05);
-      ctx.globalAlpha = 0.85; pilula(x, y, '💤 sem ninguém', 'rgba(30,30,45,.7)', '#fff', 11);
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('💤 sem ninguém', x, y + 1);
+      ctx.globalAlpha = 0.9; pensamento(x, y, '💤');   // v1.87: só o ícone
       ctx.globalAlpha = 1;
     });
     st.andantes.forEach(a => {
       const [x, y] = tela(a.x, a.y, 2.12);
-      if (a.fala) balao(x, y - 6, a.fala, a.tipo && a.tipo !== 'comum' && typeof TIPOS_CLIENTE !== 'undefined' ? TIPOS_CLIENTE[a.tipo].icone : '');
+      if (a.fala) pensamento(x + 8, y - 2 + Math.sin(t * 3 + (a.fase || 0)) * 1.2, iconeFala(a.fala, a.tipo && a.tipo !== 'comum' && typeof TIPOS_CLIENTE !== 'undefined' ? TIPOS_CLIENTE[a.tipo].icone : ''));
       else if (a.tipo && a.tipo !== 'comum' && typeof TIPOS_CLIENTE !== 'undefined') pensamento(x + 10, y - 4 + Math.sin(t * 3 + a.fase) * 1.5, TIPOS_CLIENTE[a.tipo].icone);
     });
     st.bolhas.forEach(b => {
@@ -4656,7 +4756,7 @@ const Iso3D = (() => {
   }
 
   // O que muda a cena estática (o resto é animado a cada quadro)
-  const CHAVES_ESTATICAS = ['terreno', 'sujeira', 'reparos', 'corParede', 'piso', 'porta', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador', 'entregas'];
+  const CHAVES_ESTATICAS = ['terreno', 'sujeira', 'reparos', 'corParede', 'piso', 'porta', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador', 'entregas', 'carro'];
   function set(valores) {
     for (const k in valores) {
       if (k === 'escuro') st.escuroAlvo = valores[k];

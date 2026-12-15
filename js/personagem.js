@@ -28,7 +28,9 @@ const OPC_EXTRA = [
   { id: 'nenhum', rotulo: 'Nenhum' }, { id: 'oculos', rotulo: '👓 Óculos' }, { id: 'oculosSol', rotulo: '🕶️ Escuros' }, { id: 'bone', rotulo: '🧢 Boné' },
   { id: 'fone', rotulo: '🎧 Fone' }, { id: 'relogio', rotulo: '⌚ Relógio' }, { id: 'cachecol', rotulo: '🧣 Cachecol' }, { id: 'brincos', rotulo: '✨ Brincos' },
   // v1.86 · exclusivos da 💎 Loja (ficam na conta para sempre)
-  { id: 'coroa', rotulo: '👑 Coroa', diamante: 150 }, { id: 'cartola', rotulo: '🎩 Cartola', diamante: 100 }, { id: 'colarOuro', rotulo: '📿 Colar de ouro', diamante: 60 },
+  { id: 'coroa', rotulo: '👑 Coroa', diamante: 150, retirado: true }, { id: 'cartola', rotulo: '🎩 Cartola', diamante: 100, retirado: true }, { id: 'colarOuro', rotulo: '📿 Colar de ouro', diamante: 60, retirado: true },
+  // v1.87 · exclusivos novos, com cara de trabalho
+  { id: 'headset', rotulo: '🎧 Headset de call', diamante: 80 }, { id: 'cracha', rotulo: '🏷️ Crachá dourado', diamante: 60 },
 ];
 const OPC_SAPATO = ['#33302d', '#f2efe9', '#b8323f', '#2b5fb4', '#8b5e3c', '#2fb36d', '#ffd166', '#f472b6'];
 const perfilPadrao = () => ({ pronome: 'ele', pele: '#f1c27d', cabelo: '#3d2817', estilo: 'curto', camisa: '#e8833a', calca: '#2f3b52', roupa: 'camiseta', estampa: 'liso', acess: 'nenhum', sapato: '#33302d' });
@@ -114,7 +116,7 @@ function abrirCriacao(aoConcluir, editando = false) {
             <div class="cri-opcoes cri-opcoes-mini">${OPC_ESTAMPA.map(o => `
               <button type="button" class="cri-opcao ${p.estampa === o.id ? 'ativo' : ''}" data-campo="estampa" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
             <label class="cri-rotulo">Acessório</label>
-            <div class="cri-opcoes cri-opcoes-mini">${OPC_EXTRA.map(o => `
+            <div class="cri-opcoes cri-opcoes-mini">${OPC_EXTRA.filter(o => !(o.retirado && acessTravado(o))).map(o => `
               <button type="button" class="cri-opcao ${p.acess === o.id ? 'ativo' : ''}" data-campo="acess" data-valor="${o.id}" ${acessTravado(o) ? 'data-travado="1"' : ''}>${acessTravado(o) ? `🔒 ${o.rotulo} · ${o.diamante} 💎` : o.rotulo}</button>`).join('')}</div>
             <label class="cri-rotulo">Cor do tênis</label>
             <div class="cri-swatches">${swatches(OPC_SAPATO, 'sapato')}</div>

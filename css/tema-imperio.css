@@ -50,7 +50,8 @@ h3 { color: var(--marinho); }
 /* v1.80: cidade em camadas (prédios + janelas acesas) e céu que segue a hora do dia (js/ceu.js) */
 :root {
   --ceu-topo: #1a2a4a; --ceu-base: #2a3f6b;
-  --skyline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%23111b33' d='M0 220V150h40v-40h30v40h20V90h45v60h25v-30h35V70h40v80h30v-50h25v50h40V60h20V40h30v20h20v90h35v-70h45v70h25v-40h30v40h40V80h35v70h20v-30h40v30h30V50h45v100h25v-60h35v60h30v-35h40v35h20V75h40v75h35v-50h30v50h25V95h45v55h30v-25h35v25h40V70h30v80h20v-40h40v40h30V100h40v120z'/%3E%3C/svg%3E");
+  --skyline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%23b9cde4' d='M0 220V150h40v-40h30v40h20V90h45v60h25v-30h35V70h40v80h30v-50h25v50h40V60h20V40h30v20h20v90h35v-70h45v70h25v-40h30v40h40V80h35v70h20v-30h40v30h30V50h45v100h25v-60h35v60h30v-35h40v35h20V75h40v75h35v-50h30v50h25V95h45v55h30v-25h35v25h40V70h30v80h20v-40h40v40h30V100h40v120z'/%3E%3C/svg%3E");
+  --skyline-noite: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%23111b33' d='M0 220V150h40v-40h30v40h20V90h45v60h25v-30h35V70h40v80h30v-50h25v50h40V60h20V40h30v20h20v90h35v-70h45v70h25v-40h30v40h40V80h35v70h20v-30h40v30h30V50h45v100h25v-60h35v60h30v-35h40v35h20V75h40v75h35v-50h30v50h25V95h45v55h30v-25h35v25h40V70h30v80h20v-40h40v40h30V100h40v120z'/%3E%3C/svg%3E");
   --luzes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cg fill='%23f2cf7a'%3E%3Crect x='100' y='100' width='6' height='8'/%3E%3Crect x='112' y='120' width='6' height='8'/%3E%3Crect x='215' y='85' width='6' height='8'/%3E%3Crect x='227' y='105' width='6' height='8'/%3E%3Crect x='395' y='70' width='6' height='8'/%3E%3Crect x='395' y='95' width='6' height='8'/%3E%3Crect x='407' y='120' width='6' height='8'/%3E%3Crect x='610' y='95' width='6' height='8'/%3E%3Crect x='622' y='120' width='6' height='8'/%3E%3Crect x='740' y='110' width='6' height='8'/%3E%3Crect x='830' y='65' width='6' height='8'/%3E%3Crect x='842' y='90' width='6' height='8'/%3E%3Crect x='960' y='105' width='6' height='8'/%3E%3Crect x='1060' y='85' width='6' height='8'/%3E%3Crect x='1072' y='110' width='6' height='8'/%3E%3C/g%3E%3C/svg%3E");
 }
 body {
@@ -283,3 +284,15 @@ body.noite { --luzes-vis: var(--luzes); }
 .entregas { right: auto; left: .8rem; bottom: 6.8rem; }
 @media (max-width: 700px) { .entregas { left: .5rem; right: auto; bottom: 7.4rem; } }
 .loja-item, .entrega { text-align: left; }
+
+/* v1.87: de dia a cidade é clara e distante; escurece só à noite */
+body.noite { background:
+    var(--luzes-vis, none) bottom / 100% 30% no-repeat,
+    var(--skyline-noite) bottom / 100% 30% no-repeat,
+    linear-gradient(180deg, var(--ceu-topo) 0%, var(--ceu-base) 75%); }
+:root { --ceu-topo: #7fb5e8; --ceu-base: #e3f0f8; }
+/* v1.87: moeda premium = barras de ouro (pílula dourada) */
+.bolha-diamante { --cor-bolha: #e8b52e; }
+.bolha-diamante strong { color: #fff1bf; }
+.loja-saldo .sem-ic, .tr-diamantes strong .ic { color: #b07a10; }
+.loja-saldo .sem-ic { background: linear-gradient(180deg, #ffe58a, #e8b52e); }

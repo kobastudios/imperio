@@ -1,5 +1,5 @@
 // ============================================================
-//  v1.86 · 💎 Loja de diamantes
+//  v1.86 · 💎 Loja de ouro
 //  Diamantes vêm de troféus, eventos e ligas. Aqui eles viram:
 //   · Conveniência (energia, sequência, agilizar entregas e obras)
 //   · Decoração exclusiva (móveis só de diamante)
@@ -10,17 +10,20 @@
 
 const OFERTA_DESCONTO = 0.3;
 
-// tudo o que dá para desbloquear com diamantes
+// tudo o que dá para desbloquear com barras de ouro (💎 no código)
 function itensLoja() {
   const it = [];
-  MOVEIS.filter(m => m.diamante).forEach(m => it.push({ id: m.id, chave: m.id, tipo: 'decoracao', icone: m.icone, nome: m.nome,
+  const vale = (x, chave) => !x.retirado || temNaConta(chave);   // v1.87: itens que saíram da loja só aparecem para quem já tem
+  MOVEIS.filter(m => m.diamante && vale(m, m.id)).forEach(m => it.push({ id: m.id, chave: m.id, tipo: 'decoracao', icone: m.icone, nome: m.nome,
     desc: `${m.w}×${m.d} · depois é só comprar na Reforma (${fmt(precoMovel(m))})`, preco: m.diamante, movel: m.id }));
-  CORES_PAREDE.filter(v => v.diamante).forEach(v => it.push({ id: 'var_' + v.id, chave: 'var_' + v.id, tipo: 'visual', icone: '🎨', nome: `Parede: ${v.nome}`,
+  CORES_PAREDE.filter(v => v.diamante && vale(v, 'var_' + v.id)).forEach(v => it.push({ id: 'var_' + v.id, chave: 'var_' + v.id, tipo: 'visual', icone: '🎨', nome: `Parede: ${v.nome}`,
     desc: 'Aparece nas cores da parede, na Reforma', preco: v.diamante, amostra: `linear-gradient(135deg, ${v.dir} 50%, ${v.base || v.esq} 50%)` }));
-  PISOS.filter(v => v.diamante).forEach(v => it.push({ id: 'var_' + v.id, chave: 'var_' + v.id, tipo: 'visual', icone: '🧱', nome: `Piso: ${v.nome}`,
+  PISOS.filter(v => v.diamante && vale(v, 'var_' + v.id)).forEach(v => it.push({ id: 'var_' + v.id, chave: 'var_' + v.id, tipo: 'visual', icone: '🧱', nome: `Piso: ${v.nome}`,
     desc: 'Aparece nos pisos, na Reforma', preco: v.diamante, amostra: `repeating-conic-gradient(${v.a} 0 25%, ${v.b} 0 50%) 0 0 / 14px 14px` }));
-  OPC_EXTRA.filter(o => o.diamante).forEach(o => it.push({ id: 'roupa_' + o.id, chave: 'roupa_' + o.id, tipo: 'visual', icone: o.rotulo.split(' ')[0], nome: o.rotulo.split(' ').slice(1).join(' '),
+  OPC_EXTRA.filter(o => o.diamante && vale(o, 'roupa_' + o.id)).forEach(o => it.push({ id: 'roupa_' + o.id, chave: 'roupa_' + o.id, tipo: 'visual', icone: o.rotulo.split(' ')[0], nome: o.rotulo.split(' ').slice(1).join(' '),
     desc: 'Acessório do personagem (☰ → Editar personagem)', preco: o.diamante, acess: o.id }));
+  // v1.87: carro de luxo estacionado na frente da empresa
+  it.push({ id: 'carroLuxo', chave: 'carroLuxo', tipo: 'visual', icone: '🚗', nome: 'Carro de luxo na porta', desc: 'Fica estacionado na rua, em frente à sua empresa', preco: 200 });
   return it;
 }
 const temNaConta = chave => typeof temItemConta === 'function' && temItemConta(chave);
@@ -46,8 +49,9 @@ function comprarItemLoja(chave) {
   if (!gastarDiamantes(it.preco)) { som('erro'); toast(`Faltam ${it.preco - conta().diamantes} 💎. Ganhe com troféus, eventos e ligas.`, '💎'); return; }
   darItemConta(it.chave);
   salvarConta(); salvar();
+  if (typeof render === "function") render();   // v1.87: o carro/visual aparece na hora
   som('conquista');
-  registrar(`💎 Desbloqueou ${it.nome} (−${it.preco} diamantes).`);
+  registrar(`💎 Desbloqueou ${it.nome} (−${it.preco} barras de ouro).`);
   toast(`${it.nome} é seu para sempre!`, it.icone);
   abrirLojaDiamantes(abaLoja);
 }
@@ -91,8 +95,8 @@ function abrirLojaDiamantes(aba) {
   abrirOverlay(`
     <div class="card card-loja">
       <button class="nav-fechar canto" id="loja-fechar" aria-label="Fechar">✕</button>
-      <h2>💎 Loja de diamantes</h2>
-      <div class="loja-saldo"><span class="sem-ic">💎</span><div><small>Seus diamantes</small><strong>${c.diamantes}</strong></div>
+      <h2>💎 Loja de ouro</h2>
+      <div class="loja-saldo"><span class="sem-ic">💎</span><div><small>Suas barras de ouro</small><strong>${c.diamantes}</strong></div>
         <p>Ganhe com 🏆 troféus, 🎄 eventos e ⚔️ ligas. Exclusivos ficam na sua conta para sempre e não mudam o ranking.</p></div>
       <div class="loja-abas">${abas.map(([id, r]) => `<button class="loja-aba ${abaLoja === id ? 'ativa' : ''}" data-aba-loja="${id}">${r}</button>`).join('')}</div>
       <div class="loja-lista">${corpo}</div>
@@ -116,7 +120,7 @@ function pilulaDiamantes() {
   if (!b) {
     b = document.createElement('div');
     b.className = 'bolha bolha-ciano bolha-toque bolha-diamante';
-    b.title = 'Diamantes: toque para abrir a loja';
+    b.title = 'Barras de ouro: toque para abrir a loja';
     b.innerHTML = '<span class="bolha-icone">💎</span><div><strong id="hud-diamantes"></strong></div><span class="dm-mais">+</span>';
     b.onclick = () => abrirLojaDiamantes('ofertas');
     menu.before(b);

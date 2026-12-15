@@ -11,7 +11,7 @@ const LIGAS = [
   { nome: 'Bronze', icone: '🥉', premio: 10 },
   { nome: 'Prata', icone: '🥈', premio: 20 },
   { nome: 'Ouro', icone: '🥇', premio: 35 },
-  { nome: 'Diamante', icone: '💎', premio: 60 },
+  { nome: 'Diamante', icone: '💠', premio: 60 },
   { nome: 'Lenda', icone: '👑', premio: 100 },
 ];
 const LIGA_CFG = {

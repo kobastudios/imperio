@@ -332,7 +332,7 @@ function filtrarBusca(lista) {
 function htmlMoveis() {
   const seg = estado.segmento;
   if (catObra === 'rec' && !seg) catObra = 'tudo';
-  const todos = MOVEIS.filter(m => !m.fixa && (!m.exclusivo || m.exclusivo === seg) && (!m.evento || movelLiberado(m) || (typeof eventoAtivo === 'function' && eventoAtivo() && eventoAtivo().tema === m.evento)));   // v1.74: de evento só se ganhou ou se o evento está no ar   // v1.51: exclusivo só no catálogo do ramo
+  const todos = MOVEIS.filter(m => !(m.retirado && !movelLiberado(m)) && !m.fixa && (!m.exclusivo || m.exclusivo === seg) && (!m.evento || movelLiberado(m) || (typeof eventoAtivo === 'function' && eventoAtivo() && eventoAtivo().tema === m.evento)));   // v1.74: de evento só se ganhou ou se o evento está no ar   // v1.51: exclusivo só no catálogo do ramo
   const cats = CATS_MOVEIS.filter(c => c.id !== 'rec' || seg).map(c => ({ ...c, n: todos.filter(m => noFiltro(m, c.id, seg)).length })).filter(c => c.n);
   const chips = `<div class="obra-cats" role="tablist">${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
     <input type="search" class="campo obra-busca" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
@@ -358,7 +358,7 @@ function htmlMoveis() {
 
 // amostras de cor/piso de um reparo
 function amostras(r, lista, sel) {
-  return `<div class="variantes">${lista.map(v => `
+  return `<div class="variantes">${lista.filter(v => !(v.retirado && varianteBloqueada(r.variantes, v.id) && v.id !== sel)).map(v => `
     <button class="amostra ${v.id === sel ? 'sel' : ''} ${v.diamante ? 'amostra-dm' : ''} ${typeof varianteBloqueada === 'function' && varianteBloqueada(r.variantes, v.id) ? 'amostra-trava' : ''}" data-para="${r.id}" data-variante="${v.id}" title="${v.nome}"
       style="background:${r.variantes === 'parede' ? `linear-gradient(135deg, ${v.dir} 50%, ${v.esq} 50%)` : `repeating-conic-gradient(${v.a} 0 25%, ${v.b} 0 50%) 0 0 / 14px 14px`}"></button>`).join('')}
     <span class="variante-nome">${lista.find(v => v.id === sel).nome}${varianteBloqueada(r.variantes, sel) ? ' · <b class="dm-aviso">💎 exclusivo: desbloqueie na Loja</b>' : ''}</span></div>`;

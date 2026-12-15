@@ -24,7 +24,8 @@ const ICONES = {
   estrela: 'M12 3l2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z',
   brilho: 'M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18',
   raio: 'M13 3L5 13.5h6L10 21l8-10.5h-6z',
-  diamante: 'M6 4h12l3 5-9 11L3 9zM3 9h18M9 4l3 16M15 4l-3 16',
+  diamante: 'M3 18h18l-3-7H6zM6 11l2-4h8l2 4M8.5 14.5h4',   // v1.87: barra de ouro (moeda premium)
+  gema: 'M6 4h12l3 5-9 11L3 9zM3 9h18M9 4l3 16M15 4l-3 16',
   cadeado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3M12 15v2',
   aberto: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 6.8-1.2M12 15v2',
   presente: 'M4 9h16v4H4zM5.5 13v7h13v-7M12 9v11M12 9c-2-4-6-4-6-1.5S10 9 12 9zM12 9c2-4 6-4 6-1.5S14 9 12 9z',
@@ -101,7 +102,7 @@ const EMOJI_ICONE = {};
   ['banco', '🏦 🏛️'], ['lua', '😴 💤 🌙'], ['pessoas', '👥 🧑‍🤝‍🧑'], ['acordo', '🤝'], ['megafone', '📣 📢'],
   ['predios', '🏙️ 🏢 🏬 🏪 🏘️ 🌆 🏗️'], ['globo', '🌎 🌍 🌐 🗺️'], ['espadas', '🥊 ⚔️'], ['foguete', '🚀'],
   ['trofeu', '🏆 🏅 🎖️'], ['medalha', '🥇 🥈 🥉'], ['coroa', '👑'], ['estrela', '⭐ ★ 🌟'], ['brilho', '✨'],
-  ['raio', '⚡ 🔋'], ['diamante', '💎'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁 🎅 🤶'], ['brilho', '❄️ ⛄'], ['arvore', '🎄'],
+  ['raio', '⚡ 🔋'], ['diamante', '💎'], ['gema', '💠'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁 🎅 🤶'], ['brilho', '❄️ ⛄'], ['arvore', '🎄'],
   ['alerta', '⚠️ 🚨'], ['vassoura', '🧹 🧽'], ['etiqueta', '🏷️'], ['notebook', '💻 🖥️ 🧑‍💻'], ['dinheiro', '💰 💵 💸 💳'],
   ['festa', '🎉 🥳 🎈'], ['check', '✅ ✔️'], ['fechar', '✕ ❌ 🚫'], ['ponto', '🔴 🟢 🟠 🟡'], ['prancheta', '📋 📝 📄 📑 🧾 📒 📘'],
   ['casa', '🏠 🏡'], ['calendario', '📅 🗓️'], ['coracao', '❤️ 💛 💚 💜 🩷'], ['cafe', '☕'], ['celular', '📱 📲 📳'],

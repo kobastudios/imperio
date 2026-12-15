@@ -98,7 +98,7 @@ function ganharDiamantes(n, motivo) {
   if (!n) return;
   conta().diamantes += n;
   salvarConta();
-  if (motivo) registrar(`💎 +${n} diamantes: ${motivo}.`);
+  if (motivo) registrar(`💎 +${n} barras de ouro: ${motivo}.`);
 }
 function gastarDiamantes(n) {
   if (conta().diamantes < n) return false;
@@ -149,7 +149,7 @@ function mostrarChegadaTrofeus(novos, diam) {
       <div class="card card-evento">
         <div class="card-emoji evento-emoji">🏆</div>
         <h2>Seus troféus chegaram!</h2>
-        <p>Agora o jogo tem troféus da conta. Eles ficam com você mesmo quando começa um jogo novo, e cada um rende 💎 diamantes.</p>
+        <p>Agora o jogo tem troféus da conta. Eles ficam com você mesmo quando começa um jogo novo, e cada um rende 💎 barras de ouro.</p>
         <div class="tr-resumo"><span>🥉 ${conta3('bronze')}</span><span>🥈 ${conta3('prata')}</span><span>🥇 ${conta3('ouro')}</span><span>🏆 ${conta3('platina')}</span></div>
         <p class="bd-valor">+<strong class="ok">${diam} 💎</strong></p>
         <div class="acoes"><button class="btn" id="tr-ver">Ver troféus</button><button class="btn btn-primario" id="tr-ok">Continuar</button></div>
@@ -178,7 +178,7 @@ function usarDiamantes(id) {
   const u = usosDiamantes().find(x => x.id === id);
   if (!u || !u.pode() || !gastarDiamantes(u.custo)) return;
   const txt = u.fazer();
-  registrar(`💎 ${u.nome} (−${u.custo} diamantes).`);
+  registrar(`💎 ${u.nome} (−${u.custo} barras de ouro).`);
   toast(txt, u.icone);
   som('moeda');
   salvar(); render(); abrirMetas('trofeus');
@@ -204,16 +204,16 @@ function htmlTrofeus() {
     <div class="tr-topo">
       <div class="tr-nivel"><small>Nível de troféus</small><strong>${nv}</strong><div class="sat-trilho"><div class="sat-verde" style="width:${pctNv}%"></div></div><small>${pts} pts · ${pct}% dos troféus</small></div>
       <div class="tr-resumo"><span>🏆 ${contagemTrofeus('platina')}</span><span>🥇 ${contagemTrofeus('ouro')}</span><span>🥈 ${contagemTrofeus('prata')}</span><span>🥉 ${contagemTrofeus('bronze')}</span></div>
-      <div class="tr-diamantes"><small>Seus diamantes</small><strong>💎 ${c.diamantes}</strong></div>
+      <div class="tr-diamantes"><small>Suas barras de ouro</small><strong>💎 ${c.diamantes}</strong></div>
     </div>
     <p class="sub-card">Os troféus são da sua conta: ficam com você quando começa um jogo novo. Zere um ramo (nível ${TROFEUS_CFG.nivelImperio}), comece outro e colecione impérios.</p>
     ${grupo('🏆 Platina', [TROFEU_PLATINA])}
     ${grupo(`🏛️ Impérios · ${Object.keys(c.imperios).length} de ${reis.length} ramos`, reis)}
     ${grupo('🎖️ Carreira', resto.slice().sort((a, b) => ordem[a.tipo] - ordem[b.tipo]))}
     ${trofeusDeEvento().length ? grupo('📅 Eventos · só durante a temporada', trofeusDeEvento()) : ''}
-    <h4>💎 Usar diamantes</h4>
+    <h4>💎 Usar barras de ouro</h4>
     ${usos}
-    <button class="btn btn-primario" id="tr-loja">💎 Abrir a Loja de diamantes</button>
+    <button class="btn btn-primario" id="tr-loja">💎 Abrir a Loja de ouro</button>
     <p class="sub-card">Na loja: móveis, paredes, pisos e acessórios exclusivos, e ofertas que trocam toda semana.</p>`;
 }
 function ligarTrofeus() {

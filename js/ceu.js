@@ -5,12 +5,13 @@
 
 const CEU_PONTOS = [
   // [progresso do dia, cor do alto, cor do horizonte]
-  [0.00, '#3b5b8a', '#e3b27a'],   // amanhecer
-  [0.25, '#4d7cb2', '#a9c6df'],   // manhã
-  [0.50, '#4a76aa', '#bcd2e3'],   // meio-dia
-  [0.70, '#3e5f92', '#e0b37c'],   // tarde dourada
-  [0.85, '#2a3f6b', '#d9805a'],   // pôr do sol
-  [1.00, '#0f1930', '#2a3f6b'],   // noite
+  // v1.87: céu de dia bem claro (nada de "sala flutuando no escuro")
+  [0.00, '#8fb6df', '#f6dcb4'],   // amanhecer
+  [0.25, '#7fb5e8', '#e3f0f8'],   // manhã
+  [0.50, '#72aee8', '#eaf4fb'],   // meio-dia
+  [0.70, '#7ea6d8', '#f5dcb0'],   // tarde dourada
+  [0.85, '#5f74ad', '#f2ad80'],   // pôr do sol
+  [1.00, '#1f2d4f', '#40568a'],   // noite
 ];
 const NOITE_A_PARTIR = 0.8;   // as janelas da cidade acendem
 
