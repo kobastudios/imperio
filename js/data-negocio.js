@@ -11,7 +11,7 @@
 //  fixo:       contas mensais (luz, água, internet, sistemas...)
 //  venda:      ícone que aparece a cada venda
 const OPERACAO = {
-  marketing:   { presencial: false, kit: ['estacao'], servico: { estacao: 3, mesa: 1, mesaEmPe: 1, mesaCriacao: 3 }, ticket: 70, custoVar: 0.15, demanda: 5, soloMax: 5, fixo: 250, venda: '📣' },
+  marketing:   { presencial: false, kit: ['estacao'], servico: { estacao: 3, mesa: 1, mesaEmPe: 1, mesaCriacao: 3 }, ticket: 70, custoVar: 0.15, demanda: 6, soloMax: 5, fixo: 250, venda: '📣' },
   ecommerce:   { presencial: false, kit: ['estacao', 'gondola'], servico: { estacao: 12, gondola: 10, bancada: 10, estanteEstoque: 10, mesaEmbalagem: 10 }, ticket: 35, custoVar: 0.55, demanda: 16, soloMax: 18, fixo: 300, venda: '📦' },
   software:    { presencial: false, kit: ['estacao'], servico: { estacao: 3, estacaoDev: 3 }, ticket: 120, custoVar: 0.05, demanda: 2, soloMax: 4, fixo: 200, venda: '💻' },
   cafeteria:   { presencial: true, kit: ['balcao', 'cafeteira', 'mesinha'], servico: { balcao: 25, cafeteira: 20, mesinha: 8, sofa: 6, caixa: 15, fogao: 10, vitrine: 12, carrinhoCafe: 14 }, ticket: 9, custoVar: 0.35, demanda: 45, soloMax: 40, fixo: 400, venda: '☕' },
@@ -23,7 +23,7 @@ const OPERACAO = {
   educacao:    { presencial: false, kit: ['estacao'], servico: { estacao: 5, podcast: 6, lousaDigital: 5 }, ticket: 45, custoVar: 0.1, demanda: 6, soloMax: 8, fixo: 200, venda: '🎓' },
   consultoria: { presencial: true, kit: ['mesa', 'reuniao'], servico: { reuniao: 3, mesa: 1, mesaEmPe: 1, reuniaoExecutiva: 3 }, ticket: 90, custoVar: 0.1, demanda: 3, soloMax: 4, fixo: 250, venda: '📊' },
   estudio:     { presencial: true, kit: ['podcast', 'estacao'], servico: { podcast: 3, estacao: 2, mesaSom: 3, cameraTripe: 2 }, ticket: 70, custoVar: 0.15, demanda: 5, soloMax: 5, fixo: 300, venda: '🎙️' },
-  solar:       { presencial: true, kit: ['mesa', 'bancada'], servico: { mesa: 1, reuniao: 1, bancada: 1, mesaEmPe: 1, bancadaInversor: 1 }, ticket: 1100, custoVar: 0.62, demanda: 0.5, soloMax: 1, fixo: 400, venda: '☀️' },
+  solar:       { presencial: true, kit: ['mesa', 'bancada'], servico: { mesa: 1, reuniao: 1, bancada: 1, mesaEmPe: 1, bancadaInversor: 1 }, ticket: 1100, custoVar: 0.55, demanda: 0.8, soloMax: 1, fixo: 400, venda: '☀️' },
   coworking:   { presencial: true, kit: ['mesa', 'cadeira', 'cafeteira'], servico: { mesa: 2, estacao: 2, reuniao: 3, sofa: 1, mesinha: 1, cadeira: 1, cafeteira: 2, mesaEmPe: 2, cabineFoco: 2, mesaCompartilhada: 4 }, ticket: 18, custoVar: 0.1, demanda: 12, soloMax: 20, fixo: 400, venda: '🏢' },
   lavanderia:  { presencial: true, kit: ['lavadora'], servico: { lavadora: 12, arara: 8, secadora: 12, mesaPassar: 8 }, ticket: 9, custoVar: 0.2, demanda: 30, soloMax: 40, fixo: 450, venda: '🧺' },
 };

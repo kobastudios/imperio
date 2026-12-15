@@ -77,7 +77,7 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', contin
     const cap = capacidade();
     if (ontem.perdidos > 0 && cap.moveis < cap.pessoas * 0.95) {
       servicoPorCap().some(t => comprarMovel(t, 3000));          // gargalo nos móveis: compra antes de contratar
-    } else if (ontem.perdidos > 0 && estado.dinheiro > 4000) {
+    } else if ((ontem.perdidos > 0 || (NIVEIS[estado.metas.nivel + 1].req || []).some(q => /funcionário|pessoas na equipe/.test(q.texto) && q.atual() < q.alvo)) && estado.dinheiro > 2500) {   // contrata também quando a meta do nível pede equipe
       if (!motivo) {
         if (!estado.equipe.candidatos.length) renovarCandidatos();
         const c = [...estado.equipe.candidatos].sort((a, b) => b.hab / b.salario - a.hab / a.salario)[0];

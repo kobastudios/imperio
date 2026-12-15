@@ -31,7 +31,11 @@ const rep = alvo => ({ texto: `Reputação ${alvo}`, atual: () => estado.reputac
 const filiais = alvo => ({ texto: `Ter ${alvo} filia${alvo > 1 ? 'is' : 'l'} na cidade`, atual: () => estado.filiais.length, alvo });
 const camada = (id, alvo, nome) => ({ texto: `${alvo} unidade(s) em ${nome}`, atual: () => unidadesNaCamada(id), alvo });
 const franquias = alvo => ({ texto: `${alvo} franquias vendidas`, atual: () => estado.imperio ? estado.imperio.franquias : 0, alvo });
-const clientes = alvo => ({ texto: alvo === 1 ? 'Atender o primeiro cliente' : `Atender ${alvo.toLocaleString('pt-BR')} clientes`, atual: () => estado.negocio.totalClientes, alvo });
+// v1.78: ramos de pouca procura e ticket alto (energia solar, software, consultoria) atendem poucos clientes por mês;
+// a meta de clientes encolhe junto com a procura do ramo (fator mínimo 10%), em números redondos
+const fatorClientesRamo = () => { const o = typeof OPERACAO !== 'undefined' && estado && estado.segmento ? OPERACAO[estado.segmento] : null; return o ? Math.max(0.1, Math.min(1, o.demanda / 8)) : 1; };
+const alvoClientes = base => base <= 1 ? 1 : Math.max(5, Math.round(base * fatorClientesRamo() / 5) * 5);
+const clientes = base => ({ get texto() { const alvo = alvoClientes(base); return alvo === 1 ? 'Atender o primeiro cliente' : `Atender ${alvo.toLocaleString('pt-BR')} clientes`; }, atual: () => estado.negocio.totalClientes, get alvo() { return alvoClientes(base); } });
 const campanhas = alvo => ({ texto: alvo === 1 ? 'Lançar uma campanha de marketing' : `Lançar ${alvo} campanhas de marketing`, atual: () => st().campanhas || 0, alvo, acao: 'campanha' });
 const equipeMin = alvo => ({ texto: `Ter ${alvo} pessoas na equipe`, atual: () => equipe().length, alvo });
 const talento = alvo => ({ texto: `Ter um funcionário ${alvo} estrelas`, atual: () => Math.max(0, ...equipe().map(f => f.hab)), alvo });
