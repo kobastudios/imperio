@@ -21,7 +21,10 @@ const GESTAO = {
     desc: 'Câmera, roteiro e chat moderado: +30% de público nas lives' },
   marketingEq: { nome: 'Analista de marketing', icone: '📣', salario: 2400, procura: 0.05,
     desc: '+5% de procura e cuida da imagem: concorrente, avaliação negativa e crises acontecem bem menos' },
-  apoios: ['rh', 'comercial', 'supervisor', 'seguranca', 'contador', 'manutencao', 'producaoLive', 'marketingEq'],
+  // v1.77: corta a complexidade de gestão das empresas grandes
+  diretor: { nome: 'Diretor(a) de operações', icone: '🧭', salario: 6000,
+    desc: 'Coordena filiais, franquias e unidades: −35% na complexidade de gestão (vale a pena quando o faturamento passa de uns US$ 150 mil por mês)' },
+  apoios: ['rh', 'comercial', 'supervisor', 'seguranca', 'contador', 'manutencao', 'producaoLive', 'marketingEq', 'diretor'],
   b2b: ['marketing', 'software', 'consultoria', 'solar', 'educacao', 'estudio', 'coworking'],
   nomes: ['Renata', 'Márcio', 'Patrícia', 'Fábio', 'Simone', 'Leandro', 'Vanessa', 'Otávio', 'Cristina', 'Gustavo', 'Sérgio', 'Débora', 'Wagner', 'Elaine'],
   sistema: 900,                    // sistema de gestão (compra única): bagunça cresce pela metade

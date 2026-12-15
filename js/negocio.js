@@ -292,7 +292,7 @@ function fecharMes() {
     freelas: m.freelas || 0, freelaDias: m.freelaDias || 0,
   };
   freioMes = freioMercado();   // v1.36.3: mercado saturado acima de R$ 100 mi
-  fecharMesImperio(rel); if (typeof fecharMesRivais === "function") fecharMesRivais(rel); if (typeof eventoFechaMes === "function") eventoFechaMes(rel); fecharMesPorte(rel); fecharMesGrupo(rel); fecharMesSaturacao(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
+  fecharMesImperio(rel); if (typeof fecharMesRivais === "function") fecharMesRivais(rel); if (typeof eventoFechaMes === "function") eventoFechaMes(rel); fecharMesPorte(rel); if (typeof fecharMesComplexidade === "function") fecharMesComplexidade(rel); fecharMesGrupo(rel); fecharMesSaturacao(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   if (typeof fecharMesBolsa === 'function') fecharMesBolsa(rel);   // v1.36: parte dos acionistas e cotação
@@ -382,7 +382,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
   andantes.push({
     pts, i: 0, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
-    estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), calca: sorteia(CALCAS), roupa: Math.random() < 0.2 ? 'vestido' : 'camiseta',
+    estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), calca: sorteia(CALCAS), roupa: (r => r < 0.2 ? 'vestido' : r < 0.32 ? 'social' : r < 0.44 ? 'moletom' : 'camiseta')(Math.random()),   // v1.77: camisa e moletom também
     extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
     ...clienteDoRamo(),
     tipo, humor: 'neutro', resultado: res, total, alvo: alvo.centro,
@@ -738,6 +738,7 @@ function linhasRelatorio(r) {
     ${(r.detalheImperio || []).map(d => linha(`${d.icone} ${d.nome}`, (d.valor >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.valor)), (d.reinvestido ? 'reinv ' : '') + (d.valor >= 0 ? 'pos' : 'neg'))).join('')}
     ${r.beneficios ? linha('Benefícios da equipe', '− ' + fmt(r.beneficios), 'neg') : ''}
     ${r.estrutura ? linha('🏢 Estrutura corporativa (sede, jurídico, TI)', '− ' + fmt(r.estrutura), 'neg') : ''}
+    ${r.complexidade ? linha(`🧩 Complexidade de gestão (${Math.round((r.taxaComplexidade || 0) * 1000) / 10}% do faturamento)`, '− ' + fmt(r.complexidade), 'neg') : ''}
     ${r.refeicao ? linha('🍽️ Refeição da equipe (todas as unidades)', '− ' + fmt(r.refeicao), 'neg') : ''}
     ${r.economiaRef ? linha('↳ economia com cozinha própria e cafeteria do grupo', fmt(r.economiaRef), 'neutro') : ''}
     ${linhasImposto(r)}
@@ -781,6 +782,8 @@ function dicaGestao(perdidos) {
   if (perdidos > 0 && cap.moveis >= cap.pessoas) return equipe().length
     ? `😓 Você perdeu ${perdidos} cliente(s): a equipe atual dá conta de ${Math.floor(cap.pessoas)} por dia. Contrate mais gente ou treine quem já está em 👥 Equipe.`
     : `😓 Você perdeu ${perdidos} cliente(s): sozinho você só dá conta de ${cap.solo} por dia. Contrate alguém em 👥 Equipe.`;
+  { const u = estado.negocio.historico[estado.negocio.historico.length - 1];   // v1.77
+    if (u && u.complexidade > 8000 && estado.gestao && !ges().diretor) return `🧩 A complexidade de gestão custou ${fmt(u.complexidade)} no último mês. Um(a) Diretor(a) de operações corta 35% disso (👥 Equipe › Gestão e apoio).`; }
   if (equipe().some(f => f.satisfacao < 30)) return '😠 Tem gente insatisfeita na equipe. Um bônus ou aumento evita um pedido de demissão.';
   if (perdidos > 0) return `🛠️ Você perdeu ${perdidos} cliente(s) por falta de estrutura. Compre mais móveis de atendimento em 🔨 Reforma → Móveis.`;
   if (ambiente() < 0.1) return '🪴 Dica: plantas, luminárias, tapete e sofá deixam o ambiente melhor, atraem mais clientes e aumentam a reputação.';

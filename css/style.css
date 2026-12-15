@@ -700,7 +700,10 @@ p { margin: 0 0 .8em; }
 .criacao-form input { font: inherit; font-size: 1.05rem; padding: .55em .9em; border-radius: 12px; width: 100%; border: 2px solid var(--borda); background: var(--creme); color: var(--tinta); }
 .criacao-form input:focus { outline: 3px solid var(--laranja); border-color: transparent; }
 .cri-opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .45rem; }
-.cri-opcoes-mini { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); margin-bottom: .45rem; }
+.cri-opcoes-mini { grid-template-columns: repeat(auto-fill, minmax(74px, 1fr)); margin-bottom: .45rem; }
+.cri-opcoes-mini .cri-opcao { padding: .38rem .25rem; font-size: .82rem; }   /* v1.77: mais opções cabendo sem rolar */
+.cri-pagina .cri-swatches { gap: .32rem; }
+.cri-pagina .cri-rotulo { margin: .55rem 0 .3rem; }
 .cri-opcao { font: inherit; cursor: pointer; padding: .5rem .4rem; border-radius: 12px; border: 2px solid var(--borda); background: #fffdf8; color: var(--tinta); display: flex; flex-direction: column; align-items: center; gap: .1rem; font-weight: 600; font-size: .88rem; }
 .cri-opcao small { font-weight: 400; font-size: .7rem; color: var(--tinta-2); }
 .cri-opcao.ativo { border-color: var(--laranja); background: #fff4e0; box-shadow: 0 2px 0 var(--laranja); }
@@ -754,6 +757,7 @@ button { touch-action: manipulation; }
   .vel { min-width: 40px; min-height: 36px; }
   .camera-ctl button { width: 46px; height: 46px; }
   .swatch { width: 40px; height: 40px; }
+  .cri-pagina .swatch { width: 36px; height: 36px; }
   .hud-menu { width: 48px; height: 48px; }
 }
 /* celular deitado: telas baixas */

@@ -121,3 +121,25 @@ function fecharMesSaturacao(rel) {
   estado.dinheiro -= perda; rel.lucro -= perda; rel.imperio -= perda;
   (rel.detalheImperio = rel.detalheImperio || []).push({ icone: '🧭', nome: `Mercado saturado (império e grupo rendem ${Math.round(freioMes * 100)}%)`, valor: -perda });
 }
+
+// ---------- complexidade de gestão (v1.77) ----------
+// Quanto maior o faturamento total do mês (loja, filiais, franquias, unidades), mais custa coordenar tudo:
+// gerentes regionais, auditoria, sistemas, viagens, retrabalho. Até US$ 60 mil/mês não existe; depois cresce
+// devagar (5% a cada vez que o faturamento dobra) até 22%. O Diretor(a) de operações corta 35%.
+// Sem isso, a partir do meio do jogo o lucro crescia ~10% ao mês sem esforço (medido com o robô).
+const COMPLEXIDADE = { inicio: 60000, passo: 0.05, teto: 0.22, diretor: 0.35 };
+function taxaComplexidade(fat) {
+  if (!(fat > COMPLEXIDADE.inicio)) return 0;
+  const t = Math.min(COMPLEXIDADE.teto, COMPLEXIDADE.passo * Math.log2(fat / COMPLEXIDADE.inicio));
+  return t * (estado.gestao && ges().diretor ? 1 - COMPLEXIDADE.diretor : 1);
+}
+const faturamentoParaComplexidade = rel => {
+  const fil = rel.receitaFiliais != null ? rel.receitaFiliais : (estado.filiais || []).reduce((s, f) => s + (f.historico && f.historico[0] && f.historico[0].mes === rel.mes ? f.historico[0].receita : 0), 0);
+  return Math.max(0, (rel.receita || 0) + fil + Math.max(0, rel.imperio || 0));
+};
+function fecharMesComplexidade(rel) {
+  const fat = faturamentoParaComplexidade(rel), taxa = taxaComplexidade(fat), custo = Math.round(fat * taxa);
+  if (custo < 1) return;
+  estado.dinheiro -= custo; rel.lucro -= custo;
+  rel.complexidade = custo; rel.taxaComplexidade = taxa;
+}

@@ -119,7 +119,7 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', contin
     // e guarda o que sobra na renda fixa (resgata quando der para comprar)
     if (estado.imperio) {
       const im = estado.imperio;
-      while (franquiasLiberadas() && im.interessados && im.franquias < maxFranquias()) { aprovarFranquia(); fechaUI(); }
+      for (let k = 0; franquiasLiberadas() && im.candidatos && im.candidatos.length && k < 4; k++) { const n0 = im.candidatos.length; aprovarFranquia(0); fechaUI(); if (im.candidatos.length >= n0) break; }   // v1.70: Franquia 2.0 (sem laço infinito)
       // pré-requisitos do próximo nível que pedem ação: investir e padrão da marca
       const prox = NIVEIS[estado.metas.nivel + 1];
       let segura = false;
@@ -138,7 +138,7 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', contin
         }
       });
       const pm = FRANQUIA.manual[im.manual];
-      if (pm && estado.dinheiro > pm.custo * 2 && im.franquias * FRANQUIA.royalty * pm.bonus * 24 > pm.custo) { comprarManual(); fechaUI(); }
+      if (pm && estado.dinheiro > pm.custo * 2) { comprarManual(); fechaUI(); }
       const opcoes = [];
       // camada recém-liberada e ainda vazia: junta dinheiro para a primeira unidade dela
       const liberadas = CAMADAS.filter(camadaLiberada);

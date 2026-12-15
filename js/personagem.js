@@ -7,17 +7,29 @@ const PRONOMES = [
   { id: 'ele', rotulo: 'Ele', exemplo: 'Empresário de sucesso' },
   { id: 'ela', rotulo: 'Ela', exemplo: 'Empresária de sucesso' },
 ];
-const OPC_PELE = ['#ffdbac', '#f1c27d', '#e0ac69', '#c68642', '#8d5524', '#5c3a1e'];
-const OPC_CABELO = ['#1c1c1c', '#3d2817', '#6b4423', '#a0522d', '#d4a017', '#b03a2e', '#9a9a9a', '#e8e1d0'];
-const OPC_CAMISA = ['#e8833a', '#2ea8e6', '#2fb36d', '#7b61ff', '#e84a5f', '#14b8a6', '#f472b6', '#2b2d42'];
+const OPC_PELE = ['#fde3cf', '#ffdbac', '#f1c27d', '#e8b98f', '#e0ac69', '#c68642', '#a0663a', '#8d5524', '#5c3a1e', '#3b2414'];
+const OPC_CABELO = ['#1c1c1c', '#3d2817', '#6b4423', '#a0522d', '#d4a017', '#f2d27a', '#e07a2f', '#b03a2e', '#9a9a9a', '#e8e1d0', '#2b5fb4', '#e86aa6', '#7b4bb7', '#2e9e6a'];
+const OPC_CAMISA = ['#e8833a', '#2ea8e6', '#2fb36d', '#7b61ff', '#e84a5f', '#14b8a6', '#f472b6', '#2b2d42', '#ffd166', '#f7f4ee', '#8b5e3c', '#556b2f'];
 const OPC_ESTILO = [
   { id: 'curto', rotulo: 'Curto' }, { id: 'longo', rotulo: 'Longo' }, { id: 'coque', rotulo: 'Coque' },
   { id: 'cacheado', rotulo: 'Cacheado' }, { id: 'cachosLongos', rotulo: 'Cachos longos' }, { id: 'moicano', rotulo: 'Moicano' },
-  { id: 'careca', rotulo: 'Raspado' },
+  { id: 'rabo', rotulo: 'Rabo de cavalo' }, { id: 'trancas', rotulo: 'Tranças' }, { id: 'afro', rotulo: 'Black power' },
+  { id: 'chanel', rotulo: 'Chanel' }, { id: 'espetado', rotulo: 'Espetado' }, { id: 'careca', rotulo: 'Raspado' },
 ];
-const OPC_CALCA = ['#2f3b52', '#1c1c1c', '#4a6fa5', '#6b4f3a', '#8a8f98', '#e9e4d8', '#3f6b4a', '#7a2e3a'];
-const OPC_ROUPA = [{ id: 'camiseta', rotulo: '👕 Camiseta e calça' }, { id: 'vestido', rotulo: '👗 Vestido' }];
-const perfilPadrao = () => ({ pronome: 'ele', pele: '#f1c27d', cabelo: '#3d2817', estilo: 'curto', camisa: '#e8833a', calca: '#2f3b52', roupa: 'camiseta' });
+const OPC_CALCA = ['#2f3b52', '#1c1c1c', '#4a6fa5', '#6b4f3a', '#8a8f98', '#e9e4d8', '#3f6b4a', '#7a2e3a', '#c2a878', '#5b3f8c'];
+// v1.77: mais roupas, estampas, acessórios e cor do tênis
+const OPC_ROUPA = [
+  { id: 'camiseta', rotulo: '🧥 Jaqueta', cor: 'Cor da jaqueta' }, { id: 'social', rotulo: '👔 Camisa', cor: 'Cor da camisa' },
+  { id: 'terno', rotulo: '🤵 Terno', cor: 'Cor do terno' }, { id: 'moletom', rotulo: '🧶 Moletom', cor: 'Cor do moletom' },
+  { id: 'regata', rotulo: '🎽 Regata', cor: 'Cor da regata' }, { id: 'vestido', rotulo: '👗 Vestido', cor: 'Cor do vestido' },
+];
+const OPC_ESTAMPA = [{ id: 'liso', rotulo: 'Lisa' }, { id: 'listras', rotulo: 'Listras' }, { id: 'xadrez', rotulo: 'Xadrez' }, { id: 'bolinhas', rotulo: 'Bolinhas' }, { id: 'diagonal', rotulo: 'Diagonal' }];
+const OPC_EXTRA = [
+  { id: 'nenhum', rotulo: 'Nenhum' }, { id: 'oculos', rotulo: '👓 Óculos' }, { id: 'oculosSol', rotulo: '🕶️ Escuros' }, { id: 'bone', rotulo: '🧢 Boné' },
+  { id: 'fone', rotulo: '🎧 Fone' }, { id: 'relogio', rotulo: '⌚ Relógio' }, { id: 'cachecol', rotulo: '🧣 Cachecol' }, { id: 'brincos', rotulo: '✨ Brincos' },
+];
+const OPC_SAPATO = ['#33302d', '#f2efe9', '#b8323f', '#2b5fb4', '#8b5e3c', '#2fb36d', '#ffd166', '#f472b6'];
+const perfilPadrao = () => ({ pronome: 'ele', pele: '#f1c27d', cabelo: '#3d2817', estilo: 'curto', camisa: '#e8833a', calca: '#2f3b52', roupa: 'camiseta', estampa: 'liso', acess: 'nenhum', sapato: '#33302d' });
 const perfil = () => (estado && estado.perfil) || perfilPadrao();
 
 // "Sonhador(a)" → Sonhador / Sonhadora / Sonhadore · "Dono(a)" → Dono / Dona / Done
@@ -56,7 +68,7 @@ function abrirCriacao(aoConcluir, editando = false) {
     `<button type="button" class="swatch ${p[campo] === c ? 'ativo' : ''}" data-campo="${campo}" data-valor="${c}" style="--cor:${c}" aria-label="${c}"></button>`).join('');
   // Uma coluna só, centralizada: o boneco fica fixo em cima e as escolhas vêm em páginas
   // que se trocam para o lado (Você · Cabelo · Roupa), sem precisar rolar a tela.
-  const PAGINAS = ['🪪 Você', '💇 Cabelo', '👕 Roupa'];
+  const PAGINAS = ['🪪 Você', '💇 Cabelo', '👕 Roupa', '✨ Estilo'];
   let pagina = 0;
   abrirOverlay(`
     <div class="card card-criacao">
@@ -86,7 +98,7 @@ function abrirCriacao(aoConcluir, editando = false) {
             <div class="cri-swatches">${swatches(OPC_CABELO, 'cabelo')}</div>
           </section>
           <section class="cri-pagina">
-            <div class="cri-opcoes cri-opcoes-2">${OPC_ROUPA.map(o => `
+            <div class="cri-opcoes">${OPC_ROUPA.map(o => `
               <button type="button" class="cri-opcao ${p.roupa === o.id ? 'ativo' : ''}" data-campo="roupa" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
             <label class="cri-rotulo" id="cri-rot-camisa">Cor da camiseta</label>
             <div class="cri-swatches">${swatches(OPC_CAMISA, 'camisa')}</div>
@@ -94,6 +106,16 @@ function abrirCriacao(aoConcluir, editando = false) {
               <label class="cri-rotulo">Cor da calça</label>
               <div class="cri-swatches">${swatches(OPC_CALCA, 'calca')}</div>
             </div>
+          </section>
+          <section class="cri-pagina">
+            <label class="cri-rotulo">Estampa da roupa</label>
+            <div class="cri-opcoes cri-opcoes-mini">${OPC_ESTAMPA.map(o => `
+              <button type="button" class="cri-opcao ${p.estampa === o.id ? 'ativo' : ''}" data-campo="estampa" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
+            <label class="cri-rotulo">Acessório</label>
+            <div class="cri-opcoes cri-opcoes-mini">${OPC_EXTRA.map(o => `
+              <button type="button" class="cri-opcao ${p.acess === o.id ? 'ativo' : ''}" data-campo="acess" data-valor="${o.id}">${o.rotulo}</button>`).join('')}</div>
+            <label class="cri-rotulo">Cor do tênis</label>
+            <div class="cri-swatches">${swatches(OPC_SAPATO, 'sapato')}</div>
           </section>
         </div></div>
         <p class="cri-erro" id="cri-erro" hidden>Escreva seu nome para começar.</p>
@@ -130,13 +152,15 @@ function abrirCriacao(aoConcluir, editando = false) {
     ui.overlay.querySelectorAll('[data-campo]').forEach(b => b.classList.toggle('ativo', p[b.dataset.campo] === b.dataset.valor));
     const vestido = p.roupa === 'vestido';
     $('cri-bloco-calca').hidden = vestido;
-    $('cri-rot-camisa').textContent = vestido ? 'Cor do vestido' : 'Cor da camiseta';
+    $('cri-rot-camisa').textContent = (OPC_ROUPA.find(r => r.id === p.roupa) || OPC_ROUPA[0]).cor;
     if (previa) previa.atualizar(p);
   };
   atualizar();
   ui.overlay.querySelectorAll('[data-campo]').forEach(b => b.onclick = () => { p[b.dataset.campo] = b.dataset.valor; if (typeof som === 'function') som('clique'); atualizar(); });
   $('cri-aleatorio').onclick = () => {
     p.pele = sorteia(OPC_PELE); p.cabelo = sorteia(OPC_CABELO); p.camisa = sorteia(OPC_CAMISA); p.estilo = sorteia(OPC_ESTILO).id; p.calca = sorteia(OPC_CALCA);
+    p.roupa = sorteia(OPC_ROUPA.filter(r => r.id !== 'vestido' || p.pronome === 'ela')).id; p.sapato = sorteia(OPC_SAPATO);
+    p.estampa = Math.random() < 0.5 ? 'liso' : sorteia(OPC_ESTAMPA).id; p.acess = Math.random() < 0.4 ? 'nenhum' : sorteia(OPC_EXTRA).id;
     if (typeof som === 'function') som('clique'); atualizar();
   };
   function fechar() { if (previa) previa.parar(); }
