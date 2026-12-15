@@ -1310,3 +1310,6 @@ button { touch-action: manipulation; }
 .peca-opcao { width: 100%; text-align: left; cursor: pointer; font: inherit; }
 .peca-opcao:hover { border-color: #e84a5f; }
 @media (max-width: 520px) { .amg-codigo { flex-direction: column; align-items: stretch; text-align: center; } .lg-topo strong { font-size: .9rem; } }
+
+/* v1.76: turbo 2x */
+.ferramenta-turbo { background: linear-gradient(135deg, #fff3d6, #ffe0a8) !important; border-color: #f29e1f !important; }

@@ -226,3 +226,73 @@ function abrirFundador(voltar) {
   // o preço chega um pouco depois na primeira abertura
   if (!ativo && naLoja && !preco) Fundador.conferir().then(() => { const b = $('fd-comprar'); if (b && Fundador.preco()) b.textContent = 'Comprar · ' + Fundador.preco(); });
 }
+
+// ---------- v1.76: mais anúncios premiados ----------
+// Turbo 2x: por 2 minutos de jogo (só conta com a loja aberta e o jogo rodando), cada venda vale o dobro. Até 3 por dia.
+PREMIOS.turbo = { mult: 2, segundos: 120, porDia: 3 };
+const turboAtivo = () => (cfg.turboSeg || 0) > 0;
+const multTurbo = () => turboAtivo() ? PREMIOS.turbo.mult : 1;
+const turbosHoje = () => { recargasHoje(); return cfg.premios.turbo || 0; };
+const turboDisponivel = () => Fundador.ativo() || Anuncio.disponivel();
+const relogioTurbo = () => { const s = Math.ceil(cfg.turboSeg || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+let tTurboRender = 0, avisouExausto = false;
+function tickTurbo(dt, pausado) {
+  if (turboAtivo() && !pausado) {
+    cfg.turboSeg = Math.max(0, cfg.turboSeg - dt);
+    tTurboRender += dt;
+    if (tTurboRender >= 1 || !turboAtivo()) {
+      tTurboRender = 0; salvarCfg();
+      const b = $('b-turbo');
+      if (b) { const em = b.querySelector('em'); if (em) em.textContent = turboAtivo() ? relogioTurbo() : ''; }
+      if (!turboAtivo()) { toast('O turbo 2x acabou. Amanhã tem mais!', '📺'); render(); }
+    }
+  }
+  // energia acabando: oferece a recarga com anúncio (uma vez a cada vez que ela cai)
+  if (estado.energia >= 30) avisouExausto = false;
+  if (!avisouExausto && estado.energia < 15 && emJogo() && estado.negocio.aberto && !ocupado()) {
+    avisouExausto = true;
+    if (PREMIOS.energia.porDia - recargasHoje() > 0 && turboDisponivel()) avisarExausto();
+  }
+}
+function avisarExausto() {
+  const resta = PREMIOS.energia.porDia - recargasHoje();
+  abrirOverlay(`
+    <div class="card card-energia">
+      <div class="card-emoji">🥱</div>
+      <h2>Sua energia acabou</h2>
+      <p>Com menos de 15% de energia, <b>amanhã a loja não abre</b>: você tira um dia de descanso e perde as vendas do dia.</p>
+      <div class="premio-caixa" id="ex-premio"></div>
+      <small class="premio-aviso">Recarga de +${PREMIOS.energia.ganho}% · ${resta} de ${PREMIOS.energia.porDia} hoje</small>
+      <div class="acoes"><button class="btn" id="ex-nao">Deixa descansar</button></div>
+    </div>`, 'fechavel');
+  evento('exausto_oferta');
+  $('ex-nao').onclick = fecharOverlay;
+  botaoPremio('ex-premio', 'recarga_energia', `Recarregar +${PREMIOS.energia.ganho}% e abrir amanhã`, () => {
+    recargasHoje(); cfg.premios.energia++; salvarCfg();
+    estado.energia = Math.min(100, estado.energia + PREMIOS.energia.ganho);
+    salvar(); som('moeda'); toast(`Energia +${PREMIOS.energia.ganho}%: amanhã a loja abre normalmente`, '⚡');
+    fecharOverlay(); render();
+  });
+}
+function abrirTurbo() {
+  if (!emJogo() || ocupado()) return;
+  const usados = turbosHoje(), resta = PREMIOS.turbo.porDia - usados, P = PREMIOS.turbo;
+  abrirOverlay(`
+    <div class="card card-energia">
+      <div class="card-emoji">🚀</div>
+      <h2>Vendas em dobro</h2>
+      ${turboAtivo()
+        ? `<p>O turbo está ligado: cada venda vale <b>${P.mult}×</b> por mais <b>${relogioTurbo()}</b> de jogo.</p>`
+        : `<p>Por <b>${P.segundos / 60} minutos de jogo</b>, cada venda vale o <b>dobro</b>. O tempo só corre com a loja aberta e o jogo rodando.</p>
+           ${resta > 0 ? `<div class="premio-caixa" id="tb-premio"></div><small class="premio-aviso">${resta} de ${P.porDia} hoje</small>` : '<small class="premio-aviso">Os turbos de hoje acabaram. Amanhã tem mais!</small>'}`}
+      <div class="acoes"><button class="btn btn-primario" id="tb-ok">Voltar ao jogo</button></div>
+    </div>`, 'fechavel');
+  $('tb-ok').onclick = fecharOverlay;
+  if (!turboAtivo() && resta > 0) botaoPremio('tb-premio', 'turbo_vendas', `Ligar vendas em dobro`, () => {
+    recargasHoje(); cfg.premios.turbo = (cfg.premios.turbo || 0) + 1;
+    cfg.turboSeg = P.segundos; salvarCfg();
+    registrar(`🚀 Turbo ligado: vendas em dobro por ${P.segundos / 60} minutos de jogo.`);
+    som('festa'); toast('Turbo ligado: vendas em dobro!', '🚀');
+    fecharOverlay(); render();
+  });
+}

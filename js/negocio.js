@@ -116,6 +116,7 @@ function tickNegocio(dt) {
   if (typeof betaTick === 'function') betaTick(dt);
   const n = estado.negocio;
   const pausado = !emJogo() || !n.aberto || n.velocidade === 0 || ocupado();
+  if (typeof tickTurbo === "function") tickTurbo(dt, pausado);   // v1.76: turbo 2x e aviso de energia
   const mult = pausado ? 0 : VELOCIDADES[n.velocidade];
   atualizarAndantes(dt * mult);
   if (typeof atualizarRotinas === "function") atualizarRotinas(dt * mult);
@@ -193,7 +194,7 @@ function chegadaCliente() {
   const sorte = sorteClienteTraco();   // v1.58: contrato grande do software
   const preco = Math.round(ticketAtual() * multTicketTraco() * sorte), extra = Math.round(preco * (res.extra || 0)), gorjeta = Math.round(preco * (res.gorjeta || 0));
   if (sorte > 1) { toast(`Contrato grande fechado: ${fmt(preco)}!`, "📑"); registrar(`📑 Contrato grande fechado: ${fmt(preco)}.`); }
-  const total = preco + extra + gorjeta;
+  const total = Math.round((preco + extra + gorjeta) * (typeof multTurbo === "function" ? multTurbo() : 1));   // v1.76: turbo 2x
   d.atendidos++;
   d.receita += total;
   d.gorjetas = (d.gorjetas || 0) + gorjeta;
