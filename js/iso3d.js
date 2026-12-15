@@ -4319,6 +4319,8 @@ const Iso3D = (() => {
       }
       g.position.set(mv.x, 0, mv.y); g.userData.id = 'm' + i;
       grupoSala.add(g); pickaveis.push(g);
+      // v1.97: item de luxo solta uma estrelinha dourada de vez em quando
+      if (typeof DECORACAO === 'object' && DECORACAO[mv.tipo] >= 0.06 && def) brilhoLuxo(g, def, mv);
       const e = { g, lum, anims: animar.slice(a0) };
       const k = JSON.stringify(mv); if (!moveisMontados.has(k)) moveisMontados.set(k, []); moveisMontados.get(k).push(e);
       // v1.95: móvel que acabou de ser colocado (ou movido/girado) entra com um "pop"
@@ -4334,6 +4336,29 @@ const Iso3D = (() => {
       const a0 = animar.length; e.poeira = popMovel(g, mv, def, chave); e.anims.push(...animar.slice(a0));
     });
     chavesAntes = new Set(st.moveis.map(chavePop));
+  }
+  let TEX_BRILHO = null;
+  function brilhoLuxo(g, def, mv) {
+    if (!TEX_BRILHO) {
+      const c = novaTela(64, 64), x = c.getContext('2d');
+      const gr = x.createRadialGradient(32, 32, 0, 32, 32, 30); gr.addColorStop(0, 'rgba(255,248,214,1)'); gr.addColorStop(0.25, 'rgba(255,214,102,.9)'); gr.addColorStop(1, 'rgba(255,190,60,0)');
+      x.fillStyle = gr; x.beginPath();
+      for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 - Math.PI / 2, r = i % 2 ? 6 : 31; x[i ? 'lineTo' : 'moveTo'](32 + Math.cos(a) * r, 32 + Math.sin(a) * r); }
+      x.closePath(); x.fill();
+      TEX_BRILHO = compartilhar(new T3.CanvasTexture(c)); TEX_BRILHO.encoding = T3.sRGBEncoding;
+    }
+    const sp = new T3.Sprite(new T3.SpriteMaterial({ map: TEX_BRILHO, transparent: true, depthWrite: false, blending: T3.AdditiveBlending }));
+    sp.raycast = () => {}; sp.visible = false; g.add(sp);
+    const caixaG = new T3.Box3().setFromObject(g), alto = Math.max(0.4, caixaG.max.y);
+    const [w, d] = tamanho(def, mv.rot), seed = (mv.x * 7.3 + mv.y * 3.1) % 5, PER = 3.6;
+    animar.push(() => {
+      const ciclo = (t + seed) / PER, k = (ciclo % 1) * PER / 0.7;   // 0,7 s acesa a cada 3,6 s
+      if (k >= 1) { sp.visible = false; return; }
+      const n = Math.floor(ciclo);
+      if (!sp.visible) sp.position.set(w * (0.2 + 0.6 * ((n * 0.618) % 1)), alto * (0.75 + 0.2 * ((n * 0.37) % 1)), d * (0.2 + 0.6 * ((n * 0.41) % 1)));
+      sp.visible = true;
+      const s = Math.sin(k * Math.PI) * 0.42; sp.scale.set(s, s, 1); sp.material.rotation = k * 1.2;
+    });
   }
   function desmontarMovel(e) {
     grupoSala.remove(e.g); descartar(e.g);

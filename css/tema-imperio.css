@@ -369,3 +369,15 @@ body.noite { background:
 /* preços em barras de ouro: selo dourado (antes azul-claro, da época dos diamantes) */
 .loja-preco, .entrega-agil { background: #fff1bf; color: #7a5410; }
 .loja-preco:disabled { opacity: .55; }
+
+/* v1.97: nível dos itens de decoração no catálogo (Comum, Bom, Luxo) */
+.item-tier { display: inline-block; margin: .05rem auto .1rem; padding: .08rem .5rem; border-radius: 999px; font: 900 .68rem/1.35 'Nunito', sans-serif; letter-spacing: .01em; white-space: nowrap; }
+.item-tier.tier-comum { background: #ece6da; color: #5b5346; }
+.item-tier.tier-bom { background: #d5f2e1; color: #17613a; }
+.item-tier.tier-luxo { background: linear-gradient(135deg, #ffe08a, #f2b632 55%, #ffd666); color: #5a3a00; box-shadow: 0 1px 0 #c98f12; }
+.item-movel.tier-bom { border-color: #8fd3ab; }
+.item-movel.tier-luxo { border-color: #f2b632; background: linear-gradient(180deg, #fff8e2 0%, #fffdf8 45%); box-shadow: 0 2px 0 #d9a21f, 0 0 0 1px rgba(242, 182, 50, .25) inset; }
+.item-movel.tier-luxo::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .55) 48%, transparent 60%) no-repeat; background-size: 250% 100%; animation: brilhoLuxo 4.5s ease-in-out infinite; }
+@keyframes brilhoLuxo { 0%, 70% { background-position: 130% 0; } 100% { background-position: -130% 0; } }
+@media (prefers-reduced-motion: reduce) { .item-movel.tier-luxo::after { animation: none; } }
