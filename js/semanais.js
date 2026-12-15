@@ -160,5 +160,5 @@ function htmlSemanais() {
         <div class="sem-barra"><i style="width:${pct}%"></i><span>${estadoTxt}</span></div></div>
     </li>`;
   }).join('');
-  return `<li class="obj-titulo">📅 Semana ${s.semana} · ${r === 1 ? 'último dia' : `faltam ${r} dias`}</li>${itens}`;
+  return `<li class="obj-titulo obj-semana">${svgIcone('calendario')}<span>Semana ${s.semana}</span><em>${r === 1 ? 'último dia' : `faltam ${r} dias`}</em></li>${itens}`;   // v1.88
 }

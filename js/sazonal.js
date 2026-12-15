@@ -249,7 +249,14 @@ function abrirEvento() {
         <small class="sem-desc">${m.desc}</small>
         <div class="sem-barra"><i style="width:${pct}%"></i><span>${txt}</span></div></div></div>`;
     }).join('');
-    const trilha = e.trilha.map((p, i) => `<div class="sz-premio ${i < ev.trilha ? 'ganho' : ''}"><span>${p.icone}</span><strong>${p.pts} ${e.moeda}</strong><small>${p.nome}${p.diamantes ? ` · ${p.diamantes} 💎` : ''}${p.trofeu ? ' · troféu' : ''}</small></div>`).join('');
+    // v1.88: cartão de prêmio arrumado (ícone, meta em pontos, nome e selos do que vem junto)
+    const icE = em => (typeof svgIcone === 'function' && EMOJI_ICONE[em] && svgIcone(EMOJI_ICONE[em])) || em;
+    const trilha = e.trilha.map((p, i) => `<div class="sz-premio ${i < ev.trilha ? 'ganho' : ''}">
+      <span class="szp-ic">${icE(p.icone)}</span>
+      <strong class="szp-pts">${p.pts} ${icE(e.moeda)}</strong>
+      <span class="szp-nome">${p.nome}</span>
+      <span class="szp-extras">${p.diamantes ? `<b class="szp-ouro">+${p.diamantes} ${icE('💎')}</b>` : ''}${p.trofeu ? `<b class="szp-trofeu">${icE('🏆')} troféu</b>` : ''}</span>
+      ${i < ev.trilha ? `<span class="szp-ok">${icE('✅')} ganho</span>` : ''}</div>`).join('');
     corpo = `<h4>🎯 Missões de Natal</h4><div class="sz-missoes">${missoes}</div>
       <h4>🎁 Prêmios pelo caminho</h4><div class="sz-trilha">${trilha}</div>
       <p class="sub-card">Todo dia: +${e.diario} ${e.moeda} por entrar e +1 ${e.moeda} a cada ${e.porClientes} clientes (até ${e.tetoClientesDia} por dia; hoje ${ev.cliHoje}/${e.tetoClientesDia}).</p>`;

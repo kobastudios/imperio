@@ -93,6 +93,9 @@ const ICONES = {
   mapa: 'M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14',
   editar: 'M4 20l1-5L16 4l4 4L9 19z',
   ferramenta: 'M14.5 6.5a4 4 0 0 0 5 5L21 13l-8 8-3-3 8-8M14.5 6.5L13 5a4 4 0 0 0-5 5l-5 5 3 3 5-5',
+  boneco: 'M9 6.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6.5 15a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0M9 3.6h6M6.6 12.5L3 10.5M17.4 12.5l3.6-2M12 13.5v.01M12 16.5v.01',   // v1.88
+  rena: 'M8 11.5a4 4 0 0 0 8 0v2.5a4 4 0 0 1-8 0zM8.5 10L6 6.5M6 6.5L3.5 7M6 6.5V3.5M15.5 10L18 6.5M18 6.5l2.5.5M18 6.5V3.5M12 17v.01',
+  gorro: 'M4 17.5h14v3H4zM6 17.5C6 11 9 6.5 14.5 6.5l4 4.5M19.5 12.5a1.5 1.5 0 1 0 0-.01',
 };
 
 // emoji → ícone (as variações de cor de um mesmo símbolo dividem o desenho)
@@ -102,7 +105,7 @@ const EMOJI_ICONE = {};
   ['banco', '🏦 🏛️'], ['lua', '😴 💤 🌙'], ['pessoas', '👥 🧑‍🤝‍🧑'], ['acordo', '🤝'], ['megafone', '📣 📢'],
   ['predios', '🏙️ 🏢 🏬 🏪 🏘️ 🌆 🏗️'], ['globo', '🌎 🌍 🌐 🗺️'], ['espadas', '🥊 ⚔️'], ['foguete', '🚀'],
   ['trofeu', '🏆 🏅 🎖️'], ['medalha', '🥇 🥈 🥉'], ['coroa', '👑'], ['estrela', '⭐ ★ 🌟'], ['brilho', '✨'],
-  ['raio', '⚡ 🔋'], ['diamante', '💎'], ['gema', '💠'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁 🎅 🤶'], ['brilho', '❄️ ⛄'], ['arvore', '🎄'],
+  ['raio', '⚡ 🔋'], ['diamante', '💎'], ['gema', '💠'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁'], ['gorro', '🎅 🤶'], ['boneco', '⛄ ☃️'], ['rena', '🦌'], ['brilho', '❄️'], ['arvore', '🎄'],
   ['alerta', '⚠️ 🚨'], ['vassoura', '🧹 🧽'], ['etiqueta', '🏷️'], ['notebook', '💻 🖥️ 🧑‍💻'], ['dinheiro', '💰 💵 💸 💳'],
   ['festa', '🎉 🥳 🎈'], ['check', '✅ ✔️'], ['fechar', '✕ ❌ 🚫'], ['ponto', '🔴 🟢 🟠 🟡'], ['prancheta', '📋 📝 📄 📑 🧾 📒 📘'],
   ['casa', '🏠 🏡'], ['calendario', '📅 🗓️'], ['coracao', '❤️ 💛 💚 💜 🩷'], ['cafe', '☕'], ['celular', '📱 📲 📳'],
