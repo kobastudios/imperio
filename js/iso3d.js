@@ -3480,28 +3480,32 @@ const Iso3D = (() => {
     // v1.82: cada rosto um pouco diferente (nariz, olhos e sobrancelha), sempre igual para a mesma pessoa
     const semRosto = [...String(o.pele) + o.cabelo + (o.estilo || '') + (o.camisa || '') + (o.nome || '')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
     const varR = k => ((semRosto >>> (k * 3)) % 9) / 8 - 0.5;   // -0,5 a 0,5
-    if (TOON) {
-      nariz.scale.set(0.028 + varR(0) * 0.012, 0.032 + varR(1) * 0.01, 0.03 + varR(2) * 0.012); nariz.position.set(0, -0.03, 0.2);
-      nariz.material = material(corDeTom(o.pele, 0.86), { rough: 0.55 });
-    }
-    // olhos brilhantes (grupo: piscar achata o olho e o reflexo juntos)
+    // v1.92: nariz, olhos e sobrancelhas variam de pessoa para pessoa (sempre igual para a mesma pessoa)
+    nariz.scale.set(0.024 + varR(0) * 0.01, 0.02 + varR(1) * 0.008, 0.02 + varR(2) * 0.008);
+    nariz.material = material(corDeTom(o.pele, 0.9), { rough: 0.55 });
+    // olhos brilhantes com dois reflexos (grupo: piscar achata o olho e o reflexo juntos)
     const olhos = [-1, 1].map(s => {
-      const e = new T3.Group(); e.position.set(s * 0.072, 0.005, 0.188); e.rotation.y = s * 0.36; cabeca.add(e);
-      const pupila = malha(GEO_P.esf, escuro, e, false); pupila.scale.set(0.03, 0.042, 0.018);
-      const r1 = malha(GEO_P.esf, brilho, e, false); r1.scale.setScalar(0.0105); r1.position.set(0.01, 0.016, 0.014);
-      if (TOON) { pupila.scale.set(0.019, 0.026 + varR(3) * 0.006, 0.014); r1.visible = false; e.position.x = s * (0.07 + varR(4) * 0.012); }
+      const e = new T3.Group(); e.position.set(s * (0.07 + varR(4) * 0.012), 0.005, 0.188); e.rotation.y = s * 0.36; cabeca.add(e);
+      const pupila = malha(GEO_P.esf, escuro, e, false); pupila.scale.set(0.029, 0.04 + varR(3) * 0.006, 0.018);
+      const r1 = malha(GEO_P.esf, brilho, e, false); r1.scale.setScalar(0.011); r1.position.set(0.01, 0.015, 0.014);
+      const r2 = malha(GEO_P.esf, brilho, e, false); r2.scale.setScalar(0.0055); r2.position.set(-0.009, -0.013, 0.014);
       return e;
     });
     const sobrancelhas = [-1, 1].map(s => {
-      const b = malha(GEO_P.esf, material(o.cabelo, { rough: 0.8 }), cabeca, false); b.scale.set(0.034, 0.0095, 0.012); b.position.set(s * 0.074, 0.068, 0.19); b.rotation.y = s * 0.36;
-      if (TOON) { b.scale.set(0.04 + varR(5) * 0.01, 0.012 + varR(6) * 0.005, 0.014); b.position.y = 0.06 + varR(7) * 0.012; b.material = material(corDeTom(o.cabelo, 0.7), { rough: 0.8 }); }
+      const b = malha(GEO_P.esf, material(corDeTom(o.cabelo, 0.8), { rough: 0.8 }), cabeca, false);
+      b.scale.set(0.04 + varR(5) * 0.01, 0.013 + varR(6) * 0.004, 0.013); b.position.set(s * 0.074, 0.068 + varR(7) * 0.01, 0.19); b.rotation.y = s * 0.36;
+      b.userData.y0 = b.position.y;
       return b;
     });
+    // olheiras (cansado) e boca em "O" (surpreso/comemorando)
+    const olheira = material(corDeTom(o.pele, 0.72), { opac: 0.5, depthWrite: false });
+    const olheiras = [-1, 1].map(s => { const b = malha(GEO_P.esf, olheira, cabeca, false); b.scale.set(0.03, 0.01, 0.008); b.position.set(s * 0.072, -0.03, 0.19); b.rotation.y = s * 0.36; b.visible = false; return b; });
     const labio = material('#7a3e36', { rough: 0.5 });
     const bocaFeliz = malha(GEO.sorriso, labio, cabeca, false); bocaFeliz.position.set(0, -0.072, 0.2); bocaFeliz.rotation.z = Math.PI; bocaFeliz.scale.set(0.5, 0.42, 0.6);
     const bocaTriste = malha(GEO.sorriso, labio, cabeca, false); bocaTriste.position.set(0, -0.1, 0.196); bocaTriste.scale.set(0.42, 0.32, 0.6);
     const bocaReta = malha(GEO_P.esf, labio, cabeca, false); bocaReta.scale.set(0.022, 0.006, 0.008); bocaReta.position.set(0, -0.083, 0.2);
-    const corado = material('#ef7d7d', { opac: 0.28, depthWrite: false });
+    const bocaO = malha(GEO_P.esf, material('#5a2420', { rough: 0.5 }), cabeca, false); bocaO.scale.set(0.024, 0.03, 0.012); bocaO.position.set(0, -0.088, 0.196); bocaO.visible = false;   // v1.92
+    const corado = material('#ef7d7d', { opac: 0.32, depthWrite: false });
     const bochechas = [-1, 1].map(s => {
       const b = malha(GEO_P.esf, corado, cabeca, false); b.scale.set(0.032, 0.02, 0.01); b.position.set(s * 0.118, -0.042, 0.168); b.rotation.y = s * 0.6;
       return b;
@@ -3743,7 +3747,7 @@ const Iso3D = (() => {
     }
     // junta as peças fixas: cada perna, cada braço e a cabeça viram poucas malhas
     pernas.forEach(p => fundir(p)); bracos.forEach(b => fundir(b));
-    fundir(cabeca, new Set([bocaFeliz, bocaTriste, bocaReta, ...sobrancelhas]));
+    fundir(cabeca, new Set([bocaFeliz, bocaTriste, bocaReta, bocaO, ...sobrancelhas, ...olheiras, ...bochechas]));
     fundir(g, new Set([tronco, pescoco, gola]));
     contornar(g);
     // tudo num subgrupo, para poder "abaixar" o corpo ao sentar
@@ -3764,20 +3768,56 @@ const Iso3D = (() => {
 
     const m = {
       g, pernas, bracos, cabeca, tronco, celular, acessorio: o.acessorio, humorAtual: null,
+      // v1.92: humores — feliz, neutro, focado (trabalhando), cansado, bravo, surpreso/comemorando
       humor(h) {
         if (h === m.humorAtual) return;
         m.humorAtual = h;
-        bocaFeliz.visible = h === 'feliz'; bocaTriste.visible = h === 'bravo' || h === 'cansado'; bocaReta.visible = h === 'neutro' || !h;
-        sobrancelhas.forEach((b, i) => { b.rotation.z = h === 'bravo' ? (i ? 0.45 : -0.45) : h === 'cansado' ? (i ? -0.3 : 0.3) : 0; });
-        bochechas.forEach(b => { b.scale.x = h === 'feliz' && o.acessorio === 'bochechas' ? 0.045 : 0.032; });
+        const o2 = h === 'surpreso' || h === 'comemorando';
+        bocaFeliz.visible = h === 'feliz'; bocaTriste.visible = h === 'bravo' || h === 'cansado'; bocaO.visible = o2;
+        bocaFeliz.scale.set(0.62, 0.52, 0.6);   // v1.92: sorriso maior, para ler de longe
+        bocaReta.visible = !bocaFeliz.visible && !bocaTriste.visible && !o2;
+        sobrancelhas.forEach((b, i) => {
+          b.rotation.z = h === 'bravo' ? (i ? 0.45 : -0.45) : h === 'cansado' ? (i ? -0.3 : 0.3) : h === 'focado' ? (i ? 0.16 : -0.16) : 0;
+          b.position.y = b.userData.y0 + (o2 ? 0.018 : h === 'feliz' ? 0.006 : h === 'focado' || h === 'bravo' ? -0.008 : 0);
+        });
+        olheiras.forEach(b => { b.visible = h === 'cansado'; });
+        bochechas.forEach(b => {
+          b.visible = h === 'feliz' || o2 || h === 'bravo' || o.acessorio === 'bochechas';
+          b.scale.x = h === 'feliz' || o2 ? 0.042 : 0.032;
+          b.material = h === 'bravo' ? (m.matBravo || (m.matBravo = material('#e0463f', { opac: 0.45, depthWrite: false }))) : corado;
+        });
       },
       andar(fase) {
         emPe();
-        const a = Math.sin(fase) * 0.42;
+        const a = Math.sin(fase) * 0.42, pulo = Math.abs(Math.cos(fase));
         pernas[0].rotation.x = a; pernas[1].rotation.x = -a;
         bracos[0].rotation.x = -a * 0.7; bracos[1].rotation.x = m.acessorio === 'celular' ? -1.25 : a * 0.7;
-        subir(Math.abs(Math.cos(fase)) * 0.025);
-        tronco.rotation.y = Math.sin(fase) * 0.06;
+        subir(pulo * 0.045);                                     // v1.92: pulinho a cada passo
+        ajuste.scale.set(1 + (1 - pulo) * 0.025, 1 - (1 - pulo) * 0.03, 1);   // achata um tiquinho ao pisar
+        tronco.rotation.y = Math.sin(fase) * 0.08;
+        cabeca.rotation.z = Math.sin(fase) * 0.05; cabeca.rotation.x = -0.04 + pulo * 0.04;
+      },
+      // v1.92: digitando — braços para a frente com as mãos batendo de leve, cabeça um pouco baixa olhando a tela
+      digitar(tt, seed) {
+        const k = tt * 9 + seed * 2;
+        bracos.forEach((b, i) => { b.rotation.x = -1.05 + Math.max(0, Math.sin(k + i * 2.1)) ** 3 * 0.12; b.rotation.z = (i ? -1 : 1) * 0.22; });
+        cabeca.rotation.x = 0.13; cabeca.rotation.y = Math.sin(tt * 0.35 + seed) * 0.12;
+        tronco.rotation.x = 0.05;
+        if ((tt * 0.23 + seed) % 6 < 0.35) cabeca.rotation.y += 0.35;   // de vez em quando olha para o lado
+      },
+      // v1.92: comemorar uma venda (k de 0 a 1): pulinho com os braços para cima
+      comemorar(k) {
+        const s = Math.sin(k * Math.PI);
+        subir(s * 0.14); ajuste.scale.set(1, 1 + s * 0.03, 1);
+        bracos.forEach((b, i) => { b.rotation.x = -2.75 * s; b.rotation.z = (i ? 1 : -1) * (0.08 + 0.42 * s); });
+        cabeca.rotation.x = -0.15 * s;
+      },
+      // v1.92: espreguiçar na pausa (k de 0 a 1)
+      espreguicar(k) {
+        const s = Math.sin(k * Math.PI);
+        bracos.forEach((b, i) => { b.rotation.x = -3.0 * s; b.rotation.z = (i ? 1 : -1) * (0.08 + 0.12 * s); });
+        tronco.rotation.x = -0.08 * s; cabeca.rotation.x = -0.22 * s;
+        subir(s * 0.02);
       },
       // sentado: quadril desce até o assento, pernas para frente, mãos no colo
       sentar(tt, seed, alturaAssento = 0.46) {
@@ -3805,6 +3845,9 @@ const Iso3D = (() => {
         emPe();
         pernas[0].rotation.x = pernas[1].rotation.x = 0; tronco.rotation.y = 0; tronco.rotation.x = 0; cabeca.rotation.x = o.acessorio === 'oculos' ? -0.1 : 0;
         subir(Math.sin(tt * 1.6 + seed) * 0.006);
+        const resp = Math.sin(tt * 1.6 + seed);   // v1.92: respiração (peito enche e esvazia)
+        tronco.scale.y = 1 + resp * 0.012; ajuste.scale.set(1, 1, 1);
+        bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * (0.08 + resp * 0.012); });
         cabeca.rotation.y = Math.sin(tt * 0.45 + seed * 3) * 0.22;
         cabeca.rotation.z = Math.sin(tt * 0.31 + seed * 5) * 0.04;
         bracos[0].rotation.x = Math.sin(tt * 1.1 + seed) * 0.03;
@@ -3813,7 +3856,8 @@ const Iso3D = (() => {
       },
       piscar(tt, seed) {
         const fecha = ((tt + seed) % 3.7) < 0.12;
-        olhos.forEach(e => { e.scale.y = fecha ? 0.1 : (m.humorAtual === 'cansado' ? 0.55 : 1); });
+        const h = m.humorAtual;   // v1.92: alegre aperta os olhos; comemorando quase fecha ("^^"); cansado fica com o olho caído
+        olhos.forEach(e => { e.scale.y = fecha ? 0.1 : h === 'cansado' ? 0.55 : h === 'comemorando' ? 0.3 : h === 'feliz' ? 0.82 : 1; });
       },
     };
     return m;
@@ -4225,7 +4269,12 @@ const Iso3D = (() => {
         p.set(r.x, 0, r.y);
         if (r.estado === 'indo' || r.estado === 'voltando') { m.andar(r.fase); alvo = Math.hypot(dx, dy) > 0.0005 ? Math.atan2(dx, dy) : m.g.rotation.y; }
         else if (r.estado === 'pausa' && r.tipo === 'cafe') m.cafe(t, m.fase || i);
-        else m.parado(t, m.fase || i);
+        else {
+          m.parado(t, m.fase || i);
+          const ciclo = (t * 0.12 + i * 0.37) % 1;   // v1.92: na pausa, de vez em quando se espreguiça
+          if (r.estado === 'pausa' && ciclo < 0.18) m.espreguicar(ciclo / 0.18);
+        }
+        m.humor(st.funcionarios[i] && st.funcionarios[i].triste ? 'cansado' : 'feliz');
         if (r.olha != null) alvo = r.olha;
         m.piscar(t, i * 1.3);
         let dif = alvo - m.g.rotation.y; while (dif > Math.PI) dif -= Math.PI * 2; while (dif < -Math.PI) dif += Math.PI * 2;
@@ -4233,15 +4282,21 @@ const Iso3D = (() => {
         return;
       }
       if (m.posto) p.set(m.posto[0], 0, m.posto[1]);
-      m.parado(t, m.fase || i); m.piscar(t, i * 1.3);
+      m.parado(t, m.fase || i);
+      // v1.92: no posto trabalhando = digitando e com cara de concentrado; triste = cansado
+      const f = st.funcionarios[i], trabalhando = !!(r && r.trabalhando && !(r.papo > 0));
+      if (trabalhando) m.digitar(t, m.fase || i);
+      const e = m.entrega, festa = m.festa && t < m.festa.ate;
+      m.humor(f && f.triste ? 'cansado' : festa ? 'comemorando' : trabalhando ? 'focado' : 'feliz');
+      m.piscar(t, i * 1.3);
       if (r && r.olha != null) alvo = r.olha;   // virado para o colega no papo
-      const e = m.entrega;
       if (e && t < e.ate) {
         const p = m.g.position;
         alvo = Math.atan2(e.x - p.x, e.y - p.z);
         const k = Math.sin(Math.min(1, (t - e.ini) / (e.ate - e.ini)) * Math.PI);
         m.entregar(k);
-      }
+        if (!e.festejou && t > e.ate - 0.1) { e.festejou = true; m.festa = { ini: e.ate, ate: e.ate + 0.75 }; }   // logo depois de entregar, comemora a venda
+      } else if (festa) m.comemorar((t - m.festa.ini) / (m.festa.ate - m.festa.ini));
       let dif = alvo - m.g.rotation.y; while (dif > Math.PI) dif -= Math.PI * 2; while (dif < -Math.PI) dif += Math.PI * 2;
       m.g.rotation.y += dif * 0.15;
     });
@@ -4312,7 +4367,7 @@ const Iso3D = (() => {
         }
       }
       const sentado = cadeiraCasa && Math.hypot(v.x - CASA_VOCE[0], v.y - CASA_VOCE[1]) < 0.05;
-      if (sentado) { v.rot = -Math.PI / 2 + angFrente(mt.rot); voce.sentar(t, 0, 0.5); } else voce.parado(t, 0);
+      if (sentado) { v.rot = -Math.PI / 2 + angFrente(mt.rot); voce.sentar(t, 0, 0.5); voce.digitar(t, 0); voce.humor("focado"); } else { voce.parado(t, 0); voce.humor("feliz"); }   // v1.92: na mesa, digitando
     } else {
       let passo = 1.5 * dt;
       while (passo > 0 && v.i < v.pts.length - 1) {
@@ -4322,7 +4377,7 @@ const Iso3D = (() => {
         if (d <= passo) { v.x = tx; v.y = ty; v.i++; passo -= d; } else { v.x += dx / d * passo; v.y += dy / d * passo; passo = 0; }
       }
       v.fase += dt * 7;
-      voce.andar(v.fase);
+      voce.andar(v.fase); voce.humor("feliz");
       if (v.i >= v.pts.length - 1) v.pts = null;
     }
     let dif = v.rot - voce.g.rotation.y; while (dif > Math.PI) dif -= Math.PI * 2; while (dif < -Math.PI) dif += Math.PI * 2;
