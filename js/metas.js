@@ -50,7 +50,7 @@ const temVantagem = n => !!estado && !!estado.metas && estado.metas.nivel >= n;
 const precoMovel = def => Math.round(def.preco * (temVantagem(2) ? 0.9 : 1) * multGrupoMoveis() / 10) * 10;
 const multProcuraNivel = () => temVantagem(10) ? 1.05 : 1;
 const multCustoFilial = () => temVantagem(14) ? 0.9 : 1;
-const movelLiberado = def => !def.nivel || temVantagem(def.nivel);
+const movelLiberado = def => (!def.nivel || temVantagem(def.nivel)) && (!def.evento || (typeof temItemConta === 'function' && temItemConta(def.id)));
 
 function pagarPremioNivel(i) {
   const p = NIVEIS[i] && NIVEIS[i].premio;
@@ -108,6 +108,7 @@ function verificarConquistas() {
     toast(`Conquista desbloqueada: ${c.nome}`, c.icone);
   });
   if (typeof verificarTrofeus === 'function') { try { verificarTrofeus(); } catch (e) { console.warn('troféus', e); } }   // v1.73: troféus da conta (nunca derruba a tela)
+  if (typeof verificarEvento === 'function') { try { verificarEvento(); } catch (e) { console.warn('evento', e); } }   // v1.74: eventos sazonais
 }
 // Níveis: só celebra quando a tela está livre (chamado pelo loop)
 function verificarNivel(dt) {

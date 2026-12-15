@@ -195,6 +195,11 @@ const MOVEIS = [
   { id: 'snacksBebidas', nome: 'Máquina de snacks e latinhas', icone: '🥤', preco: 1400, w: 1, d: 1, segs: [] },
   { id: 'espresso', nome: 'Cafeteira espresso com moedor', icone: '☕', preco: 1500, w: 1, d: 1, segs: [] },
   { id: 'trofeuEstrela', nome: 'Troféu Estrela de Ouro', icone: '⭐', preco: 1800, w: 1, d: 1, segs: [] },
+  // v1.74 · exclusivos de evento: só aparecem para quem ganhou no evento (ficam na conta para sempre)
+  { id: 'arvoreNatal', nome: 'Árvore de Natal', icone: '🎄', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
+  { id: 'bonecoNeve', nome: 'Boneco de neve', icone: '⛄', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
+  { id: 'pilhaPresentes', nome: 'Pilha de presentes', icone: '🎁', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
+  { id: 'renaLuz', nome: 'Rena de luz', icone: '🦌', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
   // v1.64 · Pack Decoração (20 itens): plantas, luz, arte e coleção
   { id: 'monstera', nome: 'Costela-de-adão', icone: '🌿', preco: 220, w: 1, d: 1, segs: [] },
   { id: 'cactos', nome: 'Trio de cactos', icone: '🌵', preco: 140, w: 1, d: 1, segs: [] },

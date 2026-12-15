@@ -64,6 +64,8 @@ function normalizarConta(c) {
     criada: Number.isFinite(c.criada) ? c.criada : Date.now(),
     rev: Number.isFinite(c.rev) ? c.rev : 0,
     migrou: !!c.migrou,
+    itens: Array.isArray(c.itens) ? c.itens.filter(x => typeof x === 'string') : [],
+    eventos: c.eventos && typeof c.eventos === 'object' ? c.eventos : {},
   };
 }
 // junta o que está no jogo salvo (pode ter vindo da nuvem) com a cópia do aparelho: troféus e impérios somam,
@@ -76,14 +78,18 @@ function garantirConta() {
   Object.entries(velho.porTemporada).forEach(([k, l]) => { novo.porTemporada[k] = [...new Set([...(novo.porTemporada[k] || []), ...l])]; });
   novo.criada = Math.min(a.criada, b.criada);
   novo.migrou = a.migrou || b.migrou;
+  novo.itens = [...new Set([...a.itens, ...b.itens])];
+  Object.entries(velho.eventos).forEach(([k, v]) => { if (!novo.eventos[k]) novo.eventos[k] = v; });
   estado.conta = novo;
   try { localStorage.setItem(CONTA_KEY, JSON.stringify(novo)); } catch (e) {}
 }
 
-const pontosTrofeus = () => Object.keys(conta().trofeus).reduce((s, id) => { const t = TODOS_TROFEUS.find(x => x.id === id); return s + (t ? TROFEU_TIPOS[t.tipo].pts : 0); }, 0);
+const trofeuPorId = id => TODOS_TROFEUS.find(x => x.id === id) || (typeof TROFEUS_EVENTO !== "undefined" && TROFEUS_EVENTO.find(x => x.id === id));
+const pontosTrofeus = () => Object.keys(conta().trofeus).reduce((s, id) => { const t = trofeuPorId(id); return s + (t ? TROFEU_TIPOS[t.tipo].pts : 0); }, 0);
 const nivelTrofeus = () => 1 + Math.floor(pontosTrofeus() / TROFEUS_CFG.ptsPorNivel);
 const contagemTrofeus = tipo => TODOS_TROFEUS.filter(t => t.tipo === tipo && conta().trofeus[t.id]).length;
 const totalTrofeus = () => Object.keys(conta().trofeus).filter(id => TODOS_TROFEUS.some(t => t.id === id)).length;
+const trofeusDeEvento = () => typeof TROFEUS_EVENTO === "undefined" ? [] : TROFEUS_EVENTO.filter(t => conta().trofeus[t.id] || (eventoAtivo() && t.id.includes(eventoAtivo().id)));
 
 function ganharDiamantes(n, motivo) {
   if (!n) return;
@@ -201,6 +207,7 @@ function htmlTrofeus() {
     ${grupo('🏆 Platina', [TROFEU_PLATINA])}
     ${grupo(`🏛️ Impérios · ${Object.keys(c.imperios).length} de ${reis.length} ramos`, reis)}
     ${grupo('🎖️ Carreira', resto.slice().sort((a, b) => ordem[a.tipo] - ordem[b.tipo]))}
+    ${trofeusDeEvento().length ? grupo('📅 Eventos · só durante a temporada', trofeusDeEvento()) : ''}
     <h4>💎 Usar diamantes</h4>
     ${usos}
     <p class="sub-card">Mais usos chegam com os eventos: móveis e visuais exclusivos de temporada.</p>`;

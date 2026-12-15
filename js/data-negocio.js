@@ -47,7 +47,8 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   lanternaPedra: 0.05, totemMarca: 0.06, cavalete: 0.04, espelhoChao: 0.05, tapeteRedondo: 0.05, estanteEscada: 0.04, fonteZen: 0.06,
   cristaleira: 0.06, mastroBandeira: 0.04, carrinhoBar: 0.05, telescopio: 0.05, mesaXadrez: 0.04,
   // v1.64: itens das v1.38 e v1.45 que não contavam no ambiente da loja
-  oliveira: 0.05, bancoJardim: 0.03, posteJardim: 0.03, arcade: 0.04, robo: 0.07, adega: 0.06, chesterfield: 0.08, mesaMarmore: 0.06, trofeuEstrela: 0.06, geladeiraRetro: 0.03 };
+  oliveira: 0.05, bancoJardim: 0.03, posteJardim: 0.03, arcade: 0.04, robo: 0.07, adega: 0.06, chesterfield: 0.08, mesaMarmore: 0.06, trofeuEstrela: 0.06, geladeiraRetro: 0.03,
+  arvoreNatal: 0.06, bonecoNeve: 0.05, pilhaPresentes: 0.05, renaLuz: 0.07 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };

@@ -61,6 +61,7 @@ const Iso3D = (() => {
     aro: compartilhar(new T3.TorusGeometry(0.048, 0.01, 6, 16)),
     anelLuz: compartilhar(new T3.TorusGeometry(0.2, 0.028, 8, 32)),
     plano: compartilhar(new T3.PlaneGeometry(1, 1)),
+    pico: compartilhar(new T3.ConeGeometry(1, 1, 20)),   // v1.74: cone de ponta (pinheiro)
   };
 
   const corViva = cor => { const c = new T3.Color(cor), h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(1, h.s * 1.18 + 0.04), Math.min(0.92, h.l * 1.03)); return c; };   // v1.47: móveis com cor mais viva
@@ -2307,6 +2308,65 @@ const Iso3D = (() => {
       C(0.5, 0.46, 0.95, 0.34, 0.09, '#c98f1a', { ...ouro, emisI: 0.15, geo: geoFigura('engrenagem'), deitadoV: true });
       const estrela = C(0.5, 0.6, 0.95, 0.28, 0.12, '#ffe07a', { ...ouro, emis: 0x9a7000, emisI: 0.4, geo: geoFigura('estrela'), deitadoV: true });
       animar.push(() => { estrela.material.emissiveIntensity = 0.4 + Math.sin(t * 2.5) * 0.2; });
+    },
+    // ---------- v1.74 · Natal (exclusivos de evento) ----------
+    arvoreNatal({ C, S }) {   // pinheiro com bolas, fita de luz e estrela no topo
+      C(0.5, 0.5, 0, 0.17, 0.16, '#b3262e', { rough: 0.5 });
+      C(0.5, 0.5, 0.16, 0.05, 0.14, '#5b4030', { rough: 0.9 });
+      const verde = { geo: GEO.pico, rough: 0.75 };
+      C(0.5, 0.5, 0.26, 0.38, 0.5, '#1f6b3f', verde);
+      C(0.5, 0.5, 0.58, 0.3, 0.44, '#24784a', verde);
+      C(0.5, 0.5, 0.88, 0.21, 0.42, '#2b8a55', verde);
+      const bolas = ['#e63946', '#ffd54a', '#4cc9f0', '#f8f9fa', '#e63946', '#c77dff', '#ffd54a', '#4cc9f0'];
+      [[0.25, 0.33], [0.7, 0.36], [0.45, 0.4], [0.62, 0.62], [0.36, 0.66], [0.55, 0.9], [0.42, 0.94], [0.66, 0.31]].forEach(([a, z], i) => {
+        const raio = 0.36 - (z - 0.26) * 0.42, ang = a * Math.PI * 4 + i;
+        S(0.5 + Math.cos(ang) * raio * 0.82, 0.5 + Math.sin(ang) * raio * 0.82, z, 0.038, bolas[i], { metal: 0.5, rough: 0.25, emis: new T3.Color(bolas[i]).getHex(), emisI: 0.25 });
+      });
+      for (let i = 0; i < 14; i++) {   // fio de luzinhas em espiral
+        const z = 0.3 + i * 0.065, raio = Math.max(0.05, 0.36 - (z - 0.26) * 0.43), ang = i * 1.1;
+        S(0.5 + Math.cos(ang) * raio * 0.9, 0.5 + Math.sin(ang) * raio * 0.9, z, 0.016, '#fff3b0', { emis: 0xffe08a, emisI: 1.2, sombra: false });
+      }
+      C(0.5, 0.5, 1.34, 0.1, 0.035, '#ffd54a', { metal: 0.8, rough: 0.2, emis: 0xb08a00, emisI: 0.8, geo: geoFigura('estrela'), deitadoV: true });
+    },
+    bonecoNeve({ B, C, S }) {   // boneco de neve com cartola, cachecol e nariz de cenoura
+      const neve = { rough: 0.95 };
+      S(0.5, 0.5, 0.2, 0.2, '#f4f8fb', neve);
+      S(0.5, 0.5, 0.52, 0.15, '#f7fafc', neve);
+      S(0.5, 0.5, 0.78, 0.11, '#fbfdff', neve);
+      C(0.5, 0.5, 0.63, 0.135, 0.05, '#d62828', { rough: 0.8 });                 // cachecol
+      B(0.58, 0.6, 0.5, 0.05, 0.03, 0.14, '#d62828', { rough: 0.8 });
+      C(0.5, 0.5, 0.87, 0.13, 0.015, '#1d1f24');                                 // aba da cartola
+      C(0.5, 0.5, 0.88, 0.08, 0.14, '#1d1f24');
+      C(0.5, 0.5, 0.9, 0.082, 0.03, '#d62828');
+      S(0.5, 0.61, 0.78, 0.022, '#ff8c1a', { sy: 2.4 });                          // nariz
+      [[0.46, 0.83], [0.54, 0.83]].forEach(([u, z]) => S(u, 0.6, z, 0.014, '#111'));
+      [0.46, 0.53, 0.6].forEach(z => S(0.5, 0.645, z, 0.016, '#111'));
+      [[0.3, 0.2], [0.7, -0.2]].forEach(([u, r]) => { const b = B(u - 0.1, 0.48, 0.55, 0.2, 0.02, 0.02, '#5b4030'); b.rotation.z = r * 2; });
+    },
+    pilhaPresentes({ B }) {   // pilha de presentes com laços
+      const caixas = [[0.12, 0.14, 0, 0.42, 0.38, 0.3, '#d62828', '#ffd54a'], [0.52, 0.2, 0, 0.34, 0.34, 0.24, '#2b8a55', '#f8f9fa'],
+        [0.2, 0.55, 0, 0.3, 0.3, 0.22, '#3a86ff', '#ffd54a'], [0.56, 0.58, 0, 0.3, 0.3, 0.34, '#f8f9fa', '#d62828'],
+        [0.2, 0.18, 0.3, 0.3, 0.28, 0.2, '#c77dff', '#f8f9fa'], [0.6, 0.62, 0.34, 0.22, 0.22, 0.16, '#ffd54a', '#d62828']];
+      caixas.forEach(([u, v, z, lu, lv, h, cor, fita]) => {
+        B(u, v, z, lu, lv, h, cor, { rough: 0.55 });
+        B(u + lu / 2 - 0.02, v - 0.003, z - 0.001, 0.04, lv + 0.006, h + 0.006, fita, { rough: 0.4 });
+        B(u - 0.003, v + lv / 2 - 0.02, z - 0.001, lu + 0.006, 0.04, h + 0.006, fita, { rough: 0.4 });
+        B(u + lu / 2 - 0.05, v + lv / 2 - 0.05, z + h, 0.1, 0.1, 0.04, fita, { rough: 0.4 });
+      });
+    },
+    renaLuz({ B, C, S }) {   // rena de fios de luz, como as de jardim
+      const luz = { emis: 0xfff0c0, emisI: 0.9, rough: 0.4 };
+      B(0.22, 0.42, 0.42, 0.52, 0.18, 0.2, '#fff6dc', luz);                     // corpo
+      [[0.26, 0.44], [0.26, 0.56], [0.66, 0.44], [0.66, 0.56]].forEach(([u, v]) => C(u, v, 0, 0.022, 0.43, '#fff6dc', luz));
+      const pescoco = B(0.64, 0.45, 0.58, 0.1, 0.1, 0.24, '#fff6dc', luz); pescoco.rotation.z = -0.4;
+      B(0.7, 0.44, 0.8, 0.2, 0.12, 0.12, '#fff6dc', luz);                        // cabeça
+      S(0.92, 0.5, 0.85, 0.035, '#ff3b3b', { emis: 0xff2020, emisI: 1.2 });      // nariz vermelho
+      [[0.72, 0.46], [0.72, 0.54]].forEach(([u, v]) => {
+        C(u, v, 0.92, 0.012, 0.2, '#e9d8a6', luz);
+        const g = C(u - 0.04, v, 1.04, 0.01, 0.12, '#e9d8a6', luz); g.rotation.z = 0.8;
+      });
+      C(0.18, 0.5, 0.56, 0.03, 0.08, '#fff6dc', luz);                            // rabinho
+      B(0.2, 0.36, 0, 0.62, 0.3, 0.02, '#e8eef2', { rough: 0.95 });              // montinho de neve
     },
     // ---------- v1.38 · Pack Variado ----------
     ilhaCozinha({ B, C, L, D: P }) {   // ilha com tampo claro, fogão por indução e duas banquetas na frente

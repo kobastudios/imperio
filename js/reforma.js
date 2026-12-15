@@ -306,7 +306,7 @@ const MOVEIS_TRABALHO = new Set(['mesa', 'cadeira', 'estacao', 'reuniao', 'estan
 let catObra = 'tudo', buscaObra = '';
 function catMovel(m) {
   if (m.divisoria) return 'paredes';
-  if (m.fundador || m.nivel) return 'especiais';
+  if (m.fundador || m.nivel || m.evento) return 'especiais';
   if (MOVEIS_TRABALHO.has(m.id)) return 'trabalho';
   const o = estado.segmento && op();
   if ((o && o.servico[m.id]) || (!categoriaBem(m.id) && Object.values(OPERACAO).some(x => x.servico[m.id]))) return 'atendimento';
@@ -326,7 +326,7 @@ function filtrarBusca(lista) {
 function htmlMoveis() {
   const seg = estado.segmento;
   if (catObra === 'rec' && !seg) catObra = 'tudo';
-  const todos = MOVEIS.filter(m => !m.fixa && (!m.exclusivo || m.exclusivo === seg));   // v1.51: exclusivo só no catálogo do ramo
+  const todos = MOVEIS.filter(m => !m.fixa && (!m.exclusivo || m.exclusivo === seg) && (!m.evento || movelLiberado(m) || (typeof eventoAtivo === 'function' && eventoAtivo() && eventoAtivo().tema === m.evento)));   // v1.74: de evento só se ganhou ou se o evento está no ar   // v1.51: exclusivo só no catálogo do ramo
   const cats = CATS_MOVEIS.filter(c => c.id !== 'rec' || seg).map(c => ({ ...c, n: todos.filter(m => noFiltro(m, c.id, seg)).length })).filter(c => c.n);
   const chips = `<div class="obra-cats" role="tablist">${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
     <input type="search" class="campo obra-busca" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
@@ -342,7 +342,7 @@ function htmlMoveis() {
       const semGente = !bloqueado && !travaNivel && semGenteParaMovel(m.id);
       const rec = m.segs.includes(seg);
       return `<button data-nome="${esc(semAcento(m.nome))}" class="item-movel ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
-        ${m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
+        ${m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}🎄 Natal</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
         <span class="item-icone">${m.icone}</span>
         <span class="item-nome">${m.nome}</span>
         <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b>${categoriaBem(m.id) ? ` <span class="item-bem" title="Bem-estar da equipe: ${categoriaBem(m.id).nome}">💚</span>` : ''}${seg && precisaOperador(m.id) ? ` <span class="item-bem" title="Só atende com alguém operando: você, um funcionário ou um freelancer">👤${semGente ? ' contrate antes' : ''}</span>` : ''}</span>
@@ -407,6 +407,7 @@ function concluirReforma() {
 function iniciarColocacao(tipo, original = null) {
   const def = defMovel(tipo);
   if (!original && def.fundador && !Fundador.ativo()) { abrirFundador(); return; }
+  if (!original && def.evento && !movelLiberado(def)) { if (typeof abrirEvento === 'function') abrirEvento(); else toast('Prêmio de evento', '🔒'); return; }
   if (!original && !movelLiberado(def)) { toast(`Prêmio do nível ${def.nivel}: ${NIVEIS[def.nivel].nome}`, '🔒'); return; }
   if (!original && semGenteParaMovel(tipo)) { avisoSemGente(def); return; }
   if (!original && precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }

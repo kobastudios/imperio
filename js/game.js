@@ -196,6 +196,7 @@ function renderBarra() {
     <button class="ferramenta ${destaqueMkt ? 'destaque' : ''}" id="b-marketing" ${eqOk ? '' : 'disabled title="Abra o CNPJ primeiro"'}><span>📣</span>Marketing${nMkt ? `<em>${nMkt} no ar</em>` : ''}</button>
     <button class="ferramenta ${destaqueExp ? 'destaque' : ''}" id="b-expansao" ${n.aberto ? '' : 'disabled title="Inaugure o negócio primeiro"'}><span>🏙️</span>Expansão${estado.filiais.length ? `<em>${estado.filiais.length} filial(is)</em>` : ''}</button>
     ${temVantagem(8) || franquiasLiberadas() ? `<button class="ferramenta" id="b-imperio"><span>🌎</span>Império${unidadesRegionais() ? `<em>${unidadesRegionais()} un.</em>` : ''}</button>` : ''}
+    ${typeof eventoAtivo === 'function' && eventoAtivo() && estado.negocio.aberto ? `<button class="ferramenta ferramenta-evento" id="b-evento"><span>${eventoAtivo().icone}</span>Natal<em>${eventoAtivo().moeda} ${estado.conta && estado.conta.eventos && estado.conta.eventos[eventoAtivo().id] ? estado.conta.eventos[eventoAtivo().id].pts : 0}</em></button>` : ''}
     ${estado.rivais && estado.rivais.lista.length ? `<button class="ferramenta" id="b-rivais"><span>🥊</span>Rivais${rivaisAtivos().length ? `<em>${rivaisAtivos().length} na briga</em>` : ''}</button>` : ''}
     <button class="ferramenta ${!ativo && !estado.metas.zerou ? 'destaque' : ''}" id="b-metas"><span>🏆</span>Metas<em>nível ${estado.metas.nivel}</em></button>`;
   $('b-reforma').onclick = () => obraAberta ? fecharObra() : abrirObra();
@@ -209,6 +210,7 @@ function renderBarra() {
   $('b-metas').onclick = () => { if (obraAberta) fecharObra(); abrirMetas(); };
   if ($('b-imperio')) $('b-imperio').onclick = () => { if (obraAberta) fecharObra(); abrirImperio(); };
   if ($('b-rivais')) $('b-rivais').onclick = () => { if (obraAberta) fecharObra(); abrirRivais(); };
+  if ($('b-evento')) $('b-evento').onclick = () => { if (obraAberta) fecharObra(); abrirEvento(); };
 }
 
 function bolha(id, icone, rotulo, valor, cor) {

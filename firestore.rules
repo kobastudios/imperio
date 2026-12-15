@@ -155,5 +155,24 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if false;
     }
+    // ---------- v1.74: eventos sazonais (Natal, Páscoa...) ----------
+    // cada evento só aceita pontos enquanto está no ar (pelo relógio do servidor). Para um evento novo, acrescente uma linha aqui.
+    function eventoNoAr(evento) {
+      return (evento == 'natal2026' && request.time < timestamp.date(2026, 12, 27) + duration.value(3, 'h'));
+    }
+    match /eventos/{evento}/placar/{uid} {
+      allow read: if true;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if logadoComo(uid) && eventoNoAr(evento)
+        && request.resource.data.keys().hasOnly(['apelido', 'pontos', 'icone', 'nivel', 'atualizado'])
+        && request.resource.data.apelido is string
+        && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
+        && request.resource.data.pontos is int && request.resource.data.pontos >= 0 && request.resource.data.pontos <= 2000
+        && request.resource.data.icone is string && request.resource.data.icone.size() <= 8
+        && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
+        && request.resource.data.atualizado is timestamp
+        // os pontos só sobem
+        && (resource == null || request.resource.data.pontos >= resource.data.pontos);
+    }
   }
 }
