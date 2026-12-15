@@ -29,11 +29,19 @@
   --fonte-titulo: Georgia, "Noto Serif", "Times New Roman", serif;
 }
 
+/* v1.80: cidade em camadas (prédios + janelas acesas) e céu que segue a hora do dia (js/ceu.js) */
+:root {
+  --ceu-topo: #1a2a4a; --ceu-base: #2a3f6b;
+  --skyline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%23111b33' d='M0 220V150h40v-40h30v40h20V90h45v60h25v-30h35V70h40v80h30v-50h25v50h40V60h20V40h30v20h20v90h35v-70h45v70h25v-40h30v40h40V80h35v70h20v-30h40v30h30V50h45v100h25v-60h35v60h30v-35h40v35h20V75h40v75h35v-50h30v50h25V95h45v55h30v-25h35v25h40V70h30v80h20v-40h40v40h30V100h40v120z'/%3E%3C/svg%3E");
+  --luzes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cg fill='%23f2cf7a'%3E%3Crect x='100' y='100' width='6' height='8'/%3E%3Crect x='112' y='120' width='6' height='8'/%3E%3Crect x='215' y='85' width='6' height='8'/%3E%3Crect x='227' y='105' width='6' height='8'/%3E%3Crect x='395' y='70' width='6' height='8'/%3E%3Crect x='395' y='95' width='6' height='8'/%3E%3Crect x='407' y='120' width='6' height='8'/%3E%3Crect x='610' y='95' width='6' height='8'/%3E%3Crect x='622' y='120' width='6' height='8'/%3E%3Crect x='740' y='110' width='6' height='8'/%3E%3Crect x='830' y='65' width='6' height='8'/%3E%3Crect x='842' y='90' width='6' height='8'/%3E%3Crect x='960' y='105' width='6' height='8'/%3E%3Crect x='1060' y='85' width='6' height='8'/%3E%3Crect x='1072' y='110' width='6' height='8'/%3E%3C/g%3E%3C/svg%3E");
+}
 body {
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%23111b33' d='M0 220V150h40v-40h30v40h20V90h45v60h25v-30h35V70h40v80h30v-50h25v50h40V60h20V40h30v20h20v90h35v-70h45v70h25v-40h30v40h40V80h35v70h20v-30h40v30h30V50h45v100h25v-60h35v60h30v-35h40v35h20V75h40v75h35v-50h30v50h25V95h45v55h30v-25h35v25h40V70h30v80h20v-40h40v40h30V100h40v120z'/%3E%3Cg fill='%23e8c979' opacity='.35'%3E%3Crect x='100' y='100' width='6' height='8'/%3E%3Crect x='112' y='120' width='6' height='8'/%3E%3Crect x='215' y='85' width='6' height='8'/%3E%3Crect x='227' y='105' width='6' height='8'/%3E%3Crect x='395' y='70' width='6' height='8'/%3E%3Crect x='395' y='95' width='6' height='8'/%3E%3Crect x='610' y='95' width='6' height='8'/%3E%3Crect x='622' y='120' width='6' height='8'/%3E%3Crect x='830' y='65' width='6' height='8'/%3E%3Crect x='842' y='90' width='6' height='8'/%3E%3Crect x='1060' y='85' width='6' height='8'/%3E%3C/g%3E%3C/svg%3E") bottom / 100% 30% no-repeat,
-    radial-gradient(ellipse at 50% 35%, #2a3f6b 0%, #1a2a4a 45%, #0f1930 100%);
+    var(--luzes-vis, none) bottom / 100% 30% no-repeat,
+    var(--skyline) bottom / 100% 30% no-repeat,
+    linear-gradient(180deg, var(--ceu-topo) 0%, var(--ceu-base) 75%);
 }
+body.noite { --luzes-vis: var(--luzes); }
 h1, h2, h3, .hud-nome, .obra-topo h2, .card h2 { font-family: var(--fonte-titulo); font-weight: 700; letter-spacing: .005em; }
 
 /* ---------- ícones de traço (js/icones.js) ---------- */
@@ -108,3 +116,4 @@ h1, h2, h3, .hud-nome, .obra-topo h2, .card h2 { font-family: var(--fonte-titulo
   .bolha strong { font-family: var(--fonte); font-weight: 700; font-size: .78rem; letter-spacing: -.02em; }
   .bolha-icone { font-size: .8rem; }
 }
+.toast > span:first-child:has(> .ic-txt:empty) { display: none; }

@@ -122,6 +122,7 @@ function tickNegocio(dt) {
   if (typeof atualizarRotinas === "function") atualizarRotinas(dt * mult);
   atualizarBolhas(dt);
   if (Iso.hora) Iso.hora(emJogo() && n.aberto ? n.progressoDia : 0.35);
+  if (typeof atualizarCeu === "function") atualizarCeu(emJogo() && n.aberto ? n.progressoDia : 0.35);   // v1.80: céu segue a hora
   if (pausado) return;
 
   if (!diaAtual) iniciarDia();

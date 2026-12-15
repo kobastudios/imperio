@@ -119,7 +119,7 @@ const svgIcone = (nome, classe = '') => ICONES[nome]
 const ICONES_FORA = '.dialogo, .retrato, .celular-ui, .cel-msgs, textarea, input, select, script, style, svg, canvas, [data-emoji]';
 const RE_EMOJI = /(\p{Extended_Pictographic}|[★✕☰▶⏸])(️|‍\p{Extended_Pictographic}️?|\p{Emoji_Modifier})*/gu;
 // onde um emoji sem ícone some (botões, abas, títulos, rótulos): o texto já diz o que é
-const ICONES_CROMO = 'button, h1, h2, h3, h4, label, summary, th, .aba, .bolha, .ferramenta, .hud, .abas, .obra-topo, .chip-ef';
+const ICONES_CROMO = 'button, h1, h2, h3, h4, label, summary, th, .aba, .bolha, .ferramenta, .hud, .abas, .obra-topo, .chip-ef, .toast > span:first-child';
 
 const TEM_EMOJI = new RegExp(RE_EMOJI.source, 'u');
 const escIcone = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -129,17 +129,20 @@ function trocarEmojisNo(no) {
   const pai = no.parentElement;
   if (!pai || pai.closest(ICONES_FORA)) return;
   const cromo = !!pai.closest(ICONES_CROMO);
+  // v1.80: emoji que abre a linha (a fórmula "emoji + frase") vira ícone ou sai; no meio do texto ele fica
+  const abreLinha = !no.previousSibling && /^\s*$/.test(pai.textContent.slice(0, pai.textContent.indexOf(texto)));
   let mudou = false;
-  const html = escIcone(texto).replace(RE_EMOJI, e => {
+  const html = escIcone(texto).replace(RE_EMOJI, (e, _a, _b, off) => {
+    const noInicio = abreLinha && !escIcone(texto).slice(0, off).trim();
     const nome = EMOJI_ICONE[e] || EMOJI_ICONE[e.replace(/️/g, '')];
     if (nome) { mudou = true; return svgIcone(nome); }
-    if (cromo) { mudou = true; return ''; }
+    if (cromo || noInicio) { mudou = true; return ''; }
     return e;
   });
   if (!mudou) return;
   const span = document.createElement('span');
   span.className = 'ic-txt';
-  span.innerHTML = cromo ? html.replace(/^\s+/, '') : html;
+  span.innerHTML = cromo || abreLinha ? html.replace(/^\s+/, '') : html;
   no.replaceWith(span);
 }
 function iconizar(raiz) {
