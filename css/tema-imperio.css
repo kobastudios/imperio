@@ -324,3 +324,22 @@ body.noite { background:
 .sz-premio.ganho { border-color: #7fcf6a; background: #f0faea; box-shadow: 0 2px 0 #7fcf6a; }
 .sz-premio.ganho .szp-ic { background: linear-gradient(180deg, #b6eaa6, #7fcf6a); }
 .sz-trilha + .sub-card { font-size: .76rem; margin-top: .5rem; opacity: .85; }
+
+/* v1.90: contorno nítido. O -webkit-text-stroke "come" a letra grossa e borra em tamanho de botão;
+   no lugar, um contorno feito de sombras em 8 direções + a sombra de baixo (fica igual em todo celular) */
+:root { --contorno-txt: 1.5px 0 0 var(--traco), -1.5px 0 0 var(--traco), 0 1.5px 0 var(--traco), 0 -1.5px 0 var(--traco),
+  1px 1px 0 var(--traco), -1px -1px 0 var(--traco), 1px -1px 0 var(--traco), -1px 1px 0 var(--traco), 0 3px 0 var(--traco); }
+.card h2, .obra-topo h2, .hud-nome, .hud-nivel, .btn-primario, .btn-azul, .btn-perigo, .btn-instalar, .entregas-titulo {
+  -webkit-text-stroke: 0; text-shadow: var(--contorno-txt); letter-spacing: .03em;
+}
+.btn.btn-primario, .btn.btn-azul, .btn.btn-perigo, .btn.btn-instalar, .btn-mini.btn-primario, .btn-mini.btn-azul, .btn-mini.btn-perigo { color: #fff; }   /* a regra .btn {marinho} vinha depois e deixava a letra escura + contorno escuro = borrão */
+.btn-primario, .btn-azul, .btn-perigo, .btn-instalar { font-size: 1.05rem; }
+.btn-mini.btn-primario, .btn-mini.btn-azul, .btn-mini.btn-perigo { font-size: .85rem; }
+/* ícone dentro do botão vira um selo dourado redondo */
+.btn-primario > .ic:first-child, .btn-azul > .ic:first-child, .btn-perigo > .ic:first-child,
+.btn-primario > .ic-txt > .ic:first-child, .btn-azul > .ic-txt > .ic:first-child, .btn-perigo > .ic-txt > .ic:first-child {
+  width: 1.55em; height: 1.55em; padding: .22em; margin-right: .35em; vertical-align: -.42em; border-radius: 50%;
+  background: linear-gradient(180deg, #ffe58a, #e8b52e); border: 2px solid var(--traco); color: var(--traco); stroke-width: 2.6; box-sizing: border-box;
+  box-shadow: 0 2px 0 var(--traco);
+}
+.btn-mini > .ic:first-child, .btn-mini > .ic-txt > .ic:first-child { width: 1.35em; height: 1.35em; padding: .18em; }
