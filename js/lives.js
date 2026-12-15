@@ -131,9 +131,9 @@ function terminarLive(l) {
   lv().historico.unshift(res);
   lv().historico = lv().historico.slice(0, 8);
   for (let i = 0; i < Math.min(4, vendas); i++) setTimeout(() => bolhaEmMovel(`📱 ${o.venda} +${fmt(preco)}`), i * 350);
-  registrar(`🔴 Live "${f.nome}": ${pessoas} pessoas assistiram, ${vendas} venda(s) (${fmt(receita)}), +${novosVis} seguidores.`);
-  toast(`Live encerrada: ${pessoas} assistindo · ${vendas} venda(s) · ${fmt(receita)} · +${novosVis} seguidores`, '🔴');
-  if (atrasados) toast(`${atrasados} pedido(s) da live não couberam na capacidade da equipe. Clientes reclamaram!`, '📦');
+  registrar(`🔴 Live "${f.nome}": ${pessoas} pessoas assistiram, ${pl(vendas, 'venda')} (${fmt(receita)}), +${novosVis} seguidores.`);
+  toast(`Live encerrada: ${pessoas} assistindo · ${pl(vendas, 'venda')} · ${fmt(receita)} · +${novosVis} seguidores`, '🔴');
+  if (atrasados) toast(`${pl(atrasados, 'pedido')} da live não couberam na capacidade da equipe. Clientes reclamaram!`, '📦');
   if (lv().historico.length === 1) stat('primeiraLive', true);
   render();
 }
@@ -160,7 +160,7 @@ function htmlLives() {
   const limiteLive = Math.max(1, Math.round(capacidade().efetiva * LIVE.capacidade));
   const fmtPrev = f => {
     const p = previsaoLive(f), v = Math.min(p.vendas, limiteLive), sobra = p.vendas - v;
-    return `👀 ≈${num(gente(p.espect))} assistindo · 🛒 ≈${num(v)} venda(s) · ${fmt(p.vendas ? p.receita * v / p.vendas : 0)}${sobra >= 1 ? ` · 📦 ≈${num(sobra)} pedido(s) a mais que a equipe aguenta` : ''}`;
+    return `👀 ≈${num(gente(p.espect))} assistindo · 🛒 ≈${pl(num(v), 'venda')} · ${fmt(p.vendas ? p.receita * v / p.vendas : 0)}${sobra >= 1 ? ` · 📦 ≈${pl(num(sobra), 'pedido')} a mais que a equipe aguenta` : ''}`;
   };
   const estadoAtual = l && l.fase === 1 ? '<div class="aviso aviso-live">🔴 AO VIVO agora! As vendas entram quando a live terminar.</div>'
     : l && l.fase === 0 ? `<div class="aviso aviso-info">🔴 ${defFormato(l.formato).icone} ${defFormato(l.formato).nome} marcada para hoje às 18h. <button class="btn-mini" id="live-cancelar">Desmarcar</button></div>`

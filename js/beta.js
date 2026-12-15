@@ -133,7 +133,7 @@ function resumoBeta() {
   const linhaPartida = p => `${nomeSeg(p.neg)} · ${nomeDif(p.dif)} · dia ${p.dia} · nível ${p.nivel} · ${hm(p.s)} de jogo`;
   const fins = { falencia: 'faliu', trocou: 'recomeçou', apagou: 'apagou o save' };
   const linhas = [
-    `🧪 Beta #${beta.id} · ${beta.sessoes} sessões em ${beta.datas.length} dia(s) diferentes (${dataCurta(beta.datas[0])} a ${dataCurta(beta.datas[beta.datas.length - 1])}) · ${hm(total)} jogando`,
+    `🧪 Beta #${beta.id} · ${beta.sessoes} sessões em ${pl(beta.datas.length, 'dia')} diferentes (${dataCurta(beta.datas[0])} a ${dataCurta(beta.datas[beta.datas.length - 1])}) · ${hm(total)} jogando`,
     `Velocidade: ⏸ ${pct(beta.vel[0])} · ▶ ${pct(beta.vel[1])} · ▶▶ ${pct(beta.vel[2])} · ▶▶▶ ${pct(beta.vel[3])} · ⏩ ${pct(beta.vel[4] || 0)}`,
   ];
   if (atual) {

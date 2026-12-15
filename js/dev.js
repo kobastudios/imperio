@@ -113,6 +113,6 @@ document.addEventListener('click', e => {
   const agora = Date.now();
   toquesVersao = agora - tToque < 800 ? toquesVersao + 1 : 1; tToque = agora;
   if (toquesVersao >= 7) { toquesVersao = 0; abrirPainelDev(telaTitulo); }
-  else if (toquesVersao >= 4) toast(`Mais ${7 - toquesVersao} toque(s) para o painel do desenvolvedor`, '🛠️');
+  else if (toquesVersao >= 4) toast(`Mais ${pl(7 - toquesVersao, 'toque')} para o painel do desenvolvedor`, '🛠️');
 });
 window.addEventListener('load', () => { if (location.hash === '#dev') setTimeout(() => abrirPainelDev(naTitulo ? telaTitulo : null), 1500); });

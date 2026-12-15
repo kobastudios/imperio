@@ -139,7 +139,7 @@ function fecharMesFranquias(detalhes) {
       toast(`Franquia de ${t.nome} fechou`, '😟');
     }
   });
-  if (total) detalhes.push({ icone: '🤝', nome: `Royalties de ${i.rede.length} franquia(s)`, valor: total });
+  if (total) detalhes.push({ icone: '🤝', nome: `Royalties de ${pl(i.rede.length, 'franquia')}`, valor: total });
   if (manchas) {
     const perda = Math.min(3, manchas);
     mudarRep(-perda);
@@ -245,7 +245,7 @@ function htmlFranquias() {
     <div class="ben-card"><span class="ben-icone">📣</span>
       <div class="ben-info"><strong>Fundo de marketing: ${pct(c.fundo)}</strong><small>Propaganda conjunta paga pelos franqueados: mais procura para toda a rede, inclusive a sua loja. Hoje: +${Math.round(bonusFundo() * 100)}% de procura.</small></div>
       <span class="imp-botoes"><button class="btn-mini" data-contrato="fundo:-1" ${c.fundo <= 0 ? 'disabled' : ''}>−</button><button class="btn-mini" data-contrato="fundo:1" ${c.fundo >= FRANQUIA.fundoMax ? 'disabled' : ''}>+</button></span></div>
-    <p class="sub-card">Com esse contrato chegam ≈${candidatosPorMes().toFixed(1).replace('.', ',')} candidato(s) por mês. Quem já assinou mantém o contrato que assinou.</p>
+    <p class="sub-card">Com esse contrato chegam ≈${pl(candidatosPorMes().toFixed(1).replace('.', ','), 'candidato')} por mês. Quem já assinou mantém o contrato que assinou.</p>
     <h4>🙋 Candidatos</h4>
     ${candidatos || '<p class="sub-card">Novos candidatos chegam a cada fechamento de mês.</p>'}
     ${vagas ? '' : '<div class="aviso">Sem vaga livre: libere novas cidades em 🗺️ Regiões para receber mais franqueados.</div>'}

@@ -1,3 +1,6 @@
+// v1.91: plural de verdade nos textos ("1 cliente", "3 clientes") no lugar de "cliente(s)". Fica no primeiro script: os dados já usam.
+const pl = (n, palavra, plural = palavra + 's') => `${n} ${Number(String(n).replace(/\./g, '').replace(',', '.')) === 1 ? palavra : plural}`;
+
 // =============================================================
 //  ÍCONES (v1.79): um traço só, desenhados para o jogo (24×24).
 //  Os emojis da interface (botões, títulos, abas, números do topo)

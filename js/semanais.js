@@ -149,7 +149,7 @@ function htmlSemanais() {
     let estadoTxt, pct;
     if (m.feita) { estadoTxt = '✅ Cumprida'; pct = 100; }
     else if (m.falhou) { estadoTxt = '❌ Não deu desta vez'; pct = 0; }
-    else if (def.manter) { estadoTxt = `Mantendo ✓ · ${r} dia(s)`; pct = Math.round((SEMANA_DIAS - r) / SEMANA_DIAS * 100); }
+    else if (def.manter) { estadoTxt = `Mantendo · ${r === 1 ? 'falta 1 dia' : `faltam ${r} dias`}`; pct = Math.round((SEMANA_DIAS - r) / SEMANA_DIAS * 100); }
     else { estadoTxt = `${fmtV(def, m.prog)} / ${fmtV(def, m.alvo)}`; pct = Math.min(100, Math.round(m.prog / m.alvo * 100)); }
     // v1.84: ícone sempre no mesmo lugar, barra com o número dentro e prêmio num selo à direita
     const nomeIc = typeof EMOJI_ICONE !== 'undefined' && (EMOJI_ICONE[def.icone] || EMOJI_ICONE[String(def.icone).replace(/\uFE0F/g, '')]);

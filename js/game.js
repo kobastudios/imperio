@@ -675,7 +675,7 @@ function telaLista() {
         </select>
       </label>
       <label class="check"><input type="checkbox" id="cabe"> Só o que cabe no meu caixa</label>
-      <span class="contagem">${lista.length} segmento(s)</span>
+      <span class="contagem">${pl(lista.length, 'segmento')}</span>
     </div>
     <div class="grade">${lista.map(cartaoSegmento).join('')}</div>`;
   lc.scrollTop = 0;

@@ -170,7 +170,7 @@ function batida(det, rel) {
   g.suspeita = 35;
   mudarRep(-15);
   det.push({ icone: '🚨', nome: 'Multa da operação policial', valor: -multa });
-  registrar(`🚨 Operação policial: ${fechados.join(', ')} fechado(s). Multa de ${fmt(multa)} e −15 de reputação.`);
+  registrar(`🚨 Operação policial: ${pl(fechados.join(', '), 'fechado')}. Multa de ${fmt(multa)} e −15 de reputação.`);
   estado.mensagens.push({ de: 'Tio Ernesto', texto: `Vi no jornal: "Operação pega esquema ligado ao ${nomeGrupo()}". Eu avisei, viu? Dinheiro fácil sai caro. Agora é pagar a multa (${fmt(multa)}), limpar o nome e trabalhar direito. 😔` });
   estado.naoLidas++;
   toast(`🚨 Batida policial! Multa de ${fmt(multa)}`, '🚔');

@@ -29,7 +29,7 @@ const unidadesNaCamada = id => estado.imperio ? unidadesCamada(defCamada(id)) : 
 const fat = (texto, alvo) => ({ texto, atual: () => faturamentoRecorde(), alvo, dinheiro: true });
 const rep = alvo => ({ texto: `Reputação ${alvo}`, atual: () => estado.reputacao, alvo });
 const filiais = alvo => ({ texto: `Ter ${alvo} filia${alvo > 1 ? 'is' : 'l'} na cidade`, atual: () => estado.filiais.length, alvo });
-const camada = (id, alvo, nome) => ({ texto: `${alvo} unidade(s) em ${nome}`, atual: () => unidadesNaCamada(id), alvo });
+const camada = (id, alvo, nome) => ({ texto: `${pl(alvo, 'unidade')} em ${nome}`, atual: () => unidadesNaCamada(id), alvo });
 const franquias = alvo => ({ texto: `${alvo} franquias vendidas`, atual: () => estado.imperio ? estado.imperio.franquias : 0, alvo });
 // v1.78: ramos de pouca procura e ticket alto (energia solar, software, consultoria) atendem poucos clientes por mês;
 // a meta de clientes encolhe junto com a procura do ramo (fator mínimo 10%), em números redondos

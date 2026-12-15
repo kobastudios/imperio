@@ -193,7 +193,7 @@ function abrirExpansao(manterConfirmacao = false) {
       const ult = f.historico[0], g = f.gerente, custoT = FILIAL_CONFIG.custoTreinoGerente * g.hab, conf = confirmandoExp === 'fechar:' + b.id;
       return `
         <div class="filial-card aberta">
-          <div class="filial-topo"><span class="filial-icone">${b.icone}</span><div><strong>${b.nome}</strong><small>Aberta no dia ${f.desde} · ${f.meses} fechamento(s)</small></div></div>
+          <div class="filial-topo"><span class="filial-icone">${b.icone}</span><div><strong>${b.nome}</strong><small>Aberta no dia ${f.desde} · ${pl(f.meses, 'fechamento')}</small></div></div>
           <div class="filial-gerente"><span class="func-avatar mini" style="background:${g.camisa}">👔</span>
             <div><b>${esc(g.nome)}</b><small>Gerente · <span class="estrelas">${estrelas(g.hab)}</span> · ${fmt(g.salario)}/mês</small></div></div>
           <div class="filial-resultado ${ult ? (ult.lucro >= 0 ? 'pos' : 'neg') : ''}">${ult ? `Último mês: ${ult.lucro >= 0 ? '+' : '−'}${fmt(Math.abs(ult.lucro))}` : 'Primeiro resultado no próximo fechamento'}</div>

@@ -83,7 +83,7 @@ function chamarFreelas(demanda) {
   n.freelasHoje = k;
   if (!estado.freelas.avisou) {
     estado.freelas.avisou = true;
-    toast(`Dia cheio: ${k} freelancer(s) vieram ajudar hoje (${fmt(custoFreela())} cada)`, '🧑‍💻');
+    toast(`Dia cheio: ${pl(k, 'freelancer')} vieram ajudar hoje (${fmt(custoFreela())} cada)`, '🧑‍💻');
   }
 }
 // No fim do dia: a diária entra na folha do mês
@@ -107,7 +107,7 @@ function htmlFreelas() {
       <small>Nos dias em que a procura passa do que a equipe dá conta, chegam freelancers para ajudar: ${fmt(custoFreela())} por pessoa por dia (mais caro que um salário, mas só nos dias cheios). Rendem ${Math.round(FREELA.rende * 100)}% de um funcionário, não cansam a equipe e precisam de lugar livre na sala (${lugaresFreela()} agora).</small>
       <div class="org-acoes">
         <span>Até</span>${FREELA.opcoes.map(k => `<button class="btn-mini ${f.max === k ? 'ativo' : ''}" data-freela-max="${k}">${k}</button>`).join('')}<span>por dia</span>
-        ${mes.freelaDias ? `<span class="org-ok">Este mês: ${mes.freelaDias} diária(s) · ${fmt(mes.freelas)}</span>` : ''}
+        ${mes.freelaDias ? `<span class="org-ok">Este mês: ${pl(mes.freelaDias, 'diária')} · ${fmt(mes.freelas)}</span>` : ''}
       </div>
     </div>`;
 }

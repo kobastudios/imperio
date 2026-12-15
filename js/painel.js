@@ -39,9 +39,9 @@ function htmlPainel() {
       <div><small>Faturamento · último mês</small><strong>${ult ? fmt(fatTotal(ult)) : '—'}</strong>${seta(var1)}</div>
       <div><small>${ult && ult.lucro < 0 ? 'Prejuízo' : 'Lucro'} · último mês</small><strong>${ult ? fmt(ult.lucro) : '—'}</strong>${margem !== null && Math.abs(margem) <= 1 ? `<em>margem de ${Math.round(margem * 100)}%</em>` : ''}</div>
       <div><small>Média de 6 meses</small><strong>${seis.length ? fmt(media6) : '—'}</strong><em>faturamento por mês</em></div>
-      <div><small>Ticket médio real</small><strong>${ticket ? fmt(ticket) : '—'}</strong>${ult ? `<em>${ult.clientes} cliente(s) no mês</em>` : ''}</div>
+      <div><small>Ticket médio real</small><strong>${ticket ? fmt(ticket) : '—'}</strong>${ult ? `<em>${pl(ult.clientes, 'cliente')} no mês</em>` : ''}</div>
       <div><small>Temporada · ${MESES[m]}</small><strong>${NOMES_TEMPORADA[m]}</strong><em>procura ${saz === 0 ? 'normal' : pct(saz)}${temaAtivo() ? ` · ${TEMAS[temaAtivo()].icone} decorado` : ''}</em></div>
-      ${ult && ult.lives ? `<div><small>Lives · último mês</small><strong>${fmt(ult.lives.receita)}</strong><em>${ult.lives.n} live(s) · ${ult.lives.vendas} venda(s) · ${gente(seguidores()).toLocaleString('pt-BR')} seguidores</em></div>` : ''}
+      ${ult && ult.lives ? `<div><small>Lives · último mês</small><strong>${fmt(ult.lives.receita)}</strong><em>${pl(ult.lives.n, 'live')} · ${pl(ult.lives.vendas, 'venda')} · ${gente(seguidores()).toLocaleString('pt-BR')} seguidores</em></div>` : ''}
     </div>`;
   if (!h.length) return kpis + '<p class="sub-card">Os gráficos aparecem depois do primeiro fechamento de mês (30 dias de operação).</p>' + graficoTemporada();
   return kpis + graficoLinhas(serieMeses()) + graficoCustos(ult) + graficoTemporada();
@@ -142,7 +142,7 @@ function ligarPainel(raiz) {
     [0, 1].forEach(k => { const c = svg.querySelector('.p' + k); c.setAttribute('cx', x); c.setAttribute('cy', pts[k][i][1]); c.setAttribute('visibility', 'visible'); });
     const h = meses[i];
     dica.innerHTML = `<b>Mês ${h.mes}</b><span><i style="background:${COR_FATURAMENTO}"></i>Faturamento <b>${fmt(h.receita)}</b></span>
-      <span><i style="background:${COR_LUCRO}"></i>${h.lucro >= 0 ? 'Lucro' : 'Prejuízo'} <b>${fmt(h.lucro)}</b></span><span>${h.clientes} cliente(s)</span>`;
+      <span><i style="background:${COR_LUCRO}"></i>${h.lucro >= 0 ? 'Lucro' : 'Prejuízo'} <b>${fmt(h.lucro)}</b></span><span>${pl(h.clientes, 'cliente')}</span>`;
     dica.classList.remove('oculto');
     const fx = x / L * r.width;
     dica.style.left = Math.min(r.width - dica.offsetWidth - 4, Math.max(4, fx + 12 + dica.offsetWidth > r.width ? fx - dica.offsetWidth - 12 : fx + 12)) + 'px';

@@ -231,7 +231,7 @@ function htmlGestaoEquipe() {
       <div class="sat-trilho"><div class="sat-${cor}" style="width:${org}%"></div></div>
       <small>${org < GESTAO.orgAviso ? '⚠️ Bagunça: pedidos errados e a equipe rende menos.' : 'Equipe maior bagunça mais rápido.'} Rendimento da equipe: ${Math.round(multOrganizacao() * 100)}%.${g.rh ? ' O RH arruma um pouco todo dia.' : ''}</small>
       <div class="org-acoes">
-        <button class="btn-mini" id="org-reuniao" ${!reuniaoPronta() || estado.energia < GESTAO.reuniao.energia ? 'disabled' : ''}>🗣️ ${reuniaoPronta() ? `Reunião de alinhamento · ⚡${GESTAO.reuniao.energia}` : `Próxima reunião em ${GESTAO.reuniao.intervalo - (estado.dia - g.reuniao)} dia(s)`}</button>
+        <button class="btn-mini" id="org-reuniao" ${!reuniaoPronta() || estado.energia < GESTAO.reuniao.energia ? 'disabled' : ''}>🗣️ ${reuniaoPronta() ? `Reunião de alinhamento · ⚡${GESTAO.reuniao.energia}` : `Próxima reunião em ${pl(GESTAO.reuniao.intervalo - (estado.dia - g.reuniao), 'dia')}`}</button>
         ${g.sistema ? '<span class="org-ok">💻 Sistema de gestão ativo</span>'
           : `<button class="btn-mini" id="org-sistema" ${estado.dinheiro < GESTAO.sistema ? 'disabled' : ''} title="A bagunça cresce pela metade">💻 Sistema de gestão · ${fmt(GESTAO.sistema)}</button>`}
       </div>

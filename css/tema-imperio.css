@@ -343,3 +343,29 @@ body.noite { background:
   box-shadow: 0 2px 0 var(--traco);
 }
 .btn-mini > .ic:first-child, .btn-mini > .ic-txt > .ic:first-child { width: 1.35em; height: 1.35em; padding: .18em; }
+
+/* v1.91: revisão de leitura no jogo todo.
+   A fonte grossa (Lilita) fica só em títulos, números grandes e botões grandes.
+   Texto pequeno (títulos de cartão, selos, barras, abas, avisos) usa Nunito bem negrito, que não borra. */
+.sem-corpo strong, .sz-cartao .sem-corpo strong, .loja-item .sem-corpo strong, .ev-txt strong,
+.sem-premio, .sem-barra span, .obj-titulo, .evento-pergunta, .entregas-titulo, .entrega-agil,
+.loja-aba, .loja-desc, .loja-tem, .loja-preco, .loja-lista h4, .toast strong, .dm-mais, .ev-num {
+  font-family: Nunito, "Segoe UI", sans-serif; font-weight: 900; letter-spacing: 0; -webkit-text-stroke: 0;
+}
+/* títulos dos cartões de missão: um pouco menores e mais compactos (não quebram em 3 linhas no painel estreito) */
+.sem-corpo strong { font-size: .84rem; line-height: 1.18; color: var(--marinho); }
+.objetivos .sem-corpo strong { font-size: .8rem; }
+.sz-cartao .sem-corpo strong, .loja-item .sem-corpo strong, .ev-txt strong { font-size: .92rem; }
+.sem-premio { font-size: .72rem; padding: .08rem .4rem; }
+/* texto dentro das barras: escuro e nítido, sem contorno */
+.sem-barra span { font-size: .68rem; color: var(--traco); text-shadow: 0 1px 0 rgba(255, 255, 255, .75); }
+.entregas-titulo { color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, .55); font-size: .8rem; }
+.loja-aba { font-size: .82rem; }
+/* números do topo (HUD): contorno feito de sombra, sem text-stroke */
+.bolha strong { -webkit-text-stroke: 0 !important; text-shadow: var(--contorno-txt) !important; }
+@media (max-width: 700px) {
+  .bolha strong { text-shadow: 1px 0 0 var(--traco), -1px 0 0 var(--traco), 0 1px 0 var(--traco), 0 -1px 0 var(--traco), 0 2px 0 var(--traco) !important; }
+}
+/* preços em barras de ouro: selo dourado (antes azul-claro, da época dos diamantes) */
+.loja-preco, .entrega-agil { background: #fff1bf; color: #7a5410; }
+.loja-preco:disabled { opacity: .55; }

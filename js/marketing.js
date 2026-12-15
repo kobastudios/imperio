@@ -79,8 +79,8 @@ function marketingDia(d) {
     mkt().historico.unshift({ id: a.id, nome: def.nome, icone: def.icone, custo: def.custo, clientes: Math.round(a.extraClientes), retorno, fim: estado.dia });
     mkt().historico = mkt().historico.slice(0, 8);
     mkt().ultimaVez[a.id] = estado.dia;
-    registrar(`Campanha encerrada: ${def.nome} trouxe ≈${Math.round(a.extraClientes)} cliente(s) a mais.`);
-    toast(`${def.nome} terminou: ≈${Math.round(a.extraClientes)} cliente(s) a mais`, '📣');
+    registrar(`Campanha encerrada: ${def.nome} trouxe ≈${pl(Math.round(a.extraClientes), 'cliente')} a mais.`);
+    toast(`${def.nome} terminou: ≈${pl(Math.round(a.extraClientes), 'cliente')} a mais`, '📣');
   });
   mkt().ativas = ativas.filter(a => a.restantes > 0);
 }
@@ -98,7 +98,7 @@ function abrirMarketing() {
     const a = ativa(c.id), cansada = !a && estaCansada(c.id);
     const efeito = c.procura * afinidade(c.canal) * (cansada ? MKT_CONFIG.fatorCansaco : 1);
     const botao = a
-      ? `<div class="mkt-progresso"><small>No ar · faltam ${a.restantes} dia(s)</small><div class="sat-trilho"><div class="sat-verde" style="width:${(1 - a.restantes / c.dias) * 100}%"></div></div></div>`
+      ? `<div class="mkt-progresso"><small>No ar · faltam ${pl(a.restantes, 'dia')}</small><div class="sat-trilho"><div class="sat-verde" style="width:${(1 - a.restantes / c.dias) * 100}%"></div></div></div>`
       : `<button class="btn btn-primario btn-contratar" data-lancar="${c.id}" ${!n.aberto || estado.dinheiro < c.custo ? 'disabled' : ''}>${c.custo ? `Lançar · ${fmt(c.custo)}` : 'Lançar · grátis'}</button>`;
     return `
       <div class="mkt-card ${a ? 'no-ar' : ''}">

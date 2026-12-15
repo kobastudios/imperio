@@ -291,12 +291,12 @@ function abrirEquipe(manterConfirmacao = false) {
     <div class="card card-largo card-equipe">
       <button class="nav-fechar canto" id="fechar-eq" aria-label="Fechar">✕</button>
       <h2>👥 Equipe</h2>
-      <p class="sub-card">${c.icone} ${c.cargo} · ${equipe().length} de ${Math.min(maxEquipe(), vagasNaSala())} vaga(s) na sala · folha ${fmt(folhaMensal())}/mês</p>
+      <p class="sub-card">${c.icone} ${c.cargo} · ${equipe().length} de ${pl(Math.min(maxEquipe(), vagasNaSala()), 'vaga')} na sala · folha ${fmt(folhaMensal())}/mês</p>
       <div class="detalhe-numeros">
         <div><small>Procura estimada</small><strong>${num(proc)}/dia</strong></div>
         <div><small>Você atende</small><strong>${num(cap.solo)}/dia</strong></div>
         <div><small>Equipe atende</small><strong>${num(cap.equipe)}/dia</strong></div>
-        <div><small>Móveis comportam</small><strong>${num(cap.moveis)}/dia</strong>${cap.parados ? `<small>${cap.parados} parado(s): falta gente</small>` : ''}</div>
+        <div><small>Móveis comportam</small><strong>${num(cap.moveis)}/dia</strong>${cap.parados ? `<small>${pl(cap.parados, 'parado')}: falta gente</small>` : ''}</div>
         <div><small>Capacidade real</small><strong>${num(cap.efetiva)}/dia</strong></div>
         <div><small>Móveis de trabalho</small><strong>${moveisTrabalho()} de ${limiteMoveisTrabalho()}</strong><small>você + equipe + freelancers</small></div>
         <div><small>Gargalo</small><strong class="gargalo">${gargalo}</strong></div>

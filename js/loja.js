@@ -85,7 +85,7 @@ function abrirLojaDiamantes(aba) {
         <div class="sem-corpo"><div class="sem-topo"><strong>${esc(u.nome)}</strong></div><small class="sem-desc">${esc(u.desc)}</small></div>
         <button class="loja-preco" data-uso="${u.id}" ${u.pode() && c.diamantes >= u.custo ? '' : 'disabled'}>${u.custo} 💎</button></div>`).join('')
       + `<div class="obj semanal loja-item"><span class="sem-ic">📦</span>
-        <div class="sem-corpo"><div class="sem-topo"><strong>Agilizar tudo</strong></div><small class="sem-desc">${pend.length ? `${pend.length} entrega(s)/obra(s) chegam na hora` : 'Nenhuma entrega ou obra em andamento agora'}</small></div>
+        <div class="sem-corpo"><div class="sem-topo"><strong>Agilizar tudo</strong></div><small class="sem-desc">${pend.length ? `${pend.length === 1 ? '1 entrega ou obra chega' : `${pend.length} entregas ou obras chegam`} na hora` : 'Nenhuma entrega ou obra em andamento agora'}</small></div>
         <button class="loja-preco" data-agilizar-tudo="1" ${pend.length && c.diamantes >= custoTudo ? '' : 'disabled'}>${custoTudo || '—'} 💎</button></div>`;
   } else {
     const lista = itensLoja().filter(i => i.tipo === abaLoja);

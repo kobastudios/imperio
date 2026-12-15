@@ -244,8 +244,8 @@ function encerrarDia() {
     n.ontem = { fechado: false, clientes: d.atendidos, perdidos: d.perdidos, receita: d.receita, insumos };
     if (d.perdidos > 0 && !n.avisouPerdidos) {
       n.avisouPerdidos = true;
-      registrar(`${d.perdidos} cliente(s) foram embora sem atendimento.`);
-      toast(`${d.perdidos} cliente(s) foram embora! Falta capacidade.`, '😕');
+      registrar(`${pl(d.perdidos, 'cliente')} foram embora sem atendimento.`);
+      toast(`${pl(d.perdidos, 'cliente')} foram embora! Falta capacidade.`, '😕');
     }
     const cap = capacidade();
     if (d.perdidos > 0 && !estado.equipe.avisouTio && !equipe().length && cap.moveis >= cap.pessoas) {
@@ -547,10 +547,10 @@ function atualizarRelogio() {
   $('rl-dia').innerHTML = `${DIAS_SEMANA[(estado.dia - 1) % 7]} ${diaDoMes()}/${MESES_CURTOS[mesDoAno()]}<span class="rl-num-dia"> · Dia ${estado.dia}</span>`;
   $('rl-hora').textContent = `${hh}:${mm}`;
   $('rl-prog').style.width = Math.min(100, n.progressoDia * 100) + '%';
-  const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${diaAtual.atendidos} atendido(s)`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');
+  const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${pl(diaAtual.atendidos, 'atendido')}`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');
   const camp = estado.marketing && estado.marketing.ativas.length;
   const live = liveHoje(), rotLive = live && live.fase === 1 ? ' · 🔴 AO VIVO' : live && live.fase === 0 ? ' · 🔴 live às 18h' : '';
-  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${camp} campanha(s)` : '') + rotLive + (rotuloDiaTraco() && diaAtual && !diaAtual.fechado ? ` · ${rotuloDiaTraco()}` : "") + (freelasHoje() && diaAtual && !diaAtual.fechado ? ` · 🧑‍💻 ${freelasHoje()} freela(s)` : '');
+  $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${pl(camp, 'campanha')}` : '') + rotLive + (rotuloDiaTraco() && diaAtual && !diaAtual.fechado ? ` · ${rotuloDiaTraco()}` : "") + (freelasHoje() && diaAtual && !diaAtual.fechado ? ` · 🧑‍💻 ${pl(freelasHoje(), 'freela')}` : '');
   const efeitos = estado.eventos ? evs().mods : [];
   const sinal = m => m.tipo === 'procura' ? ` ${m.valor > 0 ? '+' : '−'}${Math.round(Math.abs(m.valor) * 100)}%`
     : m.tipo === 'insumos' ? ` insumos +${Math.round(m.valor * 100)}%` : '';
@@ -559,7 +559,7 @@ function atualizarRelogio() {
   if (el.dataset.chips !== chips) { el.innerHTML = chips; el.dataset.chips = chips; }
   const o = n.ontem;
   $('rl-ontem').textContent = !o ? '' : o.fechado ? `Ontem: ${o.motivo}` :
-    `Ontem: ${o.clientes} cliente(s) · ${fmt(o.receita)}${o.perdidos ? ` · ${o.perdidos} perdido(s)` : ''}`;
+    `Ontem: ${pl(o.clientes, 'cliente')} · ${fmt(o.receita)}${o.perdidos ? ` · ${pl(o.perdidos, 'perdido')}` : ''}`;
 }
 
 // ---------- abertura ----------
@@ -601,7 +601,7 @@ function abrirAbertura() {
           estado.dinheiro >= 1000 ? '' : '<small>Pouco dinheiro para as primeiras contas.</small> <button class="btn-mini" id="ab-banco">🏦 Ir ao banco</button>')}
       </ul>
       <div class="previsao">
-        📈 <b>Previsão inicial:</b> cerca de ${clientesDia.toFixed(1).replace('.', ',')} cliente(s)/dia ·
+        📈 <b>Previsão inicial:</b> cerca de ${pl(clientesDia.toFixed(1).replace('.', ','), 'cliente')}/dia ·
         ≈${fmt(fatMes)} de faturamento por mês · contas fixas de ${fmt(o.fixo)}/mês
       </div>
       <div class="acoes">
@@ -677,7 +677,7 @@ function abrirBanco() {
       <div class="detalhe-numeros">
         <div><small>Empréstimo</small><strong>${fmt(e.valor)}</strong></div>
         <div><small>Parcela mensal</small><strong>${fmt(e.parcela)}</strong></div>
-        <div><small>Faltam</small><strong>${e.restantes} parcela(s)</strong></div>
+        <div><small>Faltam</small><strong>${pl(e.restantes, 'parcela')}</strong></div>
       </div>
       <p>Saldo devedor: <b>${fmt(saldo)}</b>. Quitando agora você ganha 5% de desconto.</p>
       <div class="acoes"><button class="btn btn-primario" id="quitar" ${estado.dinheiro < quitar ? 'disabled' : ''}>Quitar por ${fmt(quitar)}</button></div>`;
@@ -729,7 +729,7 @@ function linhasRelatorio(r) {
   return `<table class="tabela">
     ${linha('Faturamento', fmt(r.receita), 'pos')}
     ${r.mensalidades ? linha("↳ 🏋️ mensalidades dos alunos", fmt(r.mensalidades), "neutro") : ""}
-    ${r.lives && r.lives.receita ? linha(`↳ 🔴 vindo de ${r.lives.n} live(s)`, fmt(r.lives.receita), 'neutro') : ''}
+    ${r.lives && r.lives.receita ? linha(`↳ 🔴 vindo de ${pl(r.lives.n, 'live')}`, fmt(r.lives.receita), 'neutro') : ''}
     ${linha('Insumos e produtos', '− ' + fmt(r.insumos), 'neg')}
     ${r.salarios ? linha(r.parcial ? 'Salários (acumulados)' : 'Salários da equipe', '− ' + fmt(r.salarios), 'neg') : ''}
     ${r.freelas ? linha(`↳ 🧑‍💻 freelancers (${r.freelaDias} diária${r.freelaDias > 1 ? 's' : ''})`, fmt(r.freelas), 'neutro') : ''}
@@ -775,18 +775,18 @@ function dicaGestao(perdidos) {
   const dc = dicaClientes(estado.negocio.mes.tipos);
   if (dc && !perdidos) return dc;
   const cap = capacidade();
-  if (perdidos > 0 && mkt().ativas.length) return `📣 Sua campanha está trazendo mais gente do que você consegue atender: ${perdidos} cliente(s) foram embora. Aumente a capacidade antes da próxima.`;
+  if (perdidos > 0 && mkt().ativas.length) return `📣 Sua campanha está trazendo mais gente do que você consegue atender: ${pl(perdidos, 'cliente')} foram embora. Aumente a capacidade antes da próxima.`;
   if (perdidos > 0 && cap.parados && cap.moveisTotal > cap.moveis && cap.moveis <= cap.pessoas)
-    return `🪑 Você perdeu ${perdidos} cliente(s) e ${cap.parados} móvel(is) ficaram parados porque não tem ninguém para operar. Contrate em 👥 Equipe ou chame freelancers.`;
+    return `🪑 Você perdeu ${pl(perdidos, 'cliente')} e ${cap.parados} móvel(is) ficaram parados porque não tem ninguém para operar. Contrate em 👥 Equipe ou chame freelancers.`;
   if (perdidos > 0 && equipe().length >= maxEquipe() && cap.moveis >= cap.pessoas)
-    return `🏙️ Você perdeu ${perdidos} cliente(s) e a equipe já está no limite deste ponto. Hora de pensar em 🏙️ Expansão.`;
+    return `🏙️ Você perdeu ${pl(perdidos, 'cliente')} e a equipe já está no limite deste ponto. Hora de pensar em 🏙️ Expansão.`;
   if (perdidos > 0 && cap.moveis >= cap.pessoas) return equipe().length
-    ? `😓 Você perdeu ${perdidos} cliente(s): a equipe atual dá conta de ${Math.floor(cap.pessoas)} por dia. Contrate mais gente ou treine quem já está em 👥 Equipe.`
-    : `😓 Você perdeu ${perdidos} cliente(s): sozinho você só dá conta de ${cap.solo} por dia. Contrate alguém em 👥 Equipe.`;
+    ? `😓 Você perdeu ${pl(perdidos, 'cliente')}: a equipe atual dá conta de ${Math.floor(cap.pessoas)} por dia. Contrate mais gente ou treine quem já está em 👥 Equipe.`
+    : `😓 Você perdeu ${pl(perdidos, 'cliente')}: sozinho você só dá conta de ${cap.solo} por dia. Contrate alguém em 👥 Equipe.`;
   { const u = estado.negocio.historico[estado.negocio.historico.length - 1];   // v1.77
     if (u && u.complexidade > 8000 && estado.gestao && !ges().diretor) return `🧩 A complexidade de gestão custou ${fmt(u.complexidade)} no último mês. Um(a) Diretor(a) de operações corta 35% disso (👥 Equipe › Gestão e apoio).`; }
   if (equipe().some(f => f.satisfacao < 30)) return '😠 Tem gente insatisfeita na equipe. Um bônus ou aumento evita um pedido de demissão.';
-  if (perdidos > 0) return `🛠️ Você perdeu ${perdidos} cliente(s) por falta de estrutura. Compre mais móveis de atendimento em 🔨 Reforma → Móveis.`;
+  if (perdidos > 0) return `🛠️ Você perdeu ${pl(perdidos, 'cliente')} por falta de estrutura. Compre mais móveis de atendimento em 🔨 Reforma → Móveis.`;
   if (ambiente() < 0.1) return '🪴 Dica: plantas, luminárias, tapete e sofá deixam o ambiente melhor, atraem mais clientes e aumentam a reputação.';
   if (cap.efetiva > demandaEsperada() * 1.25) return '📣 Sobra capacidade: tem estrutura para atender mais gente. Uma campanha em 📣 Marketing pode encher a casa.';
   return '⭐ A reputação cresce a cada cliente bem atendido. Quanto maior, mais gente aparece.';
@@ -796,7 +796,7 @@ function mostrarRelatorioMes(r, quitado) {
   abrirOverlay(`
     <div class="card card-largo">
       <h2>📊 Fechamento do mês ${r.mes}</h2>
-      <p class="sub-card">${esc(estado.empresa.nome)} · ${r.clientes} cliente(s) atendido(s)${r.perdidos ? ` · ${r.perdidos} perdido(s)` : ''} · reputação ${r.rep >= 0 ? '+' : ''}${r.rep.toFixed(1).replace('.', ',')}</p>
+      <p class="sub-card">${esc(estado.empresa.nome)} · ${pl(r.clientes, 'cliente atendido', 'clientes atendidos')}${r.perdidos ? ` · ${pl(r.perdidos, 'perdido')}` : ''} · reputação ${r.rep >= 0 ? '+' : ''}${r.rep.toFixed(1).replace('.', ',')}</p>
       ${linhasRelatorio(r)}
       ${perfilClientes(r.tipos, r.gorjetas)}
       ${htmlImpostoRelatorio(r)}
@@ -820,7 +820,7 @@ function abrirRelatorios() {
     <div class="card card-largo card-relatorios">
       <button class="nav-fechar canto" id="fechar-rel" aria-label="Fechar">✕</button>
       <h2>📊 Relatórios</h2>
-      <p class="sub-card">${esc(estado.empresa.nome)} · ${n.totalClientes} cliente(s) desde a inauguração</p>
+      <p class="sub-card">${esc(estado.empresa.nome)} · ${pl(n.totalClientes, 'cliente')} desde a inauguração</p>
       ${htmlTraco(estado.segmento)}
       <div class="abas abas-rel">
         <button class="aba ${abaRelatorio === 'painel' ? 'ativa' : ''}" data-aba-rel="painel">📈 Painel</button>
@@ -829,7 +829,7 @@ function abrirRelatorios() {
       ${abaRelatorio === 'painel' ? htmlPainel() : `
       <div class="detalhe-numeros">
         <div><small>Procura estimada</small><strong>${demandaEsperada().toFixed(1).replace('.', ',')}/dia</strong></div>
-        <div><small>Capacidade dos móveis</small><strong>${cap.moveis}/dia</strong>${cap.parados ? `<small>${cap.parados} parado(s) sem ninguém</small>` : ''}</div>
+        <div><small>Capacidade dos móveis</small><strong>${cap.moveis}/dia</strong>${cap.parados ? `<small>${pl(cap.parados, 'parado')} sem ninguém</small>` : ''}</div>
         <div><small>Atendimento (você + equipe)</small><strong>${cap.pessoas.toFixed(1).replace('.', ',').replace(',0', '')}/dia</strong></div>
         <div><small>Ambiente</small><strong>+${Math.round(ambiente() * 100)}%</strong></div>
         <div><small>Ticket médio</small><strong>${fmt(o.ticket)}</strong></div>
