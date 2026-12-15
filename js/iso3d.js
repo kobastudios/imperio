@@ -70,7 +70,7 @@ const Iso3D = (() => {
   let GRAD_TOON = null;
   function gradToon() {
     if (GRAD_TOON) return GRAD_TOON;
-    const d = new Uint8Array([95, 95, 95, 255, 175, 175, 175, 255, 240, 240, 240, 255]);
+    const d = new Uint8Array([110, 110, 110, 255, 190, 190, 190, 255, 255, 255, 255, 255]);
     const t = new T3.DataTexture(d, 3, 1, T3.RGBAFormat);
     t.minFilter = t.magFilter = T3.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; t.userData.compartilhada = true;
     return (GRAD_TOON = t);
@@ -79,7 +79,7 @@ const Iso3D = (() => {
   function prepararToon(m) {
     m.onBeforeCompile = sh => {
       sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>',
-        '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += BRDF_Lambert( diffuseColor.rgb ) * 0.6;');
+        '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += BRDF_Lambert( diffuseColor.rgb ) * 1.05;');
     };
     m.customProgramCacheKey = () => 'toon-amb';
     return m;
@@ -140,7 +140,7 @@ const Iso3D = (() => {
       o.add(c);
     });
   }
-  const corViva = cor => { const c = new T3.Color(cor), h = {}; c.getHSL(h); c.setHSL(h.h, TOON ? h.s * 0.9 : Math.min(1, h.s * 1.18 + 0.04), Math.min(0.92, h.l * 1.03)); return c; };   // v1.47: móveis com cor mais viva
+  const corViva = cor => { const c = new T3.Color(cor), h = {}; c.getHSL(h); c.setHSL(h.h, TOON ? Math.min(1, h.s * 1.2 + 0.05) : Math.min(1, h.s * 1.18 + 0.04), Math.min(0.92, h.l * 1.03)); return c; };   // v1.47: móveis com cor mais viva
   function material(cor, o = {}) {
     const mapa = o.map || null;
     if (o.estilo) { cor = corViva(cor); if (o.metal) o = { ...o, metal: o.metal * 0.65, rough: Math.max(o.rough ?? 0.72, 0.3) }; }

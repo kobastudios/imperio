@@ -5,9 +5,9 @@
 //  Tudo é servido pelo próprio site: nenhum arquivo de terceiros.
 // =============================================================
 
-const VERSAO = 'dzi-v1.82';
+const VERSAO = 'dzi-v1.83';
 const ARQUIVOS = [
-  './', 'index.html', 'politica-privacidade.html', 'termos.html', 'manifest.webmanifest', 'css/style.css', 'css/tema-imperio.css', 'fonts/playfair-display-700.woff2', 'js/icones.js', 'js/ceu.js',
+  './', 'index.html', 'politica-privacidade.html', 'termos.html', 'manifest.webmanifest', 'css/style.css', 'css/tema-imperio.css', 'fonts/lilita-one.woff2', 'fonts/nunito.woff2', 'js/icones.js', 'js/ceu.js',
   'fontes/fredoka-latin.woff2', 'fontes/fredoka-latin-ext.woff2', 'js/vendor/three.min.js',
   'js/data.js', 'js/data-reforma.js', 'js/data-negocio.js', 'js/data-equipe.js', 'js/data-marketing.js',
   'js/data-eventos.js', 'js/data-rotina.js', 'js/data-expansao.js', 'js/data-imperio.js', 'js/data-metas.js', 'js/data-clientes.js',

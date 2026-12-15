@@ -1,38 +1,51 @@
-/* v1.81: Playfair Display 700 (SIL Open Font License, ver fonts/OFL-PlayfairDisplay.txt) */
-@font-face {
-  font-family: 'Playfair Display'; font-style: normal; font-weight: 700; font-display: swap;
-  src: url(../fonts/playfair-display-700.woff2) format('woff2');
-}
 /* =============================================================
-   TEMA IMPÉRIO (v1.79): azul-marinho, dourado e papel marfim.
+   TEMA IMPÉRIO (v1.83): visual de jogo mobile — uma fonte grossa com contorno
+   (Lilita One) nos títulos, números e botões; Nunito no texto; botões com relevo.
+   Fontes com licença livre (SIL OFL): fonts/OFL-LilitaOne.txt e fonts/OFL-Nunito.txt.
    Carregado depois do style.css: só sobrescreve cores, fontes e formas.
    ============================================================= */
+@font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap; src: url(../fonts/lilita-one.woff2) format('woff2'); }
+@font-face { font-family: 'Nunito'; font-style: normal; font-weight: 500 900; font-display: swap; src: url(../fonts/nunito.woff2) format('woff2'); }
 :root {
   --marinho: #14213d;
   --marinho-2: #1d2d50;
   --marinho-3: #2c3a5c;
-  --ouro: #c9a75a;
-  --ouro-claro: #e8c979;
-  --ouro-escuro: #9c7a2e;
-  --marfim: #f7f1e3;
+  --ouro: #f5c542;
+  --ouro-claro: #ffd965;
+  --ouro-escuro: #c8961e;
+  --marfim: #f7efdc;
 
-  --creme: #f3ead6;
-  --creme-2: #e6d9bb;
-  --papel: #fbf7ee;
-  --tinta: #14213d;
-  --tinta-2: #5b6480;
-  --borda: #d9cba8;
-  --laranja: #b8892d;      /* o "destaque" do jogo vira dourado */
-  --azul: #2f5d8c;
-  --verde: #2e7d4f;
-  --roxo: #5b4a9a;
-  --marrom: #8a5a2b;
-  --vermelho: #b23a48;
-  --raio: 10px;
-  --sombra: 0 1px 0 rgba(20, 33, 61, .08), 0 10px 28px rgba(20, 33, 61, .22);
-  --fonte: "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
-  --fonte-titulo: "Playfair Display", Georgia, "Noto Serif", "Times New Roman", serif;
+  --creme: #f3e6c8;
+  --creme-2: #e6d4ab;
+  --papel: #f7efdc;
+  --tinta: #2a2416;
+  --tinta-2: #6b5d44;
+  --borda: #14213d;
+  --laranja: #f39b2b;
+  --azul: #3a6fd8;
+  --azul-escuro: #2550a8;
+  --verde: #4cb860;
+  --verde-escuro: #328a44;
+  --roxo: #9b6ad8;
+  --marrom: #b0773f;
+  --vermelho: #e05050;
+  --vermelho-escuro: #a83434;
+  --raio: 12px;
+  --sombra: 0 6px 0 rgba(20, 33, 61, .25), 0 14px 30px rgba(0, 0, 0, .3);
+  --fonte: Nunito, "Segoe UI", Roboto, system-ui, sans-serif;
+  --fonte-titulo: "Lilita One", Nunito, "Segoe UI", sans-serif;
+  --traco: #14213d;
 }
+body { font-family: var(--fonte); font-weight: 600; }
+
+/* letras grossas com contorno escuro e sombra dura (títulos, números, botões) */
+h1, h2, h3, .hud-nome, .hud-nivel, .bolha strong, .btn, .aba, .ferramenta, .toast strong {
+  font-family: var(--fonte-titulo); font-weight: 400; letter-spacing: .02em;
+}
+.card h2, .obra-topo h2, .hud-nome, .hud-nivel, .bolha strong, .btn-primario, .btn-azul, .btn-perigo, .btn-instalar {
+  color: #fff; -webkit-text-stroke: 1.4px var(--traco); paint-order: stroke fill; text-shadow: 0 2px 0 var(--traco);
+}
+h3 { color: var(--marinho); }
 
 /* v1.80: cidade em camadas (prédios + janelas acesas) e céu que segue a hora do dia (js/ceu.js) */
 :root {
@@ -47,78 +60,105 @@ body {
     linear-gradient(180deg, var(--ceu-topo) 0%, var(--ceu-base) 75%);
 }
 body.noite { --luzes-vis: var(--luzes); }
-h1, h2, h3, .hud-nome, .obra-topo h2, .card h2 { font-family: var(--fonte-titulo); font-weight: 700; letter-spacing: .005em; }
 
-/* ---------- ícones de traço (js/icones.js) ---------- */
-.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.ic-ouro { color: var(--ouro-escuro); }
+/* ---------- ícones (js/icones.js): traço mais grosso, combina com a fonte ---------- */
+.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---------- botões ---------- */
-.btn { border-radius: 8px; border: 1px solid var(--marinho-3); box-shadow: none; background: var(--papel); font-weight: 600; letter-spacing: .01em; }
-.btn:hover { transform: none; background: #fff; border-color: var(--marinho); }
-.btn:active { transform: translateY(1px); box-shadow: none; }
-.btn-primario { background: var(--marinho); border-color: var(--marinho); color: var(--ouro-claro); box-shadow: inset 0 -2px 0 var(--ouro-escuro); }
-.btn-primario:hover { background: var(--marinho-2); border-color: var(--marinho-2); }
-.btn-primario:active { box-shadow: inset 0 -1px 0 var(--ouro-escuro); }
-.btn-perigo { background: var(--vermelho); border-color: var(--vermelho); color: #fff; box-shadow: none; }
-.btn-mini { border-radius: 6px; }
-.btn-mini:hover { border-color: var(--marinho); }
-.btn-link { color: var(--azul); }
+/* ---------- botões com relevo ---------- */
+.btn {
+  font-size: 1.02rem; border-radius: 12px; border: 2px solid var(--traco); color: var(--marinho);
+  background: #fffaf0; box-shadow: inset 0 -4px 0 var(--creme-2); padding-bottom: calc(.55rem + 3px);
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:hover { transform: translateY(-1px); background: #fff; border-color: var(--traco); }
+.btn:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 var(--creme-2); }
+.btn-primario { background: var(--verde); box-shadow: inset 0 -4px 0 var(--verde-escuro); }
+.btn-primario:hover { background: #57c66b; }
+.btn-primario:active { box-shadow: inset 0 -1px 0 var(--verde-escuro); }
+.btn-azul, .btn-instalar { background: var(--azul); box-shadow: inset 0 -4px 0 var(--azul-escuro); }
+.btn-perigo { background: var(--vermelho); border-color: var(--traco); box-shadow: inset 0 -4px 0 var(--vermelho-escuro); }
+.btn-mini { font-size: .88rem; border-radius: 9px; border-width: 2px; box-shadow: inset 0 -3px 0 var(--creme-2); padding-bottom: calc(.3rem + 2px); }
+.btn-mini.btn-primario { box-shadow: inset 0 -3px 0 var(--verde-escuro); }
+.btn-link { color: var(--azul); font-family: var(--fonte); font-weight: 800; }
+.btn:disabled, .btn[disabled] { filter: grayscale(.6); opacity: .6; transform: none; }
 
-/* ---------- topo (HUD) ---------- */
-.hud { background: var(--marinho); color: var(--marfim); border-bottom: 1px solid var(--ouro-escuro); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
-.hud-nome { color: var(--marfim); }
-.hud-sub { color: var(--ouro); }
-.hud-avatar { background: var(--marinho-2); border: 2px solid var(--ouro); }
-.bolha { background: transparent; border: 1px solid var(--marinho-3); border-radius: 6px; padding: .2rem .65rem .2rem .45rem; color: var(--marfim); }
-.bolha-icone { width: auto; height: auto; border: 0; box-shadow: none; background: none !important; color: var(--ouro); font-size: 1.05rem; }
-.bolha small { color: #9aa5c4; }
-.bolha strong { color: var(--marfim); font-family: var(--fonte-titulo); font-variant-numeric: tabular-nums; }
-.bolha-verde { border-color: var(--ouro-escuro); }
+/* ---------- topo (HUD): pílulas com ícone redondo colorido ---------- */
+.hud { background: var(--marinho); color: #fff; border-bottom: 3px solid #0b1428; box-shadow: 0 6px 18px rgba(0, 0, 0, .3); }
+.hud-sub { color: #c9d6f2; font-weight: 700; }
+.hud-avatar { background: var(--azul); border: 3px solid var(--traco); box-shadow: inset 0 -4px 0 var(--azul-escuro), 0 0 0 2px #2d4f94; }
+.hud-nivel { font-size: 1.35rem; line-height: 1; }
+.bolha { position: relative; background: #0d1730; border: 2px solid #0b1428; border-radius: 999px; padding: .25rem .8rem .25rem 2.1rem; color: #fff; box-shadow: inset 0 2px 0 rgba(0, 0, 0, .35); }
+.bolha-icone {
+  position: absolute; left: -.35rem; top: 50%; transform: translateY(-50%); width: 2.2rem; height: 2.2rem; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 1.05rem; color: rgba(0, 0, 0, .55);
+  border: 2.5px solid var(--traco); background: var(--cor-bolha, #8aa0c8) !important; box-shadow: inset 0 -4px 0 rgba(0, 0, 0, .22);
+}
+.bolha-icone .ic { stroke-width: 2.6; }
+.bolha-verde { --cor-bolha: var(--ouro); }
+.bolha-vermelho { --cor-bolha: var(--vermelho); }
+.bolha-azul { --cor-bolha: #6fa2f0; }
+.bolha-laranja { --cor-bolha: #ffb648; }
+.bolha-roxo { --cor-bolha: #b98cf0; }
+.bolha-marrom { --cor-bolha: #d9a56a; }
+.bolha small { color: #8f9fc4; font-weight: 800; letter-spacing: .05em; }
+.bolha strong { font-size: 1.12rem; font-variant-numeric: tabular-nums; }
 .bolha-verde strong { color: var(--ouro-claro); }
-.hud-menu { background: transparent; border: 1px solid var(--marinho-3); color: var(--ouro); border-radius: 8px; }
+.hud-menu { background: var(--azul); border: 2px solid var(--traco); color: #fff; border-radius: 10px; box-shadow: inset 0 -3px 0 var(--azul-escuro); }
 
 /* ---------- barra de ferramentas ---------- */
-.barra { background: var(--marinho); border: 1px solid var(--ouro-escuro); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); gap: .15rem; }
-.ferramenta { background: transparent; border: 0; border-top: 2px solid transparent; border-radius: 6px; box-shadow: none; color: #d8dcea; font-weight: 500; }
-.ferramenta span { color: var(--ouro); font-size: 1.35rem; }
-.ferramenta em { color: #9aa5c4; }
-.ferramenta:hover:not(:disabled) { transform: none; background: var(--marinho-2); }
-.ferramenta.ativa { background: var(--marinho-2); border-top-color: var(--ouro); color: var(--ouro-claro); box-shadow: none; }
-.ferramenta.destaque { border-top-color: var(--ouro); animation: chamarOuro 1.4s ease-in-out infinite; }
-@keyframes chamarOuro { 50% { background: var(--marinho-3); color: var(--ouro-claro); } }
+.barra { background: var(--marinho); border: 3px solid #0b1428; border-radius: 16px; box-shadow: 0 6px 0 rgba(0, 0, 0, .3), 0 12px 30px rgba(0, 0, 0, .35); gap: .2rem; }
+.ferramenta { background: transparent; border: 2px solid transparent; border-radius: 10px; box-shadow: none; color: #dfe7fb; font-size: .82rem; letter-spacing: .03em; }
+.ferramenta span { color: var(--ouro); font-size: 1.45rem; }
+.ferramenta em { color: #9aabd0; font-family: var(--fonte); font-style: normal; font-weight: 800; }
+.ferramenta:hover:not(:disabled) { transform: translateY(-1px); background: var(--marinho-2); }
+.ferramenta.ativa { background: var(--ouro); border-color: var(--traco); color: var(--marinho); box-shadow: inset 0 -3px 0 var(--ouro-escuro); }
+.ferramenta.ativa span { color: var(--marinho); }
+.ferramenta.destaque { animation: chamarOuro 1.2s ease-in-out infinite; }
+@keyframes chamarOuro { 50% { background: var(--marinho-3); color: var(--ouro-claro); transform: translateY(-2px); } }
 
 /* ---------- cartões, painéis e janelas ---------- */
-.overlay { background: rgba(8, 14, 30, .55); }
-.card { border: 1px solid var(--borda); border-radius: 14px; background: var(--papel); box-shadow: 0 0 0 1px rgba(201, 167, 90, .25), 0 24px 60px rgba(0, 0, 0, .35); }
-.card h2 { color: var(--marinho); }
-.obra { border: 1px solid var(--borda); border-radius: 12px; }
-.objetivos { background: rgba(251, 247, 238, .96); border: 1px solid var(--borda); border-radius: 10px; box-shadow: var(--sombra); }
-.toast { border: 1px solid var(--ouro-escuro); border-left: 4px solid var(--ouro); border-radius: 8px; background: var(--marinho); color: var(--marfim); }
-.org-card, .perfil { background: #fff; border: 1px solid var(--borda); border-radius: 8px; }
-.progresso-barra { background: linear-gradient(90deg, var(--ouro-escuro), var(--ouro)); }
-.abas { border-bottom: 1px solid var(--borda); }
-.aba { border-radius: 6px; border: 1px solid var(--borda); background: transparent; color: var(--tinta-2); }
-.aba.ativa { background: var(--marinho); border-color: var(--marinho); color: var(--ouro-claro); }
+.overlay { background: rgba(8, 14, 30, .6); }
+.card { border: 3px solid var(--traco); border-radius: 18px; background: var(--papel); box-shadow: inset 0 -6px 0 var(--creme-2), 0 18px 50px rgba(0, 0, 0, .4); }
+/* janela que começa pelo título: faixa azul no alto */
+.card > h2:first-child { background: var(--azul); margin: -2rem -2rem 1.1rem; padding: .7rem 1rem .8rem; border-bottom: 3px solid var(--traco); border-radius: 15px 15px 0 0; font-size: 1.6rem; }
+.card p { color: var(--tinta); }
+.obra { border: 3px solid var(--traco); border-radius: 16px; background: var(--papel); box-shadow: 0 6px 0 rgba(0, 0, 0, .25); }
+.obra-topo { background: var(--azul); border-bottom: 3px solid var(--traco); }
+.obra-topo h2 { font-size: 1.35rem; }
+.objetivos { background: var(--papel); border: 3px solid var(--traco); border-radius: 14px; box-shadow: 0 5px 0 rgba(0, 0, 0, .25); }
+.toast { border: 2px solid var(--traco); border-radius: 12px; background: var(--marinho); color: #fff; font-weight: 700; box-shadow: 0 4px 0 rgba(0, 0, 0, .3); }
+.toast > span:first-child { color: var(--ouro); }
+.toast > span:first-child:has(> .ic-txt:empty) { display: none; }
+.org-card, .perfil { background: #fffaf0; border: 2px solid var(--creme-2); border-radius: 12px; }
+.progresso-barra { background: var(--verde); box-shadow: inset 0 -3px 0 var(--verde-escuro); }
+.abas { border-bottom: 0; gap: .35rem; }
+.aba { border-radius: 10px; border: 2px solid var(--traco); background: #fffaf0; color: var(--marinho); box-shadow: inset 0 -3px 0 var(--creme-2); }
+.aba.ativa { background: var(--ouro); color: var(--marinho); box-shadow: inset 0 -3px 0 var(--ouro-escuro); }
 
 /* ---------- título do jogo: o logo continua o mesmo (Fredoka laranja com sombra) ---------- */
-.card-titulo h1 { font-family: Fredoka, var(--fonte); color: #ff9f1c; text-shadow: 0 3px 0 #c97508; }
+.card-titulo h1 { font-family: Fredoka, var(--fonte); color: #ff9f1c; text-shadow: 0 3px 0 #c97508; -webkit-text-stroke: 0; }
 
 /* ---------- criação de personagem ---------- */
-.cri-opcao { border-radius: 8px; border: 1px solid var(--borda); background: #fff; }
-.cri-opcao.ativo { border-color: var(--marinho); background: var(--marfim); box-shadow: inset 0 -2px 0 var(--ouro); }
-.swatch.ativo { box-shadow: 0 0 0 3px var(--ouro); }
-.cri-passo.ativo { box-shadow: inset 0 -2px 0 var(--ouro); }
-.hud-nivel { font-family: var(--fonte-titulo); font-weight: 700; font-size: 1.15rem; color: var(--ouro-claro); line-height: 1; }
+.cri-opcao { border-radius: 10px; border: 2px solid var(--creme-2); background: #fffaf0; font-weight: 700; }
+.cri-opcao.ativo { border-color: var(--traco); background: #fff; box-shadow: inset 0 -3px 0 var(--ouro); }
+.swatch.ativo { box-shadow: 0 0 0 3px var(--traco), 0 0 0 5px var(--ouro); }
+.cri-passo.ativo { box-shadow: inset 0 -3px 0 var(--ouro); }
 
 /* câmera */
-.camera-ctl button { background: var(--marinho); border: 1px solid var(--marinho-3); color: var(--ouro); border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
-.camera-ctl button:hover { border-color: var(--ouro); }
+.camera-ctl button { background: var(--azul); border: 2px solid var(--traco); color: #fff; border-radius: 10px; box-shadow: inset 0 -3px 0 var(--azul-escuro), 0 3px 0 rgba(0, 0, 0, .3); font-family: var(--fonte-titulo); }
 
-/* celular: números do topo na fonte sem serifa (mais estreita), para não cortar */
+/* celular: pílulas menores, ícone dentro da pílula para não cortar */
 @media (max-width: 760px) {
-  .bolha { border-width: 1px; border-radius: 6px; padding: .3rem .15rem; }
-  .bolha strong { font-family: var(--fonte); font-weight: 700; font-size: .78rem; letter-spacing: -.02em; }
-  .bolha-icone { font-size: .8rem; }
+  .bolha { padding: .28rem .3rem .28rem 1.45rem; border-width: 1.5px; }
+  .bolha-icone { left: -.15rem; width: 1.55rem; height: 1.55rem; font-size: .78rem; border-width: 2px; }
+  .bolha strong { font-size: .8rem; letter-spacing: 0; -webkit-text-stroke: 1px var(--traco); text-shadow: 0 1.5px 0 var(--traco); }
+  .card > h2:first-child { margin: -1.25rem -1.25rem 1rem; font-size: 1.35rem; }
 }
-.toast > span:first-child:has(> .ic-txt:empty) { display: none; }
+.card h2 { font-size: 1.75rem; line-height: 1.15; }
+@media (max-width: 760px) { .card h2 { font-size: 1.45rem; } }
+@media (max-width: 760px) {
+  .hud-bolhas { gap: .2rem; }
+  .bolha { padding: .26rem .2rem .26rem 1.2rem; }
+  .bolha-icone { left: -.2rem; width: 1.35rem; height: 1.35rem; font-size: .7rem; border-width: 1.5px; }
+  .bolha strong { font-size: .74rem; letter-spacing: -.02em; -webkit-text-stroke: .8px var(--traco); text-shadow: 0 1px 0 var(--traco); }
+}
