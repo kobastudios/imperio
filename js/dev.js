@@ -11,6 +11,7 @@ const DEV = {
   links: () => {
     const p = FIREBASE.projectId;
     return [
+      ['🪑', 'Vitrine dos itens (todos os móveis lado a lado, nível e peso de cada modelo)', './#vitrine'],
       ['📈', 'Painel de métricas do jogo (jogadores, funil, retenção, ramos, níveis, dinheiro, invasões, erros)', 'metricas.html'],
       ['🧾', 'Relatório antigo no Data Studio', 'https://datastudio.google.com/reporting/d690ecda-ff78-462b-9675-a690f4596b23'],
       ['📊', 'Analytics (DAU, MAU, retenção, eventos)', `https://console.firebase.google.com/project/${p}/analytics`],

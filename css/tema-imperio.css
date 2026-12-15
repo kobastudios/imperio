@@ -381,3 +381,31 @@ body.noite { background:
   background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .55) 48%, transparent 60%) no-repeat; background-size: 250% 100%; animation: brilhoLuxo 4.5s ease-in-out infinite; }
 @keyframes brilhoLuxo { 0%, 70% { background-position: 130% 0; } 100% { background-position: -130% 0; } }
 @media (prefers-reduced-motion: reduce) { .item-movel.tier-luxo::after { animation: none; } }
+
+/* v1.99: vitrine interna dos itens (#vitrine) */
+#vitrine { position: fixed; inset: 0; z-index: 9999; overflow-y: auto; background: #f6f1e7; color: var(--tinta, #14213d); padding: .8rem .8rem 2rem; font-family: 'Nunito', sans-serif; }
+#vitrine .vt-topo { display: flex; align-items: center; justify-content: space-between; gap: .5rem; position: sticky; top: -.8rem; background: #f6f1e7; padding: .4rem 0; z-index: 2; }
+#vitrine h2 { margin: 0; font-size: 1.25rem; }
+#vitrine h2 small { font: 700 .78rem 'Nunito', sans-serif; color: #6b6355; margin-left: .4rem; }
+#vitrine .vt-fechar { border: 0; background: #14213d; color: #fff; width: 2.2rem; height: 2.2rem; border-radius: 50%; font-size: 1rem; cursor: pointer; }
+#vitrine .vt-filtros { display: flex; flex-direction: column; gap: .4rem; margin: .3rem 0 .8rem; }
+#vitrine .vt-busca { font: inherit; padding: .45rem .7rem; border-radius: 10px; border: 2px solid #ddd3c0; max-width: 340px; }
+#vitrine .vt-linha { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+#vitrine .vt-rot { font: 900 .72rem 'Nunito', sans-serif; color: #6b6355; margin: 0 .1rem 0 .5rem; text-transform: uppercase; }
+#vitrine .vt-chip { font: 800 .78rem 'Nunito', sans-serif; border: 2px solid #ddd3c0; background: #fffdf8; color: #14213d; border-radius: 999px; padding: .2rem .65rem; cursor: pointer; }
+#vitrine .vt-chip.ativo { background: #ff8a1f; border-color: #e07012; color: #fff; }
+#vitrine .vt-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: .6rem; }
+#vitrine .vt-tam-p { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+#vitrine .vt-tam-g { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+#vitrine .vt-card { display: flex; flex-direction: column; align-items: center; text-align: center; gap: .15rem; padding: .5rem .4rem .6rem; border-radius: 12px; border: 2px solid #ddd3c0; background: #fffdf8; }
+#vitrine .vt-img { width: 100%; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: 9px; }
+#vitrine .vt-img .item-mini { width: 90%; height: 90%; object-fit: contain; filter: drop-shadow(0 3px 3px rgba(20, 33, 61, .18)); }
+#vitrine .vt-img .item-icone { font-size: 2.4rem; }
+#vitrine .vt-fundo-piso .vt-img { background: repeating-conic-gradient(#e9dcc4 0 25%, #f3e9d6 0 50%) 0 0 / 28px 28px; }
+#vitrine .vt-fundo-escuro .vt-img { background: #1f2a44; }
+#vitrine .vt-card strong { font-size: .85rem; line-height: 1.15; }
+#vitrine .vt-card code { font-size: .68rem; color: #8a8170; }
+#vitrine .vt-info, #vitrine .vt-marcas { font-size: .72rem; color: #5b5346; }
+#vitrine .vt-marcas { color: #9a5b00; font-weight: 800; }
+#vitrine .vt-peso { font: 800 .68rem 'Nunito', sans-serif; color: #5b5346; }
+#vitrine .vt-peso.vt-pesado { color: #c0392b; }

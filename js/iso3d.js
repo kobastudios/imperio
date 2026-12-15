@@ -5338,7 +5338,7 @@ const Iso3D = (() => {
   }
 
   // v1.88: miniatura de cada móvel (o próprio modelo 3D visto de cima, no ângulo do jogo) para o catálogo
-  const MINI = { r: null, cena: null, cam: null, cache: {} };
+  const MINI = { r: null, cena: null, cam: null, cache: {}, peso: {} };
   function miniatura(tipo) {
     if (MINI.cache[tipo] !== undefined) return MINI.cache[tipo];
     try {
@@ -5353,9 +5353,14 @@ const Iso3D = (() => {
         const rec = new T3.DirectionalLight(0xdbe9ff, 0.45); rec.position.set(-4, 3, -2); MINI.cena.add(rec);
         MINI.cam = new T3.OrthographicCamera(-1, 1, 1, -1, 0.1, 100);
       }
+      const a0 = animar.length;   // v1.99: animações do modelo da miniatura não ficam rodando na sala
       const g = construirMovel(tipo, 0, { mv: {} });
+      animar.length = a0;
       if (!g) return (MINI.cache[tipo] = null);
       MINI.cena.add(g);
+      let malhas = 0, tri = 0;   // v1.99: peso do modelo (para a vitrine interna)
+      g.traverse(o => { if (o.isMesh && o.visible) { malhas++; const gg = o.geometry; tri += (gg.index ? gg.index.count : gg.attributes.position.count) / 3; } });
+      MINI.peso[tipo] = { malhas, tri: Math.round(tri) };
       const caixaB = new T3.Box3().setFromObject(g), centro = caixaB.getCenter(new T3.Vector3()), tam = caixaB.getSize(new T3.Vector3());
       const dir = new T3.Vector3(1, 0.85, 1).normalize();   // mesmo jeito de olhar da câmera do jogo
       MINI.cam.position.copy(centro).addScaledVector(dir, 20); MINI.cam.lookAt(centro);
@@ -5383,13 +5388,14 @@ const Iso3D = (() => {
       if (url) document.querySelectorAll(`[data-mini="${tipo}"]`).forEach(el => {
         const img = new Image(); img.className = "item-mini"; img.alt = ""; img.src = url; el.replaceWith(img);
       });
+      document.dispatchEvent(new CustomEvent('miniatura-pronta', { detail: { tipo } }));   // v1.99: avisa a vitrine
     }
     if (filaMini.length) setTimeout(processarMini, 16); else filaMiniAtiva = false;
   }
 
   // estatística do último quadro (chamadas de desenho, triângulos), para medir o peso da cena
   const estatisticas = () => renderer ? { ...renderer.info.render, geometrias: renderer.info.memory.geometries, malhas: (() => { const conta = g => { let n = 0, s = 0; g.traverse(o => { if (o.isMesh && o.visible) { n++; if (o.castShadow) s++; } }); return n + "/" + s; }; return { sala: conta(grupoSala), equipe: conta(grupoEquipe), clientes: conta(grupoClientes), resto: conta(scene) }; })() } : null;
-  return { init, set, retrato, miniatura: pedirMiniatura, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  return { init, set, retrato, miniatura: pedirMiniatura, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D
