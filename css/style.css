@@ -1232,3 +1232,17 @@ button { touch-action: manipulation; }
 .card-ausencia .ausencia-ganhos small { font-size: .62rem; letter-spacing: .02em; }
 .card-ausencia .ausencia-ganhos strong { font-size: 1.15rem; }
 .card-ausencia .card-emoji { font-size: 2.2rem; margin: 0; }
+
+/* v1.73: troféus da conta */
+.tr-topo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; align-items: center; margin: .5rem 0; }
+.tr-topo > div { background: var(--creme); border: 2px solid var(--borda); border-radius: 14px; padding: .5rem; text-align: center; }
+.tr-topo small { display: block; font-size: .7rem; opacity: .75; }
+.tr-topo strong { font-size: 1.4rem; }
+.tr-resumo { display: flex; flex-wrap: wrap; gap: .35rem .6rem; justify-content: center; font-weight: 700; }
+.card-evento .tr-resumo { font-size: 1.3rem; margin: .6rem 0; }
+.trofeu em { display: block; font-style: normal; font-size: .7rem; opacity: .7; margin-top: .2rem; }
+.trofeu.tem.tr-bronze { border-color: #c98a4b; }
+.trofeu.tem.tr-prata { border-color: #9fb0c4; }
+.trofeu.tem.tr-ouro { border-color: #e2b12f; background: #fff6d8; }
+.trofeu.tem.tr-platina { border-color: #7fb7d9; background: linear-gradient(135deg, #f3f8ff, #e3eefb); }
+@media (max-width: 520px) { .tr-topo { grid-template-columns: 1fr 1fr; } .tr-topo .tr-resumo { grid-column: 1 / -1; order: 3; } }

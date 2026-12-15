@@ -107,6 +107,7 @@ function verificarConquistas() {
     registrar(`🏆 Conquista: ${c.nome}.`);
     toast(`Conquista desbloqueada: ${c.nome}`, c.icone);
   });
+  if (typeof verificarTrofeus === 'function') { try { verificarTrofeus(); } catch (e) { console.warn('troféus', e); } }   // v1.73: troféus da conta (nunca derruba a tela)
 }
 // Níveis: só celebra quando a tela está livre (chamado pelo loop)
 function verificarNivel(dt) {
@@ -215,8 +216,9 @@ function mostrarTelaFinal() {
 function abrirMetas(aba) {
   if (!emJogo()) return;
   if (aba) abaMetas = aba;
+  if (abaMetas === 'conquistas') abaMetas = 'trofeus';   // v1.73: a aba de conquistas virou Troféus
   const nv = estado.metas.nivel;
-  const abas = [['nivel', '🪜 Carreira'], ['conquistas', `🏆 Conquistas ${estado.metas.conquistas.length}/${CONQUISTAS.length}`], ['trajetoria', '📈 Trajetória']];
+  const abas = [['nivel', '🪜 Carreira'], ['trofeus', `🏆 Troféus ${totalTrofeus()}/${TODOS_TROFEUS.length}`], ['trajetoria', '📈 Trajetória']];
   let corpo = '';
 
   if (abaMetas === 'nivel') {
@@ -240,11 +242,8 @@ function abrirMetas(aba) {
       </div>`;
     }).slice(ini, fim + 1).reverse().join('')}</div>
     ${estado.metas.zerou ? '<div class="aviso aviso-ok">👑 Primeiro bilhão conquistado! Os mercados do mundo estão abertos.</div>' : ''}`;
-  } else if (abaMetas === 'conquistas') {
-    corpo = `<div class="grade-conquistas">${CONQUISTAS.map(c => {
-      const tem = estado.metas.conquistas.includes(c.id);
-      return `<div class="conquista ${tem ? 'tem' : ''}"><span>${tem ? c.icone : '🔒'}</span><strong>${c.nome}</strong><small>${c.desc}</small></div>`;
-    }).join('')}</div>`;
+  } else if (abaMetas === 'trofeus') {
+    corpo = htmlTrofeus();
   } else {
     corpo = `<div class="detalhe-numeros">${linhasTrajetoria().map(([i, r, v]) => `<div><small>${i} ${r}</small><strong>${v}</strong></div>`).join('')}</div>
       ${graficoFaturamento()}`;
@@ -260,6 +259,7 @@ function abrirMetas(aba) {
     </div>`, 'fechavel');
   $('fechar-metas').onclick = fecharOverlay;
   ui.overlay.querySelectorAll('[data-aba-metas]').forEach(b => b.onclick = () => abrirMetas(b.dataset.abaMetas));
+  if (abaMetas === 'trofeus') ligarTrofeus();
   ligarTooltipGrafico();
 }
 
