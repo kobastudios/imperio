@@ -236,7 +236,7 @@ function renderHud() {
   const s = segAtual(), v = valoresHud(), emp = estado.empresa.nome;
   ui.hud.innerHTML = `
     <div class="hud-perfil">
-      <div class="hud-avatar" title="Nível ${estado.metas.nivel}: ${nivelAtual().nome}">${estado.metas.nivel ? nivelAtual().icone : '🧑‍💼'}</div>
+      <div class="hud-avatar" title="Nível ${estado.metas.nivel}: ${nivelAtual().nome}"><span class="hud-nivel">${estado.metas.nivel}</span></div>
       <div>
         <div class="hud-nome">${esc(emp || estado.nome)}</div>
         <div class="hud-sub">${esc(estado.nome)} · ${nivelAtual().nome}${s ? ' · ' + s.icone + ' ' + s.nome : ''}</div>

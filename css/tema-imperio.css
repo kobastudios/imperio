@@ -1,0 +1,110 @@
+/* =============================================================
+   TEMA IMPÉRIO (v1.79): azul-marinho, dourado e papel marfim.
+   Carregado depois do style.css: só sobrescreve cores, fontes e formas.
+   ============================================================= */
+:root {
+  --marinho: #14213d;
+  --marinho-2: #1d2d50;
+  --marinho-3: #2c3a5c;
+  --ouro: #c9a75a;
+  --ouro-claro: #e8c979;
+  --ouro-escuro: #9c7a2e;
+  --marfim: #f7f1e3;
+
+  --creme: #f3ead6;
+  --creme-2: #e6d9bb;
+  --papel: #fbf7ee;
+  --tinta: #14213d;
+  --tinta-2: #5b6480;
+  --borda: #d9cba8;
+  --laranja: #b8892d;      /* o "destaque" do jogo vira dourado */
+  --azul: #2f5d8c;
+  --verde: #2e7d4f;
+  --roxo: #5b4a9a;
+  --marrom: #8a5a2b;
+  --vermelho: #b23a48;
+  --raio: 10px;
+  --sombra: 0 1px 0 rgba(20, 33, 61, .08), 0 10px 28px rgba(20, 33, 61, .22);
+  --fonte: "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
+  --fonte-titulo: Georgia, "Noto Serif", "Times New Roman", serif;
+}
+
+body {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%23111b33' d='M0 220V150h40v-40h30v40h20V90h45v60h25v-30h35V70h40v80h30v-50h25v50h40V60h20V40h30v20h20v90h35v-70h45v70h25v-40h30v40h40V80h35v70h20v-30h40v30h30V50h45v100h25v-60h35v60h30v-35h40v35h20V75h40v75h35v-50h30v50h25V95h45v55h30v-25h35v25h40V70h30v80h20v-40h40v40h30V100h40v120z'/%3E%3Cg fill='%23e8c979' opacity='.35'%3E%3Crect x='100' y='100' width='6' height='8'/%3E%3Crect x='112' y='120' width='6' height='8'/%3E%3Crect x='215' y='85' width='6' height='8'/%3E%3Crect x='227' y='105' width='6' height='8'/%3E%3Crect x='395' y='70' width='6' height='8'/%3E%3Crect x='395' y='95' width='6' height='8'/%3E%3Crect x='610' y='95' width='6' height='8'/%3E%3Crect x='622' y='120' width='6' height='8'/%3E%3Crect x='830' y='65' width='6' height='8'/%3E%3Crect x='842' y='90' width='6' height='8'/%3E%3Crect x='1060' y='85' width='6' height='8'/%3E%3C/g%3E%3C/svg%3E") bottom / 100% 30% no-repeat,
+    radial-gradient(ellipse at 50% 35%, #2a3f6b 0%, #1a2a4a 45%, #0f1930 100%);
+}
+h1, h2, h3, .hud-nome, .obra-topo h2, .card h2 { font-family: var(--fonte-titulo); font-weight: 700; letter-spacing: .005em; }
+
+/* ---------- ícones de traço (js/icones.js) ---------- */
+.ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ic-ouro { color: var(--ouro-escuro); }
+
+/* ---------- botões ---------- */
+.btn { border-radius: 8px; border: 1px solid var(--marinho-3); box-shadow: none; background: var(--papel); font-weight: 600; letter-spacing: .01em; }
+.btn:hover { transform: none; background: #fff; border-color: var(--marinho); }
+.btn:active { transform: translateY(1px); box-shadow: none; }
+.btn-primario { background: var(--marinho); border-color: var(--marinho); color: var(--ouro-claro); box-shadow: inset 0 -2px 0 var(--ouro-escuro); }
+.btn-primario:hover { background: var(--marinho-2); border-color: var(--marinho-2); }
+.btn-primario:active { box-shadow: inset 0 -1px 0 var(--ouro-escuro); }
+.btn-perigo { background: var(--vermelho); border-color: var(--vermelho); color: #fff; box-shadow: none; }
+.btn-mini { border-radius: 6px; }
+.btn-mini:hover { border-color: var(--marinho); }
+.btn-link { color: var(--azul); }
+
+/* ---------- topo (HUD) ---------- */
+.hud { background: var(--marinho); color: var(--marfim); border-bottom: 1px solid var(--ouro-escuro); box-shadow: 0 6px 18px rgba(0, 0, 0, .25); }
+.hud-nome { color: var(--marfim); }
+.hud-sub { color: var(--ouro); }
+.hud-avatar { background: var(--marinho-2); border: 2px solid var(--ouro); }
+.bolha { background: transparent; border: 1px solid var(--marinho-3); border-radius: 6px; padding: .2rem .65rem .2rem .45rem; color: var(--marfim); }
+.bolha-icone { width: auto; height: auto; border: 0; box-shadow: none; background: none !important; color: var(--ouro); font-size: 1.05rem; }
+.bolha small { color: #9aa5c4; }
+.bolha strong { color: var(--marfim); font-family: var(--fonte-titulo); font-variant-numeric: tabular-nums; }
+.bolha-verde { border-color: var(--ouro-escuro); }
+.bolha-verde strong { color: var(--ouro-claro); }
+.hud-menu { background: transparent; border: 1px solid var(--marinho-3); color: var(--ouro); border-radius: 8px; }
+
+/* ---------- barra de ferramentas ---------- */
+.barra { background: var(--marinho); border: 1px solid var(--ouro-escuro); border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); gap: .15rem; }
+.ferramenta { background: transparent; border: 0; border-top: 2px solid transparent; border-radius: 6px; box-shadow: none; color: #d8dcea; font-weight: 500; }
+.ferramenta span { color: var(--ouro); font-size: 1.35rem; }
+.ferramenta em { color: #9aa5c4; }
+.ferramenta:hover:not(:disabled) { transform: none; background: var(--marinho-2); }
+.ferramenta.ativa { background: var(--marinho-2); border-top-color: var(--ouro); color: var(--ouro-claro); box-shadow: none; }
+.ferramenta.destaque { border-top-color: var(--ouro); animation: chamarOuro 1.4s ease-in-out infinite; }
+@keyframes chamarOuro { 50% { background: var(--marinho-3); color: var(--ouro-claro); } }
+
+/* ---------- cartões, painéis e janelas ---------- */
+.overlay { background: rgba(8, 14, 30, .55); }
+.card { border: 1px solid var(--borda); border-radius: 14px; background: var(--papel); box-shadow: 0 0 0 1px rgba(201, 167, 90, .25), 0 24px 60px rgba(0, 0, 0, .35); }
+.card h2 { color: var(--marinho); }
+.obra { border: 1px solid var(--borda); border-radius: 12px; }
+.objetivos { background: rgba(251, 247, 238, .96); border: 1px solid var(--borda); border-radius: 10px; box-shadow: var(--sombra); }
+.toast { border: 1px solid var(--ouro-escuro); border-left: 4px solid var(--ouro); border-radius: 8px; background: var(--marinho); color: var(--marfim); }
+.org-card, .perfil { background: #fff; border: 1px solid var(--borda); border-radius: 8px; }
+.progresso-barra { background: linear-gradient(90deg, var(--ouro-escuro), var(--ouro)); }
+.abas { border-bottom: 1px solid var(--borda); }
+.aba { border-radius: 6px; border: 1px solid var(--borda); background: transparent; color: var(--tinta-2); }
+.aba.ativa { background: var(--marinho); border-color: var(--marinho); color: var(--ouro-claro); }
+
+/* ---------- título do jogo: o logo continua o mesmo (Fredoka laranja com sombra) ---------- */
+.card-titulo h1 { font-family: Fredoka, var(--fonte); color: #ff9f1c; text-shadow: 0 3px 0 #c97508; }
+
+/* ---------- criação de personagem ---------- */
+.cri-opcao { border-radius: 8px; border: 1px solid var(--borda); background: #fff; }
+.cri-opcao.ativo { border-color: var(--marinho); background: var(--marfim); box-shadow: inset 0 -2px 0 var(--ouro); }
+.swatch.ativo { box-shadow: 0 0 0 3px var(--ouro); }
+.cri-passo.ativo { box-shadow: inset 0 -2px 0 var(--ouro); }
+.hud-nivel { font-family: var(--fonte-titulo); font-weight: 700; font-size: 1.15rem; color: var(--ouro-claro); line-height: 1; }
+
+/* câmera */
+.camera-ctl button { background: var(--marinho); border: 1px solid var(--marinho-3); color: var(--ouro); border-radius: 8px; box-shadow: 0 4px 12px rgba(0, 0, 0, .3); }
+.camera-ctl button:hover { border-color: var(--ouro); }
+
+/* celular: números do topo na fonte sem serifa (mais estreita), para não cortar */
+@media (max-width: 760px) {
+  .bolha { border-width: 1px; border-radius: 6px; padding: .3rem .15rem; }
+  .bolha strong { font-family: var(--fonte); font-weight: 700; font-size: .78rem; letter-spacing: -.02em; }
+  .bolha-icone { font-size: .8rem; }
+}
