@@ -193,6 +193,8 @@ const CONQUISTAS = [
   { id: 'imprevistos', icone: '🛡️', nome: 'Casca grossa', desc: 'Enfrentar 10 imprevistos', ok: () => st().eventos >= 10 },
   { id: 'mudanca', icone: '🚚', nome: 'Casa nova', desc: 'Mudar para um ponto maior', ok: () => estado.sala.ponto !== 'sala' },
   { id: 'filial1', icone: '🏙️', nome: 'Primeira filial', desc: 'Abrir uma filial', ok: () => estado.expansao.jaFilial },
+  { id: 'rival1', icone: '🥊', nome: 'Freguesia conquistada', desc: 'Vencer um rival da cidade', ok: () => !!estado.rivais && estado.rivais.vitorias >= 1 },
+  { id: 'rival3', icone: '👑', nome: 'Dono da cidade', desc: 'Vencer os três rivais da cidade', ok: () => !!estado.rivais && estado.rivais.vitorias >= 3 },
   { id: 'semana1', icone: '🏅', nome: 'Semana perfeita', desc: 'Cumprir as 3 metas de uma semana', ok: () => (st().semanasPerfeitas || 0) >= 1 },
   { id: 'semana10', icone: '🔥', nome: 'Ritmo de campeão', desc: 'Fechar 10 semanas perfeitas', ok: () => (st().semanasPerfeitas || 0) >= 10 },
   { id: 'imperio_normal', icone: '🏅', nome: 'Do jeito certo', desc: 'Chegar ao império bilionário no Normal ou no Desafiador', ok: () => estado.metas.zerou && dif().ordem >= 1 },

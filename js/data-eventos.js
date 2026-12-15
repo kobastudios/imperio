@@ -62,7 +62,7 @@ const EVENTOS = [
   },
   {
     id: 'concorrente', icone: '🏪', titulo: 'Concorrente na rua', peso: 2,
-    cond: () => estado.negocio.totalClientes >= 80 && !temMod('concorrente'),
+    cond: () => false,   // v1.71: substituído pelo Rui Barateiro (rivais.js)
     texto: () => `Abriu um concorrente de ${segAtual().nome} a duas quadras daqui, com inauguração cheia de balões e preço baixo.`,
     escolhas: () => [
       { rotulo: 'Investir em diferenciais', dica: `${fmt(E(400))} · procura só −8% por 20 dias`, custo: E(400),

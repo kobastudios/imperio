@@ -85,7 +85,7 @@ let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
   garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives(); garantirEstadoFreelas(); garantirEstadoGrupo(); if (typeof garantirEstadoBolsa === 'function') garantirEstadoBolsa(); if (typeof garantirEstadoPvp === 'function') garantirEstadoPvp(); if (typeof garantirEstadoVisitas === 'function') garantirEstadoVisitas();   // invasao.js carrega depois do game.js
-  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
+  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoRivais(); garantirEstadoMetas(); garantirEstadoPersonagem(); garantirEstadoSemanais();
 }
 garantirTudo();
 let naTitulo = true;
@@ -196,6 +196,7 @@ function renderBarra() {
     <button class="ferramenta ${destaqueMkt ? 'destaque' : ''}" id="b-marketing" ${eqOk ? '' : 'disabled title="Abra o CNPJ primeiro"'}><span>📣</span>Marketing${nMkt ? `<em>${nMkt} no ar</em>` : ''}</button>
     <button class="ferramenta ${destaqueExp ? 'destaque' : ''}" id="b-expansao" ${n.aberto ? '' : 'disabled title="Inaugure o negócio primeiro"'}><span>🏙️</span>Expansão${estado.filiais.length ? `<em>${estado.filiais.length} filial(is)</em>` : ''}</button>
     ${temVantagem(8) || franquiasLiberadas() ? `<button class="ferramenta" id="b-imperio"><span>🌎</span>Império${unidadesRegionais() ? `<em>${unidadesRegionais()} un.</em>` : ''}</button>` : ''}
+    ${estado.rivais && estado.rivais.lista.length ? `<button class="ferramenta" id="b-rivais"><span>🥊</span>Rivais${rivaisAtivos().length ? `<em>${rivaisAtivos().length} na briga</em>` : ''}</button>` : ''}
     <button class="ferramenta ${!ativo && !estado.metas.zerou ? 'destaque' : ''}" id="b-metas"><span>🏆</span>Metas<em>nível ${estado.metas.nivel}</em></button>`;
   $('b-reforma').onclick = () => obraAberta ? fecharObra() : abrirObra();
   if ($('b-abertura')) $('b-abertura').onclick = () => { if (obraAberta) fecharObra(); abrirAbertura(); };
@@ -207,6 +208,7 @@ function renderBarra() {
   $('b-expansao').onclick = () => { if (obraAberta) fecharObra(); abrirExpansao(); };
   $('b-metas').onclick = () => { if (obraAberta) fecharObra(); abrirMetas(); };
   if ($('b-imperio')) $('b-imperio').onclick = () => { if (obraAberta) fecharObra(); abrirImperio(); };
+  if ($('b-rivais')) $('b-rivais').onclick = () => { if (obraAberta) fecharObra(); abrirRivais(); };
 }
 
 function bolha(id, icone, rotulo, valor, cor) {

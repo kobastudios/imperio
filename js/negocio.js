@@ -101,7 +101,7 @@ function ambiente() {
 // equipe bem cuidada rende mais: até +12% pelo bem-estar da sala e +3% com decoração temática
 const multAmbienteEquipe = () => 1 + bemEstar().total / 100 * 0.12 + (temaAtivo() ? 0.03 : 0);
 function demandaEsperada() {
-  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal() * multGrupoProcura() * multTraco();   // v1.56: jeito do ramo
+  return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal() * multGrupoProcura() * multTraco() * (typeof multRivais === "function" ? multRivais() : 1);   // v1.56: jeito do ramo · v1.71: rivais
 }
 const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
 // v1.69: dá para abrir com a sala só limpa (faxina + tralhas). O resto da reforma melhora a nota da loja e a qualidade do atendimento
@@ -291,7 +291,7 @@ function fecharMes() {
     freelas: m.freelas || 0, freelaDias: m.freelaDias || 0,
   };
   freioMes = freioMercado();   // v1.36.3: mercado saturado acima de R$ 100 mi
-  fecharMesImperio(rel); fecharMesPorte(rel); fecharMesGrupo(rel); fecharMesSaturacao(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
+  fecharMesImperio(rel); if (typeof fecharMesRivais === "function") fecharMesRivais(rel); fecharMesPorte(rel); fecharMesGrupo(rel); fecharMesSaturacao(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
   impostosMes(rel, m.receita + fil.receita);   // imposto sobre o faturamento (matriz + filiais)
   obrigacoesMes(rel);           // parte do lucro do sócio investidor, se houver
   if (typeof fecharMesBolsa === 'function') fecharMesBolsa(rel);   // v1.36: parte dos acionistas e cotação

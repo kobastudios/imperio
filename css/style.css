@@ -1204,3 +1204,19 @@ button { touch-action: manipulation; }
 @media (max-width: 420px) { .nuvem-comparar { grid-template-columns: 1fr; } }
 /* v1.69: no celular, os botões do criador de personagem ficam sempre à vista (antes o "Começar" ficava cortado) */
 .card-criacao .acoes { position: sticky; bottom: -1.25rem; background: var(--papel); padding: .5rem 0 .2rem; z-index: 2; flex-wrap: wrap; }
+
+/* v1.71: rivais da cidade */
+.rv-card { border: 2px solid var(--borda); border-radius: var(--raio); padding: .75rem; margin: .6rem 0; background: var(--papel); }
+.rv-card.rv-fechado { opacity: .7; }
+.rv-topo { display: flex; gap: .6rem; align-items: center; }
+.rv-topo small { display: block; opacity: .75; }
+.rv-icone { font-size: 1.8rem; }
+.rv-fala { font-style: italic; margin: .5rem 0; opacity: .85; }
+.rv-barra { display: flex; height: 1.6rem; border-radius: 999px; overflow: hidden; border: 2px solid var(--borda); font-size: .8rem; font-weight: 700; }
+.rv-eu { background: var(--verde); color: #fff; display: flex; align-items: center; padding-left: .5rem; white-space: nowrap; min-width: 4.5rem; }
+.rv-ele { flex: 1; background: var(--vermelho); color: #fff; display: flex; align-items: center; justify-content: flex-end; padding-right: .5rem; }
+.rv-meta, .rv-dica { display: block; margin-top: .35rem; opacity: .8; }
+.rv-log { margin: .4rem 0 0; padding-left: 1.1rem; font-size: .8rem; opacity: .8; }
+.rv-log em { font-style: normal; font-weight: 700; }
+.rv-placa { display: flex; flex-direction: column; align-items: center; gap: .1rem; padding: .6rem; margin: .5rem auto; border: 2px dashed var(--borda); border-radius: var(--raio); max-width: 16rem; }
+.rv-placa span { font-size: 2rem; }

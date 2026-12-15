@@ -60,6 +60,7 @@ function eventosDia(podeSortear) {
   e.mods.filter(m => m.dias <= 0).forEach(m => toast(`Fim do efeito: ${m.rotulo}`, m.icone));
   e.mods = e.mods.filter(m => m.dias > 0);
   if (!podeSortear || estado.negocio.totalClientes < EVENTOS_CONFIG.clientesMin) return;
+  if (typeof rivaisDia === 'function' && rivaisDia()) return;   // v1.71: chegada, jogada ou derrota de um rival
   // datas do calendário (Natal, Black Friday...) acontecem sempre no dia marcado
   const datado = EVENTOS.find(ev => ev.data && ehData(...ev.data) && podeAcontecer(ev));
   if (datado) return mostrarEvento(datado);
@@ -115,7 +116,7 @@ function mostrarEvento(ev) {
 
   abrirOverlay(`
     <div class="card card-evento">
-      <div class="evento-selo">Imprevisto · Dia ${estado.dia}</div>
+      <div class="evento-selo">${ev.selo || 'Imprevisto'} · Dia ${estado.dia}</div>
       <div class="card-emoji evento-emoji">${ev.icone}</div>
       <h2>${esc(ev.titulo)}</h2>
       <p>${esc(ev.texto(ctx))}</p>
