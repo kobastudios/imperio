@@ -165,6 +165,7 @@ function render() {
       return { x: m.x + w / 2, y: m.y + d / 2 };
     }) : [],
     letreiro: jogando && temMelhoria('letreiro') ? (estado.empresa.nome || estado.nome) : '',
+    corMarca: jogando ? corDaMarca(estado.empresa.nome || estado.nome || '') : null,   // v1.94: uniforme da equipe
     cartaz: jogando && mkt().ativas.length ? defCampanha(mkt().ativas[0].id).icone : '',
     alertas: jogando ? alertasNaSala() : [],
     poca: jogando && temMod('cano'),
@@ -959,3 +960,10 @@ else telaTitulo();
   window.addEventListener('resize', reposicionar);
   new MutationObserver(reposicionar).observe($('relogio'), { attributes: true, attributeFilter: ['class'] });
 })();
+
+// v1.94: cor da marca, tirada do nome da empresa (sempre a mesma para o mesmo nome); vira o uniforme da equipe
+function corDaMarca(nome) {
+  const CORES_MARCA = ['#2b4c7e', '#2fb36d', '#e84a5f', '#7b4fd6', '#1f8a9e', '#ff9f1c', '#3d4a5c', '#d9578f'];
+  let h = 7; for (const ch of String(nome).trim().toLowerCase()) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return CORES_MARCA[h % CORES_MARCA.length];
+}

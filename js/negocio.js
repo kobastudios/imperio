@@ -383,7 +383,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
   andantes.push({
     pts, i: 0, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
-    estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), calca: sorteia(CALCAS), roupa: (r => r < 0.2 ? 'vestido' : r < 0.32 ? 'social' : r < 0.44 ? 'moletom' : 'camiseta')(Math.random()),   // v1.77: camisa e moletom também
+    estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), altura: sorteia(ALTURAS), barba: Math.random() < 0.18 ? sorteia(BARBAS) : null, calca: sorteia(CALCAS), roupa: (r => r < 0.2 ? 'vestido' : r < 0.32 ? 'social' : r < 0.44 ? 'moletom' : 'camiseta')(Math.random()),   // v1.77: camisa e moletom também
     extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
     ...clienteDoRamo(),
     tipo, humor: 'neutro', resultado: res, total, alvo: alvo.centro,

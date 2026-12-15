@@ -3529,6 +3529,10 @@ const Iso3D = (() => {
     const pescoco = malha(GEO.cil, pele, g); pescoco.scale.set(0.055, 0.12, 0.055); pescoco.position.y = PESCOCO_Y;
     const gola = malha(GEO_P.gola, roupa, g); gola.rotation.x = Math.PI / 2; gola.scale.set(1, prof / 0.74, 1); gola.position.y = 1.25;
     const frente = 0.182 * prof;   // superfície da frente do peito
+    if (o.logo) {   // v1.94: selo da empresa no peito do uniforme (círculo claro com miolo laranja)
+      const selo = malha(GEO.cil, material('#fbf7ef', fosco), g, false); selo.rotation.x = Math.PI / 2; selo.scale.set(0.042, 0.012, 0.042); selo.position.set(0.075 * corpo, TRONCO_Y + 0.12, frente + 0.004);
+      const miolo = malha(GEO.cil, material('#ff9f1c', fosco), g, false); miolo.rotation.x = Math.PI / 2; miolo.scale.set(0.024, 0.012, 0.024); miolo.position.set(0.075 * corpo, TRONCO_Y + 0.12, frente + 0.009);
+    }
     if (temJaqueta) {   // o protagonista: jaqueta aberta sobre camiseta clara
       const tee = malha(GEO_P.camiseta, material('#f7f4ee', fosco), g); tee.scale.set(corpo, 1, prof); tee.position.y = TRONCO_Y;
       const golaTee = malha(GEO_P.gola, material('#f7f4ee', fosco), g); golaTee.rotation.x = Math.PI / 2; golaTee.scale.set(0.92, prof / 0.74 * 0.92, 1); golaTee.position.y = 1.235;
@@ -3617,7 +3621,7 @@ const Iso3D = (() => {
     const tufo = (x, y, z, sx, sy, sz, rx = 0, rz = 0) => { const t = malha(GEO_P.esf, corCabelo, cabeca); t.scale.set(sx, sy, sz); t.position.set(x, y, z); t.rotation.set(rx, 0, rz); return t; };
     if (estilo !== 'careca') {
       const cap = malha(GEO_P.cabelo, corCabelo, cabeca); cap.rotation.x = -0.85; cap.position.set(0, 0.015, -0.012);
-      if (estilo !== 'moicano' && estilo !== 'afro') { const fr = malha(GEO_P.franja, corCabelo, cabeca); fr.scale.setScalar(1.04); fr.position.set(0, 0.016, 0.004); }
+      if (estilo !== 'moicano' && estilo !== 'afro' && estilo !== 'raspado') { const fr = malha(GEO_P.franja, corCabelo, cabeca); fr.scale.setScalar(1.04); fr.position.set(0, 0.016, 0.004); }
       if (estilo === 'curto') {
         tufo(0.05, 0.17, 0.12, 0.12, 0.05, 0.08, -0.5, -0.35);          // topete de lado
         [-1, 1].forEach(s => tufo(s * 0.19, 0.03, -0.02, 0.04, 0.08, 0.08)); // costeletas
@@ -3677,6 +3681,26 @@ const Iso3D = (() => {
         cap.scale.set(0.975, 0.95, 0.975);   // raspado rente, mas cobrindo a cabeça toda (achatado demais, a pele "vazava" por cima)
         for (let i = 0; i < 5; i++) tufo(0, 0.2 + Math.sin(i / 4 * Math.PI) * 0.035, 0.13 - i * 0.07, 0.035, 0.07, 0.05, -0.3 + i * 0.15);
       }
+      // v1.94: estilos novos, para a equipe e os clientes terem silhuetas diferentes de longe
+      if (estilo === 'topete') {   // topete alto penteado para trás
+        tufo(0, 0.22, 0.06, 0.15, 0.09, 0.13, -0.35);
+        tufo(0, 0.19, -0.06, 0.16, 0.08, 0.13, 0.2);
+        [-1, 1].forEach(s => tufo(s * 0.19, 0.02, -0.02, 0.035, 0.07, 0.07));
+      }
+      if (estilo === 'meioPreso') {   // cabelo comprido com um coquinho no alto
+        tufo(0, -0.13, -0.09, 0.21, 0.26, 0.12);
+        tufo(0, 0.25, -0.05, 0.075, 0.07, 0.075);
+        [-1, 1].forEach(s => tufo(s * 0.17, -0.08, 0.04, 0.045, 0.14, 0.06, 0, s * 0.06));
+      }
+      if (estilo === 'raspado') cap.scale.set(0.97, 0.93, 0.97);   // máquina rente, sem franja
+    }
+    // v1.94: barba e bigode (o.barba: 'cheia' | 'bigode' | 'cavanhaque'), na cor do cabelo
+    if (o.barba) {
+      const corBarba = material(corDeTom(o.cabelo, 0.9), { rough: 0.75 });
+      const pelo = (x, y, z, sx, sy, sz) => { const t = malha(GEO_P.esf, corBarba, cabeca, false); t.scale.set(sx, sy, sz); t.position.set(x, y, z); return t; };
+      if (o.barba === 'cheia') { pelo(0, -0.15, 0.07, 0.165, 0.085, 0.13); [-1, 1].forEach(s => pelo(s * 0.16, -0.07, 0.06, 0.05, 0.1, 0.09)); }
+      if (o.barba === 'cheia' || o.barba === 'bigode') pelo(0, -0.064, 0.196, 0.055, 0.014, 0.018);
+      if (o.barba === 'cavanhaque') pelo(0, -0.165, 0.13, 0.05, 0.05, 0.06);
     }
     // acessórios
     let celular = null;
@@ -3852,9 +3876,10 @@ const Iso3D = (() => {
     fundir(g, new Set([tronco, pescoco, gola]));
     contornar(g);
     // tudo num subgrupo, para poder "abaixar" o corpo ao sentar
-    const ajuste = new T3.Group();
-    [...g.children].forEach(c => ajuste.add(c));
-    g.add(ajuste);
+    const ajuste = new T3.Group(), porte = new T3.Group();
+    porte.scale.setScalar(o.altura || 1);   // v1.94: gente mais alta e mais baixa
+    [...g.children].forEach(c => porte.add(c));
+    ajuste.add(porte); g.add(ajuste);
     // sombra de contato nos pés
     const sombraPes = sombraContato(0, 0, 0.6, 0.5, 0.5);
     g.add(sombraPes);
@@ -4268,7 +4293,10 @@ const Iso3D = (() => {
       const h = hashStr(f.cabelo + f.camisa + i);
       const esc = CLARO && f.escritorio;   // escritório: roupa colorida e, em parte do time, fone de ouvido
       const uni = (CLARO && UNIFORMES[f.ramo]) || {};   // v1.49: uniforme do ramo (freela mantém o colete laranja)
-      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: (!f.freela && uni.camisa) || f.camisa, calca: uni.calca || CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[h % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06,
+      // v1.94: sem uniforme do ramo, a equipe veste a cor da marca (cada empresa tem a sua); freela mantém o colete
+      const marca = !f.freela && !uni.camisa && CLARO && st.corMarca;
+      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: (!f.freela && uni.camisa) || marca || f.camisa, calca: uni.calca || CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[(h >> 2) % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06,
+        altura: 0.94 + ((h >> 5) % 5) * 0.03, barba: BARBAS_EQ[(h >> 7) % BARBAS_EQ.length], roupa: marca ? ['camiseta', 'social', 'camiseta', 'moletom'][(h >> 9) % 4] : undefined, logo: !!marca,
         avental: uni.avental !== undefined ? uni.avental : !esc, crachaCor: '#ff9f1c', regata: uni.regata, toalha: uni.toalha, touca: uni.touca, bone: uni.bone, oculosProtecao: uni.oculosProtecao,
         extra: (uni.fones || (esc && h % 3 !== 0)) ? 'fones' : null, corExtra: '#2b2f36' });
       m.g.position.set(f.x + 0.5, 0, f.y + 0.5);
@@ -4292,7 +4320,8 @@ const Iso3D = (() => {
     lavanderia:  { camisa: '#bfe3f5', avental: '#2ea8e6' },
     estudio:     { fones: true },
   };
-  const ESTILOS_EQ = ['curto', 'coque', 'longo', 'cacheado', 'curto', 'careca', 'cachosLongos'];
+  const ESTILOS_EQ = ['curto', 'coque', 'longo', 'cacheado', 'careca', 'cachosLongos', 'rabo', 'trancas', 'afro', 'chanel', 'espetado', 'topete', 'meioPreso', 'raspado'];   // v1.94: todos os estilos
+  const BARBAS_EQ = [null, null, null, 'cheia', null, 'bigode', null, 'cavanhaque'];
 
   function atualizarFantasma() {
     const f = st.fantasma, tile = st.tileHover;
@@ -4318,7 +4347,7 @@ const Iso3D = (() => {
     st.andantes.forEach(a => {
       let m = modelosClientes.get(a);
       if (!m) {
-        m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, roupa: a.roupa, corpo: a.corpo || 1, acessorio: ACESSORIO_TIPO[a.tipo], extra: a.extra, corExtra: a.corExtra,
+        m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, roupa: a.roupa, corpo: a.corpo || 1, altura: a.altura, barba: a.barba, acessorio: ACESSORIO_TIPO[a.tipo], extra: a.extra, corExtra: a.corExtra,
           regata: a.regata, item: a.item, corItem: a.corItem });   // v1.50: item do ramo
         m.px = a.x; m.py = a.y; m.rot = Math.atan2(1, 0); m.seed = Math.random() * 9;
         grupoClientes.add(m.g); modelosClientes.set(a, m);
@@ -4763,7 +4792,7 @@ const Iso3D = (() => {
     if (mexeu || camSuja) { camSuja = false; ajustarCamera(); }
 
     if (sujo) { reconstruir(); destacado = null; }
-    const sigEq = st.construcao ? '' : JSON.stringify(st.funcionarios);
+    const sigEq = st.construcao ? '' : JSON.stringify(st.funcionarios) + (st.corMarca || '');
     if (sigEq !== assinaturaEquipe) { assinaturaEquipe = sigEq; reconstruirEquipe(); destacado = null; }
     grupoEquipe.visible = !st.construcao;
     grupoGrade.visible = st.construcao;

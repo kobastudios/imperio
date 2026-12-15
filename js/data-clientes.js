@@ -68,8 +68,10 @@ const TIPOS_CLIENTE = {
 };
 
 // Aparência variada para os clientes andando na sala
-const ESTILOS_CABELO = ['curto', 'curto', 'longo', 'coque', 'cacheado', 'careca', 'moicano', 'cachosLongos', 'rabo', 'trancas', 'afro', 'chanel', 'espetado'];   // v1.77: +5 estilos
+const ESTILOS_CABELO = ['curto', 'curto', 'longo', 'coque', 'cacheado', 'careca', 'moicano', 'cachosLongos', 'rabo', 'trancas', 'afro', 'chanel', 'espetado', 'topete', 'meioPreso', 'raspado'];   // v1.94: +3 estilos
 const CORPOS = [0.9, 1, 1, 1.1, 1.2];
+const ALTURAS = [0.93, 0.96, 1, 1, 1.03, 1.06];   // v1.94: gente mais alta e mais baixa
+const BARBAS = ['cheia', 'bigode', 'cavanhaque'];
 const CALCAS = ['#2f3b52', '#3d3d46', '#5b4a3a', '#2b4c7e', '#6b6f78'];
 // detalhes que deixam cada cliente diferente (metade sai sem nada)
 const EXTRAS_CLIENTE = ['mochila', 'bolsa', 'chapeu', 'oculosSol', 'sacola', 'fones'];
