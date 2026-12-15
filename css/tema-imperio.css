@@ -1,3 +1,8 @@
+/* v1.81: Playfair Display 700 (SIL Open Font License, ver fonts/OFL-PlayfairDisplay.txt) */
+@font-face {
+  font-family: 'Playfair Display'; font-style: normal; font-weight: 700; font-display: swap;
+  src: url(../fonts/playfair-display-700.woff2) format('woff2');
+}
 /* =============================================================
    TEMA IMPÉRIO (v1.79): azul-marinho, dourado e papel marfim.
    Carregado depois do style.css: só sobrescreve cores, fontes e formas.
@@ -26,7 +31,7 @@
   --raio: 10px;
   --sombra: 0 1px 0 rgba(20, 33, 61, .08), 0 10px 28px rgba(20, 33, 61, .22);
   --fonte: "Segoe UI", Roboto, "Helvetica Neue", system-ui, sans-serif;
-  --fonte-titulo: Georgia, "Noto Serif", "Times New Roman", serif;
+  --fonte-titulo: "Playfair Display", Georgia, "Noto Serif", "Times New Roman", serif;
 }
 
 /* v1.80: cidade em camadas (prédios + janelas acesas) e céu que segue a hora do dia (js/ceu.js) */
