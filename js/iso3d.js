@@ -1118,7 +1118,7 @@ const Iso3D = (() => {
     }
     const m = tela.material, tex = TELAS[tipo].tex;
     m.map = tex; m.emissiveMap = tex; m.color.set('#ffffff'); m.emissive.set(0xffffff); m.emissiveIntensity = 0.8; m.needsUpdate = true;
-    animar.push(atualizarTelas);
+    animar.push(() => atualizarTelas());   // v1.96: uma função por tela (tirar um móvel não pode parar as telas dos outros)
     return tela;
   }
   const tipoTelaDe = mv => TIPOS_TELA[Math.abs(Math.round((mv && mv.x || 0) * 7 + (mv && mv.y || 0) * 3)) % 3];
@@ -4254,28 +4254,8 @@ const Iso3D = (() => {
       if (o.base) grupoSala.add(sombraContato(...o.base));
       if (!o.fixo) pickaveis.push(g);
     });
-    const chavesAgora = new Set(), novos = [], montados = [];
-    st.moveis.forEach((mv, i) => {
-      const g = construirMovel(mv.tipo, mv.rot, { mv }), def = defMovel(mv.tipo);
-      if (def && !def.piso && !def.divisoria) {   // parede já tem sombra própria (fica na borda, não no meio)
-      const [w, d] = tamanho(def, mv.rot); g.add(sombraContato(w / 2, d / 2, w + 0.35, d + 0.35, 0.5)); }
-      if (mv.tipo === 'luminaria') {   // acende de verdade no fim do dia
-        const luz = new T3.PointLight(0xffc77a, 0, 3.8, 2); luz.position.set(0.5, 1.32, 0.5); g.add(luz);
-        luminarias.push({ luz, cone: g.children[0].children.find(c => c.geometry === GEO.cone) });
-      }
-      g.position.set(mv.x, 0, mv.y); g.userData.id = 'm' + i;
-      grupoSala.add(g); pickaveis.push(g);
-      // v1.95: móvel que acabou de ser colocado (ou movido/girado) entra com um "pop"
-      const chave = mv.tipo + '|' + mv.x + '|' + mv.y + '|' + (mv.rot || 0); chavesAgora.add(chave);
-      if (chavesAntes && !chavesAntes.has(chave) && def) novos.push(chave);
-      if (def) montados.push({ g, mv, def, chave });
-    });
-    // o relógio do pop só começa no primeiro quadro desenhado (montar a sala leva um tempinho e "comeria" a animação);
-    // se a sala for remontada logo em seguida, o pop continua de onde estava
-    if (novos.length <= 3) novos.forEach(c => popsAtivos.set(c, 0));
-    for (const [c, feito] of popsAtivos) if (feito > 0.8) popsAtivos.delete(c);
-    montados.forEach(({ g, mv, def, chave }) => { if (popsAtivos.has(chave)) popMovel(g, mv, def, chave); });
-    chavesAntes = chavesAgora;
+    moveisMontados = new Map();
+    montarMoveis(st.moveis.map((mv, i) => [mv, i]));
     // v1.86: entregas — área marcada no chão; a caminho = móvel transparente; chegou = caixa de papelão
     caixasEntrega = [];
     (st.entregas || []).forEach(en => {
@@ -4314,9 +4294,68 @@ const Iso3D = (() => {
     });
     const pyG = Number.isInteger(st.porta) ? st.porta : 5;
     [[0, pyG - 1], [0, pyG]].forEach(([gx, gy]) => caixa(grupoGrade, gx, gy, 0.012, 1, 1, 0.005, '#ff9f1c', { opac: 0.45, sombra: false }));
-    sujo = false;
+    sujo = false; moveisSujos = false;
   }
 
+  // v1.96: cada móvel montado fica guardado pela sua "foto" (JSON do móvel), com as animações e a luz que criou.
+  // Colocar, mover, girar ou tirar um móvel só monta/desmonta aquele móvel, sem refazer paredes, piso e rua.
+  let moveisMontados = new Map(), moveisSujos = false, assinaturaMoveis = '';
+  const chavePop = mv => mv.tipo + '|' + mv.x + '|' + mv.y + '|' + (mv.rot || 0);
+  function montarMoveis(lista) {
+    const novos = [], montados = [];
+    lista.forEach(([mv, i]) => {
+      const a0 = animar.length;
+      const g = construirMovel(mv.tipo, mv.rot, { mv }), def = defMovel(mv.tipo);
+      if (def && !def.piso && !def.divisoria) {   // parede já tem sombra própria (fica na borda, não no meio)
+      const [w, d] = tamanho(def, mv.rot); g.add(sombraContato(w / 2, d / 2, w + 0.35, d + 0.35, 0.5)); }
+      let lum = null;
+      if (mv.tipo === 'luminaria') {   // acende de verdade no fim do dia
+        // v1.96: em vez de uma luz de verdade (que obriga o 3D a recompilar todos os materiais, um travamento de segundos),
+        // uma mancha de luz quente no chão em volta, que acende à noite
+        const brilho = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0xffc77a, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending }));
+        brilho.rotation.x = -Math.PI / 2; brilho.scale.set(3.4, 3.4, 1); brilho.position.set(0.5, 0.012, 0.5); brilho.renderOrder = 1; brilho.raycast = () => {};
+        g.add(brilho);
+        lum = { brilho, cone: g.children[0].children.find(c => c.geometry === GEO.cone) }; luminarias.push(lum);
+      }
+      g.position.set(mv.x, 0, mv.y); g.userData.id = 'm' + i;
+      grupoSala.add(g); pickaveis.push(g);
+      const e = { g, lum, anims: animar.slice(a0) };
+      const k = JSON.stringify(mv); if (!moveisMontados.has(k)) moveisMontados.set(k, []); moveisMontados.get(k).push(e);
+      // v1.95: móvel que acabou de ser colocado (ou movido/girado) entra com um "pop"
+      const chave = chavePop(mv);
+      if (chavesAntes && !chavesAntes.has(chave) && def) novos.push(chave);
+      if (def) montados.push({ g, mv, def, chave, e });
+    });
+    // o pop anda por quadro (montar leva um tempinho e "comeria" a animação); remontado logo em seguida, continua de onde estava
+    if (novos.length <= 3) novos.forEach(c => popsAtivos.set(c, 0));
+    for (const [c, feito] of popsAtivos) if (feito > 0.8) popsAtivos.delete(c);
+    montados.forEach(({ g, mv, def, chave, e }) => {
+      if (!popsAtivos.has(chave)) return;
+      const a0 = animar.length; e.poeira = popMovel(g, mv, def, chave); e.anims.push(...animar.slice(a0));
+    });
+    chavesAntes = new Set(st.moveis.map(chavePop));
+  }
+  function desmontarMovel(e) {
+    grupoSala.remove(e.g); descartar(e.g);
+    if (e.poeira) { grupoSala.remove(e.poeira); descartar(e.poeira); }
+    const i = pickaveis.indexOf(e.g); if (i >= 0) pickaveis.splice(i, 1);
+    if (e.lum) { const j = luminarias.indexOf(e.lum); if (j >= 0) luminarias.splice(j, 1); }
+    if (e.anims.length) { const fora = new Set(e.anims); animar = animar.filter(f => !fora.has(f)); }
+  }
+  function atualizarMoveis() {
+    const sobras = moveisMontados, faltam = [];
+    moveisMontados = new Map();
+    st.moveis.forEach((mv, i) => {
+      const k = JSON.stringify(mv), lista = sobras.get(k);
+      if (lista && lista.length) {   // continua igual: só acerta o número (a posição na lista pode ter mudado)
+        const e = lista.shift(); e.g.userData.id = 'm' + i;
+        if (!moveisMontados.has(k)) moveisMontados.set(k, []); moveisMontados.get(k).push(e);
+      } else faltam.push([mv, i]);
+    });
+    sobras.forEach(lista => lista.forEach(desmontarMovel));
+    montarMoveis(faltam);
+    moveisSujos = false;
+  }
   // v1.95: "pop" de móvel novo — cresce do chão passando um tiquinho do tamanho e assenta, com uma nuvem de poeira
   function popMovel(g, mv, def, chave) {
     // o tempo do pop anda por quadro, no máximo 1/30 s de cada vez: montar a sala (lento) não "pula" a animação
@@ -4339,6 +4378,7 @@ const Iso3D = (() => {
       poeira.scale.set((Math.max(w, d) + 0.4) * (0.6 + kp * 0.9), (Math.max(w, d) + 0.4) * (0.6 + kp * 0.9), 1);
       poeira.material.opacity = Math.sin(kp * Math.PI) * 0.55;
     });
+    return poeira;
   }
   function reconstruirEquipe() {
     modelosEquipe.forEach(m => { grupoEquipe.remove(m.g); descartar(m.g); });
@@ -4845,6 +4885,7 @@ const Iso3D = (() => {
     if (mexeu || camSuja) { camSuja = false; ajustarCamera(); }
 
     if (sujo) { reconstruir(); destacado = null; }
+    else if (moveisSujos) { atualizarMoveis(); destacado = null; }   // v1.96: só os móveis que mudaram
     const sigEq = st.construcao ? '' : JSON.stringify(st.funcionarios) + (st.corMarca || '');
     if (sigEq !== assinaturaEquipe) { assinaturaEquipe = sigEq; reconstruirEquipe(); destacado = null; }
     grupoEquipe.visible = !st.construcao;
@@ -4861,7 +4902,7 @@ const Iso3D = (() => {
     const n = Math.sin(t * 13) * Math.sin(t * 3.7) + Math.sin(t * 1.3), f = rep('eletrica') || n > -1.25 ? 1 : 0.12;
     const c = st.conservacao / 100, ciclo = cicloDoDia();
     luzesParede.forEach(({ luz, bulbo }) => { luz.intensity = 0.9 * f * ciclo.lampadas; bulbo.material.emissiveIntensity = 1.6 * f * (0.5 + ciclo.lampadas * 0.5); });
-    luminarias.forEach(({ luz, cone }) => { luz.intensity = 0.25 + 2.4 * ciclo.noite; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
+    luminarias.forEach(({ brilho, cone }) => { brilho.material.opacity = 0.04 + 0.42 * ciclo.noite; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
     RIM.forca.value = Math.max(0.35, Math.min(1, ciclo.ambiente)) * (CLARO ? 1 : 0.7);   // v1.95: contorno mais fraco à noite
     hemi.intensity = (CLARO ? 0.5 + c * 0.1 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
     sol.intensity = (CLARO ? 0.95 + c * 0.3 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? ciclo.corSol.clone().lerp(new T3.Color(0xfff6ea), 0.5) : ciclo.corSol);
@@ -5045,8 +5086,11 @@ const Iso3D = (() => {
       }
       else st[k] = valores[k];
     }
-    const sig = JSON.stringify(CHAVES_ESTATICAS.map(k => st[k])) + W + 'x' + D;
-    if (sig !== assinatura) { assinatura = sig; sujo = true; }
+    // v1.96: mudança só nos móveis não refaz a sala inteira (a mesa do tio conta como "sala": o notebook e o celular vão junto)
+    const sig = JSON.stringify(CHAVES_ESTATICAS.map(k => k === 'moveis' ? mesaTioAtual() || null : st[k])) + W + 'x' + D;
+    const sigMov = JSON.stringify(st.moveis || []);
+    if (sig !== assinatura) { assinatura = sig; assinaturaMoveis = sigMov; sujo = true; }
+    else if (sigMov !== assinaturaMoveis) { assinaturaMoveis = sigMov; moveisSujos = true; }
   }
 
   // ---------- controle da câmera (botões, roda, toque) ----------
