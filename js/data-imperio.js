@@ -45,6 +45,24 @@ const FRANQUIA = {
   porUnidade: 1,
   interessadosMes: 1,             // novos interessados por mês (mais com reputação alta)
   repMinima: 60,                  // abaixo disso, franquias insatisfeitas podem fechar
+  // v1.70 — Franquia 2.0
+  royaltyPadrao: 0.06, royaltyMin: 0.04, royaltyMax: 0.10,   // % do faturamento do franqueado
+  fundoMax: 0.03,                 // fundo de marketing: % do faturamento para propaganda conjunta
+  fundoEfeito: 2, fundoTeto: 0.25, // cada 1% de fundo numa franquia dá +2% de procura para a rede (até +25%)
+  fracaoMatriz: 0.6,              // uma franquia madura fatura ~60% do que a matriz fatura (× território)
+  fatMinimo: 8000,
+  maturidade: [0.4, 0.7, 1],
+  canibal: 0.06,                  // cada outra franquia na mesma cidade tira 6% do movimento
+  escala: [1.2, 2, 3.5, 6, 10, 15], // potencial das cidades por camada (vizinhas, capitais, ...)
+  padraoRuim: 40,                 // abaixo disso a franquia mancha a reputação
+  padraoFecha: 25,                // abaixo disso o franqueado pode desistir
+  multaMeses: 3,                  // rescisão: multa de 3 meses de royalty
+  maxCandidatos: 4,
+  perfis: {
+    experiente: { icone: '👔', nome: 'Experiente', padrao: 80, fat: 1, desc: 'Cuida bem da loja e paga em dia.' },
+    apressado: { icone: '🔥', nome: 'Apressado', padrao: 50, fat: 1.35, desc: 'Vende muito, mas descuida do padrão.' },
+    iniciante: { icone: '🌱', nome: 'Iniciante', padrao: 55, fat: 0.8, aprende: 4, desc: 'Começa devagar e melhora a cada mês.' },
+  },
   manual: [                       // "padrão da marca": melhora o royalty de todas as franquias
     { nome: 'Manual de operação', custo: 60000, bonus: 0.25 },
     { nome: 'Treinamento dos franqueados', custo: 300000, bonus: 0.5 },

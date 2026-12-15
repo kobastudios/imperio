@@ -14,7 +14,7 @@ function garantirEstadoExpansao() {
 const pontoAtual = () => PONTOS.find(p => p.id === (estado.sala.ponto || 'sala'));
 const maxEquipe = () => pontoAtual().equipe + (typeof vagasLotes === "function" ? vagasLotes() : 0);   // v1.37: + 1 vaga por espaço do terreno
 const aluguelPonto = () => pontoAtual().aluguel + (typeof aluguelLotes === "function" ? aluguelLotes() : 0);   // v1.37: + aluguel dos espaços
-const multExpansao = () => 1 + pontoAtual().visibilidade + (estado.filiais || []).length * FILIAL_CONFIG.marcaPorFilial;
+const multExpansao = () => 1 + pontoAtual().visibilidade + (estado.filiais || []).length * FILIAL_CONFIG.marcaPorFilial + (typeof bonusFundo === "function" ? bonusFundo() : 0);   // v1.70: fundo de marketing das franquias
 const defBairro = id => BAIRROS.find(b => b.id === id);
 const potencialBairro = b => b.potencial[op().presencial ? 'presencial' : 'distancia'];
 const mesesOperando = () => estado.negocio.historico.length;
@@ -91,6 +91,7 @@ function abrirFilial(bairroId, idx) {
   if (primeira) {
     estado.mensagens.push({ de: 'Tio Ernesto', texto: `FILIAL?! Já contei pra todo mundo do dominó que meu sobrinho é empresário! 🏙️` });
     estado.naoLidas++;
+    if (typeof avisarFranquias === 'function') avisarFranquias();   // v1.70: a primeira filial libera as franquias
   }
   salvar(); render(); abrirExpansao();
 }

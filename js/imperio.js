@@ -12,6 +12,7 @@ function garantirEstadoImperio() {
   i.franquias = Number.isFinite(i.franquias) ? Math.max(0, Math.floor(i.franquias)) : 0;
   i.interessados = Number.isFinite(i.interessados) ? Math.max(0, Math.floor(i.interessados)) : 0;
   i.manual = Number.isFinite(i.manual) ? Math.max(0, Math.min(FRANQUIA.manual.length, Math.floor(i.manual))) : 0;
+  garantirFranquias(i);   // v1.70 (franquias.js)
   i.invest = Object.assign({ renda: 0, imoveis: 0, bolsa: 0 }, i.invest || {});
   Object.keys(i.invest).forEach(k => { if (!Number.isFinite(i.invest[k]) || i.invest[k] < 0) i.invest[k] = 0; });
   estado.imperio = i;
@@ -45,10 +46,7 @@ function valorImperio() {
 const valorInvestimentos = () => estado.imperio ? Object.values(impe().invest).reduce((s, v) => s + v, 0) : 0;
 
 // franquias
-const franquiasLiberadas = () => temVantagem(FRANQUIA.nivel);
-const maxFranquias = () => FRANQUIA.maxBase + FRANQUIA.porUnidade * unidadesProprias();
 const bonusManual = () => FRANQUIA.manual.slice(0, impe().manual).reduce((s, m) => s + m.bonus, 0);
-const royaltyFranquia = () => Math.round(FRANQUIA.royalty * (1 + bonusManual()) * multRep() * (temVantagem(25) ? 1.2 : 1));
 const taxaFranquia = () => Math.round(FRANQUIA.taxa * (1 + impe().manual) / 100) * 100;
 
 // investimentos
@@ -70,17 +68,8 @@ function fecharMesImperio(rel) {
     }));
     if (n) { soma = Math.round(soma); total += soma; detalhes.push({ icone: c.icone, nome: `${c.nome} (${n} un.)`, valor: soma }); }
   });
-  // franquias
-  if (i.franquias) {
-    const v = royaltyFranquia() * i.franquias;
-    total += v; detalhes.push({ icone: '🤝', nome: `Royalties de ${i.franquias} franquia(s)`, valor: v });
-    if (estado.reputacao < FRANQUIA.repMinima && Math.random() < 0.4) {
-      i.franquias--;
-      registrar('🤝 Um franqueado fechou a loja: a reputação da marca está baixa.');
-      toast('Uma franquia fechou: reputação baixa', '😟');
-    }
-  }
-  if (franquiasLiberadas()) i.interessados = Math.min(6, i.interessados + FRANQUIA.interessadosMes + (estado.reputacao >= 80 ? 1 : 0) + Math.floor(unidadesProprias() / 15));
+  // franquias (v1.70: franquias.js)
+  total += fecharMesFranquias(detalhes);
   // investimentos
   const inv = i.invest;
   if (inv.renda) { const v = Math.round(inv.renda * taxaInvest(defInvest('renda')) * freioMes); inv.renda += v;   /* v1.36.3: freio do mercado saturado */ detalhes.push({ icone: '🏦', nome: 'Renda fixa (reinvestido)', valor: v, reinvestido: true }); }
@@ -118,24 +107,13 @@ function comprarUnidade(cid, r) {
   salvar(); render(); abrirImperio();
 }
 
-function aprovarFranquia() {
-  const i = impe();
-  if (!franquiasLiberadas() || !i.interessados || i.franquias >= maxFranquias()) return;
-  const taxa = taxaFranquia();
-  i.interessados--; i.franquias++;
-  estado.dinheiro += taxa;
-  stat('franquias');
-  registrar(`🤝 Franquia nº ${i.franquias} vendida: taxa de ${fmt(taxa)}.`);
-  toast(`Franquia vendida! +${fmt(taxa)}`, '🤝');
-  salvar(); render(); abrirImperio();
-}
 function comprarManual() {
   const i = impe(), m = FRANQUIA.manual[i.manual];
   if (!m || estado.dinheiro < m.custo) return;
   estado.dinheiro -= m.custo;
   i.manual++;
   registrar(`🤝 Padrão da marca: ${m.nome}.`);
-  toast(`${m.nome}: royalties maiores!`, '📘');
+  toast(`${m.nome}: franquias mais caprichadas!`, '📘');
   salvar(); render(); abrirImperio();
 }
 
@@ -193,25 +171,7 @@ function abrirImperio(aba) {
   } else if (abaImperio === 'grupo') {
     corpo = htmlGrupo();
   } else if (abaImperio === 'franquias') {
-    if (!franquiasLiberadas()) corpo = trava(FRANQUIA.nivel);
-    else {
-      const i = impe(), prox = FRANQUIA.manual[i.manual], cheio = i.franquias >= maxFranquias();
-      corpo = `
-        <div class="detalhe-numeros">
-          <div><small>Franquias</small><strong>${i.franquias} / ${maxFranquias()}</strong></div>
-          <div><small>Royalty por franquia</small><strong>${fmt(royaltyFranquia())}/mês</strong></div>
-          <div><small>Interessados</small><strong>${i.interessados}</strong></div>
-          <div><small>Taxa de entrada</small><strong>${fmt(taxaFranquia())}</strong></div>
-        </div>
-        <div class="acoes"><button class="btn btn-primario" id="imp-franquia" ${!i.interessados || cheio ? 'disabled' : ''}>🤝 Vender franquia · +${fmt(taxaFranquia())}</button></div>
-        ${cheio ? '<div class="aviso">Limite de franquias: abra mais unidades próprias (cada uma libera 1 vaga).</div>' : ''}
-        ${!i.interessados ? '<p class="sub-card">Novos interessados aparecem a cada fechamento de mês.</p>' : ''}
-        ${estado.reputacao < FRANQUIA.repMinima ? `<div class="aviso">😟 Reputação abaixo de ${FRANQUIA.repMinima}: franqueados insatisfeitos podem fechar.</div>` : ''}
-        <h4>Padrão da marca</h4>
-        ${prox ? `<div class="ben-card"><span class="ben-icone">📘</span><div class="ben-info"><strong>${prox.nome}</strong><small>Royalties de todas as franquias +${Math.round(prox.bonus * 100)}% e taxa de entrada maior</small></div>
-          <button class="btn-mini" id="imp-manual" ${estado.dinheiro < prox.custo ? 'disabled' : ''}>${fmt(prox.custo)}</button></div>`
-          : '<div class="aviso aviso-ok">📘 Padrão da marca no máximo!</div>'}`;
-    }
+    corpo = htmlFranquias();
   } else {
     corpo = INVESTIMENTOS.map(d => {
       if (!temVantagem(d.nivel)) return `<div class="imp-camada bloqueada"><div class="imp-topo"><span>${d.icone}</span><div><strong>${d.nome}</strong><small>🔒 Nível ${d.nivel} · ${d.desc}</small></div></div></div>`;
@@ -242,8 +202,8 @@ function abrirImperio(aba) {
   ui.overlay.querySelectorAll('[data-vender-un]').forEach(b => b.onclick = () => { const [c, r] = b.dataset.venderUn.split(':'); venderUnidade(c, +r); });
   ui.overlay.querySelectorAll('[data-aplicar]').forEach(b => b.onclick = () => { const [id, f] = b.dataset.aplicar.split(':'); aplicar(id, +f); });
   ui.overlay.querySelectorAll('[data-resgatar]').forEach(b => b.onclick = () => { const [id, f] = b.dataset.resgatar.split(':'); resgatar(id, +f); });
-  const f = $('imp-franquia'), m = $('imp-manual');
-  if (f) f.onclick = aprovarFranquia;
+  const m = $('imp-manual');
+  if (abaImperio === 'franquias') ligarFranquias();
   if (m) m.onclick = comprarManual;
   if (abaImperio === 'grupo') ligarGrupo();
   if (abaImperio === 'pvp') ligarInvasoes();

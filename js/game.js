@@ -195,7 +195,7 @@ function renderBarra() {
     <button class="ferramenta ${destaqueEquipe ? 'destaque' : ''}" id="b-equipe" ${eqOk ? '' : 'disabled title="Abra o CNPJ para poder contratar"'}><span>👥</span>Equipe${equipe().length ? `<em>${equipe().length}</em>` : ''}</button>
     <button class="ferramenta ${destaqueMkt ? 'destaque' : ''}" id="b-marketing" ${eqOk ? '' : 'disabled title="Abra o CNPJ primeiro"'}><span>📣</span>Marketing${nMkt ? `<em>${nMkt} no ar</em>` : ''}</button>
     <button class="ferramenta ${destaqueExp ? 'destaque' : ''}" id="b-expansao" ${n.aberto ? '' : 'disabled title="Inaugure o negócio primeiro"'}><span>🏙️</span>Expansão${estado.filiais.length ? `<em>${estado.filiais.length} filial(is)</em>` : ''}</button>
-    ${temVantagem(8) ? `<button class="ferramenta" id="b-imperio"><span>🌎</span>Império${unidadesRegionais() ? `<em>${unidadesRegionais()} un.</em>` : ''}</button>` : ''}
+    ${temVantagem(8) || franquiasLiberadas() ? `<button class="ferramenta" id="b-imperio"><span>🌎</span>Império${unidadesRegionais() ? `<em>${unidadesRegionais()} un.</em>` : ''}</button>` : ''}
     <button class="ferramenta ${!ativo && !estado.metas.zerou ? 'destaque' : ''}" id="b-metas"><span>🏆</span>Metas<em>nível ${estado.metas.nivel}</em></button>`;
   $('b-reforma').onclick = () => obraAberta ? fecharObra() : abrirObra();
   if ($('b-abertura')) $('b-abertura').onclick = () => { if (obraAberta) fecharObra(); abrirAbertura(); };
