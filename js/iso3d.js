@@ -3362,7 +3362,13 @@ const Iso3D = (() => {
       return m;
     };
     const S = (u, v, z, r, c, op = {}) => esfera(m0, u, v, z, r, c, aplicar(op));
-    DESENHOS[tipo]({ B, C, S, L: def.w, D: def.d, mv: o.mv || {} });
+    try { DESENHOS[tipo]({ B, C, S, L: def.w, D: def.d, mv: o.mv || {} }); }
+    catch (e) {   // v1.89: um desenho com erro não derruba a sala inteira; vira um caixote e avisa no console uma vez
+      while (m0.children.length) m0.remove(m0.children[0]);
+      B(0.1, 0.1, 0, def.w - 0.2, def.d - 0.2, 0.5, '#b98a5a');
+      if (!construirMovel.avisados) construirMovel.avisados = {};
+      if (!construirMovel.avisados[tipo]) { construirMovel.avisados[tipo] = 1; console.warn('[iso3d] desenho com erro:', tipo, e); }
+    }
     if (!o.fantasma) { fundir(m0); contornar(m0); }
     girarGrupo(m0, rot, def.w, def.d);
     return g;
@@ -3962,54 +3968,80 @@ const Iso3D = (() => {
   }
 
   // ---------- cena estática (reconstruída quando o estado muda) ----------
-  // ---------- v1.87: a sala fica num terreno de verdade (grama, calçada, rua, árvores), como uma maquete ----------
+  // ---------- v1.89: a sala fica num lote de verdade (maquete): calçada colada no prédio, caminho até a porta,
+  // sebes e árvores marcando o terreno, rua na frente com vagas pintadas ----------
   function construirEntorno(pai) {
     const g = new T3.Group();
     const x0 = Math.min(0, ...lotesR.map(l => l[0])), z0 = Math.min(0, ...lotesR.map(l => l[1]));
     const x1 = Math.max(W, ...lotesR.map(l => l[0] + 4)), z1 = Math.max(D, ...lotesR.map(l => l[1] + 4));
-    const ix0 = x0 - 3.2, iz0 = z0 - 3.2, ix1 = x1 + 4.2, iz1 = z1 + 5.6;
-    const sem = { sombra: false, rough: 0.95 };
-    caixa(g, ix0, iz0, -0.75, ix1 - ix0, iz1 - iz0, 0.7, '#8a6646', sem);                    // terra (lateral da maquete)
-    caixa(g, ix0, iz0, -0.09, ix1 - ix0, iz1 - iz0, 0.06, '#8cc265', sem);                   // grama
-    // calçada em L na frente da sala
-    caixa(g, x1 + 0.05, iz0 + 0.6, -0.07, 1.5, z1 - iz0 + 0.95, 0.07, '#d9d4c8', sem);
-    caixa(g, ix0 + 0.6, z1 + 0.05, -0.07, x1 - ix0 + 0.95, 1.5, 0.07, '#d9d4c8', sem);
-    for (let z = iz0 + 1.1; z < z1 + 1.4; z += 1) caixa(g, x1 + 0.05, z, -0.002, 1.5, 0.02, 0.003, '#bfb9ab', sem);   // juntas
-    for (let x = ix0 + 1.1; x < x1 + 1.4; x += 1) caixa(g, x, z1 + 0.05, -0.002, 0.02, 1.5, 0.003, '#bfb9ab', sem);
-    caixa(g, ix0 + 0.6, z1 + 1.55, -0.07, ix1 - ix0 - 0.6, 0.12, 0.1, '#bdb6a6', sem);       // meio-fio
-    // rua
-    caixa(g, ix0, z1 + 1.67, -0.1, ix1 - ix0, 2.8, 0.05, '#5d6470', sem);
-    for (let x = ix0 + 0.4; x < ix1 - 0.6; x += 1.4) caixa(g, x, z1 + 3.02, -0.048, 0.7, 0.09, 0.004, '#f4f1e6', sem);
-    // árvores (copa arredondada) e postes
+    const ix0 = x0 - 2.6, iz0 = z0 - 1.8, ix1 = x1 + 1.8, iz1 = z1 + 4.6;   // borda da maquete
+    const sem = { sombra: false, rough: 0.95 }, CAL = '#dcd6c8', JUNTA = '#c4bdad';
+    caixa(g, ix0, iz0, -0.8, ix1 - ix0, iz1 - iz0, 0.74, '#8a6646', sem);                     // terra (lateral)
+    caixa(g, ix0, iz0, -0.1, ix1 - ix0, iz1 - iz0, 0.06, '#8fc46a', sem);                     // grama
+    caixa(g, ix0, iz0, -0.82, ix1 - ix0, iz1 - iz0, 0.04, '#6e5038', sem);                    // fundo da terra
+    // calçada colada no prédio (o prédio "senta" no chão)
+    caixa(g, x0 - ESP - 0.55, z0 - ESP - 0.55, -0.065, x1 - x0 + ESP + 1.1, z1 - z0 + ESP + 1.1, 0.065, CAL, sem);
+    // calçada da rua (frente) e o caminho da porta até ela (a porta fica na parede esquerda, y 4,5 a 5,9)
+    const zc = z1 + 0.55;
+    caixa(g, ix0, zc, -0.065, ix1 - ix0, 1.3, 0.065, CAL, sem);
+    for (let x = ix0 + 1; x < ix1; x += 1) caixa(g, x, zc, -0.001, 0.025, 1.3, 0.002, JUNTA, sem);
+    const pz0 = Math.min(4.5, z1 - 1.6), pz1 = pz0 + 1.4;
+    caixa(g, x0 - 1.9, pz0, -0.06, 1.35, zc - pz0, 0.06, '#cfc6b2', sem);                     // caminho lateral até a calçada
+    caixa(g, x0 - ESP - 0.6, pz0, -0.058, 0.6, pz1 - pz0, 0.058, '#cfc6b2', sem);            // ligação com a porta
+    for (let z = pz0 + 0.7; z < zc; z += 0.7) caixa(g, x0 - 1.9, z, -0.001, 1.35, 0.025, 0.002, JUNTA, sem);
+    caixa(g, x0 - ESP - 0.55, pz0 + 0.3, -0.002, 0.5, pz1 - pz0 - 0.6, 0.008, '#7a4b33', sem);   // capacho de fora
+    // meio-fio, rua e vagas
+    const zr = zc + 1.3;
+    caixa(g, ix0, zr, -0.065, ix1 - ix0, 0.12, 0.09, '#b9b2a2', sem);
+    caixa(g, ix0, zr + 0.12, -0.07, ix1 - ix0, iz1 - zr - 0.12, 0.045, '#5b626e', sem);   // topo em -0,025 (acima da grama)
+    const meioRua = zr + 0.12 + (iz1 - zr - 0.12) * 0.62;
+    for (let x = ix0 + 0.5; x < ix1 - 0.5; x += 1.5) caixa(g, x, meioRua, -0.025, 0.75, 0.08, 0.004, '#f4f1e6', sem);
+    const vagas = [];
+    for (let x = ix0 + 1.2; x + 2.2 < ix1 - 0.6; x += 2.4) vagas.push(x);
+    vagas.forEach(x => { caixa(g, x, zr + 0.12, -0.025, 0.07, 1.3, 0.004, '#f4f1e6', sem); caixa(g, x + 2.4, zr + 0.12, -0.025, 0.07, 1.3, 0.004, '#f4f1e6', sem); });
+    // sebes (cercam o terreno nos fundos e na lateral direita)
+    const sebe = (x, z, w, d) => { caixa(g, x, z, -0.05, w, d, 0.38, '#5d9a46', { rough: 0.9 }); caixa(g, x + 0.04, z + 0.04, 0.33, w - 0.08, d - 0.08, 0.06, '#6cad52', { rough: 0.9, sombra: false }); };
+    sebe(ix0 + 0.25, iz0 + 0.25, ix1 - ix0 - 0.5, 0.45);
+    sebe(ix1 - 0.7, iz0 + 0.7, 0.45, zc - iz0 - 0.95);
+    sebe(ix0 + 0.25, iz0 + 0.7, 0.45, pz0 - iz0 - 1.0);
+    // árvores e arbustos
     const arvore = (x, z, s = 1) => {
-      const tr = malha(GEO.cil, material('#7a5236', { rough: 0.9 }), g, false); tr.scale.set(0.07 * s, 0.7 * s, 0.07 * s); tr.position.set(x, 0.35 * s - 0.05, z);
-      [[0, 1.0, 0, 0.42, '#5f9e48'], [0.2, 0.85, 0.12, 0.3, '#6fb253'], [-0.18, 0.9, -0.1, 0.32, '#579442'], [0.02, 1.28, 0.02, 0.28, '#7cc05e']].forEach(([dx, dy, dz, r, cor]) => {
-        const c = malha(GEO.esfera, material(cor, { rough: 0.85 }), g, false); c.scale.setScalar(r * s); c.position.set(x + dx * s, dy * s, z + dz * s);
+      const tr = malha(GEO.cil, material('#7a5236', { rough: 0.9 }), g, false); tr.scale.set(0.08 * s, 0.75 * s, 0.08 * s); tr.position.set(x, 0.32 * s - 0.05, z);
+      [[0, 1.0, 0, 0.44, '#5f9e48'], [0.22, 0.86, 0.12, 0.32, '#6fb253'], [-0.2, 0.9, -0.1, 0.34, '#579442'], [0.02, 1.3, 0.02, 0.3, '#7cc05e']].forEach(([dx, dy, dz, r, cor]) => {
+        const c = malha(GEO.esfera, material(cor, { rough: 0.85 }), g, true); c.scale.setScalar(r * s); c.position.set(x + dx * s, dy * s, z + dz * s);
       });
-      g.add(sombraContato(x, z, 1.1 * s, 1.1 * s, 0.35));
     };
-    const poste = (x, z) => {
-      const p = malha(GEO.cil, material('#3b4252', { rough: 0.5, metal: 0.4 }), g, false); p.scale.set(0.035, 1.9, 0.035); p.position.set(x, 0.9, z);
-      const l = malha(GEO.esfera, material('#fff4d6', { emis: 0xffe2a0, emisI: 0.6 }), g, false); l.scale.set(0.1, 0.07, 0.1); l.position.set(x, 1.9, z);
+    const arbusto = (x, z, s = 1) => [[0, 0, 0.26], [0.2, 0.08, 0.2], [-0.16, 0.1, 0.19]].forEach(([dx, dz, r]) => {
+      const c = malha(GEO.esfera, material('#62a24c', { rough: 0.9 }), g, false); c.scale.set(r * s, r * s * 0.8, r * s); c.position.set(x + dx * s, r * s * 0.55 - 0.05, z + dz * s);
+    });
+    arvore(ix0 + 1.0, iz0 + 1.2, 1.15); arvore(ix1 - 1.3, iz0 + 1.3, 1.05); arvore(ix0 + 1.0, (pz0 + iz0) / 2 + 0.6, 0.9);
+    arbusto(x1 + 0.9, z0 + 1.2); arbusto(x1 + 0.9, (z0 + z1) / 2 + 0.6, 0.9); arbusto((x0 + x1) / 2, z0 - 1.0, 0.9); arbusto(x0 - 1.0, pz1 + 0.9, 0.8);
+    // canteiros com árvore na calçada da frente + postes (tronco grosso, braço e luminária)
+    const canteiro = (x) => { caixa(g, x - 0.38, zc + 0.27, -0.06, 0.76, 0.76, 0.1, '#9c8f7a', sem); caixa(g, x - 0.32, zc + 0.33, -0.06, 0.64, 0.64, 0.115, '#6b4a33', sem); arvore(x, zc + 0.65, 0.8); };
+    const poste = (x) => {
+      const cor = material('#2f3a3a', { rough: 0.5, metal: 0.4 });
+      const p = malha(GEO.cil, cor, g, true); p.scale.set(0.05, 2.1, 0.05); p.position.set(x, 1.0, zc + 1.05);
+      const b = malha(GEO.box, cor, g, false); b.scale.set(0.05, 0.05, 0.42); b.position.set(x, 2.05, zc + 1.22);
+      const l = malha(GEO.box, material('#fff2cf', { emis: 0xffd98a, emisI: 0.55 }), g, false); l.scale.set(0.16, 0.07, 0.24); l.position.set(x, 2.0, zc + 1.42);
     };
-    [[ix0 + 1.3, iz0 + 1.4, 1.1], [ix0 + 1.2, (z0 + z1) / 2, 0.95], [(x0 + x1) / 2, iz0 + 1.2, 1.05], [x1 + 2.6, iz0 + 1.3, 1], [x1 + 2.7, (z0 + z1) / 2 + 0.5, 1.15], [ix0 + 1.4, z1 + 0.9, 0.9]]
-      .forEach(([x, z, s]) => arvore(x, z, s));
-    poste(x1 + 1.35, z1 + 1.35); poste(x1 + 1.35, z0 + 1); poste(x0 + 1, z1 + 1.35);
-    // carro estacionado na rua (e o carro de luxo, se você desbloqueou na loja)
+    const span = ix1 - ix0;
+    canteiro(ix0 + span * 0.2); canteiro(ix0 + span * 0.78); poste(ix0 + span * 0.42); poste(ix1 - 0.6);
+    // carros nas vagas
     const carro = (x, z, cor, luxo) => {
-      const c = new T3.Group();
-      caixa(c, -0.75, -0.32, 0.12, 1.5, 0.64, 0.28, cor, { rough: luxo ? 0.25 : 0.5, metal: luxo ? 0.5 : 0.1 });
-      caixa(c, -0.38, -0.29, 0.4, 0.78, 0.58, 0.24, cor, { rough: luxo ? 0.25 : 0.5, metal: luxo ? 0.5 : 0.1 });
-      caixa(c, -0.34, -0.3, 0.43, 0.7, 0.6, 0.17, '#9fc4dd', { rough: 0.1, sombra: false });
-      [[-0.48, -0.33], [0.48, -0.33], [-0.48, 0.33], [0.48, 0.33]].forEach(([dx, dz]) => {
-        const r = malha(GEO.cil, material('#22252d', { rough: 0.8 }), c, false); r.scale.set(0.13, 0.08, 0.13); r.rotation.x = Math.PI / 2; r.position.set(dx, 0.13, dz);
-        if (luxo) { const a = malha(GEO.cil, material('#e3b23c', { metal: 0.9, rough: 0.2 }), c, false); a.scale.set(0.07, 0.085, 0.07); a.rotation.x = Math.PI / 2; a.position.set(dx, 0.13, dz); }
+      const c = new T3.Group(), lat = { rough: luxo ? 0.25 : 0.5, metal: luxo ? 0.5 : 0.1 };
+      caixa(c, -0.36, -0.8, 0.12, 0.72, 1.6, 0.3, cor, lat);
+      caixa(c, -0.33, -0.42, 0.42, 0.66, 0.82, 0.25, cor, lat);
+      caixa(c, -0.34, -0.38, 0.45, 0.68, 0.74, 0.17, '#9fc4dd', { rough: 0.1, sombra: false });
+      [[-0.35, -0.5], [0.35, -0.5], [-0.35, 0.5], [0.35, 0.5]].forEach(([dx, dz]) => {
+        const r = malha(GEO.cil, material('#22252d', { rough: 0.8 }), c, false); r.scale.set(0.14, 0.08, 0.14); r.rotation.z = Math.PI / 2; r.position.set(dx, 0.14, dz);
       });
-      caixa(c, 0.74, -0.25, 0.22, 0.02, 0.12, 0.06, '#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false }); caixa(c, 0.74, 0.13, 0.22, 0.02, 0.12, 0.06, '#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false });
-      c.position.set(x, -0.05, z); g.add(c); g.add(sombraContato(x, z, 1.7, 0.8, 0.45));
+      fundir(c);   // v1.89: o carro vira poucas malhas
+      [-0.22, 0.22].forEach(dx => caixa(c, dx - 0.07, 0.79, 0.24, 0.14, 0.02, 0.06, '#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false }));
+      c.position.set(x, -0.025, z); g.add(c);
     };
-    carro(x0 + 2.2, z1 + 2.35, '#d9604f');
-    if (st.carro) carro(x1 - 1.2, z1 + 2.35, '#1f2230', true);
+    const zVaga = zr + 0.12 + 0.68;
+    if (vagas[0] !== undefined) carro(vagas[0] + 1.2, zVaga, '#d9604f');
+    if (st.carro && vagas.length > 1) carro(vagas[vagas.length - 1] + 1.2, zVaga, '#1f2230', true);
     fundir(g);
     pai.add(g);
   }
@@ -4017,7 +4049,7 @@ const Iso3D = (() => {
     limparGrupo(grupoSala);
     pickaveis = []; animar = []; voce = null; luminarias = [];
     construirSala(grupoSala);
-    if (CLARO) construirEntorno(grupoSala);   // v1.87
+    if (CLARO) try { construirEntorno(grupoSala); } catch (e) { console.warn("[iso3d] entorno:", e); }   // v1.87
     fundir(grupoSala);   // paredes, janelas e acabamentos viram poucas malhas
     OBJETOS.filter(o => !(o.tralha && rep('tralhas')) && !(o.naMesa && !mesaTioAtual())).forEach(o => {
       const g = new T3.Group(); g.userData.id = o.id; g.userData.fixo = !!o.fixo;
@@ -5027,10 +5059,29 @@ const Iso3D = (() => {
       return (MINI.cache[tipo] = url);
     } catch (e) { return (MINI.cache[tipo] = null); }
   }
+  // v1.89: pede a miniatura sem travar a tela: gera poucas por vez e troca o ícone provisório quando fica pronta
+  const filaMini = [];
+  let filaMiniAtiva = false;
+  function pedirMiniatura(tipo) {
+    if (MINI.cache[tipo] !== undefined) return MINI.cache[tipo];
+    if (!filaMini.includes(tipo)) filaMini.push(tipo);
+    if (!filaMiniAtiva) { filaMiniAtiva = true; setTimeout(processarMini, 30); }
+    return null;
+  }
+  function processarMini() {
+    const t0 = performance.now();
+    while (filaMini.length && performance.now() - t0 < 12) {   // no máximo ~12 ms por vez
+      const tipo = filaMini.shift(), url = miniatura(tipo);
+      if (url) document.querySelectorAll(`[data-mini="${tipo}"]`).forEach(el => {
+        const img = new Image(); img.className = "item-mini"; img.alt = ""; img.src = url; el.replaceWith(img);
+      });
+    }
+    if (filaMini.length) setTimeout(processarMini, 16); else filaMiniAtiva = false;
+  }
 
   // estatística do último quadro (chamadas de desenho, triângulos), para medir o peso da cena
   const estatisticas = () => renderer ? { ...renderer.info.render, geometrias: renderer.info.memory.geometries, malhas: (() => { const conta = g => { let n = 0, s = 0; g.traverse(o => { if (o.isMesh && o.visible) { n++; if (o.castShadow) s++; } }); return n + "/" + s; }; return { sala: conta(grupoSala), equipe: conta(grupoEquipe), clientes: conta(grupoClientes), resto: conta(scene) }; })() } : null;
-  return { init, set, retrato, miniatura, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  return { init, set, retrato, miniatura: pedirMiniatura, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D
