@@ -523,8 +523,8 @@ function renderRelogio() {
   ui.relogio.innerHTML = `
     <div class="relogio-linha">
       <div class="relogio-info"><strong id="rl-dia"></strong><span id="rl-hora"></span></div>
-      <div class="relogio-vel">${['⏸', '▶', '▶▶', '▶▶▶', '⏩'].map((r, i) =>
-        `<button class="vel ${n.velocidade === i ? 'ativa' : ''}" data-vel="${i}" title="${['Pausar (espaço)', 'Normal (1)', 'Rápido (2)', 'Muito rápido (3)', 'Turbo (4)'][i]}">${r}</button>`).join('')}</div>
+      <div class="relogio-vel">${(typeof svgIcone === 'function' ? [svgIcone('pausa'), svgIcone('play'), svgIcone('play').repeat(2), svgIcone('play').repeat(3), svgIcone('raio')] : ['⏸', '▶', '▶▶', '▶▶▶', '⏩']).map((r, i) =>
+        `<button class="vel ${n.velocidade === i ? 'ativa' : ''}" data-emoji data-vel="${i}" title="${['Pausar (espaço)', 'Normal (1)', 'Rápido (2)', 'Muito rápido (3)', 'Turbo (4)'][i]}">${r}</button>`).join('')}</div>
     </div>
     <div class="relogio-trilho"><div id="rl-prog"></div></div>
     <div class="relogio-rodape"><span id="rl-status"></span><span id="rl-ontem"></span></div>

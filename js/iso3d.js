@@ -1056,6 +1056,12 @@ const Iso3D = (() => {
       B(1.28, 0.12, 0.71, 0.12, 0.32, 0.36, '#a23b3b');
       B(1.14, 0.12, 0.71, 0.1, 0.32, 0.3, '#3b6aa2');
       if (!rep('tralhas')) B(0.8, 0.15, 0.06, 0.3, 0.3, 0.32, '#8c9aa6', { metal: 0.4, rough: 0.4 });   // lata de tinta seca
+      // v1.84: acabamento
+      B(0.44, 0.05, 0, 1.12, 0.03, 2.0, '#6a4c31', m);                                   // fundo
+      B(0.36, 0.02, 2.0, 1.28, 0.62, 0.07, '#6a4c31', m);                                 // coroa
+      [['#d9a13b', 0.5, 0.36], ['#2f8f43', 0.62, 0.3], ['#7b61ff', 0.72, 0.4]].forEach(([c, u, h]) => B(u, 0.12, 1.36, 0.09, 0.32, h, c, { rough: 0.7 }));
+      B(1.1, 0.1, 1.36, 0.36, 0.4, 0.22, '#c9a36b', { rough: 0.9 });                     // caixa de papelão
+      B(1.1, 0.49, 1.4, 0.36, 0.012, 0.04, '#a8844f', { sombra: false });
     },
     // a mesa velha do tio (já vem na sala; dá para mover, não para vender)
     mesaTio({ B, C, mv }) {
@@ -1079,6 +1085,17 @@ const Iso3D = (() => {
       [[0.45, 0.45], [2.25, 0.45], [0.45, 1.25], [2.25, 1.25]].forEach(([u, v]) => B(u, v, 0, 0.1, 0.1, 0.92, c, m));
       B(0.45, 0.5, 0.35, 1.9, 0.05, 0.57, '#76532f', m);
       B(0.35, 0.35, 0.92, 2.1, 1.1, 0.1, '#9b7148', m);
+      // v1.84: acabamento
+      B(0.33, 0.33, 0.9, 2.14, 1.14, 0.03, '#6b4a2c', m);                                 // friso escuro sob o tampo
+      B(0.55, 1.24, 0.7, 0.9, 0.06, 0.2, '#87603b', m);                                   // gaveta
+      B(0.6, 1.3, 0.74, 0.8, 0.012, 0.12, '#9b7148', m);
+      C(1.0, 1.32, 0.8, 0.025, 0.03, '#c9a24a', { metal: 0.6, rough: 0.35, deitadoV: true });   // puxador de latão
+      [[0.55, 0.75], [0.58, 0.72]].forEach(([u, v], i) => { const p = B(u, v, 1.02 + i * 0.012, 0.42, 0.3, 0.012, i ? '#fffaf0' : '#efe3c8', { rough: 0.9 }); p.rotation.y = i * 0.12; });   // papelada
+      C(1.75, 0.62, 1.02, 0.06, 0.13, '#3b6aa2', { rough: 0.5 });                         // caneca com lápis
+      [['#f2c14e', -0.02], ['#e84a5f', 0.02]].forEach(([c, d]) => B(1.74 + d, 0.6, 1.12, 0.015, 0.015, 0.1, c));
+      C(2.15, 0.6, 1.02, 0.09, 0.03, '#3a3d44', { metal: 0.5, rough: 0.4 });              // luminária antiga: base, haste e cúpula
+      const haste = C(2.15, 0.6, 1.05, 0.015, 0.32, '#3a3d44', { metal: 0.5, rough: 0.4 }); haste.rotation.z = 0.25;
+      C(2.07, 0.6, 1.32, 0.12, 0.12, '#2f6b4f', { geo: GEO.cone, rough: 0.5 });
     },
     mesa({ B, C, S, L }) {
       const MC = '#3d4047', metal = { metal: 0.6, rough: 0.35 };
@@ -1102,6 +1119,10 @@ const Iso3D = (() => {
       C(L - 0.42, 0.3, 0.785, 0.045, 0.1, '#e84a5f', { rough: 0.35 }); S(L - 0.37, 0.3, 0.835, 0.022, '#e84a5f');
       C(0.8, 0.22, 0.785, 0.035, 0.11, '#3b7dd8', { rough: 0.4 });
       [['#f2c14e', -0.01], ['#2fb36d', 0.012]].forEach(([c, d]) => B(0.795 + d, 0.215, 0.89, 0.012, 0.012, 0.07, c));
+      // v1.84: tábuas do tampo e borda escura
+      for (let k = 1; k < 4; k++) B(0.03, 0.07 + k * 0.215, 0.784, L - 0.06, 0.006, 0.002, '#b88d5c', { sombra: false });
+      B(0.02, 0.06, 0.72, L - 0.04, 0.88, 0.016, '#a87d4f', { map: texMadeira() });
+      C(0.2, 0.75, 0.785, 0.05, 0.07, '#f2e6d0', { rough: 0.6 }); S(0.2, 0.75, 0.87, 0.045, '#4bb459', { rough: 0.6 });   // suculenta
     },
     cadeira({ B, C, S }) {
       const preto = { metal: 0.5, rough: 0.3 };
@@ -1177,6 +1198,10 @@ const Iso3D = (() => {
       // almofadinhas decorativas
       const a1 = B(0.32, 0.3, 0.44, 0.28, 0.1, 0.26, '#f2c14e', { map: tx }); a1.rotation.z = 0.2;
       const a2 = B(L - 0.6, 0.3, 0.44, 0.28, 0.1, 0.26, '#f2e6d0', { map: tx }); a2.rotation.z = -0.2;
+      // v1.84: capitonê, debrum nos braços e manta
+      for (let i = 0; i < n; i++) [0.55, 0.72].forEach(z => [0.3, 0.7].forEach(k => S(0.25 + (i + k) * larg, 0.338, z, 0.018, '#a8322f', { sombra: false })));
+      [0.05, L - 0.25].forEach(u => B(u - 0.005, 0.09, 0.62, 0.21, 0.84, 0.025, '#b83a36', { map: tx }));
+      B(L - 0.5, 0.36, 0.44, 0.22, 0.5, 0.05, '#3a6fd8', { map: tx }); B(L - 0.5, 0.36, 0.49, 0.22, 0.5, 0.02, '#f2e6d0', { map: tx });
     },
     estante({ B, C, S }) {
       const m = texMadeira(), cor = '#c8a27a', prat = '#b8926a';
@@ -1200,6 +1225,10 @@ const Iso3D = (() => {
           C(0.72, 0.32, z + 0.125, 0.05, 0.08, '#e07a5f', { geo: GEO.cone }); S(0.72, 0.32, z + 0.25, 0.07, '#4bb459', { rough: 0.6 });
         }
       });
+      // v1.84: coroa, base e porta-retrato
+      B(0.06, 0.06, 1.87, 0.88, 0.5, 0.06, '#8c6a48', { map: m });
+      B(0.06, 0.06, 0, 0.88, 0.5, 0.06, '#8c6a48', { map: m });
+      B(0.2, 0.22, 1.93, 0.2, 0.03, 0.16, '#2b2d31'); B(0.22, 0.25, 1.95, 0.16, 0.004, 0.12, '#9fd1f0', { sombra: false });
       B(0.15, 0.14, 1.78, 0.7, 0.36, 0.035, prat, { map: m });
     },
     balcao({ B, C, S, L }) {
@@ -1426,6 +1455,8 @@ const Iso3D = (() => {
       C(0.5, 0.5, 0, 0.2, 0.4, '#e07a5f', { geo: GEO.cone });
       C(0.5, 0.5, 0.39, 0.17, 0.02, '#4b3826');
       C(0.5, 0.5, 0.36, 0.205, 0.05, '#c9654b', { geo: GEO.cone });   // borda do vaso
+      C(0.5, 0.5, 0.16, 0.185, 0.05, '#f2e6d0', { geo: GEO.cone });   // v1.84: faixa clara no vaso
+      [[0.42, 0.45], [0.57, 0.55], [0.5, 0.38], [0.6, 0.42]].forEach(([u, v], i) => S(u, v, 0.41, 0.022, i % 2 ? '#d8d2c4' : '#b9b1a1', { sombra: false }));
       // folhas compridas abrindo em leque a partir do caule (tipo costela-de-adão)
       const VERDES = ['#2f8f43', '#3fa34d', '#4bb459', '#57c065', '#62cc70'], folhas = [];
       for (let i = 0; i < 11; i++) {
@@ -1528,7 +1559,7 @@ const Iso3D = (() => {
       });
     },
     // ---- v1.32 · Pack Estilo ----
-    poltrona({ B, C }) {
+    poltrona({ B, C, S }) {
       const tx = texTecido(), cor = '#d9a13b', claro = '#e8b85a', pe = { rough: 0.5 };
       [[0.24, 0.26], [0.76, 0.26], [0.24, 0.74], [0.76, 0.74]].forEach(([u, v]) => C(u, v, 0, 0.028, 0.13, '#5b3d26', pe));
       B(0.16, 0.18, 0.13, 0.68, 0.64, 0.2, cor, { map: tx, rough: 0.95 });               // assento
@@ -1536,6 +1567,11 @@ const Iso3D = (() => {
       B(0.16, 0.12, 0.33, 0.68, 0.16, 0.62, cor, { map: tx, rough: 0.95 });              // encosto
       B(0.22, 0.2, 0.62, 0.56, 0.06, 0.26, claro, { map: tx, rough: 0.95 });             // almofada das costas
       [0.1, 0.76].forEach(u => B(u, 0.18, 0.13, 0.14, 0.64, 0.4, cor, { map: tx, rough: 0.95 }));   // braços
+      // v1.84: botões do encosto, braços com tampo de madeira e almofadinha
+      [0.38, 0.62].forEach(u => [0.72, 0.84].forEach(z => S(u, 0.285, z, 0.016, '#a87420', { sombra: false })));
+      [0.1, 0.76].forEach(u => B(u + 0.01, 0.2, 0.53, 0.12, 0.6, 0.03, '#7a5233', { map: texMadeira() }));
+      const al = B(0.56, 0.3, 0.41, 0.18, 0.08, 0.18, '#3a6fd8', { map: tx }); al.rotation.z = -0.25;
+      [[0.24, 0.26], [0.76, 0.26], [0.24, 0.74], [0.76, 0.74]].forEach(([u, v]) => C(u, v, 0, 0.034, 0.025, '#c9a24a', { metal: 0.6, rough: 0.35 }));
     },
     cabideiro({ B, C, S }) {
       const m = { rough: 0.45 };
@@ -4044,7 +4080,8 @@ const Iso3D = (() => {
   const DIR_CAMERA = new T3.Vector3(1, 0.92, 1).normalize();
   // giro (yaw, limitado para não mostrar as paredes "cortadas"), zoom e arrasto da câmera
   const cam = { ang: 0, zoom: 1, panX: 0, panY: 0, alvoAng: 0, alvoZoom: 1 };
-  const VOLTA = Math.PI * 2, ZOOM_MAX = 2.6, EIXO_Y = new T3.Vector3(0, 1, 0);
+  const VOLTA = Math.PI * 2, ZOOM_MAX = 2.6, ZOOM_MIN = 0.55,   // v1.84: dá para afastar e ver o escritório de longe
+  EIXO_Y = new T3.Vector3(0, 1, 0);
   const dirCamera = new T3.Vector3();
   function ajustarCamera() {
     const alvo = V(tw() / 2 - 0.4, td() / 2 - 0.4, 1.1);
@@ -4513,7 +4550,7 @@ const Iso3D = (() => {
   // ---------- controle da câmera (botões, roda, toque) ----------
   let arrastou = false;
   function controleCamera(op, valor, imediato) {
-    if (op === 'zoom') cam.alvoZoom = Math.max(1, Math.min(ZOOM_MAX, cam.alvoZoom * valor));
+    if (op === 'zoom') cam.alvoZoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, cam.alvoZoom * valor));
     else if (op === "girar") cam.alvoAng += valor;   // volta completa: as paredes da frente somem sozinhas
     else if (op === "centro") { cam.alvoAng = VOLTA * Math.round(cam.alvoAng / VOLTA); cam.alvoZoom = 1; cam.panX = cam.panY = 0; }
     // imediato: só o que mudou (girar não pode "puxar" um zoom que ainda está animando)

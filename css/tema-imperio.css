@@ -162,3 +162,38 @@ body.noite { --luzes-vis: var(--luzes); }
   .bolha-icone { left: -.2rem; width: 1.35rem; height: 1.35rem; font-size: .7rem; border-width: 1.5px; }
   .bolha strong { font-size: .74rem; letter-spacing: -.02em; -webkit-text-stroke: .8px var(--traco); text-shadow: 0 1px 0 var(--traco); }
 }
+
+/* v1.84: botões de velocidade do relógio (setas lado a lado, sem quebrar) */
+.vel { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; padding: 0 4px; border: 2px solid var(--traco); border-radius: 9px; background: #fffaf0; color: var(--marinho); box-shadow: inset 0 -3px 0 var(--creme-2); }
+.vel .ic { width: .95em; height: .95em; stroke-width: 2.6; }
+.vel .ic + .ic { margin-left: -.42em; }
+.vel.ativa { background: var(--azul); border-color: var(--traco); color: #fff; box-shadow: inset 0 -3px 0 var(--azul-escuro); }
+
+/* v1.84: objetivos mais compactos */
+.objetivos { width: 250px; padding: .2rem .7rem .45rem; }
+.objetivos summary { font-family: var(--fonte-titulo); font-weight: 400; font-size: 1.02rem; letter-spacing: .02em; }
+.objetivos ul { max-height: min(42vh, 340px); gap: .25rem; }
+.obj { padding: .35rem .45rem; gap: .45rem; font-size: .8rem; line-height: 1.25; }
+.obj small { font-size: .72rem; }
+.obj-icone { font-size: 1rem; }
+.obj-titulo { font-size: .74rem; margin: .4rem 0 .1rem; padding-top: .35rem; }
+
+/* v1.84: missões da semana em cartões */
+.obj-titulo { font-family: var(--fonte-titulo); color: var(--marinho); font-size: .86rem; letter-spacing: .02em; border-top: 2px dashed var(--creme-2); }
+.obj.semanal { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: .45rem; background: #fffaf0; border: 2px solid var(--creme-2); border-radius: 10px; padding: .4rem .45rem; }
+.sem-ic { width: 28px; height: 28px; border-radius: 50%; background: var(--ouro); border: 2px solid var(--traco); box-shadow: inset 0 -3px 0 var(--ouro-escuro); display: flex; align-items: center; justify-content: center; color: var(--marinho); font-size: .85rem; }
+.sem-ic .ic { stroke-width: 2.6; }
+.sem-corpo strong { display: block; font-size: .78rem; line-height: 1.2; color: var(--tinta); margin-bottom: .25rem; }
+.sem-barra { position: relative; height: 16px; background: #eadfc4; border: 1.5px solid var(--traco); border-radius: 999px; overflow: hidden; }
+.sem-barra i { position: absolute; inset: 0 auto 0 0; background: var(--verde); box-shadow: inset 0 -3px 0 var(--verde-escuro); }
+.sem-barra span { position: relative; display: block; text-align: center; font-family: var(--fonte-titulo); font-size: .66rem; line-height: 13px; color: #fff; -webkit-text-stroke: .8px var(--traco); paint-order: stroke fill; white-space: nowrap; }
+.sem-barra span .ic { width: .9em; height: .9em; }
+.sem-premio { font-family: var(--fonte-titulo); font-size: .76rem; color: #7a5410; background: #fff1c4; border: 1.5px solid var(--ouro-escuro); border-radius: 8px; padding: .1rem .35rem; white-space: nowrap; }
+.obj.semanal.feito { border-color: var(--verde); }
+.obj.semanal.feito .sem-barra i { background: var(--ouro); box-shadow: inset 0 -3px 0 var(--ouro-escuro); }
+.obj.semanal.falhou { opacity: .6; }
+.obj.semanal.falhou .sem-ic { background: #c9c2b3; box-shadow: none; }
+.obj.semanal { grid-template-columns: 28px minmax(0, 1fr); }
+.sem-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: .35rem; margin-bottom: .25rem; }
+.sem-topo strong { margin: 0; }
+@media (max-width: 700px) { .objetivos ul { max-height: 28vh; } .objetivos { width: min(250px, calc(100% - 1.2rem)); } }

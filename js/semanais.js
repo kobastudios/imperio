@@ -151,11 +151,13 @@ function htmlSemanais() {
     else if (m.falhou) { estadoTxt = '❌ Não deu desta vez'; pct = 0; }
     else if (def.manter) { estadoTxt = `Mantendo ✓ · ${r} dia(s)`; pct = Math.round((SEMANA_DIAS - r) / SEMANA_DIAS * 100); }
     else { estadoTxt = `${fmtV(def, m.prog)} / ${fmtV(def, m.alvo)}`; pct = Math.min(100, Math.round(m.prog / m.alvo * 100)); }
+    // v1.84: ícone sempre no mesmo lugar, barra com o número dentro e prêmio num selo à direita
+    const nomeIc = typeof EMOJI_ICONE !== 'undefined' && (EMOJI_ICONE[def.icone] || EMOJI_ICONE[String(def.icone).replace(/\uFE0F/g, '')]);
+    const icone = typeof svgIcone === 'function' ? svgIcone(nomeIc || 'alvo') : def.icone;
     return `<li class="obj semanal ${m.feita ? 'feito' : ''} ${m.falhou ? 'falhou' : ''}">
-      <span class="obj-icone">${def.icone}</span>
-      <div><strong>${esc(def.nome(m.alvo))}</strong>
-        <small>${estadoTxt} · prêmio ${textoPremio(def.premio, m.premio)}</small>
-        <div class="semanal-trilho"><i style="width:${pct}%"></i></div></div>
+      <span class="sem-ic">${icone}</span>
+      <div class="sem-corpo"><div class="sem-topo"><strong>${esc(def.nome(m.alvo))}</strong><span class="sem-premio">${textoPremio(def.premio, m.premio)}</span></div>
+        <div class="sem-barra"><i style="width:${pct}%"></i><span>${estadoTxt}</span></div></div>
     </li>`;
   }).join('');
   return `<li class="obj-titulo">📅 Semana ${s.semana} · ${r === 1 ? 'último dia' : `faltam ${r} dias`}</li>${itens}`;
