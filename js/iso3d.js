@@ -64,12 +64,92 @@ const Iso3D = (() => {
     pico: compartilhar(new T3.ConeGeometry(1, 1, 20)),   // v1.74: cone de ponta (pinheiro)
   };
 
-  const corViva = cor => { const c = new T3.Color(cor), h = {}; c.getHSL(h); c.setHSL(h.h, Math.min(1, h.s * 1.18 + 0.04), Math.min(0.92, h.l * 1.03)); return c; };   // v1.47: móveis com cor mais viva
+  // v1.82: visual "traço de quadrinho" — sombra chapada em 3 tons + contorno escuro em personagens e móveis
+  // (?estilo=antigo volta ao plástico liso)
+  const TOON = CLARO;
+  let GRAD_TOON = null;
+  function gradToon() {
+    if (GRAD_TOON) return GRAD_TOON;
+    const d = new Uint8Array([95, 95, 95, 255, 175, 175, 175, 255, 240, 240, 240, 255]);
+    const t = new T3.DataTexture(d, 3, 1, T3.RGBAFormat);
+    t.minFilter = t.magFilter = T3.NearestFilter; t.generateMipmaps = false; t.needsUpdate = true; t.userData.compartilhada = true;
+    return (GRAD_TOON = t);
+  }
+  // o toon não usa o mapa de ambiente da sala: soma uma luz ambiente própria para não escurecer
+  function prepararToon(m) {
+    m.onBeforeCompile = sh => {
+      sh.fragmentShader = sh.fragmentShader.replace('#include <lights_fragment_end>',
+        '#include <lights_fragment_end>\n  reflectedLight.indirectDiffuse += BRDF_Lambert( diffuseColor.rgb ) * 0.6;');
+    };
+    m.customProgramCacheKey = () => 'toon-amb';
+    return m;
+  }
+  const corDeTom = (c, k) => "#" + new T3.Color(c).multiplyScalar(k).getHexString();
+  function novoToon(p) { return prepararToon(new T3.MeshToonMaterial({ gradientMap: gradToon(), ...p })); }
+
+  // contorno: casca de faces de trás, empurrada na tela em pixels (largura igual de perto e de longe)
+  const CONTORNO = { px: 1.5, visivel: true };
+  let MAT_CONTORNO = null;
+  function matContorno() {
+    if (MAT_CONTORNO) return MAT_CONTORNO;
+    const u = { uRes: { value: new T3.Vector2(1280, 800) }, uPx: { value: CONTORNO.px } };
+    const m = new T3.MeshBasicMaterial({ color: 0x1d2433, side: T3.BackSide });
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, u);
+      sh.vertexShader = 'attribute vec3 contorno;\nuniform vec2 uRes;\nuniform float uPx;\n' + sh.vertexShader.replace('#include <project_vertex>',
+        `#include <project_vertex>
+        vec3 nC = normalize( normalMatrix * contorno );
+        vec2 dC = ( projectionMatrix * vec4( nC, 0.0 ) ).xy;
+        if ( dot( dC, dC ) > 1e-8 ) gl_Position.xy += normalize( dC ) * uPx * 2.0 / uRes * gl_Position.w;`);
+    };
+    m.customProgramCacheKey = () => 'contorno';
+    m.userData.u = u;
+    return (MAT_CONTORNO = m);
+  }
+  // normais suavizadas (média por posição): a casca não abre nas quinas
+  function prepararContorno(geo) {
+    if (geo.attributes.contorno) return true;
+    const pos = geo.attributes.position, nor = geo.attributes.normal;
+    if (!pos || !nor) return false;
+    const soma = new Map(), chave = i => `${pos.getX(i).toFixed(3)},${pos.getY(i).toFixed(3)},${pos.getZ(i).toFixed(3)}`;
+    for (let i = 0; i < pos.count; i++) {
+      const k = chave(i), s = soma.get(k) || [0, 0, 0];
+      s[0] += nor.getX(i); s[1] += nor.getY(i); s[2] += nor.getZ(i); soma.set(k, s);
+    }
+    const arr = new Float32Array(pos.count * 3);
+    for (let i = 0; i < pos.count; i++) { const s = soma.get(chave(i)); arr.set(s, i * 3); }
+    geo.setAttribute('contorno', new T3.BufferAttribute(arr, 3));
+    return true;
+  }
+  const tamContorno = new T3.Vector2();
+  function contornar(grupo) {
+    if (!TOON) return;
+    const alvos = [];
+    grupo.traverse(o => {
+      const m = o.material;
+      if (!o.isMesh || o.userData.casca || o.userData.semContorno || !o.castShadow || !m || !m.isMeshToonMaterial || m.transparent || m.depthWrite === false) return;
+      if (o.geometry.type === 'PlaneGeometry') return;
+      alvos.push(o);
+    });
+    alvos.forEach(o => {
+      if (!prepararContorno(o.geometry)) return;
+      const c = new T3.Mesh(o.geometry, matContorno());
+      c.userData.casca = true; c.castShadow = false; c.receiveShadow = false; c.raycast = () => {};
+      c.visible = CONTORNO.visivel;
+      c.onBeforeRender = r => { r.getDrawingBufferSize(tamContorno); MAT_CONTORNO.userData.u.uRes.value.copy(tamContorno); MAT_CONTORNO.userData.u.uPx.value = CONTORNO.px * r.getPixelRatio(); };
+      o.add(c);
+    });
+  }
+  const corViva = cor => { const c = new T3.Color(cor), h = {}; c.getHSL(h); c.setHSL(h.h, TOON ? h.s * 0.9 : Math.min(1, h.s * 1.18 + 0.04), Math.min(0.92, h.l * 1.03)); return c; };   // v1.47: móveis com cor mais viva
   function material(cor, o = {}) {
     const mapa = o.map || null;
     if (o.estilo) { cor = corViva(cor); if (o.metal) o = { ...o, metal: o.metal * 0.65, rough: Math.max(o.rough ?? 0.72, 0.3) }; }
     // texturas de madeira e tecido também viram relevo (bump), para a luz "pegar" no veio e na trama
     const relevo = o.bump || (mapa && mapa.userData.relevo ? mapa : null);
+    if (TOON && !o.liso && !o.transp && o.opac === undefined && !(o.metal > 0.3)) return novoToon({
+      color: cor, map: mapa, bumpMap: relevo, bumpScale: relevo ? (o.bumpEscala ?? relevo.userData.relevo) : 1,
+      emissive: o.emis ?? 0x000000, emissiveIntensity: o.emisI ?? 1, depthWrite: o.depthWrite ?? true,
+    });
     return new T3.MeshStandardMaterial({
       color: cor, roughness: o.rough ?? 0.72, metalness: o.metal ?? 0, map: mapa,
       bumpMap: relevo, bumpScale: relevo ? (o.bumpEscala ?? relevo.userData.relevo) : 1,
@@ -139,7 +219,7 @@ const Iso3D = (() => {
   // Caixa no espaço do jogo: canto (x, y, z) e tamanho (w, d, h)
   function caixa(pai, x, y, z, w, d, h, cor, o = {}) {
     const arred = o.arred !== false && o.sombra !== false && Math.min(w, h, d) >= 0.035;
-    const m = malha(arred ? geoArredondada(w, h, d, o.estilo ? 0.055 : 0.03) : GEO.box, o.mat || material(cor, o), pai, o.sombra !== false);
+    const m = malha(arred ? geoArredondada(w, h, d, TOON ? 0.014 : (o.estilo ? 0.055 : 0.03)) : GEO.box, o.mat || material(cor, o), pai, o.sombra !== false);
     if (!arred) m.scale.set(w, h, d);
     m.position.set(x + w / 2, z + h / 2, y + d / 2);
     return m;
@@ -180,7 +260,7 @@ const Iso3D = (() => {
   }
   function descartar(obj) {
     obj.traverse(o => {
-      if (!o.geometry) return;
+      if (!o.geometry || o.userData.casca) return;
       if (!o.geometry.userData.compartilhada) o.geometry.dispose();
       (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => {
         if (!m) return;
@@ -198,9 +278,9 @@ const Iso3D = (() => {
     const lotes = new Map();
     grupo.children.forEach(o => {
       const m = o.material;
-      if (!o.isMesh || (manter && manter.has(o)) || o.userData.anima || !m || !m.isMeshStandardMaterial
+      if (!o.isMesh || (manter && manter.has(o)) || o.userData.anima || !m || !(m.isMeshStandardMaterial || m.isMeshToonMaterial)
         || m.transparent || m.emissive.getHex() !== 0 || m.vertexColors) return;
-      const chave = [m.map ? m.map.uuid : '', m.bumpMap ? m.bumpMap.uuid + m.bumpScale : '', Math.round(m.roughness * 3), Math.round(m.metalness * 3), m.flatShading ? 1 : 0].join('|');
+      const chave = [m.map ? m.map.uuid : '', m.bumpMap ? m.bumpMap.uuid + m.bumpScale : '', m.isMeshToonMaterial ? "toon" : "std", Math.round((m.roughness ?? 0) * 3), Math.round((m.metalness ?? 0) * 3), m.flatShading ? 1 : 0].join('|');
       if (!lotes.has(chave)) lotes.set(chave, []);
       lotes.get(chave).push(o);
     });
@@ -231,7 +311,7 @@ const Iso3D = (() => {
       geo.setAttribute('color', new T3.BufferAttribute(cor, 3));
       geo.computeBoundingSphere();
       const m0 = lista[0].material;
-      const mat = new T3.MeshStandardMaterial({
+      const mat = m0.isMeshToonMaterial ? novoToon({ vertexColors: true, map: m0.map, bumpMap: m0.bumpMap, bumpScale: m0.bumpScale }) : new T3.MeshStandardMaterial({
         vertexColors: true, roughness: m0.roughness, metalness: m0.metalness, map: m0.map, envMapIntensity: m0.envMapIntensity,
         bumpMap: m0.bumpMap, bumpScale: m0.bumpScale, flatShading: m0.flatShading,
       });
@@ -3157,7 +3237,7 @@ const Iso3D = (() => {
     };
     const S = (u, v, z, r, c, op = {}) => esfera(m0, u, v, z, r, c, aplicar(op));
     DESENHOS[tipo]({ B, C, S, L: def.w, D: def.d, mv: o.mv || {} });
-    if (!o.fantasma) fundir(m0);
+    if (!o.fantasma) { fundir(m0); contornar(m0); }
     girarGrupo(m0, rot, def.w, def.d);
     return g;
   }
@@ -3167,7 +3247,7 @@ const Iso3D = (() => {
   // ---------- personagens ----------
   // Proporção de "boneco colecionável": cabeça grande, tronco moldado, pernas e braços cheios.
   // A cabeça é modelada no raio 0,21 e o grupo inteiro é ampliado (acessórios acompanham).
-  const QUADRIL = 0.68, OMBRO = 1.19, TRONCO_Y = 0.94, PESCOCO_Y = 1.29, CABECA_Y = 1.54, CABECA_ESC = 1.2;
+  const QUADRIL = 0.68, OMBRO = 1.19, TRONCO_Y = 0.94, PESCOCO_Y = 1.29, CABECA_Y = CLARO ? 1.51 : 1.54, CABECA_ESC = CLARO ? 1.06 : 1.2;   // v1.82: cabeça menor, proporção menos "boneco"
   const perfil = pts => pts.map(([r, y]) => new T3.Vector2(r, y));
   // tronco: cintura, peito e ombros arredondados (gira em volta do eixo vertical)
   const PERFIL_TRONCO = perfil([[0, -0.25], [0.148, -0.25], [0.158, -0.2], [0.162, -0.1], [0.17, 0.02], [0.182, 0.13], [0.18, 0.2], [0.162, 0.26], [0.12, 0.305], [0.06, 0.322], [0, 0.325]]);
@@ -3265,15 +3345,24 @@ const Iso3D = (() => {
     const cranio = malha(GEO.esfera, pele, cabeca); cranio.scale.set(0.21, 0.205, 0.2);
     [-1, 1].forEach(s => { const or = malha(GEO_P.esf, pele, cabeca, false); or.scale.set(0.022, 0.04, 0.03); or.position.set(s * 0.205, -0.015, 0.0); });
     const nariz = malha(GEO_P.esf, pele, cabeca, false); nariz.scale.set(0.024, 0.02, 0.02); nariz.position.set(0, -0.035, 0.203);
+    // v1.82: cada rosto um pouco diferente (nariz, olhos e sobrancelha), sempre igual para a mesma pessoa
+    const semRosto = [...String(o.pele) + o.cabelo + (o.estilo || '') + (o.camisa || '') + (o.nome || '')].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+    const varR = k => ((semRosto >>> (k * 3)) % 9) / 8 - 0.5;   // -0,5 a 0,5
+    if (TOON) {
+      nariz.scale.set(0.028 + varR(0) * 0.012, 0.032 + varR(1) * 0.01, 0.03 + varR(2) * 0.012); nariz.position.set(0, -0.03, 0.2);
+      nariz.material = material(corDeTom(o.pele, 0.86), { rough: 0.55 });
+    }
     // olhos brilhantes (grupo: piscar achata o olho e o reflexo juntos)
     const olhos = [-1, 1].map(s => {
       const e = new T3.Group(); e.position.set(s * 0.072, 0.005, 0.188); e.rotation.y = s * 0.36; cabeca.add(e);
       const pupila = malha(GEO_P.esf, escuro, e, false); pupila.scale.set(0.03, 0.042, 0.018);
       const r1 = malha(GEO_P.esf, brilho, e, false); r1.scale.setScalar(0.0105); r1.position.set(0.01, 0.016, 0.014);
+      if (TOON) { pupila.scale.set(0.019, 0.026 + varR(3) * 0.006, 0.014); r1.visible = false; e.position.x = s * (0.07 + varR(4) * 0.012); }
       return e;
     });
     const sobrancelhas = [-1, 1].map(s => {
       const b = malha(GEO_P.esf, material(o.cabelo, { rough: 0.8 }), cabeca, false); b.scale.set(0.034, 0.0095, 0.012); b.position.set(s * 0.074, 0.068, 0.19); b.rotation.y = s * 0.36;
+      if (TOON) { b.scale.set(0.04 + varR(5) * 0.01, 0.012 + varR(6) * 0.005, 0.014); b.position.y = 0.06 + varR(7) * 0.012; b.material = material(corDeTom(o.cabelo, 0.7), { rough: 0.8 }); }
       return b;
     });
     const labio = material('#7a3e36', { rough: 0.5 });
@@ -3494,6 +3583,7 @@ const Iso3D = (() => {
     pernas.forEach(p => fundir(p)); bracos.forEach(b => fundir(b));
     fundir(cabeca, new Set([bocaFeliz, bocaTriste, bocaReta, ...sobrancelhas]));
     fundir(g, new Set([tronco, pescoco, gola]));
+    contornar(g);
     // tudo num subgrupo, para poder "abaixar" o corpo ao sentar
     const ajuste = new T3.Group();
     [...g.children].forEach(c => ajuste.add(c));
@@ -4597,6 +4687,8 @@ const Iso3D = (() => {
     if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; }
     sol.shadow.mapSize.set(c.sombra, c.sombra);
     scene.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { m.needsUpdate = true; }); });
+    CONTORNO.visivel = qualidade !== 'baixa';   // v1.82: contorno sai na qualidade baixa
+    scene.traverse(o => { if (o.userData.casca) o.visible = CONTORNO.visivel; });
     ajustar();
   }
 
