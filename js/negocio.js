@@ -104,8 +104,10 @@ function demandaEsperada() {
   return dif().procura * op().demanda * (0.2 + estado.reputacao / 100 * 1.6) * (1 + ambiente()) * multProcura() * multProcuraNivel() * multComercial() * multMarketing() * multEventoProcura() * multExpansao() * multSazonal() * multGrupoProcura() * multTraco();   // v1.56: jeito do ramo
 }
 const arredondaSorte = v => Math.floor(v) + (Math.random() < v % 1 ? 1 : 0);
+// v1.69: dá para abrir com a sala só limpa (faxina + tralhas). O resto da reforma melhora a nota da loja e a qualidade do atendimento
+const CONSERVACAO_ABRIR = 30;
 const prontoParaInaugurar = () =>
-  estado.sala.conservacao >= 60 && kitCompleto() && !!estado.empresa.nome && estado.empresa.cnpj;
+  estado.sala.conservacao >= CONSERVACAO_ABRIR && kitCompleto() && !!estado.empresa.nome && estado.empresa.cnpj;
 
 // ---------- loop (chamado pelo motor a cada quadro) ----------
 function tickNegocio(dt) {
@@ -144,15 +146,17 @@ function iniciarDia() {
   verificarSemana();
   if (motivo) { diaAtual = { fechado: true, motivo }; agenda = []; if (freelasHoje()) { n.freelasHoje = 0; render(); } return; }
 
-  const demanda = arredondaSorte(demandaEsperada() * (0.75 + Math.random() * 0.5));
+  const primeiroDia = !n.totalClientes;   // v1.69: no primeiro dia aberto, a primeira venda é garantida e logo cedo
+  const demanda = Math.max(primeiroDia ? 1 : 0, arredondaSorte(demandaEsperada() * (0.75 + Math.random() * 0.5)));
   const freelasAntes = freelasHoje();
   chamarFreelas(demanda);
   if (freelasHoje() !== freelasAntes) render();   // freelancers aparecem (ou somem) nos postos da sala
-  const atender = Math.min(demanda, arredondaSorte(capacidade().efetiva));
+  const atender = Math.max(primeiroDia ? 1 : 0, Math.min(demanda, arredondaSorte(capacidade().efetiva)));
   const efetiva = capacidade().efetiva;
   diaAtual = { fechado: false, demanda, perdidos: demanda - atender, atendidos: 0, receita: 0, custo: 0, gorjetas: 0, repClientes: 0,
     pressao: efetiva > 0 ? demanda / efetiva : 2 };
   agenda = Array.from({ length: atender }, horarioCliente).sort((a, b) => a - b);
+  if (primeiroDia && agenda.length) agenda[0] = Math.min(agenda[0], 0.08);   // uns 2 segundos depois de abrir
   liveNoInicioDoDia();
 }
 
@@ -167,8 +171,9 @@ function sortearTipoCliente() {
 const notaLoja = () => Math.min(1, estado.sala.conservacao / 100 * 0.6 + ambiente() / 0.3 * 0.4);
 
 function chegadaCliente() {
-  const o = op(), n = estado.negocio, d = diaAtual, tipo = sortearTipoCliente();
+  const o = op(), n = estado.negocio, d = diaAtual, tipo = n.totalClientes ? sortearTipoCliente() : 'comum';   // v1.69: o primeiro cliente é sempre um cliente comum e sai satisfeito
   const res = TIPOS_CLIENTE[tipo].atender({ pressao: d.pressao, nota: notaLoja(), equipe: equipe().length });
+  if (!n.totalClientes && res.saiu) { res.saiu = false; res.humor = 'feliz'; }
   const m = n.mes;
   m.tipos = m.tipos || {};
   const reg = m.tipos[tipo] = m.tipos[tipo] || { n: 0, felizes: 0, bravos: 0 };
@@ -574,8 +579,8 @@ function abrirAbertura() {
       <h2>🚀 Abertura do negócio</h2>
       <p class="sub-card">${s.icone} ${s.nome}</p>
       <ul class="checklist">
-        ${item(cons >= 60, '🧹', `Sala apresentável (mínimo 60%) · agora ${cons}%`,
-          cons >= 60 ? '' : '<button class="btn-mini" id="ab-reforma">Ir para a reforma</button>')}
+        ${item(cons >= CONSERVACAO_ABRIR, '🧹', `Sala limpa para abrir (mínimo ${CONSERVACAO_ABRIR}%) · agora ${cons}%${cons >= CONSERVACAO_ABRIR && cons < 80 ? ' · quanto mais reformada, mais os clientes gostam' : ''}`,
+          cons >= CONSERVACAO_ABRIR ? '' : '<button class="btn-mini" id="ab-reforma">Ir para a reforma</button>')}
         ${item(kitCompleto(), '🛠️', 'Estrutura essencial', `<div class="kit">${o.kit.map(id => {
           const d = defMovel(id);
           return temMovel(id)
@@ -645,6 +650,7 @@ function inaugurar() {
     { quem: 'Narrador', retrato: '⏱️', texto: 'O tempo agora corre. Use os controles no topo: ⏸ pausa, ▶ normal, ▶▶ e ▶▶▶ aceleram. Domingo a loja fecha.' },
     { quem: 'Narrador', retrato: '📊', texto: 'No fim de cada mês chegam as contas e o relatório. Fique de olho no caixa!' },
   ]);
+  if (typeof convidarLoginGoogle === 'function') setTimeout(convidarLoginGoogle, 1500);   // v1.69: convite para a conta depois de abrir as portas
 }
 
 // ---------- banco ----------

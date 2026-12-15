@@ -10,29 +10,24 @@ const CONFIG = {
 
 // Introdução em formato de diálogo, sobre a sala isométrica.
 //  escuro: quanto a cena fica escurecida (0 = sala iluminada, 1 = preto)
-const HISTORIA = [
+const HISTORIA = [   // v1.69: 4 falas (antes 9), para o jogador chegar logo na sala
   {
     escuro: 0.82,
     falas: [
-      { quem: 'Narrador', retrato: '📧', texto: 'Segunda-feira, 8h12 da manhã. Chega um e-mail com o assunto mais frio possível: "Comunicado de desligamento".' },
-      { quem: 'Narrador', retrato: '📧', texto: 'Depois de anos dedicados à mesma empresa, você está oficialmente desempregado.' },
-      { quem: 'Narrador', retrato: '💵', texto: 'O lado bom? A rescisão caiu na conta: US$ 10.000. É tudo o que você tem.' },
+      { quem: 'Narrador', retrato: '📧', texto: 'Segunda-feira, 8h12: "Comunicado de desligamento". Você foi demitido, e a rescisão de US$ 10.000 é tudo o que você tem.' },
     ],
   },
   {
     escuro: 0.65,
     falas: [
-      { quem: 'Tio Ernesto', retrato: '👴', texto: 'Fiquei sabendo da demissão... Olha, tenho aquela salinha comercial no centro, parada faz uns anos.' },
-      { quem: 'Tio Ernesto', retrato: '👴', texto: 'Tá meio largada, mas se quiser montar um negócio lá, é sua. Sem aluguel por enquanto!' },
-      { quem: 'Narrador', retrato: '📱', texto: 'Você aceita antes mesmo de pensar duas vezes.' },
+      { quem: 'Tio Ernesto', retrato: '👴', texto: 'Fiquei sabendo... Tenho uma salinha no centro, parada faz anos. Se quiser montar um negócio lá, é sua. Sem aluguel por enquanto!' },
     ],
   },
   {
     escuro: 0,
     falas: [
-      { quem: 'Narrador', retrato: '🏚️', texto: 'A porta range. O cheiro de mofo chega antes da luz, e a lâmpada pisca, teimosa.' },
-      { quem: 'Narrador', retrato: '🕸️', texto: 'Teias de aranha, uma mesa velha, uma cadeira de três pernas e caixas empilhadas pelos cantos.' },
-      { quem: 'Narrador', retrato: '💻', texto: 'Você coloca sobre a mesa tudo o que trouxe: um notebook e o seu celular. É aqui que tudo começa.' },
+      { quem: 'Narrador', retrato: '🏚️', texto: 'Mofo, teias de aranha e caixas pelos cantos. Mas é sua.' },
+      { quem: 'Narrador', retrato: '💻', texto: 'Na mesa, tudo o que você trouxe: um notebook e o celular. É aqui que tudo começa.' },
     ],
   },
 ];
@@ -60,7 +55,7 @@ const ROTULOS_OBJETOS = {
 // Objetivos da jornada. "pronto: true" = já implementado no jogo
 const OBJETIVOS = [
   { id: 'segmento', icone: '💻', titulo: 'Escolher o segmento do negócio', dica: 'Clique no notebook em cima da mesa.', pronto: true },
-  { id: 'reforma', icone: '🧹', titulo: 'Limpar e reformar a sala', dica: 'Clique em 🔨 Reforma na barra de baixo.', pronto: true },
+  { id: 'reforma', icone: '🧹', titulo: 'Deixar a sala limpa (30%)', dica: 'Em 🔨 Reforma: faxina e jogar fora as tralhas já bastam.', pronto: true },
   { id: 'equipamentos', icone: '🛠️', titulo: 'Montar a estrutura essencial', dica: 'Veja o que falta em 🚀 Abertura.', pronto: true },
   { id: 'cnpj', icone: '📝', titulo: 'Dar nome e abrir o CNPJ', dica: 'Em 🚀 Abertura, na barra de baixo.', pronto: true },
   { id: 'inaugurar', icone: '🎉', titulo: 'Inaugurar o negócio', dica: 'Tudo pronto? Inaugure em 🚀 Abertura!', pronto: true },

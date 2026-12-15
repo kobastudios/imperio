@@ -17,7 +17,7 @@ let periodo = +(sessionStorage.getItem('mt_periodo') || 7);
 let plataforma = sessionStorage.getItem('mt_plat') || '';
 let dados = null;
 
-const PASSOS = ['camera', 'notebook', 'celular', 'reforma', 'abertura', 'tempo', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
+const PASSOS = ['notebook', 'celular', 'reforma', 'abertura', 'tempo', 'camera', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
 const NOMES_PASSO = { camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', abertura: '🚀 Abertura', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
 // metas do lançamento em degraus (a última de cada lista é a meta final)
 const METAS_ATIVOS = [100, 1000, 5000, 10000, 25000, 50000, 100000];

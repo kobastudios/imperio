@@ -369,9 +369,13 @@ else window.addEventListener('load', verificarVoltaGoogle, { once: true });
 // dá para entrar depois pelo 🏆 Ranking.
 function convidarLoginGoogle() {
   if (!googleAtivo() || logado() || rk.convite || location.hash.includes('id_token=') || document.querySelector('.overlay-login')) return;
+  // v1.69: só depois da inauguração (quem já tem conta entra pelo botão da tela inicial)
+  if (!estado || !estado.negocio || !estado.negocio.aberto) return;
+  if (!estado.negocio.totalClientes) { setTimeout(convidarLoginGoogle, 1500); return; }   // espera a primeira venda
   // espera os Termos e qualquer janela que já esteja aberta
   const aberta = !$('overlay').classList.contains('oculto') && !$('overlay').querySelector('.card-home');   // a tela inicial não conta: o convite vem por cima dela
-  if (document.querySelector('.overlay-estat') || aberta) { setTimeout(convidarLoginGoogle, 800); return; }
+  const falando = !$('dialogo').classList.contains('oculto');
+  if (document.querySelector('.overlay-estat') || aberta || falando) { setTimeout(convidarLoginGoogle, 800); return; }
   const el = document.createElement('div');
   el.className = 'overlay overlay-estat overlay-login';
   el.setAttribute('role', 'dialog');
@@ -395,3 +399,13 @@ function convidarLoginGoogle() {
 }
 if (document.readyState === 'complete') setTimeout(convidarLoginGoogle, 1800);
 else window.addEventListener('load', () => setTimeout(convidarLoginGoogle, 1800), { once: true });
+
+// ---------- v1.69: "Já tenho conta" na tela inicial ----------
+// O convite só aparece depois da inauguração; quem já tem conta (outro aparelho) entra por aqui e traz o jogo salvo.
+function botaoContaNaHome() {
+  const novo = $('novo');
+  if (!novo || !novo.closest('.card-home') || $('home-google') || !googleAtivo() || logado()) return;
+  novo.insertAdjacentHTML('afterend', '<button class="btn btn-google" id="home-google"><span class="g-logo">G</span> Já tenho conta: entrar</button>');
+  $('home-google').onclick = () => { $('home-google').disabled = true; rk.convite = 'google'; salvarRk(); entrarComGoogle(); };
+}
+botaoContaNaHome();

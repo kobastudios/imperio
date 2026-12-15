@@ -24,7 +24,8 @@ function diaDaSequencia() {
   return 1;
 }
 const valorBonus = dia => Math.round(Math.max(BONUS.minimo, lucroDiarioEstimado() * BONUS.fatorLucro) * BONUS.mult[dia - 1] / 10) * 10;
-const bonusPendente = () => emJogo() && estado.negocio.aberto && estado.bonusDiario.ultimo !== hojeTexto();
+// v1.69: só depois dos primeiros clientes (antes abria junto com a inauguração e segurava a primeira venda)
+const bonusPendente = () => emJogo() && estado.negocio.aberto && (estado.negocio.totalClientes || 0) >= 3 && !document.querySelector('.overlay-estat') && estado.bonusDiario.ultimo !== hojeTexto();
 
 function mostrarBonusDiario() {
   if (!bonusPendente() || ocupado() || ausenciaPendente || (typeof obraAberta !== 'undefined' && obraAberta)) return;

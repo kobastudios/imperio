@@ -8,21 +8,22 @@ const tut = () => (estado.tutorial = estado.tutorial || { vistos: [], off: false
 
 // em ordem; cada dica aparece uma vez, quando "quando" vale, e some sozinha quando "feito" vale
 const PASSOS_TUTORIAL = [
-  { id: 'camera', icone: toqueNaTela ? '👆' : '🖱️',
-    texto: () => toqueNaTela
-      ? 'Arraste com um dedo para girar a sala. Use dois dedos para aproximar; com zoom, um dedo move a câmera.'
-      : 'Arraste para girar a sala, use a roda do mouse para aproximar (com zoom, arrastar move a câmera).',
-    quando: () => true, alvo: '.camera-ctl' },
   { id: 'notebook', icone: '💻', texto: () => `${toqueNaTela ? 'Toque' : 'Clique'} no notebook brilhando em cima da mesa para pesquisar os segmentos de negócio.`,
     quando: () => !estado.segmento, feito: () => !!estado.segmento },
   { id: 'celular', icone: '📱', texto: () => `O celular vibrou! ${toqueNaTela ? 'Toque' : 'Clique'} nele, em cima da mesa, para ler a mensagem.`,
     quando: () => estado.naoLidas > 0, feito: () => estado.naoLidas === 0 },
-  { id: 'reforma', icone: '🔨', texto: () => 'A sala está um caos. Abra a 🔨 Reforma para limpar, consertar e comprar móveis.',
-    quando: () => estado.segmento && !reformaCompleta(), feito: () => obraAberta || reformaCompleta(), alvo: '#b-reforma' },
-  { id: 'abertura', icone: '🚀', texto: () => 'Sala pronta! Em 🚀 Abertura você vê os equipamentos que faltam, abre o CNPJ e inaugura.',
-    quando: () => estado.segmento && reformaCompleta() && !estado.negocio.aberto, feito: () => estado.negocio.aberto, alvo: '#b-abertura' },
+  { id: 'reforma', icone: '🔨', texto: () => 'A sala está um caos. Abra a 🔨 Reforma: uma faxina e jogar fora as tralhas já bastam para abrir. Depois compre o equipamento em Móveis.',
+    quando: () => estado.segmento && estado.sala.conservacao < CONSERVACAO_ABRIR, feito: () => obraAberta || estado.sala.conservacao >= CONSERVACAO_ABRIR, alvo: '#b-reforma' },
+  { id: 'abertura', icone: '🚀', texto: () => 'Sala limpa! Em 🚀 Abertura você vê os equipamentos que faltam, abre o CNPJ e inaugura.',
+    quando: () => estado.segmento && estado.sala.conservacao >= CONSERVACAO_ABRIR && !estado.negocio.aberto, feito: () => estado.negocio.aberto, alvo: '#b-abertura' },
   { id: 'tempo', icone: '⏱️', texto: () => 'A loja abriu e o tempo está correndo! Use ⏸ ▶ ▶▶ no relógio para pausar ou acelerar os dias.',
     quando: () => estado.negocio.aberto, alvo: '.relogio-vel' },
+  // v1.69: a dica da câmera vem depois da primeira venda (antes interrompia o primeiro passo)
+  { id: 'camera', icone: toqueNaTela ? '👆' : '🖱️',
+    texto: () => toqueNaTela
+      ? 'Arraste com um dedo para girar a sala. Use dois dedos para aproximar; com zoom, um dedo move a câmera.'
+      : 'Arraste para girar a sala, use a roda do mouse para aproximar (com zoom, arrastar move a câmera).',
+    quando: () => estado.negocio.aberto && (estado.negocio.totalClientes || 0) >= 1, alvo: '.camera-ctl' },
   { id: 'limpeza', icone: '🧹', texto: () => `O movimento está sujando a sala, e fiscal e clientes reparam! ${toqueNaTela ? 'Toque' : 'Clique'} no 🧹 Sala lá em cima para limpar ou chamar a diarista.`,
     quando: () => estado.negocio.aberto && estado.sala.sujeira >= LIMPEZA.aviso, feito: () => estado.sala.sujeira < LIMPEZA.aviso, alvo: '.bolha-sala' },
   { id: 'energia', icone: '⚡', texto: () => `Sua energia está acabando. ${toqueNaTela ? 'Toque' : 'Clique'} na ⚡ lá em cima para ver como recuperar.`,

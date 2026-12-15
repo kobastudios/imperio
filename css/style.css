@@ -1202,3 +1202,5 @@ button { touch-action: manipulation; }
 .nuvem-caixa strong { font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; color: var(--tinta-2); }
 .nuvem-caixa small { color: var(--tinta-2); font-size: .75rem; }
 @media (max-width: 420px) { .nuvem-comparar { grid-template-columns: 1fr; } }
+/* v1.69: no celular, os botões do criador de personagem ficam sempre à vista (antes o "Começar" ficava cortado) */
+.card-criacao .acoes { position: sticky; bottom: -1.25rem; background: var(--papel); padding: .5rem 0 .2rem; z-index: 2; flex-wrap: wrap; }

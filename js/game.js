@@ -264,7 +264,7 @@ function atualizarHud() {
 
 const CHECKS = {
   segmento: () => !!estado.segmento,
-  reforma: () => reformaCompleta(),
+  reforma: () => estado.sala.conservacao >= CONSERVACAO_ABRIR,   // v1.69: limpa já basta para abrir
   equipamentos: () => kitCompleto(),
   cnpj: () => !!estado.empresa.nome && estado.empresa.cnpj,
   inaugurar: () => estado.negocio.aberto,
@@ -494,6 +494,7 @@ function telaTitulo() {
   if ($('home-atualizar')) $('home-atualizar').onclick = () => { $('home-atualizar').textContent = '⬆️ Atualizando...'; Pwa.atualizarAgora(); };
   $('home-sobre').onclick = () => abrirSobre(telaTitulo);
   if ($('home-feedback')) $('home-feedback').onclick = () => abrirFeedback(telaTitulo);
+  if (typeof botaoContaNaHome === 'function') botaoContaNaHome();   // v1.69 (ranking.js)
 }
 
 function sairDaHome() {
@@ -615,7 +616,26 @@ function abrirNotebook() {
   estado.segmento ? telaPainel() : telaLista();
 }
 
+// v1.69: na primeira vez, 3 ramos bons para começar (cabem no caixa, risco e dificuldade moderados); o resto fica em "ver todos"
+const RAMOS_INICIO = ['marketing', 'marmitas', 'assistencia'];
 function telaLista() {
+  if (!filtros.todos) {
+    const lc = $('lc');
+    lc.innerHTML = `
+      <div class="site-cabeca">
+        <div>
+          <div class="site-marca">📈 PesquisaMercado</div>
+          <h2>Bons negócios para começar</h2>
+          <p>Cabem no seu caixa de <strong>${fmt(estado.dinheiro)}</strong> e têm risco baixo. Toque num deles para ver os detalhes.</p>
+        </div>
+      </div>
+      <div class="grade">${RAMOS_INICIO.map(id => SEGMENTOS.find(s => s.id === id)).filter(Boolean).map(cartaoSegmento).join('')}</div>
+      <div class="acoes"><button class="btn" id="ver-todos">Ver todos os ${SEGMENTOS.length} ramos</button></div>`;
+    lc.scrollTop = 0;
+    lc.querySelectorAll('.cartao').forEach(el => el.onclick = () => telaDetalhe(el.dataset.id));
+    $('ver-todos').onclick = () => { filtros.todos = true; telaLista(); };
+    return;
+  }
   let lista = [...SEGMENTOS];
   if (filtros.cabeNoCaixa) lista = lista.filter(s => s.investimento <= estado.dinheiro);
   const ordens = {
@@ -631,7 +651,7 @@ function telaLista() {
     <div class="site-cabeca">
       <div>
         <div class="site-marca">📈 PesquisaMercado</div>
-        <h2>Os 15 segmentos mais promissores</h2>
+        <h2>Os ${SEGMENTOS.length} segmentos mais promissores</h2>
         <p>Compare investimento, potencial e risco. Seu caixa atual: <strong>${fmt(estado.dinheiro)}</strong></p>
       </div>
     </div>

@@ -114,8 +114,10 @@ function abrirCriacao(aoConcluir, editando = false) {
     ui.overlay.querySelectorAll('.cri-pagina').forEach((s, k) => s.inert = k !== pagina);
     ui.overlay.querySelectorAll('.cri-passo').forEach((b, k) => b.classList.toggle('ativo', k === pagina));
     const ultima = pagina === PAGINAS.length - 1;
+    // v1.69: "Começar a jornada" já aparece na primeira página (cabelo e roupa são opcionais)
     $('cri-proximo').hidden = ultima && !editando;
-    $('cri-fim').hidden = !ultima && !editando;
+    $('cri-proximo').className = 'btn'; $('cri-proximo').textContent = pagina === 0 ? 'Personalizar ›' : 'Próximo ›';
+    $('cri-fim').hidden = false;
     $('cri-voltar').hidden = pagina === 0 && !editando;
     $('cri-voltar').textContent = editando ? 'Cancelar' : '‹ Voltar';
     if (editando) $('cri-proximo').hidden = true;
@@ -145,7 +147,8 @@ function abrirCriacao(aoConcluir, editando = false) {
     e.preventDefault();
     const n = input.value.trim();
     // Enter no nome (ou em qualquer página antes da última) só avança
-    if (!editando && pagina < PAGINAS.length - 1 && e.submitter !== $('cri-fim')) { if (n) irPara(pagina + 1); else $('cri-erro').hidden = false; return; }
+    // Enter no nome também começa (antes avançava página por página)
+    if (!editando && pagina < PAGINAS.length - 1 && e.submitter && e.submitter !== $('cri-fim')) { if (n) irPara(pagina + 1); else $('cri-erro').hidden = false; return; }
     if (!n) { irPara(0); $('cri-erro').hidden = false; input.focus(); return; }
     estado.nome = n;
     estado.perfil = p;
