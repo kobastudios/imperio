@@ -454,3 +454,10 @@ body.noite { background:
   #palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .relogio > :not(.relogio-linha) { display: none; }
   #palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .relogio { padding-top: .3rem; padding-bottom: .3rem; }
 }
+/* v2.00.1: câmera no celular recolhida: só ⌂ e ⋮ (o resto abre no ⋮) */
+.camera-ctl .cam-mais { display: none; }
+@media (max-width: 700px) {
+  .camera-ctl .cam-mais { display: block; }
+  .camera-ctl:not(.aberto) button[data-cam]:not([data-cam="centro"]) { display: none; }
+  .camera-ctl.aberto .cam-mais { background: var(--laranja, #ff8a1f); }
+}

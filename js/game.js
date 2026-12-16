@@ -416,8 +416,10 @@ addEventListener('resize', () => {
   if (j && j.classList.contains('janela-movel')) aplicarPosJanela(j, chaveJanela(j));
 });
 
+let ultimaJanelaFechada = 0;
 function fecharOverlay() {
   ui.overlay.className = 'overlay oculto';
+  ultimaJanelaFechada = Date.now();   // v2.00.1: para avisos grandes não virem um atrás do outro
   ui.overlay.innerHTML = '';
 }
 ui.overlay.addEventListener('click', e => {
@@ -947,9 +949,14 @@ const ctlCamera = (() => {
     <button data-cam="zoom" data-v="0.8" title="Afastar">－</button>
     <button data-cam="girar" data-v="0.785" title="Girar 45° (ou botão direito arrastando)">⟲</button>
     <button data-cam="girar" data-v="-0.785" title="Girar 45° para o outro lado">⟳</button>
-    <button data-cam="centro" title="Voltar à vista padrão">⌂</button>`;
+    <button data-cam="centro" title="Voltar à vista padrão">⌂</button>
+    <button class="cam-mais" title="Mais controles da câmera" aria-expanded="false">⋮</button>`;
   $('cena').parentElement.appendChild(el);
-  el.querySelectorAll('button').forEach(b => b.onclick = () => Iso.camera(b.dataset.cam, +b.dataset.v || 0));
+  // v2.00.1: no celular só aparecem ⌂ e ⋮ (os gestos já giram e aproximam); ⋮ abre o resto e fecha sozinho
+  let fechaCam = null;
+  const abrirCam = abrir => { el.classList.toggle('aberto', abrir); el.querySelector('.cam-mais').setAttribute('aria-expanded', abrir); clearTimeout(fechaCam); if (abrir) fechaCam = setTimeout(() => abrirCam(false), 5000); };
+  el.querySelectorAll('button[data-cam]').forEach(b => b.onclick = () => { Iso.camera(b.dataset.cam, +b.dataset.v || 0); if (el.classList.contains('aberto')) abrirCam(true); });
+  el.querySelector('.cam-mais').onclick = () => abrirCam(!el.classList.contains('aberto'));
   return el;
 })();
 

@@ -103,7 +103,7 @@ function verificarEvento() {
   const e = eventoAtivo();
   if (e) {
     const ev = estadoEvento(e), n = estado.negocio;
-    if (!ev.entrou) { if (n.aberto && n.totalClientes >= 3 && !ocupado()) mostrarChegadaEvento(e, ev); return; }
+    if (!ev.entrou) { if (n.aberto && n.totalClientes >= 3 && !ocupado() && Date.now() - ultimaJanelaFechada > 20000) mostrarChegadaEvento(e, ev); return; }   // v2.00.1: espera 20 s de jogo depois de outra janela
     const hoje = diaEvento();
     if (ev.hoje !== hoje) {   // primeiro acesso do dia
       ev.hoje = hoje; ev.cliHoje = 0;
