@@ -442,13 +442,15 @@ function iniciarColocacao(tipo, original = null) {
   ui.menuMovel.classList.add('oculto');
   Iso.set({ fantasma: { tipo, rot: colocando.rot, estilo: original && original.estilo } });
   ui.dicaObra.innerHTML = `${def.icone} <b>${def.nome}</b>${original ? '' : ' · ' + fmt(precoMovel(def))}
-    <span>${toqueNaTela ? 'Toque' : 'Clique'} no chão para posicionar</span>
+    <span id="dica-col">${toqueNaTela ? 'Toque no chão para ver onde fica' : 'Clique no chão para posicionar'}</span>
+    ${toqueNaTela ? `<button class="btn-mini btn-confirmar-col oculto" id="confirmar-col">✓ ${original ? 'Colocar aqui' : 'Comprar aqui'}</button>` : ''}
     <button class="btn-mini" id="girar">↻ Girar${toqueNaTela ? '' : ' (R)'}</button>
     <button class="btn-mini" id="cancelar-col">Cancelar${toqueNaTela ? '' : ' (Esc)'}</button>`;
   ui.dicaObra.classList.remove('oculto');
   ui.obra.classList.add('colocando');   // no celular o painel some para a sala inteira aparecer
   $('girar').onclick = girarColocacao;
   $('cancelar-col').onclick = cancelarColocacao;
+  if ($('confirmar-col')) $('confirmar-col').onclick = () => { if (typeof Iso.confirmarPrevia === 'function') Iso.confirmarPrevia(); };
   if (abaObra === 'moveis') renderObra();
 }
 
@@ -462,6 +464,17 @@ function girarColocacao() {
   if (!colocando) return;
   colocando.rot = ((colocando.rot || 0) + 1) % 4;
   Iso.set({ fantasma: { tipo: colocando.tipo, rot: colocando.rot, estilo: colocando.original && colocando.original.estilo } });
+  const p = typeof Iso.previa === 'function' && Iso.previa();
+  if (p) previaColocacao(p);
+}
+// v2.00: no celular, o 1º toque só mostra onde o móvel fica; o ✓ (ou outro toque no mesmo lugar) confirma
+function previaColocacao(tile) {
+  const b = $('confirmar-col'); if (!b || !colocando) return;
+  const def = defMovel(colocando.tipo), [w, d] = tamanhoMovel(def, colocando.rot), ok = podeColocar(tile[0], tile[1], w, d);
+  b.classList.remove('oculto'); b.disabled = !ok;
+  b.textContent = ok ? `✓ ${colocando.original ? 'Colocar aqui' : 'Comprar aqui'}` : '🚫 Não cabe aí';
+  const dc = $('dica-col'); if (dc) dc.textContent = ok ? 'Toque de novo ou no ✓ para confirmar' : 'Toque em outro lugar do chão';
+  if (!ok) som('erro');
 }
 
 function cancelarColocacao() {

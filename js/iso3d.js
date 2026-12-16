@@ -17,7 +17,7 @@ const Iso3D = (() => {
   const tw = () => Math.max(W, TWd), td = () => Math.max(D, TDd);
   const meuR = (x, y) => (x >= 0 && y >= 0 && x < W && y < D) || lotesR.some(([lx, ly]) => x >= lx && x < lx + 4 && y >= ly && y < ly + 4);
   let cv, ctx, glc, renderer, scene, camera, cw = 0, ch = 0, dpr = 1, escala = 60;
-  let t = 0, ultimoQuadro = 0, hoverId = null, cb = {}, desloc = 0, camSuja = false;
+  let t = 0, ultimoQuadro = 0, hoverId = null, cb = {}, desloc = 0, camSuja = false, livreFrac = 1, livreAlvoMedido = 1, ultimaMedidaLivre = -1, ultimoPonteiro = "mouse", previaToque = null, topoLivre = 0, topoLivreMedido = 0;
   let sujo = true, assinatura = '', assinaturaEquipe = '', assinaturaFantasma = '';
   let grupoSala, grupoEquipe, grupoClientes, grupoFantasma, grupoGrade, sol, hemi, janelaLuz, luminarias = [];
   let pickaveis = [], animar = [], luzesParede = [], porta = null, voce = null, modelosEquipe = [];
@@ -4652,12 +4652,13 @@ const Iso3D = (() => {
       const p = V(x, y, z).applyMatrix4(inv);
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
-    escala = Math.min(cw * 0.94 / (x1 - x0), ch * 0.86 / (y1 - y0)) * cam.zoom;
+    escala = Math.min(cw * 0.94 / (x1 - x0), ch * livreFrac * (livreFrac < 0.99 ? 0.84 : 0.86) / (y1 - y0)) * cam.zoom;
+    const subir = livreFrac < 0.999 ? ch / 2 - (topoLivre + ch * livreFrac / 2) : 0;   // v2.00: centro da sala no meio do espaço livre
     const meiaL = cw / 2 / escala, meiaA = ch / 2 / escala;
     // o arrasto só vale com zoom, e nunca deixa a sala sair da tela
     const folgaX = Math.max(0, (x1 - x0) / 2 - meiaL * 0.6), folgaY = Math.max(0, (y1 - y0) / 2 - meiaA * 0.6);
     cam.panX = Math.max(-folgaX, Math.min(folgaX, cam.panX)); cam.panY = Math.max(-folgaY, Math.min(folgaY, cam.panY));
-    const cx = (x0 + x1) / 2 - desloc / escala + cam.panX, cy = (y0 + y1) / 2 - 10 / escala + cam.panY;
+    const cx = (x0 + x1) / 2 - desloc / escala + cam.panX, cy = (y0 + y1) / 2 - (10 + subir) / escala + cam.panY;
     camera.left = cx - meiaL; camera.right = cx + meiaL; camera.top = cy + meiaA; camera.bottom = cy - meiaA;
     camera.near = 1; camera.far = 200;
     camera.updateProjectionMatrix();
@@ -4789,9 +4790,11 @@ const Iso3D = (() => {
       ctx.fillText(a.icone, x, y + 1);
     });
     if (st.escuro > 0.01) { ctx.fillStyle = `rgba(14,16,32,${st.escuro})`; ctx.fillRect(0, 0, cw, ch); }
-    if (st.interativo && !st.construcao) desenharMarcador();
+    if (st.interativo && !st.construcao) desenharMarcador(); else marcadorTela = null;
   }
+  let marcadorTela = null;   // v2.00: onde o "!" foi desenhado, para o toque nele valer como toque no objeto
   function desenharMarcador() {
+    marcadorTela = null;
     const g = pickaveis.find(p => p.userData.id === st.marcador);
     if (!g) return;
     const caixaG = new T3.Box3().setFromObject(g);
@@ -4802,6 +4805,7 @@ const Iso3D = (() => {
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = `800 ${r * 1.2}px Fredoka, "Segoe UI", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', x, y + 1);
+    marcadorTela = { x, y: y + 4, id: st.marcador };
   }
 
   // ---------- destaque ao passar o mouse ----------
@@ -4904,6 +4908,21 @@ const Iso3D = (() => {
     const alvoDesloc = st.construcao && cw > 1000 ? -Math.min(190, cw * 0.14) : 0;
     let mexeu = false;
     if (Math.abs(alvoDesloc - desloc) > 0.3) { desloc += (alvoDesloc - desloc) * 0.12; mexeu = true; }
+    // v2.00: no celular, com a Reforma aberta embaixo, a sala sobe e cabe no espaço livre acima do painel
+    let alvoLivre = 1;
+    if (st.construcao && cw < 900 && Math.floor(t * 10) !== ultimaMedidaLivre) {   // mede 10 vezes por segundo
+      ultimaMedidaLivre = Math.floor(t * 10);
+      const ob = document.getElementById('obra');
+      if (ob && ob.offsetParent && !ob.classList.contains('recolhida')) {
+        const r0 = cv.getBoundingClientRect(), topo = ob.getBoundingClientRect().top - r0.top;
+        const rl = document.getElementById('relogio');   // o relógio cobre o alto da tela: a sala fica entre ele e o painel
+        const cima = rl && rl.offsetParent ? Math.max(0, Math.min(topo - 80, rl.getBoundingClientRect().bottom - r0.top)) : 0;
+        if (topo > 80 && topo < ch * 0.85) { alvoLivre = (topo - cima) / ch; topoLivreMedido = cima; }
+      }
+      livreAlvoMedido = alvoLivre;
+    } else if (st.construcao && cw < 900) alvoLivre = livreAlvoMedido;
+    if (Math.abs(alvoLivre - livreFrac) > 0.002) { livreFrac += (alvoLivre - livreFrac) * 0.14; mexeu = true; }
+    { const alvoTopo = alvoLivre < 0.999 ? topoLivreMedido : 0; if (Math.abs(alvoTopo - topoLivre) > 0.3) { topoLivre += (alvoTopo - topoLivre) * 0.14; mexeu = true; } }
     if (st.orbita) { cam.alvoAng = VOLTA * Math.round(cam.ang / VOLTA) + Math.sin(t * 0.13) * 0.5; cam.alvoZoom = 1.12; cam.panX = cam.panY = 0; }
     if (Math.abs(cam.alvoAng - cam.ang) > 0.0005) { cam.ang += (cam.alvoAng - cam.ang) * (st.orbita ? 0.03 : 0.15); mexeu = true; }
     if (Math.abs(cam.alvoZoom - cam.zoom) > 0.0005) { cam.zoom += (cam.alvoZoom - cam.zoom) * 0.18; mexeu = true; }
@@ -4950,6 +4969,10 @@ const Iso3D = (() => {
   }
   function idNoPonto(e) {
     if (!st.interativo || st.fantasma) return null;
+    if (marcadorTela && !st.construcao && st.marcador === marcadorTela.id) {   // v2.00: tocar no "!" abre o objeto marcado (no celular o objeto é pequeno e o "!" fica por cima de outros)
+      const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * cw, py = (e.clientY - r.top) / r.height * ch;
+      if (Math.hypot(px - marcadorTela.x, py - marcadorTela.y) < 30) return marcadorTela.id;
+    }
     apontar(e);
     const alvos = [...pickaveis.filter(p => !st.construcao || p.userData.id.startsWith('m') || p.userData.id === 'porta'), ...(st.construcao ? [] : modelosEquipe.map(m => m.g))];
     const hit = ray.intersectObjects(alvos, true).find(h => h.object.visible);
@@ -5033,6 +5056,7 @@ const Iso3D = (() => {
     const toques = new Map();
     let arrasto = null, gesto = null;
     cv.addEventListener('pointerdown', e => {
+      ultimoPonteiro = e.pointerType || 'mouse';
       if (!st.interativo || st.orbita) return;
       toques.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (toques.size === 2) {
@@ -5078,7 +5102,14 @@ const Iso3D = (() => {
       if (arrastou) return;
       if (st.fantasma) {
         const tile = tileNoPonto(e);
-        if (tile && cb.colocar) cb.colocar(tile[0], tile[1]);
+        if (!tile) return;
+        // v2.00: no toque, o 1º toque mostra onde o móvel fica; tocar de novo no mesmo lugar (ou no ✓) confirma
+        if (ultimoPonteiro !== 'mouse') {
+          const mesmo = previaToque && previaToque[0] === tile[0] && previaToque[1] === tile[1];
+          if (!mesmo) { previaToque = tile; st.tileHover = tile; cb.previa && cb.previa(tile); return; }
+        }
+        previaToque = null;
+        if (cb.colocar) cb.colocar(tile[0], tile[1]);
         return;
       }
       const id = idNoPonto(e);
@@ -5095,6 +5126,7 @@ const Iso3D = (() => {
   // O que muda a cena estática (o resto é animado a cada quadro)
   const CHAVES_ESTATICAS = ['terreno', 'sujeira', 'reparos', 'corParede', 'piso', 'porta', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador', 'entregas', 'carro'];
   function set(valores) {
+    if ('fantasma' in valores && !valores.fantasma) previaToque = null;
     for (const k in valores) {
       if (k === 'escuro') st.escuroAlvo = valores[k];
       else if (k === 'escuroJa') st.escuro = st.escuroAlvo = valores[k];   // sem transição (capturas de tela)
@@ -5395,7 +5427,9 @@ const Iso3D = (() => {
 
   // estatística do último quadro (chamadas de desenho, triângulos), para medir o peso da cena
   const estatisticas = () => renderer ? { ...renderer.info.render, geometrias: renderer.info.memory.geometries, malhas: (() => { const conta = g => { let n = 0, s = 0; g.traverse(o => { if (o.isMesh && o.visible) { n++; if (o.castShadow) s++; } }); return n + "/" + s; }; return { sala: conta(grupoSala), equipe: conta(grupoEquipe), clientes: conta(grupoClientes), resto: conta(scene) }; })() } : null;
-  return { init, set, retrato, miniatura: pedirMiniatura, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  // v2.00: confirma a prévia do toque (botão ✓ do jogo)
+  const confirmarPrevia = () => { if (!st.fantasma || !previaToque || !cb.colocar) return false; const [x, y] = previaToque; previaToque = null; cb.colocar(x, y); return true; };
+  return { init, set, retrato, miniatura: pedirMiniatura, previa: () => previaToque, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D

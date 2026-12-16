@@ -54,7 +54,7 @@ const ROTULOS_OBJETOS = {
 
 // Objetivos da jornada. "pronto: true" = já implementado no jogo
 const OBJETIVOS = [
-  { id: 'segmento', icone: '💻', titulo: 'Escolher o segmento do negócio', dica: 'Clique no notebook em cima da mesa.', pronto: true },
+  { id: 'segmento', icone: '💻', titulo: 'Escolher o segmento do negócio', dica: (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches ? 'Toque' : 'Clique') + ' no notebook em cima da mesa.', pronto: true },
   { id: 'reforma', icone: '🧹', titulo: 'Deixar a sala limpa (30%)', dica: 'Em 🔨 Reforma: faxina e jogar fora as tralhas já bastam.', pronto: true },
   { id: 'equipamentos', icone: '🛠️', titulo: 'Montar a estrutura essencial', dica: 'Veja o que falta em 🚀 Abertura.', pronto: true },
   { id: 'cnpj', icone: '📝', titulo: 'Dar nome e abrir o CNPJ', dica: 'Em 🚀 Abertura, na barra de baixo.', pronto: true },

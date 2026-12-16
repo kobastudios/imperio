@@ -111,7 +111,7 @@ function toast(texto, icone = '✨', fixo = false) {
   t.innerHTML = `<span>${icone}</span>${esc(texto)}`;
   ui.toasts.appendChild(t);
   const comuns = () => [...ui.toasts.children].filter(x => !x.classList.contains('toast-fixo'));
-  while (comuns().length > 3) comuns()[0].remove();
+  while (comuns().length > (window.innerWidth < 700 ? 2 : 3)) comuns()[0].remove();   // v2.00: no celular, no máximo 2 avisos de uma vez
   if (!fixo) {
     setTimeout(() => t.classList.add('saindo'), 3200);
     setTimeout(() => t.remove(), 3700);
@@ -216,6 +216,28 @@ function renderBarra() {
   if ($('b-rivais')) $('b-rivais').onclick = () => { if (obraAberta) fecharObra(); abrirRivais(); };
   if ($('b-evento')) $('b-evento').onclick = () => { if (obraAberta) fecharObra(); abrirEvento(); };
   if ($('b-turbo')) $('b-turbo').onclick = () => { if (obraAberta) fecharObra(); abrirTurbo(); };
+  ajustarRolagemBarra();
+}
+// v2.00: no celular a barra rola para o lado. O botão que o jogo está indicando sempre fica à vista,
+// e a borda esmaece do lado que ainda tem botões escondidos (para o jogador saber que dá para arrastar)
+let barraDestaqueAntes = null;
+function ajustarRolagemBarra() {
+  const b = ui.barra; if (!b) return;
+  if (!b.dataset.rolagem) { b.dataset.rolagem = '1'; b.addEventListener('scroll', marcarBordasBarra, { passive: true }); window.addEventListener('resize', marcarBordasBarra); }
+  const d = b.querySelector('.ferramenta.destaque');
+  const id = d ? d.id : null;
+  if (d && id !== barraDestaqueAntes && b.scrollWidth > b.clientWidth + 4) {
+    const rb = b.getBoundingClientRect(), rd = d.getBoundingClientRect();
+    if (rd.left < rb.left + 8 || rd.right > rb.right - 8) b.scrollTo({ left: b.scrollLeft + (rd.left + rd.width / 2) - (rb.left + rb.width / 2), behavior: 'smooth' });
+  }
+  barraDestaqueAntes = id;
+  marcarBordasBarra();
+}
+function marcarBordasBarra() {
+  const b = ui.barra; if (!b) return;
+  const sobra = b.scrollWidth - b.clientWidth;
+  b.classList.toggle('mais-dir', sobra > 4 && b.scrollLeft < sobra - 4);
+  b.classList.toggle('mais-esq', sobra > 4 && b.scrollLeft > 4);
 }
 
 function bolha(id, icone, rotulo, valor, cor) {
@@ -431,7 +453,7 @@ function proximaFala() {
       <p class="fala-texto" id="fala-texto"></p>
       <div class="fala-rodape">
         ${podePular ? '<button class="btn-link" id="pular-fala">Pular introdução ▸▸</button>' : '<span></span>'}
-        <span class="fala-dica">clique para continuar ▾</span>
+        <span class="fala-dica">${matchMedia('(pointer: coarse)').matches ? 'toque' : 'clique'} para continuar ▾</span>
       </div>
     </div>`;
   const alvo = $('fala-texto');
@@ -935,7 +957,7 @@ const ctlCamera = (() => {
 if (window.innerWidth >= 900) ui.objetivos.setAttribute('open', '');
 Iso.init($('cena'), {
   click: aoClicar, hover: aoPassar,
-  colocar: colocarMovel, cancelar: cancelarColocacao, podeColocar,
+  colocar: colocarMovel, cancelar: cancelarColocacao, podeColocar, previa: previaColocacao,
   tick: tickNegocio,
   caminho: (de, para) => { try { return caminhoBFS(de, para, tilesLivres()); } catch (e) { return null; } },
   abrirCaixa: id => abrirEntrega(id),   // v1.86: você chegou na caixa do móvel

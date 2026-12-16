@@ -354,9 +354,11 @@ function convidarLoginGoogle() {
   if (!googleAtivo() || logado() || rk.convite || location.hash.includes('id_token=') || document.querySelector('.overlay-login')) return;
   // v1.69: só depois da inauguração (quem já tem conta entra pelo botão da tela inicial)
   if (!estado || !estado.negocio || !estado.negocio.aberto) return;
-  if (!estado.negocio.totalClientes) { setTimeout(convidarLoginGoogle, 1500); return; }   // espera a primeira venda
-  // espera os Termos e qualquer janela que já esteja aberta
-  const aberta = !$('overlay').classList.contains('oculto') && !$('overlay').querySelector('.card-home');   // a tela inicial não conta: o convite vem por cima dela
+  // v2.00: espera algumas vendas (o jogador primeiro sente o negócio rodando) em vez de interromper a festa da inauguração
+  if ((estado.negocio.totalClientes || 0) < 3) { setTimeout(convidarLoginGoogle, 2000); return; }
+  // espera os Termos e qualquer janela que já esteja aberta (inclusive a de nível novo e a do celular)
+  const aberta = (!$('overlay').classList.contains('oculto') && !$('overlay').querySelector('.card-home'))   // a tela inicial não conta: o convite vem por cima dela
+    || [...document.querySelectorAll('.overlay')].some(o => o.id !== 'overlay' && !o.classList.contains('oculto') && o.offsetParent !== null);
   const falando = !$('dialogo').classList.contains('oculto');
   if (document.querySelector('.overlay-estat') || aberta || falando) { setTimeout(convidarLoginGoogle, 800); return; }
   const el = document.createElement('div');
