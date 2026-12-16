@@ -235,6 +235,7 @@ function anunciarVaga() {
 
 // ---------- painel ----------
 let confirmando = null;
+let funcAberto = null;   // v2.03: no celular, só o cartão tocado mostra os botões de ação
 
 function abrirEquipe(manterConfirmacao = false) {
   if (!emJogo() || !estado.segmento) return;
@@ -254,13 +255,12 @@ function abrirEquipe(manterConfirmacao = false) {
     const mercado = salarioMercado(f.hab), custoTreino = Math.round(EQUIPE_CONFIG.custoTreino * f.hab * multGrupoTreino()), bonus = Math.round(f.salario * 0.5);
     const conf = confirmando === f.id;
     return `
-      <div class="func-card">
+      <div class="func-card ${conf || funcAberto === f.id ? 'aberto' : ''}" data-func="${f.id}">
         <div class="func-topo">
           <div class="func-avatar" style="background:${f.camisa}">${c.icone}</div>
           <div class="func-info">
             <strong>${esc(f.nome)}</strong>
-            <small>${c.cargo} · <span class="estrelas">${estrelas(f.hab)}</span></small>
-            ${chipTraco(f.traco)}
+            <small class="func-linha"><span class="func-cargo">${c.cargo} · </span><span class="estrelas">${estrelas(f.hab)}</span>${chipTraco(f.traco)}</small>
           </div>
           <div class="func-salario"><strong>${fmt(f.salario)}</strong><small>mercado ${fmt(mercado)}</small></div>
         </div>
@@ -325,4 +325,10 @@ function abrirEquipe(manterConfirmacao = false) {
   ligarFreelas();
   ui.overlay.querySelectorAll('[data-contratar]').forEach(b => b.onclick = () => contratar(b.dataset.contratar));
   ui.overlay.querySelectorAll('[data-acao]').forEach(b => b.onclick = () => acaoFuncionario(b.dataset.id, b.dataset.acao));
+  ui.overlay.querySelectorAll('.func-card[data-func]').forEach(cd => cd.onclick = e => {
+    if (e.target.closest('button, a, input, select')) return;
+    const id = cd.dataset.func;
+    funcAberto = funcAberto === id ? null : id;
+    ui.overlay.querySelectorAll('.func-card[data-func]').forEach(x => x.classList.toggle('aberto', x.dataset.func === funcAberto));
+  });
 }

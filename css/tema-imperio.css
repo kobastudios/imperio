@@ -485,3 +485,17 @@ body.noite { background:
   .req-progresso li { grid-template-columns: minmax(0, 1fr); }
   .req-progresso li small { grid-row: 3; grid-column: 1; text-align: right; }
 }
+/* v2.03: cartão de funcionário no celular: botões (bônus, aumento, treinar, demitir) aparecem ao tocar no cartão */
+@media (max-width: 480px) {
+  .func-card[data-func] { cursor: pointer; }
+  .func-card[data-func]:not(.aberto) .func-acoes { display: none; }
+  .func-card[data-func]:not(.aberto) .func-sat { margin-bottom: 0; }
+  .func-card[data-func] .func-sat small::after { content: ' · ver ações ▾'; color: var(--laranja, #e07a00); font-weight: 700; }
+  .func-card[data-func].aberto .func-sat small::after { content: ' · fechar ▴'; }
+  .func-card[data-func].aberto { border-color: var(--laranja, #e07a00); }
+  .func-acoes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .func-acoes .btn-mini { justify-content: center; white-space: normal; line-height: 1.15; font-size: .78rem; padding-left: .3rem; padding-right: .3rem; }
+}
+.func-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem; }
+.func-linha .chip-traco { align-self: center; }
+@media (max-width: 480px) { .func-card .func-cargo { display: none; } }
