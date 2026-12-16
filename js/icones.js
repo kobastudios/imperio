@@ -105,21 +105,21 @@ const ICONES = {
 // emoji → ícone (as variações de cor de um mesmo símbolo dividem o desenho)
 const EMOJI_ICONE = {};
 [
-  ['martelo', '🔨 🧱 🚧 🪜 🪵'], ['ferramenta', '🛠️ 🔧 🧑‍🔧'], ['grafico', '📊'], ['sobe', '📈 ⬆️'], ['desce', '📉 ⬇️'],
+  ['martelo', '🔨 🧱 🚧 🪜 🪵'], ['ferramenta', '🛠️ 🔧 🧑‍🔧'], ['grafico', '📊 🧮'], ['sobe', '📈 ⬆️'], ['desce', '📉 ⬇️'],
   ['banco', '🏦 🏛️'], ['lua', '😴 💤 🌙'], ['pessoas', '👥 🧑‍🤝‍🧑'], ['acordo', '🤝'], ['megafone', '📣 📢'],
   ['predios', '🏙️ 🏢 🏬 🏪 🏘️ 🌆 🏗️'], ['globo', '🌎 🌍 🌐 🗺️'], ['espadas', '🥊 ⚔️'], ['foguete', '🚀'],
   ['trofeu', '🏆 🏅 🎖️'], ['medalha', '🥇 🥈 🥉'], ['coroa', '👑'], ['estrela', '⭐ ★ 🌟'], ['brilho', '✨'],
   ['raio', '⚡ 🔋'], ['diamante', '💎'], ['gema', '💠'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁'], ['gorro', '🎅 🤶'], ['boneco', '⛄ ☃️'], ['rena', '🦌'], ['brilho', '❄️'], ['arvore', '🎄'],
-  ['alerta', '⚠️ 🚨'], ['vassoura', '🧹 🧽'], ['etiqueta', '🏷️'], ['notebook', '💻 🖥️ 🧑‍💻'], ['moedas', '💰'], ['dinheiro', '💵 💸 💳'],
+  ['alerta', '⚠️ 🚨'], ['vassoura', '🧹 🧽'], ['etiqueta', '🏷️ 🪧'], ['notebook', '💻 🖥️ 🧑‍💻'], ['moedas', '💰'], ['dinheiro', '💵 💸 💳'],
   ['festa', '🎉 🥳 🎈'], ['check', '✅ ✔️'], ['fechar', '✕ ❌ 🚫'], ['ponto', '🔴 🟢 🟠 🟡'], ['prancheta', '📋 📝 📄 📑 🧾 📒 📘'],
-  ['casa', '🏠 🏡'], ['calendario', '📅 🗓️'], ['coracao', '❤️ 💛 💚 💜 🩷'], ['cafe', '☕'], ['celular', '📱 📲 📳'],
+  ['casa', '🏠 🏡'], ['calendario', '📅 🗓️'], ['coracao', '❤️ 💛 💚 💜 🩷'], ['cafe', '☕'], ['celular', '📱 📲 📳 🤳'],
   ['caixa', '📦'], ['caminhao', '🚚'], ['lampada', '💡'], ['alvo', '🎯'], ['capelo', '🎓'], ['escudo', '🛡️ 💂 🚔'],
   ['sofa', '🛋️'], ['peixe', '🐠 🐟'], ['tapete', '🟥'], ['estatua', '🗿'], ['porta', '🚪'], ['fogo', '🔥'], ['tv', '📺 🎥 📹'], ['camera', '📸'], ['engrenagem', '⚙️'],
   ['pausa', '⏸'], ['play', '▶ ⏩ ⏭'], ['relogio', '⏱️ ⏰ ⏳ 🕰️'], ['planta', '🪴 🌿 🌱 🌳'], ['chat', '💬 🗣️'],
   ['salvar', '💾'], ['pino', '📍 📌'], ['lupa', '🔎'], ['olho', '👀'], ['atualizar', '🔄 🔁'], ['enviar', '📤'],
   ['lapis', '✏️'], ['balanca', '⚖️'], ['nuvem', '☁️'], ['sol', '☀️'], ['sino', '🔔 🛎️'], ['lixo', '🗑️'],
-  ['maleta', '💼 👔 🤵'], ['bandeira', '🏁 🏳️ 🚩'], ['menu', '☰'], ['info', 'ℹ️'], ['livro', '📚'], ['link', '🔗'],
-  ['mascara', '🦹 🎭 🤡 😈 🥷'], ['pessoa', '👤 🙋'], ['peso', '🏋️'], ['carrinho', '🛒'], ['sacola', '🛍️'], ['mapa', '🗺'],
+  ['maleta', '💼 👔 🤵 🧑‍💼'], ['bandeira', '🏁 🏳️ 🚩'], ['menu', '☰'], ['info', 'ℹ️'], ['livro', '📚 📰 🧑‍🏫'], ['link', '🔗'],
+  ['mascara', '🦹 🎭 🤡 😈 🥷'], ['pessoa', '👤 🙋'], ['peso', '🏋️'], ['carrinho', '🛒'], ['sacola', '🛍️'], ['mapa', '🗺 🧭'],
 ].forEach(([nome, lista]) => lista.split(' ').forEach(e => { EMOJI_ICONE[e] = nome; EMOJI_ICONE[e.replace(/️/g, '')] = nome; }));
 
 const svgIcone = (nome, classe = '') => ICONES[nome]
@@ -143,11 +143,13 @@ function trocarEmojisNo(no) {
   // v1.80: emoji que abre a linha (a fórmula "emoji + frase") vira ícone ou sai; no meio do texto ele fica
   const abreLinha = !no.previousSibling && /^\s*$/.test(pai.textContent.slice(0, pai.textContent.indexOf(texto)));
   let mudou = false;
+  // v2.02: quando o emoji é tudo o que a caixa mostra (ícone de campanha, de item...), ele fica; sumir deixava a caixa vazia
+  const soEmoji = !texto.replace(RE_EMOJI, '').trim() && !(pai.textContent.replace(RE_EMOJI, '').trim());
   const html = escIcone(texto).replace(RE_EMOJI, (e, _a, _b, off) => {
     const noInicio = abreLinha && !escIcone(texto).slice(0, off).trim();
     const nome = EMOJI_ICONE[e] || EMOJI_ICONE[e.replace(/️/g, '')];
     if (nome) { mudou = true; return svgIcone(nome); }
-    if (cromo || noInicio) { mudou = true; return ''; }
+    if ((cromo || noInicio) && !soEmoji) { mudou = true; return ''; }
     return e;
   });
   if (!mudou) return;

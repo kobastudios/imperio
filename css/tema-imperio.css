@@ -461,3 +461,27 @@ body.noite { background:
   .camera-ctl:not(.aberto) button[data-cam]:not([data-cam="centro"]) { display: none; }
   .camera-ctl.aberto .cam-mais { background: var(--laranja, #ff8a1f); }
 }
+/* v2.02: painéis do jogo no celular: menos margem interna e números em 2 colunas (antes 1 por linha, uma tela inteira) */
+@media (max-width: 480px) {
+  .card-largo { padding: 1.25rem 1rem; }
+  .detalhe-numeros, .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem; }
+  .kpis > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .detalhe-numeros > div { padding: .55rem .65rem; min-width: 0; }
+  .detalhe-numeros > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+.estrelas { white-space: nowrap; }
+/* v2.02: cartões de ponto/campanha no celular: texto com a largura toda e o selo embaixo; pontos já passados ficam só com o nome */
+@media (max-width: 760px) {
+  .mkt-card .func-info { flex: 1 1 0; min-width: 0; }
+  .mkt-card > .kit-item, .mkt-card > .chip-ef { width: 100%; text-align: center; justify-content: center; }
+}
+.mkt-card.ponto-passado { padding: .45rem .8rem; opacity: .75; }
+.mkt-card.ponto-passado .func-info > small, .mkt-card.ponto-passado .mkt-tags { display: none; }
+.mkt-card.ponto-passado .mkt-icone { transform: scale(.75); }
+.mkt-card.ponto-passado { flex-wrap: nowrap; }
+.mkt-card.ponto-passado > .kit-item { width: auto; flex-shrink: 0; font-size: .72rem; padding: .2rem .5rem; }
+/* v2.02: metas no celular: o valor (US$ x / US$ y) vai para baixo da barra e o texto da meta usa a linha toda */
+@media (max-width: 480px) {
+  .req-progresso li { grid-template-columns: minmax(0, 1fr); }
+  .req-progresso li small { grid-row: 3; grid-column: 1; text-align: right; }
+}

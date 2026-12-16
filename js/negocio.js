@@ -820,7 +820,7 @@ function abrirRelatorios() {
     <div class="card card-largo card-relatorios">
       <button class="nav-fechar canto" id="fechar-rel" aria-label="Fechar">✕</button>
       <h2>📊 Relatórios</h2>
-      <p class="sub-card">${esc(estado.empresa.nome)} · ${pl(n.totalClientes, 'cliente')} desde a inauguração</p>
+      <p class="sub-card">${esc(estado.empresa.nome)} · ${n.totalClientes === 1 ? '1 cliente' : n.totalClientes.toLocaleString('pt-BR') + ' clientes'} desde a inauguração</p>
       ${htmlTraco(estado.segmento)}
       <div class="abas abas-rel">
         <button class="aba ${abaRelatorio === 'painel' ? 'ativa' : ''}" data-aba-rel="painel">📈 Painel</button>

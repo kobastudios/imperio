@@ -168,7 +168,7 @@ function abrirExpansao(manterConfirmacao = false) {
       acao = `<button class="btn btn-primario btn-contratar ${conf ? 'confirmar' : ''}" data-ponto="${p.id}" ${pode ? '' : 'disabled'}>${conf ? `Confirmar mudança? −${fmt(p.custo)}` : `Mudar · ${fmt(p.custo)}`}</button>`;
     }
     return `
-      <div class="mkt-card ${i === atualIdx ? 'no-ar' : ''}">
+      <div class="mkt-card ${i === atualIdx ? 'no-ar' : ''} ${i < atualIdx ? 'ponto-passado' : ''}">
         <div class="mkt-icone">${p.icone}</div>
         <div class="func-info">
           <strong>${p.nome}</strong>
@@ -233,7 +233,7 @@ function abrirExpansao(manterConfirmacao = false) {
     <div class="card card-largo card-equipe card-expansao">
       <button class="nav-fechar canto" id="fechar-exp" aria-label="Fechar">✕</button>
       <h2>🏙️ Expansão</h2>
-      <p class="sub-card">${pontoAtual().icone} Matriz em: ${pontoAtual().nome} · ${estado.filiais.length} filial(is)${estado.filiais.length ? ` · último mês das filiais: ${totalFiliais >= 0 ? '+' : '−'}${fmt(Math.abs(totalFiliais))}` : ''}</p>
+      <p class="sub-card">${pontoAtual().icone} Matriz em: ${pontoAtual().nome} · ${estado.filiais.length === 1 ? '1 filial' : estado.filiais.length + ' filiais'}${estado.filiais.length ? ` · último mês das filiais: ${totalFiliais >= 0 ? '+' : '−'}${fmt(Math.abs(totalFiliais))}` : ''}</p>
       <h4>📍 Ponto da matriz</h4>
       <div class="lista-func">${pontos}</div>
       <h4>🗺️ Filiais pela cidade</h4>

@@ -263,6 +263,12 @@ function abrirMetas(aba) {
   ui.overlay.querySelectorAll('[data-aba-metas]').forEach(b => b.onclick = () => abrirMetas(b.dataset.abaMetas));
   if (abaMetas === 'trofeus') ligarTrofeus();
   ligarTooltipGrafico();
+  // v2.02: a escada abre já na próxima meta (antes era preciso rolar por todos os níveis trancados)
+  const prox = ui.overlay.querySelector('.degrau.proximo'), card = ui.overlay.querySelector('.card');
+  if (prox && card && card.scrollHeight > card.clientHeight) requestAnimationFrame(() => {
+    const alvo = prox.getBoundingClientRect().top - card.getBoundingClientRect().top + card.scrollTop - card.clientHeight * 0.35;
+    card.scrollTop = Math.max(0, alvo);
+  });
 }
 
 // Barras mensais de faturamento (matriz + filiais empilhadas)

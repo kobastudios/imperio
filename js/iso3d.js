@@ -18,6 +18,7 @@ const Iso3D = (() => {
   const meuR = (x, y) => (x >= 0 && y >= 0 && x < W && y < D) || lotesR.some(([lx, ly]) => x >= lx && x < lx + 4 && y >= ly && y < ly + 4);
   let cv, ctx, glc, renderer, scene, camera, cw = 0, ch = 0, dpr = 1, escala = 60;
   let t = 0, ultimoQuadro = 0, hoverId = null, cb = {}, desloc = 0, camSuja = false, livreFrac = 1, livreAlvoMedido = 1, ultimaMedidaLivre = -1, ultimoPonteiro = "mouse", previaToque = null, topoLivre = 0, topoLivreMedido = 0;
+  const CAMADA_DETALHE = 1;   // v2.02: camada dos detalhes pequenos (rosto) que somem de longe
   let sujo = true, assinatura = '', assinaturaEquipe = '', assinaturaFantasma = '';
   let grupoSala, grupoEquipe, grupoClientes, grupoFantasma, grupoGrade, sol, hemi, janelaLuz, luminarias = [];
   let pickaveis = [], animar = [], luzesParede = [], porta = null, voce = null, modelosEquipe = [];
@@ -3606,23 +3607,26 @@ const Iso3D = (() => {
     // v1.92: nariz, olhos e sobrancelhas variam de pessoa para pessoa (sempre igual para a mesma pessoa)
     nariz.scale.set(0.024 + varR(0) * 0.01, 0.02 + varR(1) * 0.008, 0.02 + varR(2) * 0.008);
     nariz.material = material(corDeTom(o.pele, 0.9), { rough: 0.55 });
+    nariz.layers.set(CAMADA_DETALHE);   // v2.02: detalhes do rosto só são desenhados quando a pessoa aparece grande o bastante
     // olhos brilhantes com dois reflexos (grupo: piscar achata o olho e o reflexo juntos)
     const olhos = [-1, 1].map(s => {
       const e = new T3.Group(); e.position.set(s * (0.07 + varR(4) * 0.012), 0.005, 0.188); e.rotation.y = s * 0.36; cabeca.add(e);
       const pupila = malha(GEO_P.esf, escuro, e, false); pupila.scale.set(0.029, 0.04 + varR(3) * 0.006, 0.018);
       const r1 = malha(GEO_P.esf, brilho, e, false); r1.scale.setScalar(0.011); r1.position.set(0.01, 0.015, 0.014);
       const r2 = malha(GEO_P.esf, brilho, e, false); r2.scale.setScalar(0.0055); r2.position.set(-0.009, -0.013, 0.014);
+      r1.layers.set(CAMADA_DETALHE); r2.layers.set(CAMADA_DETALHE);
       return e;
     });
     const sobrancelhas = [-1, 1].map(s => {
       const b = malha(GEO_P.esf, material(corDeTom(o.cabelo, 0.8), { rough: 0.8 }), cabeca, false);
       b.scale.set(0.04 + varR(5) * 0.01, 0.013 + varR(6) * 0.004, 0.013); b.position.set(s * 0.074, 0.068 + varR(7) * 0.01, 0.19); b.rotation.y = s * 0.36;
       b.userData.y0 = b.position.y;
+      b.layers.set(CAMADA_DETALHE);
       return b;
     });
     // olheiras (cansado) e boca em "O" (surpreso/comemorando)
     const olheira = material(corDeTom(o.pele, 0.72), { opac: 0.5, depthWrite: false });
-    const olheiras = [-1, 1].map(s => { const b = malha(GEO_P.esf, olheira, cabeca, false); b.scale.set(0.03, 0.01, 0.008); b.position.set(s * 0.072, -0.03, 0.19); b.rotation.y = s * 0.36; b.visible = false; return b; });
+    const olheiras = [-1, 1].map(s => { const b = malha(GEO_P.esf, olheira, cabeca, false); b.scale.set(0.03, 0.01, 0.008); b.position.set(s * 0.072, -0.03, 0.19); b.rotation.y = s * 0.36; b.visible = false; b.layers.set(CAMADA_DETALHE); return b; });
     const labio = material('#7a3e36', { rough: 0.5 });
     const bocaFeliz = malha(GEO.sorriso, labio, cabeca, false); bocaFeliz.position.set(0, -0.072, 0.2); bocaFeliz.rotation.z = Math.PI; bocaFeliz.scale.set(0.5, 0.42, 0.6);
     const bocaTriste = malha(GEO.sorriso, labio, cabeca, false); bocaTriste.position.set(0, -0.1, 0.196); bocaTriste.scale.set(0.42, 0.32, 0.6);
@@ -3631,6 +3635,7 @@ const Iso3D = (() => {
     const corado = material('#ef7d7d', { opac: 0.32, depthWrite: false });
     const bochechas = [-1, 1].map(s => {
       const b = malha(GEO_P.esf, corado, cabeca, false); b.scale.set(0.032, 0.02, 0.01); b.position.set(s * 0.118, -0.042, 0.168); b.rotation.y = s * 0.6;
+      b.layers.set(CAMADA_DETALHE);
       return b;
     });
 
@@ -4653,6 +4658,8 @@ const Iso3D = (() => {
       x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y);
     }
     escala = Math.min(cw * 0.94 / (x1 - x0), ch * livreFrac * (livreFrac < 0.99 ? 0.84 : 0.86) / (y1 - y0)) * cam.zoom;
+    // v2.02: com a pessoa pequena na tela (menos de ~60 px de altura), brilho dos olhos, sobrancelhas, nariz e bochechas não são desenhados
+    camera.layers[escala * 1.9 >= 60 ? 'enable' : 'disable'](CAMADA_DETALHE);
     const subir = livreFrac < 0.999 ? ch / 2 - (topoLivre + ch * livreFrac / 2) : 0;   // v2.00: centro da sala no meio do espaço livre
     const meiaL = cw / 2 / escala, meiaA = ch / 2 / escala;
     // o arrasto só vale com zoom, e nunca deixa a sala sair da tela
@@ -5343,6 +5350,7 @@ const Iso3D = (() => {
     const luz = new T3.DirectionalLight(0xffe7c4, 1.4); luz.position.set(2, 4, 3); cena.add(luz);
     const recorte = new T3.DirectionalLight(0xcfe4ff, 0.6); recorte.position.set(-3, 2, -2); cena.add(recorte);
     const cam = new T3.PerspectiveCamera(30, 1, 0.1, 50); cam.position.set(0, 1.3, 3.5); cam.lookAt(0, 1.02, 0);
+    cam.layers.enable(CAMADA_DETALHE);   // o retrato sempre mostra o rosto completo
     const pedestal = new T3.Mesh(new T3.CylinderGeometry(0.55, 0.6, 0.08, 40), new T3.MeshStandardMaterial({ color: 0x3b4252, roughness: 0.7 }));
     pedestal.position.y = -0.04; cena.add(pedestal);
     let p = null, vivo = true, ang = -0.5, arrasto = null;

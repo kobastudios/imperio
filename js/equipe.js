@@ -241,7 +241,9 @@ function abrirEquipe(manterConfirmacao = false) {
   if (!manterConfirmacao) confirmando = null;
   verificarSemana();
   const c = cargo(), cap = capacidade(), proc = demandaEsperada(), bloqueio = motivoNaoContratar();
+  // v2.02: se a capacidade já passa da procura, o que falta são clientes (não adianta contratar)
   const gargalo = !kitCompleto() ? 'estrutura essencial incompleta'
+    : cap.efetiva >= proc * 1.1 ? 'clientes: invista em marketing e reputação'
     : cap.moveis <= cap.pessoas && cap.parados ? `${cap.parados} móvel(is) sem ninguém operando`
     : cap.moveis <= cap.pessoas ? 'móveis de atendimento' : 'pessoas para atender';
   const corSat = s => s >= 60 ? 'verde' : s >= 30 ? 'laranja' : 'vermelho';
