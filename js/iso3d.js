@@ -4504,6 +4504,48 @@ const Iso3D = (() => {
     if (porta) porta.rotation.y += ((pertoDaPorta ? 1.25 : 0) - porta.rotation.y) * 0.15;
   }
 
+  // v2.09: quem está andando desvia de quem está perto (e cruza pela direita), em vez de atravessar.
+  // Só muda onde o boneco aparece (até ~0,3 quadrado do caminho); rotas, filas e regras do jogo continuam iguais.
+  const DESVIO = { raio: 0.62, max: 0.3, frente: 1.1 };
+  function desviarPessoas(dt) {
+    const gente = [];
+    for (const [a, m] of modelosClientes) gente.push({ m, x: a.x, y: a.y, anda: a.estado === 'entrando' || a.estado === 'saindo' || a.estado === 'indoSentar', rot: m.rot });
+    modelosEquipe.forEach((m, i) => {
+      if (!m.g.visible) return;
+      const r = st.rotinas[i], anda = !!r && (r.estado === 'indo' || r.estado === 'voltando');
+      gente.push({ m, x: m.g.position.x, y: m.g.position.z, anda, rot: m.g.rotation.y });
+    });
+    if (voce) gente.push({ m: voce, x: vocePos.x, y: vocePos.y, anda: !!vocePos.pts, rot: vocePos.rot });
+    const k = st.semDesvio ? 1 : Math.min(1, dt * 7);   // semDesvio: chave para comparar em teste
+    gente.forEach(p => {
+      const d0 = p.m.desv || (p.m.desv = { x: 0, y: 0 });
+      let ax = 0, ay = 0;
+      if (p.anda && !st.semDesvio) {
+        const fx = Math.sin(p.rot), fy = Math.cos(p.rot);
+        gente.forEach(o => {
+          if (o === p) return;
+          const ox = o.x + ((o.m.desv && o.m.desv.x) || 0), oy = o.y + ((o.m.desv && o.m.desv.y) || 0);
+          const rx = p.x - ox, ry = p.y - oy, d = Math.hypot(rx, ry);
+          if (d < DESVIO.raio && d > 1e-3) { const f = (DESVIO.raio - d) / DESVIO.raio; ax += rx / d * f; ay += ry / d * f; }   // afasta
+          const frente = -(rx * fx + ry * fy);   // o outro está na minha frente?
+          if (frente > 0 && frente < DESVIO.frente && Math.abs(rx * fy - ry * fx) < 0.5) {
+            const f = 0.6 * (1 - frente / DESVIO.frente);
+            ax += fy * f; ay += -fx * f;            // abre para a direita
+          }
+        });
+      }
+      const n = Math.hypot(ax, ay), s = n > DESVIO.max ? DESVIO.max / n : 1;
+      d0.x += (ax * s - d0.x) * k; d0.y += (ay * s - d0.y) * k;
+      if (Math.abs(d0.x) + Math.abs(d0.y) < 1e-4) return;
+      p.m.g.position.x = p.x + d0.x; p.m.g.position.z = p.y + d0.y;
+    });
+    // conta quantas vezes alguém andando aparece "dentro" de outra pessoa (para medir em teste)
+    for (let i = 0; i < gente.length; i++) for (let j = i + 1; j < gente.length; j++) {
+      const a = gente[i], b = gente[j];
+      if ((a.anda || b.anda) && Math.hypot(a.m.g.position.x - b.m.g.position.x, a.m.g.position.z - b.m.g.position.z) < 0.3) contagemEncostos++;
+    }
+  }
+  let contagemEncostos = 0;
   function entregarPedido(a) {
     let melhor = null, dist = 3.2;
     modelosEquipe.forEach((m, i) => {
@@ -4951,6 +4993,7 @@ const Iso3D = (() => {
     atualizarClientes();
     animarEquipe();
     moverVoce(dt);
+    desviarPessoas(dt);
     caixasEntrega.forEach(c => { const k = Math.abs(Math.sin(t * 2.6 + c.fase)); c.g.position.y = k * k * 0.05; c.g.scale.set(1 + 0.03 * (1 - k), 1 - 0.04 * (1 - k), 1 + 0.03 * (1 - k)); });
     if (voce) voce.piscar(t, 0.5);
     animar.forEach(f => f());
@@ -5481,7 +5524,7 @@ const Iso3D = (() => {
   // v2.00: confirma a prévia do toque (botão ✓ do jogo)
   function mostrarPrevia(tile) { previaToque = tile; st.tileHover = tile; cb.previa && cb.previa(tile); }
   const confirmarPrevia = () => { if (!st.fantasma || !previaToque || !cb.colocar) return false; const [x, y] = previaToque; previaToque = null; cb.colocar(x, y); return true; };
-  return { init, set, retrato, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, voceLevantar: () => { vocePos.espera = 0; vocePos.forcaVolta = true; }, voceSentar: () => { vocePos.espera = 0; }, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  return { init, set, retrato, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, encostos: () => contagemEncostos, voceLevantar: () => { vocePos.espera = 0; vocePos.forcaVolta = true; }, voceSentar: () => { vocePos.espera = 0; }, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D
