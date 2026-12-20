@@ -529,7 +529,11 @@ function renderRelogio() {
     </div>
     <div class="relogio-trilho"><div id="rl-prog"></div></div>
     <div class="relogio-rodape"><span id="rl-status"></span><span id="rl-ontem"></span></div>
-    <div class="relogio-efeitos" id="rl-efeitos"></div>`;
+    <div class="relogio-efeitos" id="rl-efeitos"></div>
+    <button class="rl-recolher" id="rl-recolher" data-emoji aria-label="${cfg.relogioRecolhido ? 'Mostrar detalhes do dia' : 'Recolher detalhes do dia'}" aria-expanded="${!cfg.relogioRecolhido}"><i></i></button>`;
+  // v2.14: o jogador recolhe os detalhes (status, ontem, eventos) para ver mais do escritório; a escolha fica salva
+  ui.relogio.classList.toggle('recolhido', !!cfg.relogioRecolhido);
+  $('rl-recolher').onclick = () => { cfg.relogioRecolhido = !cfg.relogioRecolhido; salvarCfg(); renderRelogio(); };
   ui.relogio.querySelectorAll('.vel').forEach(b => b.onclick = () => mudarVelocidade(+b.dataset.vel));
   atualizarRelogio();
 }

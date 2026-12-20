@@ -667,3 +667,19 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 /* rótulos curtos de números (KPIs, cartões de ganhos) quebram em linhas iguais */
 .kpis small, .detalhe-numeros small, .ausencia-ganhos small, .bd-hoje small { text-wrap: balance; }
 .ic-cola { white-space: nowrap; }
+
+/* v2.14: painel do relógio recolhível. Recolhido, fica só data, hora, velocidades e a barra do dia;
+   o aviso de caixa (falência / mês no vermelho) continua aparecendo porque pede ação. */
+.rl-recolher {
+  position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 100%);
+  width: 52px; height: 18px; padding: 0; border: 2px solid var(--borda); border-top: 0;
+  border-radius: 0 0 12px 12px; background: var(--papel); cursor: pointer;
+  display: grid; place-items: center;
+}
+.rl-recolher::before { content: ''; position: absolute; inset: -10px -6px -16px; } /* área de toque de 44px */
+.rl-recolher i { width: 8px; height: 8px; border: solid var(--tinta-2); border-width: 0 2.5px 2.5px 0; transform: translateY(-2px) rotate(-135deg); }
+.relogio.recolhido .rl-recolher i { transform: translateY(-3px) rotate(45deg); }
+.rl-recolher:hover i, .rl-recolher:focus-visible i { border-color: var(--laranja); }
+.relogio.recolhido .relogio-rodape, .relogio.recolhido .relogio-efeitos > :not(.chip-caixa) { display: none; }
+.relogio.recolhido .relogio-trilho { margin-bottom: 0; }
+#palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .rl-recolher { display: none; }
