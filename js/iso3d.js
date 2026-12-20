@@ -4812,7 +4812,8 @@ const Iso3D = (() => {
     ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = `800 ${r * 1.2}px Fredoka, "Segoe UI", sans-serif`;
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('!', x, y + 1);
-    marcadorTela = { x, y: y + 4, id: st.marcador };
+    const meio = caixaG.getCenter(new T3.Vector3()).project(camera);
+    marcadorTela = { x, y: y + 4, id: st.marcador, ox: (meio.x + 1) / 2 * cw, oy: (1 - meio.y) / 2 * ch };
   }
 
   // ---------- destaque ao passar o mouse ----------
@@ -4937,7 +4938,7 @@ const Iso3D = (() => {
 
     if (sujo) { reconstruir(); destacado = null; }
     else if (moveisSujos) { atualizarMoveis(); destacado = null; }   // v1.96: só os móveis que mudaram
-    const sigEq = st.construcao ? '' : JSON.stringify(st.funcionarios) + (st.corMarca || '');
+    const sigEq = st.construcao ? assinaturaEquipe : JSON.stringify(st.funcionarios) + (st.corMarca || '');
     if (sigEq !== assinaturaEquipe) { assinaturaEquipe = sigEq; reconstruirEquipe(); destacado = null; }
     grupoEquipe.visible = !st.construcao;
     grupoGrade.visible = st.construcao;
@@ -4978,7 +4979,10 @@ const Iso3D = (() => {
     if (!st.interativo || st.fantasma) return null;
     if (marcadorTela && !st.construcao && st.marcador === marcadorTela.id) {   // v2.00: tocar no "!" abre o objeto marcado (no celular o objeto é pequeno e o "!" fica por cima de outros)
       const r = cv.getBoundingClientRect(), px = (e.clientX - r.left) / r.width * cw, py = (e.clientY - r.top) / r.height * ch;
-      if (Math.hypot(px - marcadorTela.x, py - marcadorTela.y) < 30) return marcadorTela.id;
+      // v2.04: vale o caminho todo do "!" até o objeto (antes, um pouco ao lado abria as caixas de trás ou a mesa); no dedo a folga é maior
+      const { x, y, ox, oy } = marcadorTela, dx = ox - x, dy = oy - y;
+      const k = Math.max(0, Math.min(1, ((px - x) * dx + (py - y) * dy) / (dx * dx + dy * dy || 1)));
+      if (Math.hypot(px - x - dx * k, py - y - dy * k) < (ultimoPonteiro === 'mouse' ? 30 : 42)) return marcadorTela.id;
     }
     apontar(e);
     const alvos = [...pickaveis.filter(p => !st.construcao || p.userData.id.startsWith('m') || p.userData.id === 'porta'), ...(st.construcao ? [] : modelosEquipe.map(m => m.g))];
@@ -5019,6 +5023,7 @@ const Iso3D = (() => {
 
   function init(canvas, callbacks) {
     cv = canvas; ctx = cv.getContext('2d'); cb = callbacks || {};
+    aquecerMini();
     glc = document.createElement('canvas');
     glc.className = 'cena-3d';
     cv.parentElement.insertBefore(glc, cv);
@@ -5131,7 +5136,8 @@ const Iso3D = (() => {
   }
 
   // O que muda a cena estática (o resto é animado a cada quadro)
-  const CHAVES_ESTATICAS = ['terreno', 'sujeira', 'reparos', 'corParede', 'piso', 'porta', 'moveis', 'tema', 'construcao', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador', 'entregas', 'carro'];
+  const CHAVES_ESTATICAS = ['terreno', 'sujeira', 'reparos', 'corParede', 'piso', 'porta', 'moveis', 'tema', 'letreiro', 'cartaz', 'mapa', 'medalhas', 'poca', 'jogador', 'entregas', 'carro'];
+  // v2.04: 'construcao' saiu da lista: abrir/fechar a Reforma refazia a sala inteira (~0,7 s de travada) só para mostrar a grade, que já liga e desliga no quadro
   function set(valores) {
     if ('fantasma' in valores && !valores.fantasma) previaToque = null;
     for (const k in valores) {
@@ -5378,7 +5384,9 @@ const Iso3D = (() => {
   }
 
   // v1.88: miniatura de cada móvel (o próprio modelo 3D visto de cima, no ângulo do jogo) para o catálogo
-  const MINI = { r: null, cena: null, cam: null, cache: {}, peso: {} };
+  const MINI = { r: null, cena: null, cam: null, cache: {}, peso: {}, programas: new Set() };
+  // v2.04: prepara o desenhista das miniaturas no carregamento; antes a demora caía na primeira vez que a pessoa abria Móveis
+  const aquecerMini = () => setTimeout(() => (window.requestIdleCallback || setTimeout)(() => { if (!MINI.r) miniatura('estacao'); }), 1200);
   function miniatura(tipo) {
     if (MINI.cache[tipo] !== undefined) return MINI.cache[tipo];
     try {
@@ -5407,6 +5415,8 @@ const Iso3D = (() => {
       const meio = Math.max(tam.x, tam.y, tam.z) * 0.62 + 0.05;
       Object.assign(MINI.cam, { left: -meio, right: meio, top: meio, bottom: -meio }); MINI.cam.updateProjectionMatrix();
       MINI.r.render(MINI.cena, MINI.cam);
+      // v2.04: segura os programas gráficos (são poucos); sem isso eles sumiam no descarte e cada móvel recompilava tudo
+      (MINI.r.info.programs || []).forEach(p => { if (!MINI.programas.has(p)) { MINI.programas.add(p); p.usedTimes++; } });
       const url = MINI.r.domElement.toDataURL('image/png');
       MINI.cena.remove(g); descartar(g);
       return (MINI.cache[tipo] = url);
@@ -5418,19 +5428,36 @@ const Iso3D = (() => {
   function pedirMiniatura(tipo) {
     if (MINI.cache[tipo] !== undefined) return MINI.cache[tipo];
     if (!filaMini.includes(tipo)) filaMini.push(tipo);
-    if (!filaMiniAtiva) { filaMiniAtiva = true; setTimeout(processarMini, 30); }
+    if (!filaMiniAtiva) { filaMiniAtiva = true; setTimeout(processarMini, 320); }   // v2.04: deixa a tela trocar primeiro
     return null;
   }
+  // v2.04: só gera as que estão à vista (cada uma ocupa o aparelho por ~0,1 s; os 140 móveis seguidos deixavam a Reforma engasgada).
+  // As outras esperam a lista rolar. A vitrine interna ordena por peso e precisa de todas.
+  function proximaMini() {
+    const lista = document.getElementById('obra-lista'), lr = lista && lista.getBoundingClientRect();
+    const topo = lr ? lr.top : 0, pe = lr ? Math.min(lr.bottom, innerHeight) : innerHeight;
+    const el = [...document.querySelectorAll('[data-mini]')].find(x => {
+      if (!filaMini.includes(x.dataset.mini)) return false;
+      const r = (x.closest('.item-movel') || x).getBoundingClientRect(); return r.width && r.bottom > topo && r.top < pe + 40;
+    });
+    const i = el ? filaMini.indexOf(el.dataset.mini) : document.querySelector('.vt-img') ? 0 : -1;
+    return i < 0 ? null : filaMini.splice(i, 1)[0];
+  }
+  const acordarMini = () => { if (filaMini.length && !filaMiniAtiva) { filaMiniAtiva = true; setTimeout(processarMini, 120); } };
+  document.addEventListener('scroll', acordarMini, true);
+  document.addEventListener('input', acordarMini, true);
   function processarMini() {
     const t0 = performance.now();
     while (filaMini.length && performance.now() - t0 < 12) {   // no máximo ~12 ms por vez
-      const tipo = filaMini.shift(), url = miniatura(tipo);
+      const tipo = proximaMini();
+      if (!tipo) { filaMiniAtiva = false; return; }
+      const url = miniatura(tipo);
       if (url) document.querySelectorAll(`[data-mini="${tipo}"]`).forEach(el => {
         const img = new Image(); img.className = "item-mini"; img.alt = ""; img.src = url; el.replaceWith(img);
       });
       document.dispatchEvent(new CustomEvent('miniatura-pronta', { detail: { tipo } }));   // v1.99: avisa a vitrine
     }
-    if (filaMini.length) setTimeout(processarMini, 16); else filaMiniAtiva = false;
+    if (filaMini.length) setTimeout(processarMini, 50); else filaMiniAtiva = false;
   }
 
   // estatística do último quadro (chamadas de desenho, triângulos), para medir o peso da cena

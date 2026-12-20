@@ -56,6 +56,7 @@ function abrirEntrega(id) {
   toast(`${def.nome} montado(a)!`, def.icone);
   salvar(); render();
   if (typeof obraAberta !== 'undefined' && obraAberta && typeof renderObra === 'function') renderObra();
+  atualizarAbertura();   // v2.04
 }
 
 // ---------- reparos ----------
@@ -102,6 +103,7 @@ function tickEntregas(forcar = false) {
     mudou = true;
   }
   if (mudou || forcar) render();
+  if (mudou) atualizarAbertura();   // v2.04: reparo pronto com o painel aberto
   desenharEntregas();
 }
 

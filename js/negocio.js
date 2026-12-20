@@ -265,6 +265,7 @@ function encerrarDia() {
   diaAtual = null; agenda = [];
   registrarDiaMetas();
   semanaisDia(d);
+  if (n.diasNoMes < 30) avisarCaixaDia();   // v2.04
   const fimDoMes = n.diasNoMes >= 30;
   if (fimDoMes) fecharMes();
   eventosDia(!fimDoMes);          // no dia do fechamento não sorteia imprevisto
@@ -272,8 +273,8 @@ function encerrarDia() {
 }
 
 function fecharMes() {
-  const n = estado.negocio, o = op(), m = n.mes;
-  const contas = Math.round((o.fixo * multGrupoContas() + aluguelPonto() * multGrupoAluguel()) * dif().contas);   // solar e coworking do grupo ajudam
+  const n = estado.negocio, m = n.mes, caixaAntes = estado.dinheiro;
+  const contas = contasDoMes();   // solar e coworking do grupo ajudam
   let parcela = 0, quitado = false;
   if (n.emprestimo) {
     parcela = n.emprestimo.parcela;
@@ -290,7 +291,7 @@ function fecharMes() {
     filiais: fil.total, detalheFiliais: fil.detalhes,
     lucro: m.receita - m.insumos - salarios - marketing - contas - parcela - beneficios + fil.total, clientes: m.clientes, perdidos: m.perdidos,
     rep: estado.reputacao - m.repInicio, tipos: m.tipos || {}, gorjetas: m.gorjetas || 0, mensalidades: m.mensalidades || 0, lives: m.lives || null,
-    freelas: m.freelas || 0, freelaDias: m.freelaDias || 0,
+    freelas: m.freelas || 0, freelaDias: m.freelaDias || 0, caixaAntes,
   };
   freioMes = freioMercado();   // v1.36.3: mercado saturado acima de R$ 100 mi
   fecharMesImperio(rel); if (typeof fecharMesRivais === "function") fecharMesRivais(rel); if (typeof eventoFechaMes === "function") eventoFechaMes(rel); fecharMesPorte(rel); if (typeof fecharMesComplexidade === "function") fecharMesComplexidade(rel); fecharMesGrupo(rel); fecharMesSaturacao(rel);   // regiões, franquias, investimentos e (v1.35) a estrutura de empresa grande
@@ -304,7 +305,7 @@ function fecharMes() {
   n.mes = { receita: 0, insumos: 0, salarios: 0, marketing: 0, clientes: 0, perdidos: 0, repInicio: estado.reputacao, tipos: {}, gorjetas: 0 };
   n.diasNoMes = 0;
   registrar(`Fechamento do mês ${rel.mes}: ${rel.lucro >= 0 ? 'lucro' : 'prejuízo'} de ${fmt(Math.abs(rel.lucro))}.`);
-  if (estado.dinheiro < limiteFalencia()) mostrarFalencia();
+  if (estado.dinheiro < limiteFalencia()) mostrarFalencia(rel);
   else mostrarRelatorioMes(rel, quitado);
 }
 
@@ -554,15 +555,23 @@ function atualizarRelogio() {
   const efeitos = estado.eventos ? evs().mods : [];
   const sinal = m => m.tipo === 'procura' ? ` ${m.valor > 0 ? '+' : '−'}${Math.round(Math.abs(m.valor) * 100)}%`
     : m.tipo === 'insumos' ? ` insumos +${Math.round(m.valor * 100)}%` : '';
-  const chips = efeitos.map(m => `<span class="efeito ${m.tipo === 'procura' && m.valor > 0 ? 'bom' : 'ruim'}" title="${esc(m.rotulo)}">${m.icone} ${esc(m.rotulo)}${sinal(m)} · ${m.dias}d</span>`).join('');
+  const chips = efeitos.map(m => `<span class="efeito ${m.tipo === 'procura' && m.valor > 0 ? 'bom' : 'ruim'}" title="${esc(m.rotulo)}">${m.icone} ${esc(m.rotulo)}${sinal(m)} · ${m.dias}d</span>`).join('') + chipCaixa();
   const el = $('rl-efeitos');
-  if (el.dataset.chips !== chips) { el.innerHTML = chips; el.dataset.chips = chips; }
+  if (el.dataset.chips !== chips) { el.innerHTML = chips; el.dataset.chips = chips; const cx = el.querySelector('[data-caixa]'); if (cx) cx.onclick = () => { if (!ocupado()) abrirRelatorios(); }; }
   const o = n.ontem;
   $('rl-ontem').textContent = !o ? '' : o.fechado ? `Ontem: ${o.motivo}` :
     `Ontem: ${pl(o.clientes, 'cliente')} · ${fmt(o.receita)}${o.perdidos ? ` · ${pl(o.perdidos, 'perdido')}` : ''}`;
 }
 
 // ---------- abertura ----------
+// v2.04: móvel chegou ou reparo terminou com a Abertura na tela: redesenha sem perder o nome que está sendo digitado
+function atualizarAbertura() {
+  if (ui.overlay.classList.contains('oculto') || !ui.overlay.querySelector('.card-abertura')) return;
+  const campo = $('nome-empresa'), texto = campo && campo.value, foco = campo && document.activeElement === campo, pos = foco ? campo.selectionStart : 0;
+  abrirAbertura();
+  const novo = $('nome-empresa');
+  if (novo && texto !== null) { novo.value = texto; if (foco) { novo.focus(); novo.setSelectionRange(pos, pos); } }
+}
 function abrirAbertura() {
   if (!emJogo() || !estado.segmento) return;
   const o = op(), s = segAtual(), emp = estado.empresa, cons = estado.sala.conservacao;
@@ -587,6 +596,7 @@ function abrirAbertura() {
           const d = defMovel(id);
           return temMovel(id)
             ? `<span class="kit-item ok">${d.icone} ${d.nome} ✓</span>`
+            : (estado.entregas || []).some(e => e.tipo === id) ? `<span class="kit-item a-caminho">📦 ${d.nome} a caminho</span>`
             : `<button class="kit-item" data-comprar="${id}" ${precoMovel(d) > estado.dinheiro ? 'disabled' : ''}>${d.icone} ${d.nome} · ${fmt(precoMovel(d))}</button>`;
         }).join('')}</div>`)}
         ${item(!!emp.nome, '🏷️', 'Nome da empresa', `
@@ -802,6 +812,7 @@ function mostrarRelatorioMes(r, quitado) {
       ${htmlImpostoRelatorio(r)}
       ${quitado ? '<div class="aviso aviso-ok">🎉 Última parcela paga: empréstimo quitado!</div>' : ''}
       ${estado.dinheiro < 0 ? `<div class="aviso">⚠️ Caixa negativo (${fmt(estado.dinheiro)})! Abaixo de ${fmt(limiteFalencia())} a empresa vai à falência. Considere um empréstimo.</div>` : ''}
+      ${previsaoCaixa().nivel !== 'ok' ? htmlCaixa() : ''}
       <div class="aviso aviso-info">${dicaGestao(r.perdidos)}</div>
       <div class="acoes"><button class="btn btn-primario" id="rel-ok">Continuar</button></div>
     </div>`);
@@ -826,6 +837,7 @@ function abrirRelatorios() {
         <button class="aba ${abaRelatorio === 'painel' ? 'ativa' : ''}" data-aba-rel="painel">📈 Painel</button>
         <button class="aba ${abaRelatorio === 'detalhes' ? 'ativa' : ''}" data-aba-rel="detalhes">📋 Detalhes</button>
       </div>
+      ${n.aberto ? htmlCaixa() : ''}
       ${abaRelatorio === 'painel' ? htmlPainel() : `
       <div class="detalhe-numeros">
         <div><small>Procura estimada</small><strong>${demandaEsperada().toFixed(1).replace('.', ',')}/dia</strong></div>
@@ -852,15 +864,16 @@ function abrirRelatorios() {
   ligarPainel(ui.overlay);
 }
 
-function mostrarFalencia() {
+function mostrarFalencia(rel) {
   evento('falencia', { nivel: estado.metas.nivel, dia: estado.dia, ramo: estado.segmento || '', minutos: Math.round((estado.segJogo || 0) / 60) });
   betaFim('falencia');
   estado.negocio.velocidade = 0;
   abrirOverlay(`
-    <div class="card">
+    <div class="card card-largo card-falencia">
       <div class="card-emoji">💸</div>
       <h2>Falência</h2>
       <p>O caixa chegou a ${fmt(estado.dinheiro)} e as contas não fecham mais. A ${esc(estado.empresa.nome)} encerrou as atividades.</p>
+      ${htmlFalencia(rel)}
       <p class="sub-card">Todo grande empreendedor já quebrou pelo menos uma vez. Bora de novo?</p>
       <div class="acoes"><button class="btn btn-primario" id="falencia-ok">Recomeçar do zero</button></div>
     </div>`);

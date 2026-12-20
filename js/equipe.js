@@ -184,6 +184,8 @@ function motivoNaoContratar() {
 function contratar(id) {
   const c = estado.equipe.candidatos.find(x => x.id === id);
   if (!c || motivoNaoContratar()) return;
+  if (confirmando !== 'cand:' + id && avisoContratacao(c.salario, capFuncionario(c))) { confirmando = 'cand:' + id; abrirEquipe(true); return; }   // v2.04
+  confirmando = null;
   estado.equipe.candidatos = estado.equipe.candidatos.filter(x => x !== c);
   equipe().push({ ...c, satisfacao: EQUIPE_CONFIG.satisfacaoInicial, desde: estado.dia, avisado: false });
   estado.equipe.jaContratou = true;
@@ -277,8 +279,8 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>`;
   }).join('');
 
-  const candidatos = estado.equipe.candidatos.map(k => `
-    <div class="cand-card">
+  const candidatos = estado.equipe.candidatos.map(k => { const conf = confirmando === 'cand:' + k.id; return `
+    <div class="cand-card ${conf ? 'cand-risco' : ''}">
       <div class="func-avatar" style="background:${k.camisa}">${c.icone}</div>
       <div class="func-info">
         <strong>${esc(k.nome)}</strong>
@@ -286,8 +288,9 @@ function abrirEquipe(manterConfirmacao = false) {
         ${chipTraco(k.traco)}
       </div>
       <div class="func-salario"><strong>${fmt(k.salario)}</strong><small>por mês</small></div>
-      <button class="btn btn-primario btn-contratar" data-contratar="${k.id}" ${bloqueio ? 'disabled' : ''}>Contratar</button>
-    </div>`).join('');
+      ${conf ? `<div class="aviso aviso-risco">${avisoContratacao(k.salario, capFuncionario(k))}</div>` : ''}
+      <button class="btn btn-primario btn-contratar" data-contratar="${k.id}" ${bloqueio ? 'disabled' : ''}>${conf ? 'Contratar mesmo assim' : 'Contratar'}</button>
+    </div>`; }).join('');
 
   abrirOverlay(`
     <div class="card card-largo card-equipe">
@@ -303,6 +306,7 @@ function abrirEquipe(manterConfirmacao = false) {
         <div><small>Móveis de trabalho</small><strong>${moveisTrabalho()} de ${limiteMoveisTrabalho()}</strong><small>você + equipe + freelancers</small></div>
         <div><small>Gargalo</small><strong class="gargalo">${gargalo}</strong></div>
       </div>
+      ${htmlCaixa()}
       ${equipe().length ? `<h4>Sua equipe</h4><div class="lista-func">${cards}</div>`
         : '<div class="aviso aviso-info">💡 Sozinho você tem um limite de atendimento e se cansa todo dia. Cada funcionário aumenta a capacidade e poupa sua energia.</div>'}
       ${htmlBemEstar()}

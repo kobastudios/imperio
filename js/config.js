@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '2.03';
+const VERSAO_APP = '2.04';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -78,6 +78,10 @@ function abrirConfiguracoes(voltar) {
         <label for="cfg-estat">📊 Enviar estatísticas anônimas</label>
         <input type="checkbox" id="cfg-estat" ${cfg.estatisticas !== false ? 'checked' : ''}>
       </div>` : ''}
+      ${logado() ? `<div class="cfg-linha cfg-chave">
+        <label>👤 Conta conectada${rk.email ? `<small class="cfg-conta">${esc(rk.email)}</small>` : ''}</label>
+        <button class="btn btn-mini" id="cfg-sair">Sair da conta</button>
+      </div>` : ''}
       <div class="cfg-linha cfg-chave">
         <label>💾 Backup do progresso</label>
         <button class="btn btn-mini" id="cfg-backup">Exportar / Importar</button>
@@ -104,6 +108,14 @@ function abrirConfiguracoes(voltar) {
   });
   if ($('cfg-vibrar')) $('cfg-vibrar').onchange = e => { cfg.vibracao = e.target.checked; salvarCfg(); vibrar('conquista'); };
   if ($('cfg-estat')) $('cfg-estat').onchange = e => { Estatisticas.escolher(e.target.checked); };
+  // v2.04: sair da conta sem precisar do nível 10 (antes só existia dentro do Ranking); o jogo deste aparelho continua
+  if ($('cfg-sair')) $('cfg-sair').onclick = async () => {
+    const b = $('cfg-sair'); b.disabled = true; b.textContent = 'Saindo...';
+    await Promise.race([enviarNuvem(true).catch(() => {}), new Promise(r => setTimeout(r, 4000))]);   // guarda o último progresso na conta antes
+    sairRanking(); rkLista = null;
+    toast('Você saiu da conta. Seu jogo continua neste aparelho.', '👋');
+    if ($('cfg-sair')) abrirConfiguracoes(voltar);
+  };
   $('cfg-backup').onclick = () => abrirBackup(voltar);
   $('cfg-apagar').onclick = () => {
     $('cfg-perigo').innerHTML = `

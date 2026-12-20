@@ -499,3 +499,21 @@ body.noite { background:
 .func-linha { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .4rem; }
 .func-linha .chip-traco { align-self: center; }
 @media (max-width: 480px) { .func-card .func-cargo { display: none; } }
+/* v2.04: troca de telas mais rápida: cartões fora da vista não são calculados e as entradas são mais curtas */
+@supports (overflow-clip-margin: 1px) { .catalogo .item-movel { content-visibility: auto; contain-intrinsic-size: 0 auto 170px; min-width: 0; overflow: clip; overflow-clip-margin: 18px; } }   /* a margem deixa o selo "Recomendado" aparecer inteiro */
+.overlay { animation-duration: .12s; }
+.obra, .laptop, .celular-ui { animation-duration: .14s; }
+/* v2.04: previsão de caixa, risco ao contratar e falência com o destino do dinheiro */
+.caixa-card { background: #fff; border: 2px solid #e2e5ee; border-radius: 14px; padding: .7rem .85rem; margin: .7rem 0; text-align: left; }
+.caixa-card p { margin: .3rem 0 .45rem; font-size: .92rem; }
+.caixa-card small { display: block; color: var(--tinta-2); margin-top: .3rem; }
+.caixa-card.caixa-alerta { border-color: #f2b632; background: #fff8e2; }
+.caixa-card.caixa-critico { border-color: #e8606f; background: #fdecee; }
+.chip-caixa { font: inherit; font-size: inherit; font-weight: 700; border: 0; cursor: pointer; }
+.cand-card.cand-risco { flex-wrap: wrap; }
+.cand-risco { border-color: #e8606f; }
+.aviso-risco { width: 100%; margin: .4rem 0; padding: .55rem .7rem; font-size: .85rem; }
+.kit-item.a-caminho { background: #fff4e0; border-color: #f2b632; cursor: default; }
+.card-falencia .acoes { position: sticky; bottom: 0; background: linear-gradient(180deg, transparent, var(--papel) 30%); padding-top: .9rem; }
+.cfg-conta { display: block; font-weight: 400; color: var(--tinta-2); overflow-wrap: anywhere; }
+.card-falencia .tabela td:last-child { white-space: nowrap; text-align: right; }

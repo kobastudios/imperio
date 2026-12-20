@@ -172,6 +172,9 @@ function novoApoio(tipo) {
   return nome;
 }
 function contratarApoio(tipo) {
+  const aviso = !ges()[tipo] && avisoContratacao(GESTAO[tipo].salario);   // v2.04: cargo caro com caixa curto pede confirmação
+  if (aviso && confirmando !== 'novo:' + tipo) { confirmando = 'novo:' + tipo; abrirEquipe(true); return; }
+  confirmando = null;
   if (!novoApoio(tipo)) return;
   salvar(); render(); abrirEquipe();
 }
@@ -218,10 +221,11 @@ function htmlGestaoEquipe() {
         <div class="ben-info"><strong>${esc(p.nome)} · ${def.nome}</strong><small>${def.desc}${extra} · ${fmt(p.salario)}/mês</small></div>
         <button class="btn-mini perigo ${conf ? 'confirmar' : ''}" data-dispensar-apoio="${tipo}">${conf ? `Confirmar? −${fmt(p.salario)}` : 'Dispensar'}</button>
       </div>`;
-    return `<div class="ben-card">
+    const risco = confirmando === 'novo:' + tipo;
+    return `<div class="ben-card ${risco ? 'cand-risco' : ''}">
         <span class="ben-icone">${def.icone}</span>
-        <div class="ben-info"><strong>${def.nome}</strong><small>${def.desc}${extra} · ${fmt(def.salario)}/mês${trava ? ' · ' + trava : ''}</small></div>
-        <button class="btn-mini" data-contratar-apoio="${tipo}" ${trava ? 'disabled' : ''}>Contratar</button>
+        <div class="ben-info"><strong>${def.nome}</strong><small>${def.desc}${extra} · ${fmt(def.salario)}/mês${trava ? ' · ' + trava : ''}</small>${risco ? `<div class="aviso aviso-risco">${avisoContratacao(def.salario)}</div>` : ''}</div>
+        <button class="btn-mini ${risco ? 'confirmar' : ''}" data-contratar-apoio="${tipo}" ${trava ? 'disabled' : ''}>${risco ? 'Contratar mesmo assim' : 'Contratar'}</button>
       </div>`;
   };
   const org = Math.round(g.org), cor = org >= 70 ? 'verde' : org >= GESTAO.orgAviso ? 'laranja' : 'vermelho';

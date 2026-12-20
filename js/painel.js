@@ -62,7 +62,7 @@ function graficoLinhas(meses) {
   const passoX = Math.ceil(meses.length / 6);
   return `
     <section class="grafico" data-grafico="linhas">
-      <h4>Faturamento e lucro · últimos ${meses.length} ${meses.length === 1 ? 'mês' : 'meses'}</h4>
+      <h4>Faturamento e lucro · ${meses.length === 1 ? 'primeiro mês' : `últimos ${meses.length} meses`}</h4>
       <div class="legenda"><span><i style="background:${COR_FATURAMENTO}"></i>Faturamento</span><span><i style="background:${COR_LUCRO}"></i>Lucro</span></div>
       <div class="grafico-area">
         <svg viewBox="0 0 ${L} ${A}" role="img" aria-label="Faturamento e lucro por mês">
@@ -70,6 +70,7 @@ function graficoLinhas(meses) {
             <text x="${esq - 8}" y="${Y(v) + 4}" text-anchor="end" class="eixo">${fmtCurto(v)}</text>`).join('')}
           ${meses.map((x, i) => i % passoX === 0 || i === ultI ? `<text x="${X(i)}" y="${A - 8}" text-anchor="middle" class="eixo">mês ${x.mes}</text>` : '').join('')}
           ${linha('receita', COR_FATURAMENTO)}${linha('lucro', COR_LUCRO)}
+          ${meses.length === 1 ? [['receita', COR_FATURAMENTO], ['lucro', COR_LUCRO]].map(([c, cor]) => `<circle cx="${X(0)}" cy="${Y(meses[0][c])}" r="6" fill="${cor}" stroke="#fff" stroke-width="2"/>`).join('') : ''}
           ${rotulos.map(r => `<text x="${X(ultI) + 8}" y="${r.y + 4}" class="rotulo-direto">${r.nome}</text>`).join('')}
           <line class="mira" x1="0" x2="0" y1="${topo}" y2="${topo + hh}" stroke="#9b94a8" stroke-width="1" visibility="hidden"/>
           <circle class="ponto p0" r="4.5" fill="${COR_FATURAMENTO}" stroke="#fff" stroke-width="2" visibility="hidden"/>

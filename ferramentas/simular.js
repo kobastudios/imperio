@@ -81,7 +81,7 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', contin
       if (!motivo) {
         if (!estado.equipe.candidatos.length) renovarCandidatos();
         const c = [...estado.equipe.candidatos].sort((a, b) => b.hab / b.salario - a.hab / a.salario)[0];
-        if (c) { contratar(c.id); fechaUI(); }
+        if (c) { contratar(c.id); if (confirmando === 'cand:' + c.id) { log.alertas = (log.alertas || 0) + 1; if (!window.simObedece) contratar(c.id); } fechaUI(); }   // v2.04: contratação arriscada pede 2º toque
       } else if (equipe().length < maxEquipe()) {
         servicoPorCap().some(t => comprarMovel(t, 3000));
       }
