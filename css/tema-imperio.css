@@ -620,3 +620,7 @@ h3 { font-size: 1rem; }
 /* no celular estreito o valor de cada casinha não cabe; o de hoje já aparece logo abaixo ("Hoje: +US$ ...") e o presente do 7º dia tem o ícone */
 @media (max-width: 400px) { .bd-dia b { display: none; } }
 @media (max-width: 380px) { .atalhos-eq { gap: .3rem; } .atalhos-eq .atalho { padding: 0 .25rem; } }
+.dm-mais { display: inline-grid; place-items: center; line-height: 1; }
+/* diálogo: "Pular introdução" e "toque para continuar" não cabem lado a lado no celular estreito; a dica desce de linha */
+.fala-rodape { flex-wrap: wrap; gap: .15rem .6rem; }
+.fala-rodape .fala-dica { margin-left: auto; }

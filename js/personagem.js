@@ -87,7 +87,7 @@ function abrirCriacao(aoConcluir, editando = false) {
           <section class="cri-pagina">
             <label class="cri-rotulo" for="cri-nome">Nome</label>
             <input id="cri-nome" maxlength="20" placeholder="Seu nome" autocomplete="off" value="${esc(nome)}">
-            <label class="cri-rotulo">Como quer ser chamado(a)?</label>
+            <label class="cri-rotulo">Como o jogo fala de você</label>
             <div class="cri-opcoes" id="cri-pronome">${PRONOMES.map(o => `
               <button type="button" class="cri-opcao ${p.pronome === o.id ? 'ativo' : ''}" data-campo="pronome" data-valor="${o.id}">
                 <strong>${o.rotulo}</strong><small>${o.exemplo}</small></button>`).join('')}</div>

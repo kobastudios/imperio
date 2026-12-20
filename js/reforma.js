@@ -616,8 +616,8 @@ function abrirMenuPorta(x, y) {
     <div class="menu-movel-titulo">🚪 Porta de entrada</div>
     <small class="menu-movel-dica">Os clientes entram por aqui. Deixe o quadrado da frente livre.</small>
     <div class="menu-movel-linha">
-      <button class="btn-mini" id="mp-ant" ${ant === null ? 'disabled' : ''} title="Mais para o fundo">◀ Mover</button>
-      <button class="btn-mini" id="mp-prox" ${prox === null ? 'disabled' : ''} title="Mais para a frente">Mover ▶</button>
+      <button class="btn-mini" id="mp-ant" ${ant === null ? 'disabled' : ''} title="Mais para o fundo">Para o fundo</button>
+      <button class="btn-mini" id="mp-prox" ${prox === null ? 'disabled' : ''} title="Mais para a frente">Para a frente</button>
     </div>`;
   ui.menuMovel.style.left = Math.min(x, window.innerWidth - 240) + 'px';
   ui.menuMovel.style.top = Math.min(y, window.innerHeight - 150) + 'px';
