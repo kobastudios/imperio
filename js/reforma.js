@@ -215,6 +215,7 @@ function renderObra() {
         <button class="nav-fechar" id="fechar-obra" aria-label="Fechar">✕</button>
       </div>
     </div>
+    ${htmlGuia()}
     <div class="progresso-sala">
       <div class="progresso-rotulo"><span>Conservação da sala</span><strong>${pct}%</strong></div>
       <div class="progresso-trilho"><div class="progresso-barra" style="width:${pct}%"></div></div>
@@ -228,6 +229,7 @@ function renderObra() {
 
   ui.obra.classList.toggle('recolhida', obraRecolhida);
   if (rolagem) $("obra-lista").scrollTop = rolagem;
+  ligarGuia();   // v2.05
   $('fechar-obra').onclick = fecharObra;
   $('recolher-obra').onclick = () => { obraRecolhida = !obraRecolhida; renderObra(); };
   ui.obra.querySelectorAll('.aba').forEach(b => b.onclick = () => { abaObra = b.dataset.aba; cancelarColocacao(); loteSel = null; renderObra(); });
@@ -289,7 +291,7 @@ function htmlReparos() {
     }
     return `<div class="reparo ${feito ? 'feito' : ''} ${bloqueio ? 'bloq' : ''}">
       <div class="reparo-cabeca"><span class="reparo-icone">${r.icone}</span>
-        <div><strong>${r.nome}</strong><small>${r.desc}</small></div>
+        <div>${paraAbrir() && !feito && REPAROS_ABRIR.includes(r.id) ? '<em class="selo-abrir">Para abrir</em>' : ''}<strong>${r.nome}</strong><small>${r.desc}</small></div>
         <span class="ganho">+${r.ganho}%</span></div>
       ${corpo}
     </div>`;
@@ -343,7 +345,8 @@ function htmlMoveis() {
   const cats = CATS_MOVEIS.filter(c => c.id !== 'rec' || seg).map(c => ({ ...c, n: todos.filter(m => noFiltro(m, c.id, seg)).length })).filter(c => c.n);
   const chips = `<div class="obra-cats" role="tablist">${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
     <input type="search" class="campo obra-busca" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
-  const ordenados = todos.filter(m => noFiltro(m, catObra, seg)).sort((a, b) => (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
+  const kitFalta = paraAbrir() ? kitQueFalta() : [];   // v2.05: o que falta para abrir vem primeiro (a estação da Agência era a 8ª da lista)
+  const ordenados = todos.filter(m => noFiltro(m, catObra, seg)).sort((a, b) => (kitFalta.includes(b.id) - kitFalta.includes(a.id)) || (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
   const dicaObra = toqueNaTela
     ? 'Compre e toque no chão para posicionar. Toque num móvel já colocado para mover ou vender.'
     : 'Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.';
@@ -355,7 +358,7 @@ function htmlMoveis() {
       const semGente = !bloqueado && !travaNivel && semGenteParaMovel(m.id);
       const rec = m.segs.includes(seg), nv = !servico[m.id] && nivelDecor(m.id);
       return `<button data-nome="${esc(semAcento(m.nome))}" class="item-movel ${nv ? 'tier-' + nv.id : ''} ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
-        ${m.diamante ? `<span class="rec rec-diamante">${travaNivel ? "🔒 " : ""}💎 Exclusivo</span>` : m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}🎄 Natal</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
+        ${kitFalta.includes(m.id) ? '<span class="rec rec-abrir">Para abrir</span>' : m.diamante ? `<span class="rec rec-diamante">${travaNivel ? "🔒 " : ""}💎 Exclusivo</span>` : m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}🎄 Natal</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
         ${(() => { const tem = typeof Iso.miniatura === "function", u = tem && Iso.miniatura(m.id); return u ? `<img class="item-mini" src="${u}" alt="">` : `<span class="item-icone" ${tem ? `data-mini="${m.id}"` : ""}>${m.icone}</span>`; })()}
         <span class="item-nome">${m.nome}</span>
         ${nv ? `<span class="item-tier tier-${nv.id}" title="Melhora o ambiente da loja: mais clientes e nota melhor">${nv.id === 'luxo' ? '✦ ' : ''}${nv.nome} · +${nv.pct}% ambiente</span>` : ''}

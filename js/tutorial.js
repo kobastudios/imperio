@@ -12,10 +12,17 @@ const PASSOS_TUTORIAL = [
     quando: () => !estado.segmento, feito: () => !!estado.segmento },
   { id: 'celular', icone: '📱', texto: () => `O celular vibrou! ${toqueNaTela ? 'Toque' : 'Clique'} nele, em cima da mesa, para ler a mensagem.`,
     quando: () => estado.naoLidas > 0, feito: () => estado.naoLidas === 0 },
-  { id: 'reforma', icone: '🔨', texto: () => 'A sala está um caos. Abra a 🔨 Reforma: uma faxina e jogar fora as tralhas já bastam para abrir. Depois compre o equipamento em Móveis.',
-    quando: () => estado.segmento && estado.sala.conservacao < CONSERVACAO_ABRIR, feito: () => obraAberta || estado.sala.conservacao >= CONSERVACAO_ABRIR, alvo: '#b-reforma' },
-  { id: 'abertura', icone: '🚀', texto: () => 'Sala limpa! Em 🚀 Abertura você vê os equipamentos que faltam, abre o CNPJ e inaugura.',
-    quando: () => estado.segmento && estado.sala.conservacao >= CONSERVACAO_ABRIR && !estado.negocio.aberto, feito: () => estado.negocio.aberto, alvo: '#b-abertura' },
+  // v2.05: passos até inaugurar (guia). Só contam como feitos quando a pessoa faz de verdade; "Entendi" só esconde por um tempo
+  { id: 'reforma', guia: true, icone: '🔨', texto: () => { const p = passoAbertura(), r = p && REPAROS.find(x => x.id === p.alvo);
+      return estado.sala.conservacao > 5 || (estado.obras || []).length ? `Boa! Falta pouco para a sala chegar a ${CONSERVACAO_ABRIR}%. Na 🔨 Reforma, faça também: ${r ? r.nome.toLowerCase() : 'mais um reparo'}.`
+        : 'A sala está um caos. Abra a 🔨 Reforma: uma faxina e jogar fora as tralhas já bastam para abrir.'; },
+    quando: () => (passoAbertura() || {}).id === 'reforma', feito: () => !!estado.segmento && limpezaPrevista() >= CONSERVACAO_ABRIR, alvo: '#b-reforma' },
+  { id: 'movel', guia: true, icone: '🛋️', texto: () => { const p = passoAbertura(); return `Agora o equipamento: em 🚀 Abertura, toque em ${p && p.alvo ? defMovel(p.alvo).nome : 'comprar'} e escolha o lugar na sala.`; },
+    quando: () => (passoAbertura() || {}).id === 'movel', feito: () => !!estado.segmento && !kitQueFalta().length, alvo: '#b-abertura' },
+  { id: 'empresa', guia: true, icone: '📝', texto: () => 'Falta a papelada: em 🚀 Abertura, dê um nome à empresa e abra o CNPJ.',
+    quando: () => (passoAbertura() || {}).id === 'empresa', feito: () => !!estado.empresa.cnpj, alvo: '#b-abertura' },
+  { id: 'abertura', guia: true, icone: '🚀', texto: () => 'Tudo pronto! Abra 🚀 Abertura e toque em Inaugurar.',
+    quando: () => (passoAbertura() || {}).id === 'abertura', feito: () => estado.negocio.aberto, alvo: '#b-abertura' },
   { id: 'tempo', icone: '⏱️', texto: () => 'A loja abriu e o tempo está correndo! Use ⏸ ▶ ▶▶ no relógio para pausar ou acelerar os dias.',
     quando: () => estado.negocio.aberto, alvo: '.relogio-vel' },
   // v1.69: a dica da câmera vem depois da primeira venda (antes interrompia o primeiro passo)
@@ -47,7 +54,8 @@ const elTutorial = (() => {
   $('palco').appendChild(el);
   return el;
 })();
-let passoAtual = null;
+let passoAtual = null, chaveMostrada = '';
+const adiados = {};   // v2.05: passo do guia escondido com "Entendi" volta depois de 45 s
 
 function limparAlvoTutorial() {
   document.querySelectorAll('.tut-alvo').forEach(e => e.classList.remove('tut-alvo'));
@@ -69,9 +77,10 @@ function concluirPasso(id) {
   salvar();
 }
 
+const chavePasso = p => p.id + '|' + p.texto();
 function mostrarPasso(p) {
-  const novo = passoAtual !== p;
-  passoAtual = p;
+  const chave = chavePasso(p), novo = passoAtual !== p || chaveMostrada !== chave;
+  passoAtual = p; chaveMostrada = chave;
   if (novo) {
     elTutorial.innerHTML = `
       <span class="tut-icone">${p.icone}</span>
@@ -79,11 +88,12 @@ function mostrarPasso(p) {
         <p>${p.texto()}</p>
         <div class="tut-acoes"><button class="btn btn-mini btn-primario" id="tut-ok">Entendi</button><button class="btn-link" id="tut-pular">Pular dicas</button></div>
       </div>`;
-    $('tut-ok').onclick = () => concluirPasso(p.id);
+    $('tut-ok').onclick = () => { if (!p.guia) return concluirPasso(p.id); adiados[chave] = Date.now() + 45000; passoAtual = null; esconderTutorial(); };
     $('tut-pular').onclick = () => { evento('tutorial_pular', { passo: p.id, ordem: PASSOS_TUTORIAL.indexOf(p) + 1 }); tut().off = true; passoAtual = null; esconderTutorial(); salvar(); };
     som('notificacao');
   }
   elTutorial.classList.remove('oculto');
+  if (novo) elTutorial.parentElement.style.setProperty('--tut-alt', elTutorial.offsetHeight + 'px');   // v2.05
   // a barra é redesenhada o tempo todo: reaplica o destaque no botão
   limparAlvoTutorial();
   const alvo = p.alvo && document.querySelector(p.alvo);
@@ -96,12 +106,15 @@ function mostrarPasso(p) {
 function verificarTutorial() {
   if (!estado || estado.etapa !== 'jogo') return esconderTutorial();
   const t = tut();
+  // v2.05: registra cada passo até a inauguração, mesmo se a dica não estava na tela; quem já tinha a loja aberta não entra na conta
+  if (!estado.negocio.aberto) t.guia = true;
+  PASSOS_TUTORIAL.filter(p => p.guia && !t.vistos.includes(p.id) && p.feito()).forEach(p => { if (t.guia) concluirPasso(p.id); else t.vistos.push(p.id); });
   if (t.off) return esconderTutorial();
   // passo atual terminou sozinho (o jogador fez o que a dica pedia)
   if (passoAtual && passoAtual.feito && passoAtual.feito()) concluirPasso(passoAtual.id);
   // não atrapalha janelas, diálogos, a obra aberta ou a tela inicial
   if (!emJogo() || ocupado() || obraAberta || colocando) return esconderTutorial();
-  const p = PASSOS_TUTORIAL.find(x => !t.vistos.includes(x.id) && x.quando() && !(x.feito && x.feito()));
+  const p = PASSOS_TUTORIAL.find(x => !t.vistos.includes(x.id) && x.quando() && !(x.feito && x.feito()) && !(x.guia && adiados[chavePasso(x)] > Date.now()));
   if (!p) { passoAtual = null; return esconderTutorial(); }
   mostrarPasso(p);
 }

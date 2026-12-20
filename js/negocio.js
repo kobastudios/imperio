@@ -591,7 +591,7 @@ function abrirAbertura() {
       <p class="sub-card">${s.icone} ${s.nome}</p>
       <ul class="checklist">
         ${item(cons >= CONSERVACAO_ABRIR, '🧹', `Sala limpa para abrir (mínimo ${CONSERVACAO_ABRIR}%) · agora ${cons}%${cons >= CONSERVACAO_ABRIR && cons < 80 ? ' · quanto mais reformada, mais os clientes gostam' : ''}`,
-          cons >= CONSERVACAO_ABRIR ? '' : '<button class="btn-mini" id="ab-reforma">Ir para a reforma</button>')}
+          cons >= CONSERVACAO_ABRIR ? '' : limpezaPrevista() >= CONSERVACAO_ABRIR ? '<small>🔨 Limpeza em andamento, já termina.</small>' : '<button class="btn-mini" id="ab-reforma">Ir para a reforma</button>')}
         ${item(kitCompleto(), '🛠️', 'Estrutura essencial', `<div class="kit">${o.kit.map(id => {
           const d = defMovel(id);
           return temMovel(id)
@@ -605,8 +605,8 @@ function abrirAbertura() {
             <button class="btn-mini" type="submit">${emp.nome ? 'Alterar' : 'Salvar'}</button>
           </form>`)}
         ${item(emp.cnpj, '📝', 'CNPJ e alvará', emp.cnpj ? '<small>Empresa regularizada.</small>' :
-          `<button class="btn-mini" id="ab-cnpj" ${!emp.nome || estado.dinheiro < CNPJ.custo ? 'disabled' : ''}>Abrir com contador · ${fmt(CNPJ.custo)} · ${CNPJ.dias} dias</button>
-           ${!emp.nome ? '<small>Defina o nome primeiro.</small>' : ''}`)}
+          `<button class="btn-mini" id="ab-cnpj" ${estado.dinheiro < CNPJ.custo ? 'disabled' : ''}>Abrir com contador · ${fmt(CNPJ.custo)} · ${CNPJ.dias} dias</button>
+           ${!emp.nome ? '<small>Sem nome escolhido, usa a sugestão acima. Dá para alterar depois.</small>' : ''}`)}
         ${item(estado.dinheiro >= 1000, '💵', `Capital de giro (recomendado US$ 1.000) · caixa ${fmt(estado.dinheiro)}`,
           estado.dinheiro >= 1000 ? '' : '<small>Pouco dinheiro para as primeiras contas.</small> <button class="btn-mini" id="ab-banco">🏦 Ir ao banco</button>')}
       </ul>
@@ -634,6 +634,8 @@ function abrirAbertura() {
   };
   const c = $('ab-cnpj');
   if (c) c.onclick = () => {
+    // v2.05: usa o nome digitado (mesmo sem tocar em Salvar) ou a sugestão
+    estado.empresa.nome = $('nome-empresa').value.trim() || estado.empresa.nome || `${s.nome.split(' ')[0]} ${estado.nome}`.slice(0, 28);
     estado.dinheiro -= CNPJ.custo;
     passarDias(CNPJ.dias);
     estado.empresa.cnpj = true;

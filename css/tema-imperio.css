@@ -517,3 +517,14 @@ body.noite { background:
 .card-falencia .acoes { position: sticky; bottom: 0; background: linear-gradient(180deg, transparent, var(--papel) 30%); padding-top: .9rem; }
 .cfg-conta { display: block; font-weight: 400; color: var(--tinta-2); overflow-wrap: anywhere; }
 .card-falencia .tabela td:last-child { white-space: nowrap; text-align: right; }
+/* v2.05: guia até a inauguração */
+.guia-abrir { display: flex; align-items: center; gap: .55rem; margin: .5rem .8rem 0; padding: .45rem .6rem; border: 2px solid #f2b632; border-radius: 12px; background: #fff4d6; }
+.guia-abrir p { flex: 1; margin: 0; font-size: .84rem; line-height: 1.25; }
+.guia-n { flex: none; font-weight: 800; font-size: .78rem; padding: .15rem .4rem; border-radius: 99px; background: #14213d; color: #fff; }
+.guia-abrir .btn { flex: none; }
+.selo-abrir { display: inline-block; font-style: normal; font-weight: 800; font-size: .68rem; padding: .08rem .45rem; margin-right: .35rem; border-radius: 99px; background: #14213d; color: #fff; }
+.rec.rec-abrir { background: #14213d; color: #fff; }
+.card-estat .btn + .btn { margin-top: .6rem; }
+.obra.recolhida .guia-abrir { display: none; }
+/* v2.05: entregas sobem quando a dica está na tela (antes cobriam o botão "Entendi") */
+@media (max-width: 700px) { .tutorial:not(.oculto) ~ .entregas { bottom: calc(7.9rem + var(--tut-alt, 9rem)); } }

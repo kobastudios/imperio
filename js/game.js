@@ -788,8 +788,7 @@ function escolherSegmento(s) {
   render();
   toast(`Segmento escolhido: ${s.nome}`, s.icone);
   falar([
-    { quem: 'Narrador', retrato: s.icone, texto: `Decisão tomada: você vai abrir um negócio de ${s.nome}. Agora não tem mais volta!` },
-    { quem: 'Narrador', retrato: DIFICULDADES[estado.dificuldade].icone, texto: `Esse ramo é ${DIFICULDADES[estado.dificuldade].nome}: ${DIFICULDADES[estado.dificuldade].desc}` },
+    { quem: 'Narrador', retrato: s.icone, texto: `Decisão tomada: ${s.nome}! Esse ramo é ${DIFICULDADES[estado.dificuldade].nome}: ${DIFICULDADES[estado.dificuldade].desc}` },
     { quem: 'Narrador', retrato: '📳', texto: 'Bzzz... o celular vibra em cima da mesa. Mensagem nova.' },
   ]);
 }

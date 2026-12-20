@@ -37,6 +37,14 @@
   <div id="menu-movel" class="menu-movel oculto"></div>
   <div id="overlay" class="overlay oculto"></div>
 
+  <!-- v2.05: aparece na hora, enquanto os arquivos do jogo chegam -->
+  <div id="carregando" data-total="69" role="status" style="position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#14213d;color:#fff;text-align:center;font-family:system-ui,sans-serif">
+    <img src="icones/icone-192.png" width="104" height="104" alt="" style="border-radius:24px">
+    <strong style="font-size:1.35rem">Do Zero ao Império</strong>
+    <div style="width:210px;height:12px;border-radius:99px;background:rgba(255,255,255,.18);overflow:hidden"><i style="display:block;height:100%;width:6%;border-radius:99px;background:#ff9f1c;transition:width .25s"></i></div>
+    <small style="opacity:.85">Preparando sua sala...</small>
+  </div>
+  <script src="js/carregando.js"></script>
   <script src="js/icones.js"></script>
   <script src="js/ceu.js"></script>
   <script src="js/data.js"></script>
@@ -101,6 +109,7 @@
   <script src="js/social.js"></script>
   <script src="js/dev.js"></script>
   <script src="js/vitrine.js"></script>
+  <script src="js/guia.js"></script>
   <script src="js/tutorial.js"></script>
   <script src="js/sobre.js"></script>
   <script src="js/pwa.js"></script>

@@ -79,6 +79,9 @@ const Estatisticas = (() => {
   // As estatísticas ligam junto, salvo para quem já tinha recusado; desligar fica em Configurações.
   function pedirTermos() {
     if (termosAceitos() || document.querySelector('.overlay-estat')) return;
+    // v2.05: jogador novo que aceita já começa a jogar (antes caía na tela inicial e precisava achar "Novo jogo")
+    const novato = () => naTitulo && !localStorage.getItem(SAVE_KEY) && !/metricas|vitrine|tv=1/.test(location.href);
+    const temConta = novato() && typeof googleAtivo === 'function' && googleAtivo() && !logado();
     const el = document.createElement('div');
     el.className = 'overlay overlay-estat';
     el.setAttribute('role', 'dialog');
@@ -93,15 +96,18 @@ const Estatisticas = (() => {
           <li>🎂 O jogo é para maiores de 13 anos.</li>
         </ul>
         <button class="btn btn-primario btn-grande" id="termos-ok">Aceitar e jogar</button>
+        ${temConta ? '<button class="btn" id="termos-conta">Aceitar e entrar na conta</button>' : ''}
       </div>`;
     document.body.appendChild(el);
-    $('termos-ok').onclick = () => {
+    const aceitar = () => {
       cfg.termos = TERMOS_VERSAO;
       delete cfg.estatPergunta;   // pergunta da v1.41, não é mais usada
       salvarCfg();
       el.remove();
       if (ligado()) { carregar(); evento('termos_aceitos'); }
     };
+    $('termos-ok').onclick = () => { aceitar(); if (novato()) novoJogo(); };
+    if ($('termos-conta')) $('termos-conta').onclick = () => { aceitar(); if ($('home-google')) $('home-google').click(); };
   }
 
   // erros de JavaScript viram eventos "exception" (o "crash" do jogo na web)
@@ -113,7 +119,8 @@ const Estatisticas = (() => {
     evento('exception', { description: `${String(e.message).slice(0, 80)} @${onde}`.slice(0, 100), fatal: false });
   });
 
-  window.addEventListener('load', () => { carregar(); setTimeout(pedirTermos, 1200); });
+  window.addEventListener('load', carregar);
+  document.addEventListener('DOMContentLoaded', () => setTimeout(pedirTermos, 150));   // v2.05: antes esperava 1,2 s e aparecia por cima de quem já ia tocar
   return { evento, propriedades, escolher, ligado, configurado, plataforma, equipe, marcarEquipe };
 })();
 const evento = (nome, params) => Estatisticas.evento(nome, params);
