@@ -17,6 +17,8 @@ let periodo = +(sessionStorage.getItem('mt_periodo') || 7);
 let plataforma = sessionStorage.getItem('mt_plat') || '';
 let dados = null;
 
+// v2.17: evento sazonal acompanhado no painel (troque a cada evento novo)
+const EVENTO_ATUAL = { id: 'natal2026', nome: 'Natal do Império', fim: '26/12', moeda: '🎁', marcos: [[300, '🦌 Rena de luz'], [500, '🎅 Noel dos Negócios']] };
 const PASSOS = ['notebook', 'celular', 'reforma', 'movel', 'empresa', 'abertura', 'tempo', 'camera', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
 const NOMES_PASSO = { camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', movel: '🛋️ Equipamento', empresa: '📝 Nome e CNPJ', abertura: '🚀 Inauguração', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
 // metas do lançamento em degraus (a última de cada lista é a meta final)
@@ -76,6 +78,8 @@ async function buscar(P, plat) {
     /* 22 */ porDim(d.ramo, 'inaugurar'),
     /* 23 */ porDim(d.ramo, 'falencia'),
   ];
+  // v2.17: primeiros minutos por dia de entrada (pedido separado: se a API recusar, o resto do painel não cai junto)
+  const pedEntrada = R(['firstSessionDate', 'eventName'], ['totalUsers'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['first_visit', 'tutorial_begin', 'escolher_ramo', 'inaugurar'] } } }), limit: 500 });
   // retenção: coortes de 1 dia (exigência da API para granularidade diária)
   const coortes = (inicio, qtd, fim) => {
     const cs = [];
@@ -83,12 +87,14 @@ async function buscar(P, plat) {
     return { dimensions: [{ name: 'cohort' }, { name: 'cohortNthDay' }], metrics: [{ name: 'cohortActiveUsers' }], cohortSpec: { cohorts: cs, cohortsRange: { granularity: 'DAILY', startOffset: 0, endOffset: fim } } };
   };
   const q = Math.min(P, 14);
-  const [rep, ret, agora, fb, cont] = await Promise.all([
+  const [rep, ret, agora, fb, cont, natal, entrada] = await Promise.all([
     GA.lote(pedidos),
     GA.lote([coortes(1, q, 1), coortes(7, q, 7), coortes(30, q, 30), coortes(0, 8, 7)]).catch(() => null),
     GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }).catch(() => null),
     GA.firebase().catch(() => null),
     GA.contagem().catch(() => null),
+    GA.placarEvento(EVENTO_ATUAL.id).catch(() => null),
+    GA.lote([pedEntrada]).then(r => r[0]).catch(() => null),
   ]);
   const L = GA.linhas;
   const comparar = (r, mi) => {
@@ -128,6 +134,10 @@ async function buscar(P, plat) {
   D.agora = agora && agora.rows ? +agora.rows[0].metricValues[0].value : 0;
   D.fb = fb;
   D.cont = cont;
+  D.natal = natal;
+  // funil por dia de entrada: { AAAAMMDD: { first_visit, tutorial_begin, escolher_ramo, inaugurar } }
+  D.entrada = entrada ? {} : null;
+  if (entrada) L(entrada).forEach(l => { const dia = l.d[0]; if (!/^\d{8}$/.test(dia)) return; (D.entrada[dia] = D.entrada[dia] || {})[l.d[1]] = l.m[0]; });
   return D;
 }
 
@@ -141,7 +151,8 @@ function exemplo(P) {
     exemplo: true, faltando: [], plat: plataforma, agora: 3, total: 1287, mau: 412,
     hoje: { v: 31, ant: 25 }, novosHoje: { v: 9, ant: 7 }, ativos: { v: 84 * P / 7, ant: 64 * P / 7 }, novos: { v: 41 * P / 7, ant: 45 * P / 7 }, tempo: { v: 842, ant: 760 }, sessoes: { v: 230 * P / 7, ant: 180 * P / 7 },
     dias, calor, coorte,
-    eventos: { first_visit: { n: 142, u: 142 }, avaliacao_5: { n: 9, u: 9 }, avaliacao_4: { n: 6, u: 6 }, avaliacao_3: { n: 2, u: 2 }, avaliacao_2: { n: 1, u: 1 }, avaliacao_1: { n: 0, u: 0 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 }, trocar_ramo: { n: 6, u: 5 } },
+    eventos: { bonus_dia_1: { n: 120, u: 70 }, bonus_dia_2: { n: 70, u: 44 }, bonus_dia_3: { n: 46, u: 31 }, bonus_dia_4: { n: 30, u: 22 }, bonus_dia_5: { n: 21, u: 16 }, bonus_dia_6: { n: 15, u: 12 }, bonus_dia_7: { n: 11, u: 9 },
+      login: { n: 40, u: 31 }, convite_login: { n: 77, u: 70 }, nuvem_escolha: { n: 6, u: 5 }, first_visit: { n: 142, u: 142 }, avaliacao_5: { n: 9, u: 9 }, avaliacao_4: { n: 6, u: 6 }, avaliacao_3: { n: 2, u: 2 }, avaliacao_2: { n: 1, u: 1 }, avaliacao_1: { n: 0, u: 0 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 }, trocar_ramo: { n: 6, u: 5 } },
     niveis: [['2', 96], ['3', 88], ['4', 74], ['5', 61], ['6', 52], ['7', 44], ['8', 37], ['9', 32], ['10', 28], ['11', 21], ['12', 15], ['15', 6]],
     ramos: [['cafeteria', 38], ['ecommerce', 27], ['marmitas', 22], ['software', 18], ['academia', 13], ['petshop', 9]],
     ramosInaug: [['cafeteria', 35], ['ecommerce', 21], ['marmitas', 20], ['software', 11], ['academia', 12], ['petshop', 9]],
@@ -158,6 +169,8 @@ function exemplo(P) {
     tempoNivel: [['2', 4], ['3', 9], ['4', 15], ['5', 24], ['6', 33], ['7', 45], ['8', 58], ['9', 74], ['10', 96], ['12', 140], ['15', 230]],
     falencias: [['4', 5], ['3', 4], ['6', 3], ['8', 2]], motivos: [['novo_jogo', 15], ['apagou', 7]],
     ofertas: { ausencia: { oferta: 260, viu: 104 }, energia: { oferta: 150, viu: 42 } },
+    entrada: Object.fromEntries(Array.from({ length: P }, (_, i) => { const b = 8 + Math.round(Math.random() * 10), m = i < 3 ? 1.25 : 1; return [diaGA(i), { first_visit: b, tutorial_begin: Math.round(b * .85), escolher_ramo: Math.round(b * .5 * m), inaugurar: Math.round(b * .27 * m * (i ? 1 : .7)) }]; })),
+    natal: Array.from({ length: 23 }, (_, i) => Math.round(820 / (1 + i * .35))),
     cont: Object.fromEntries(Array.from({ length: P }, (_, i) => { const a = 70 + Math.round(Math.random() * 30); return [diaGA(i), { abriu: a, novo: Math.round(a * .35), termos: Math.round(a * .3), bloqueado: Math.round(a * .18), play: Math.round(a * .55), web: Math.round(a * .32), app: Math.round(a * .13) }]; })),
     fb: { ranking: 27, temp: 19, pvp: 11, escritorios: 24, top: Array.from({ length: 27 }, (_, i) => ({ nivel: 10 + (i % 14), pontos: 2e5 * (1 + (i % 14)) * (1 + Math.random()), atualizado: Date.now() - i * 864e5 / 3 })) },
   };
@@ -296,6 +309,7 @@ function desenharPainel() {
     ? `<ul class="mt-erros">${D.erros.slice(0, 6).map(([t, n]) => `<li><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
   desenharFirebase(D);
   desenharContagem(D, P);
+  desenharEntrada(D, P); desenharBonus(D); desenharHabito(D); desenharContas(D); desenharEvento(D);
   $m('mt-agora').textContent = fmtN(D.agora);
 
   const avisos = [];
@@ -443,6 +457,72 @@ function desenharContagem(D, P) {
       ${novo ? `<br>📜 Passaram da tela dos Termos: <b>${Math.min(100, pct(termos, novo))}%</b> dos aparelhos novos (${fmtN(termos)} de ${fmtN(novo)}).` : ''}</p></div>
     <div>${plat.length ? `<p class="mt-letra" style="margin-top:0">Onde abriram (contador):</p>${barras(plat, { cor: '#2ea8e6', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true })}` : ''}
     <p class="mt-letra">Conta cada aparelho uma vez por dia, sem identificar ninguém, direto no nosso Firebase: bloqueador não barra. Quem desligou as estatísticas e os aparelhos da equipe não entram. Dados desde ${rotuloDia(dias[0])}.</p></div></div>`;
+}
+
+// ---------- v2.17: primeiros minutos, bônus, hábito, contas e evento ----------
+const somaDias = (D, k) => (D.dias || []).reduce((s, d) => s + (d[k] || 0), 0);
+function desenharEntrada(D, P) {
+  const el = $m('mt-entrada');
+  if (!D.entrada) { el.innerHTML = vazio('Não deu para ler os primeiros minutos agora.'); return; }
+  const dias = []; for (let n = P - 1; n >= 0; n--) { const g = diaGA(n), x = D.entrada[g]; if (x && (x.first_visit || x.tutorial_begin)) dias.push([g, x]); }
+  if (!dias.length) { el.innerHTML = vazio('Ainda sem jogadores novos no período.'); return; }
+  const base = x => x.first_visit || x.tutorial_begin || 0;
+  const cel = (v, b) => `<td>${b ? pct(v, b) + '%' : '–'}</td>`;
+  const tot = { b: 0, r: 0, i: 0 };
+  const linhas = dias.map(([g, x]) => {
+    const b = base(x); tot.b += b; tot.r += x.escolher_ramo || 0; tot.i += x.inaugurar || 0;
+    return `<tr><td>${rotuloDia(g)}${g === diaGA(0) ? ' <small>(hoje)</small>' : ''}</td><td>${fmtN(b)}</td>${cel(x.tutorial_begin || 0, b)}${cel(x.escolher_ramo || 0, b)}${cel(x.inaugurar || 0, b)}</tr>`;
+  }).reverse().join('');
+  el.innerHTML = `<p class="mt-letra" style="margin-top:0">No período: <b>${pct(tot.r, tot.b)}%</b> escolheram o ramo e <b>${pct(tot.i, tot.b)}%</b> inauguraram. Antes das correções (v2.05, 20/12) eram 50% e 27%.</p>
+    <div class="mt-rolar"><table class="mt-tabela mt-num-tab"><tr><th>Entrou em</th><th>Novos</th><th>Começou</th><th>Escolheu o ramo</th><th>Inaugurou</th></tr>${linhas}</table></div>
+    <p class="mt-letra">Cada linha é quem abriu o jogo pela primeira vez naquele dia. Os dias mais recentes ainda podem subir: tem gente que inaugura no dia seguinte.</p>`;
+}
+function desenharBonus(D) {
+  const el = $m('mt-bonus');
+  const porDia = Array.from({ length: 7 }, (_, i) => [i + 1, ev(D, `bonus_dia_${i + 1}`)]);
+  const pegos = porDia.reduce((s, [, e]) => s + e.n, 0);
+  if (!pegos) { el.innerHTML = vazio('O bônus começa a ser contado na v2.17. Os números aparecem quando os jogadores pegarem o bônus.'); return; }
+  const ativos = somaDias(D, 'ativos');
+  el.innerHTML = `<div class="mt-duo"><div><small>Bônus pegos</small><p class="mt-num">${fmtN(pegos)}</p></div>
+      <div><small>Pegam num dia típico</small><p class="mt-num">${ativos ? Math.min(100, pct(pegos, ativos)) + '%' : '–'}</p></div>
+      <div><small>Chegaram ao 7º dia</small><p class="mt-num">${fmtN(porDia[6][1].u)}</p></div></div>
+    <p class="mt-letra">Jogadores por dia da sequência (quem pega todo dia vai subindo; quem falta um dia volta para o 1):</p>
+    ${barras(porDia.map(([n, e]) => [n, e.u]), { cor: '#2fb36d', rotulo: n => n === 7 ? 'Dia 7 🎁' : `Dia ${n}` })}`;
+}
+function desenharHabito(D) {
+  const el = $m('mt-habito');
+  const completos = (D.dias || []).filter(d => d.d !== diaGA(0));
+  const dau = completos.length ? completos.reduce((s, d) => s + d.ativos, 0) / completos.length : 0;
+  const ativos = somaDias(D, 'ativos'), sessoes = somaDias(D, 'sessoes'), ads = ev(D, 'ad_reward').n;
+  const fid = D.mau ? Math.min(100, pct(dau, D.mau)) : 0;
+  el.innerHTML = `<div class="mt-duo"><div><small>Fidelidade</small><p class="mt-num">${D.mau && dau ? fid + '%' : '–'}</p></div>
+      <div><small>Sessões por jogador/dia</small><p class="mt-num">${ativos ? (sessoes / ativos).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '–'}</p></div>
+      <div><small>Anúncios por jogador/dia</small><p class="mt-num">${ativos ? (ads / ativos).toLocaleString('pt-BR', { maximumFractionDigits: 2 }) : '–'}</p></div></div>
+    <p class="mt-letra"><b>Fidelidade</b> = jogadores num dia comum ÷ jogadores do mês (${fmtN(dau)} de ${fmtN(D.mau)}). Mostra se voltam quase todo dia ou só de vez em quando; jogos de celular costumam mirar acima de 20%.</p>
+    <p class="mt-letra"><b>Anúncios por jogador/dia</b> vira a receita por jogador quando o AdSense estiver ligado (${fmtN(ads)} anúncios assistidos no período).</p>`;
+}
+function desenharContas(D) {
+  const el = $m('mt-contas');
+  const login = ev(D, 'login'), convite = ev(D, 'convite_login'), nuvem = ev(D, 'nuvem_escolha');
+  const ativos = D.ativos ? D.ativos.v : 0;
+  el.innerHTML = `<div class="mt-duo"><div><small>Entraram numa conta</small><p class="mt-num">${fmtN(login.u)}</p></div>
+      <div><small>Dos jogadores do período</small><p class="mt-num">${ativos ? Math.min(100, pct(login.u, ativos)) + '%' : '–'}</p></div></div>
+    <p class="mt-letra">📨 Responderam ao convite para criar conta: <b>${fmtN(convite.u)}</b><br>
+      ☁️ Escolheram entre o jogo do aparelho e o da conta: <b>${fmtN(nuvem.u)}</b>${D.fb ? `<br>🏆 Contas no ranking (total): <b>${fmtN(D.fb.ranking)}</b>` : ''}</p>
+    <p class="mt-letra">Ter conta guarda o jogo na nuvem e libera ranking, visitas e invasões.</p>`;
+}
+function desenharEvento(D) {
+  const el = $m('mt-evento'), E = EVENTO_ATUAL;
+  $m('mt-evento-titulo').textContent = `🎄 ${E.nome}`;
+  if (!D.natal) { el.innerHTML = vazio('Não deu para ler o placar do evento agora.'); return; }
+  const n = D.natal.length;
+  if (!n) { el.innerHTML = vazio('Ninguém no placar ainda.'); return; }
+  const media = D.natal.reduce((s, v) => s + v, 0) / n;
+  el.innerHTML = `<div class="mt-duo"><div><small>No placar</small><p class="mt-num">${fmtN(n)}${n >= 1000 ? '+' : ''}</p></div>
+      <div><small>Média de ${E.moeda}</small><p class="mt-num">${fmtN(media)}</p></div>
+      <div><small>Maior</small><p class="mt-num">${fmtN(D.natal[0])}</p></div></div>
+    ${barras(E.marcos.map(([pts, nome]) => [`${nome} (${pts})`, D.natal.filter(v => v >= pts).length]), { cor: '#e84a5f', rotulo: k => esc(k) })}
+    <p class="mt-letra">Quantos chegaram a cada prêmio. Só entra no placar quem tem conta. O evento termina em ${E.fim}.</p>`;
 }
 
 // ---------- TV do escritório ----------

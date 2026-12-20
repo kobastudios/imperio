@@ -57,6 +57,8 @@ function mostrarBonusDiario() {
     estado.dinheiro += total;
     if (ultimoDia) { estado.energia = 100; estado.reputacao = Math.min(100, estado.reputacao + 3); }
     registrar(`🎁 Bônus diário (dia ${dia} da sequência): ${fmt(total)}${mult > 1 ? ' (dobrado)' : ''}.`);
+    // v2.17: o dia da sequência vai no nome do evento (o painel conta sem precisar registrar campo no Analytics)
+    if (typeof evento === 'function') evento(`bonus_dia_${dia}`, mult > 1 ? { premio: 'dobro' } : {});
     som(ultimoDia ? 'festa' : 'moeda');
     if (ultimoDia && typeof confete === 'function') confete(90, 2600);
     salvar(); fecharOverlay(); render();

@@ -189,3 +189,6 @@ body.corpo-tv { background: #1d1424; color: #fff5e1; overflow: hidden; cursor: n
 /* v2.15: cartão do contador próprio: números à esquerda, plataformas e explicação à direita */
 .mt-cont { display: grid; gap: 1.2rem; }
 @media (min-width: 900px) { .mt-cont { grid-template-columns: 3fr 2fr; } }
+/* v2.17: tabela de números (primeiros minutos): colunas de número alinhadas à direita */
+.mt-num-tab th:not(:first-child), .mt-num-tab td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+.mt-num-tab td small { color: var(--tinta-2); }

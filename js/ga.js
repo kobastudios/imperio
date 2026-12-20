@@ -162,6 +162,14 @@ const GA = (() => {
     });
     return out;
   }
+  // v2.17: placar de um evento sazonal (pontos de cada participante, maior primeiro; até 1000)
+  async function placarEvento(id) {
+    const r = await fetch(`${DOCS()}/eventos/${encodeURIComponent(id)}:runQuery?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery: { from: [{ collectionId: 'placar' }], orderBy: [{ field: { fieldPath: 'pontos' }, direction: 'DESCENDING' }], limit: 1000 } }) });
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json();
+    return (Array.isArray(j) ? j : []).filter(l => l.document).map(l => { const p = (l.document.fields || {}).pontos; return p ? +(p.integerValue ?? p.doubleValue ?? 0) : 0; });
+  }
   const temporada = () => { const d = new Date(); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };
   async function firebase() {
     const [ranking, temp, pvp, escritorios, top] = await Promise.all([
@@ -179,5 +187,5 @@ const GA = (() => {
   const diaGA = n => diaISO(n).replace(/-/g, '');
   const rotuloDia = ga => `${+ga.slice(6, 8)}/${+ga.slice(4, 6)}`;
 
-  return { PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, contagem, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
+  return { PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, contagem, placarEvento, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
 })();
