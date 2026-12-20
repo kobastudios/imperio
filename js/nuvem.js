@@ -154,7 +154,7 @@ function usarJogoDaNuvem(novo) {
 
 // ---------- quando enviar ----------
 setInterval(() => { if (!document.hidden) enviarNuvem(false); }, 30000);   // confere a cada 30 s; só envia se passou do intervalo e mudou
-document.addEventListener('visibilitychange', () => { if (document.hidden) { salvar(); enviarNuvem(true); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (emJogo()) salvar(); enviarNuvem(true); } });   // v2.07: na tela inicial não grava (criava um jogo vazio e aparecia "Continuar" para quem nunca jogou)
 window.addEventListener('pagehide', () => { enviarNuvem(true); });
 // ao abrir o jogo já logado (depois da volta do Google/link, que chamam aoEntrarNaConta por conta própria)
 window.addEventListener('load', () => setTimeout(aoEntrarNaConta, 2500), { once: true });

@@ -306,7 +306,7 @@ async function verificarLinkLogin() {
   const codigo = q.get('oobCode');
   // v1.35: o link abriu num navegador sem o jogo salvo (app do Gmail, Safari fora do app instalado...).
   // Se entrasse aqui, o código seria gasto num lugar onde a pessoa não joga: melhor mandar colar no jogo.
-  const temJogo = (() => { try { return !!localStorage.getItem(SAVE_KEY); } catch (e) { return false; } })();
+  const temJogo = temJogoSalvo();
   if (!temJogo && !rk.pendente) {
     abrirOverlay(`
       <div class="card card-ranking">

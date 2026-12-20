@@ -80,7 +80,7 @@ const Estatisticas = (() => {
   function pedirTermos() {
     if (termosAceitos() || document.querySelector('.overlay-estat')) return;
     // v2.05: jogador novo que aceita já começa a jogar (antes caía na tela inicial e precisava achar "Novo jogo")
-    const novato = () => naTitulo && !localStorage.getItem(SAVE_KEY) && !/metricas|vitrine|tv=1/.test(location.href);
+    const novato = () => naTitulo && !temJogoSalvo() && !/metricas|vitrine|tv=1/.test(location.href);
     const temConta = novato() && typeof googleAtivo === 'function' && googleAtivo() && !logado();
     const el = document.createElement('div');
     el.className = 'overlay overlay-estat';

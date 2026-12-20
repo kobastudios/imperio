@@ -81,6 +81,9 @@ function salvar() {
   try { localStorage.setItem(SAVE_KEY, JSON.stringify(estado)); } catch (e) {}
 }
 
+// v2.07: existe jogo de verdade? (salvamento parado na história, sem nome, não conta)
+const temJogoSalvo = () => { const s = carregar(); return !!s && s.etapa !== 'historia'; };
+
 let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
@@ -496,7 +499,7 @@ function telaTitulo() {
   naTitulo = true;
   Iso.set({ escuro: 0.12, orbita: true });
   render();
-  const salvo = carregar();
+  const salvo = temJogoSalvo() ? carregar() : null;
   const resumo = salvo && salvo.etapa === 'jogo'
     ? `<div class="home-save"><strong>${Fundador.ativo() ? '<span class="selo-fundador" title="Fundador(a)">👑</span> ' : ''}${esc(salvo.empresa && salvo.empresa.nome || salvo.nome)}</strong>
         <small>Dia ${salvo.dia} · ${fmt(salvo.dinheiro)} · ⭐ ${Math.floor(salvo.reputacao)} · ${(DIFICULDADES[salvo.dificuldade] || DIFICULDADES.normal).icone} ${(DIFICULDADES[salvo.dificuldade] || DIFICULDADES.normal).nome}</small></div>` : '';
