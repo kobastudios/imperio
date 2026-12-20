@@ -144,13 +144,14 @@ async function enviarPontuacao() {
   const p = minhaPontuacao(), fields = {};
   Object.entries(p).forEach(([k, v]) => { fields[k] = campo(v); });
   fields.pontos = { doubleValue: p.pontos };   // sempre número com vírgula: patrimônio pode passar de bilhões
-  fields.atualizado = { timestampValue: new Date().toISOString() };
   fields.crescimento = { doubleValue: p.crescimento };
-  try { await chamar(`${URL_DOCS()}/ranking/${rk.uid}`, { fields }, { metodo: 'PATCH', headers: { Authorization: `Bearer ${await tokenValido()}` } }); }
+  // v2.16: "atualizado" com a hora do servidor (relógio do aparelho errado ou mexido não distorce mais o ranking)
+  const gravar = f => commitar([{ update: { name: nomeDoc(`ranking/${rk.uid}`), fields: f }, updateTransforms: agoraServidor(['atualizado']) }]);
+  try { await gravar(fields); }
   catch (e) {   // regras antigas no Firebase (sem temporada): manda só o ranking geral
     if (!/PERMISSION/i.test(String(e.message))) throw e;
     delete fields.temporada; delete fields.crescimento;
-    await chamar(`${URL_DOCS()}/ranking/${rk.uid}`, { fields }, { metodo: 'PATCH', headers: { Authorization: `Bearer ${await tokenValido()}` } });
+    await gravar(fields);
   }
   if (typeof publicarEscritorio === 'function') publicarEscritorio().catch(() => {});   // v1.39: planta para as visitas
   rk.rkDia = Math.max(rk.rkDia || 0, p.dia);

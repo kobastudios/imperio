@@ -179,9 +179,9 @@ async function enviarPlacarEvento(e, forcar) {
   const fields = {
     apelido: { stringValue: rk.apelido }, pontos: { integerValue: String(Math.floor(ev.pts)) },
     icone: { stringValue: seg ? seg.icone : '🏁' }, nivel: { integerValue: String(estado.metas ? estado.metas.nivel : 0) },
-    atualizado: { timestampValue: new Date().toISOString() },
   };
-  await chamar(urlPlacar(e, rk.uid), { fields }, { metodo: 'PATCH', headers: { Authorization: `Bearer ${await tokenValido()}` } });
+  // v2.16: "atualizado" com a hora do servidor
+  await commitar([{ update: { name: nomeDoc(`eventos/${e.id}/placar/${rk.uid}`), fields }, updateTransforms: agoraServidor(['atualizado']) }]);
   ev.enviado = ev.pts; salvarConta();
   return true;
 }

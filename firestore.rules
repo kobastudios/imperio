@@ -20,7 +20,7 @@ service cloud.firestore {
         && request.resource.data.icone is string && request.resource.data.icone.size() <= 8
         && request.resource.data.dificuldade is string && request.resource.data.dificuldade.size() <= 12
         && request.resource.data.dia is int
-        && request.resource.data.atualizado is timestamp
+        && horaCerta(request.resource.data.atualizado)
         // temporada mensal: só a do mês atual (pelo relógio do servidor, não do aparelho)
         && (!('temporada' in request.resource.data)
           || request.resource.data.temporada == request.time.year() * 100 + request.time.month())
@@ -166,8 +166,10 @@ service cloud.firestore {
     function dataDe(t) {
       return string(t.year() * 10000 + t.month() * 100 + t.day());
     }
+    // v2.16: teto de 200 mil por campo por dia: limita quem tentar inflar os totais mandando pedidos repetidos
     function somaUm(k) {
       return request.resource.data.get(k, 0) is int
+        && request.resource.data.get(k, 0) <= 200000
         && request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)) >= 0
         && request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)) <= 1;
     }
@@ -250,6 +252,11 @@ service cloud.firestore {
     function eventoNoAr(evento) {
       return (evento == 'natal2026' && request.time < timestamp.date(2026, 12, 27) + duration.value(3, 'h'));
     }
+    // v2.16: o "atualizado" do ranking e do placar tem que ser a hora do servidor (o jogo pede assim desde a v2.16);
+    // aceita 5 minutos de folga para versões antigas do jogo, que ainda mandam a hora do aparelho
+    function horaCerta(t) {
+      return t is timestamp && t > request.time - duration.value(5, 'm') && t < request.time + duration.value(5, 'm');
+    }
     match /eventos/{evento}/placar/{uid} {
       allow read: if true;
       allow delete: if request.auth != null && request.auth.uid == uid;
@@ -260,7 +267,7 @@ service cloud.firestore {
         && request.resource.data.pontos is int && request.resource.data.pontos >= 0 && request.resource.data.pontos <= 2000
         && request.resource.data.icone is string && request.resource.data.icone.size() <= 8
         && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
-        && request.resource.data.atualizado is timestamp
+        && horaCerta(request.resource.data.atualizado)
         // os pontos só sobem
         && (resource == null || request.resource.data.pontos >= resource.data.pontos);
     }
