@@ -38,6 +38,15 @@ const gastoEnergiaDia = () => Math.max(2, 7 - 2 * equipe().length);
 function postosEquipe() { return postosDetalhados().map(p => p.tile); }
 // v1.29: cada um fica primeiro ao lado de um móvel que precisa de operador (olhando para ele);
 // quem sobrar ajuda nos outros quadrados de atendimento
+const MOVEIS_COM_TELA = ['estacao', 'estacaoDev', 'mesaCriacao'];
+// 1 se o quadrado fica na frente do teclado; 0 nos outros lados
+function ladoDaTela(m, tile) {
+  if (!MOVEIS_COM_TELA.includes(m.tipo)) return 0;
+  const def = defMovel(m.tipo), w = def.w || 1, d = def.d || 1;
+  const c = localParaMundo(m.x, m.y, m.rot, w, d, w / 2, d / 2), f = localParaMundo(m.x, m.y, m.rot, w, d, w / 2, d + 0.5);
+  const fx = f[0] - c[0], fy = f[1] - c[1];
+  return ((tile[0] + 0.5 - c[0]) * fx + (tile[1] + 0.5 - c[1]) * fy) / Math.hypot(fx, fy) > 0.5 ? 1 : 0;
+}
 function postosDetalhados() {
   if (!estado.segmento) return [];
   const base = tilesAtendimentoBase(), total = equipe().length + freelasHoje();   // freelancers do dia também ocupam um posto
@@ -53,7 +62,9 @@ function postosDetalhados() {
   const tileUnico = a => unicos.find(u => u[0] === a.tile[0] && u[1] === a.tile[1]);
   for (const m of moveisEmOperacao().operados) {
     if (postos.length >= total) break;
-    const op = base.filter(a => a.movel === m).map(a => ({ tile: tileUnico(a), centro: a.centro })).find(a => cabe(a.tile));
+    // v2.09: em mesa com computador, senta do lado do teclado (antes podia ficar de costas para a tela)
+    const op = base.filter(a => a.movel === m).map(a => ({ tile: tileUnico(a), centro: a.centro }))
+      .sort((a, b) => ladoDaTela(m, b.tile) - ladoDaTela(m, a.tile)).find(a => cabe(a.tile));
     if (op) postos.push(op);
   }
   for (const t of unicos) {
@@ -240,6 +251,18 @@ let confirmando = null;
 let funcAberto = null;   // v2.03: no celular, só o cartão tocado mostra os botões de ação
 
 let numerosEqAbertos = false;
+// v2.09: cor do uniforme da equipe (antes saía do nome da empresa, sem escolha)
+const CORES_UNIFORME = ['#2b4c7e', '#1f8a9e', '#2fb36d', '#7b4fd6', '#d9578f', '#e84a5f', '#c0392b', '#ff9f1c', '#f2c12e', '#3d4a5c', '#26282c', '#f4f1ea'];
+function htmlUniforme() {
+  const atual = estado.empresa.uniforme || null, auto = corDaMarca(estado.empresa.nome || estado.nome || '');
+  return `<div class="uniforme-eq">
+    <h4>👕 Uniforme da equipe</h4>
+    <div class="uniforme-cores">
+      <button class="uni-cor ${!atual ? 'ativo' : ''}" data-uniforme="" style="background:${auto}" title="Cor da marca">A</button>
+      ${CORES_UNIFORME.map(c => `<button class="uni-cor ${atual === c ? 'ativo' : ''}" data-uniforme="${c}" style="background:${c}" aria-label="Uniforme nesta cor"></button>`).join('')}
+    </div>
+  </div>`;
+}
 function abrirEquipe(manterConfirmacao = false) {
   if (!emJogo() || !estado.segmento) return;
   if (!manterConfirmacao) confirmando = null;
@@ -314,6 +337,7 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>
       <button class="btn-link ver-numeros" id="ver-numeros-eq">${numerosEqAbertos ? 'Esconder os números' : 'Ver todos os números'}</button>
       ${htmlCaixa()}
+      ${htmlUniforme()}
       ${equipe().length ? `<h4 id="eq-time">Sua equipe</h4><div class="lista-func">${cards}</div>`
         : '<div class="aviso aviso-info" id="eq-time">💡 Sozinho você tem um limite de atendimento e se cansa todo dia. Cada funcionário aumenta a capacidade e poupa sua energia.</div>'}
       <span id="eq-bem"></span>${htmlBemEstar()}
@@ -331,6 +355,11 @@ function abrirEquipe(manterConfirmacao = false) {
 
   $('fechar-eq').onclick = fecharOverlay;
   $('anunciar').onclick = anunciarVaga;
+  ui.overlay.querySelectorAll('[data-uniforme]').forEach(b => b.onclick = () => {
+    estado.empresa.uniforme = b.dataset.uniforme || null;
+    salvar(); render(); abrirEquipe();
+    toast('Uniforme trocado! Veja a equipe na sala.', '👕');
+  });
   // v2.08: no celular a tela é comprida; os atalhos levam direto a cada parte
   ui.overlay.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const alvo = $(b.dataset.ir); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
   $('ver-numeros-eq').onclick = () => { numerosEqAbertos = !numerosEqAbertos; ui.overlay.querySelector('.detalhe-numeros').classList.toggle('aberto', numerosEqAbertos); $('ver-numeros-eq').textContent = numerosEqAbertos ? 'Esconder os números' : 'Ver todos os números'; };

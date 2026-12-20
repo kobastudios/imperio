@@ -572,3 +572,9 @@ body.noite { background:
   .ver-numeros { display: block; margin: 0 auto .6rem; min-height: 40px; }
   #eq-time, #eq-bem, #eq-cand { scroll-margin-top: 3.6rem; }
 }
+/* v2.09: escolher a cor do uniforme */
+.uniforme-eq { margin: .8rem 0; }
+.uniforme-eq h4 { margin: 0 0 .4rem; }
+.uniforme-cores { display: flex; flex-wrap: wrap; gap: .45rem; }
+.uni-cor { width: 40px; height: 40px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--traco); cursor: pointer; color: #fff; font-weight: 800; font-family: var(--fonte); text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+.uni-cor.ativo { box-shadow: 0 0 0 3px var(--laranja, #ff8a1f), 0 0 0 5px var(--traco); transform: scale(1.08); }

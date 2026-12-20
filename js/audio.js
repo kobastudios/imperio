@@ -27,8 +27,9 @@ const Som = (() => {
   function volumes() {
     if (!ac) return;
     const agora = ac.currentTime;
-    busEfeitos.gain.setTargetAtTime(cfg.efeitos * 0.9, agora, 0.05);
-    busMusica.gain.setTargetAtTime(cfg.musica * 0.55, agora, 0.3);
+    const k = cfg.mudo ? 0 : 1;   // v2.09: "sem som" no menu silencia tudo de uma vez
+    busEfeitos.gain.setTargetAtTime(cfg.efeitos * 0.9 * k, agora, 0.05);
+    busMusica.gain.setTargetAtTime(cfg.musica * 0.55 * k, agora, 0.3);
   }
 
   // ---------- blocos ----------
@@ -91,7 +92,7 @@ const Som = (() => {
   const RESPIRO = { passo: 0.11, caixa: 0.12, moeda: 0.08, porta: 0.5, notificacao: 0.3, clique: 0.03 };
 
   function tocar(nome) {
-    if (!ac || ac.state !== 'running' || cfg.efeitos <= 0 || !EFEITOS[nome]) return;
+    if (!ac || ac.state !== 'running' || cfg.mudo || cfg.efeitos <= 0 || !EFEITOS[nome]) return;
     const agora = ac.currentTime;
     if (agora - (ultimo[nome] || -9) < (RESPIRO[nome] || 0.05)) return;
     ultimo[nome] = agora;
@@ -112,7 +113,7 @@ const Som = (() => {
     timerMus = setInterval(agendar, 120);
   }
   function agendar() {
-    if (!ac || ac.state !== 'running' || cfg.musica <= 0) { if (ac) proximo = ac.currentTime + 0.2; return; }
+    if (!ac || ac.state !== 'running' || cfg.mudo || cfg.musica <= 0) { if (ac) proximo = ac.currentTime + 0.2; return; }
     while (proximo < ac.currentTime + 0.5) { colcheia(passoMus, proximo); passoMus++; proximo += TEMPO / 2; }
   }
   function colcheia(i, t) {

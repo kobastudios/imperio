@@ -169,7 +169,9 @@ function render() {
       return { x: m.x + w / 2, y: m.y + d / 2 };
     }) : [],
     letreiro: jogando && temMelhoria('letreiro') ? (estado.empresa.nome || estado.nome) : '',
-    corMarca: jogando ? corDaMarca(estado.empresa.nome || estado.nome || '') : null,   // v1.94: uniforme da equipe
+    corMarca: jogando ? (estado.empresa.uniforme || corDaMarca(estado.empresa.nome || estado.nome || '')) : null,   // v1.94: uniforme da equipe (v2.09: dá para escolher)
+    voceFica: !!estado.voceFica,
+    uniformeEscolhido: jogando && !!estado.empresa.uniforme,
     cartaz: jogando && mkt().ativas.length ? defCampanha(mkt().ativas[0].id).icone : '',
     alertas: jogando ? alertasNaSala() : [],
     poca: jogando && temMod('cano'),
@@ -608,6 +610,13 @@ function aoClicar(id, x, y) {
   if (/^f\d+$/.test(id)) return abrirEquipe();
   if (id === 'notebook') return abrirNotebook();
   if (id === 'celular') return abrirCelular();
+  if (id === 'voce') {   // v2.09: tocar em você: senta e fica na mesa / levanta e circula
+    estado.voceFica = !estado.voceFica;
+    if (estado.voceFica) { Iso.voceSentar(); toast('Indo para a mesa trabalhar. Toque de novo para levantar.', '💻'); }
+    else { Iso.voceLevantar(); toast('Dando uma volta pela sala. Toque de novo para sentar.', '🚶'); }
+    render(); salvar();
+    return;
+  }
   if (FALAS_OBJETOS[id]) {
     falar([{ quem: estado.nome, retrato: id === 'voce' ? '😤' : '🤔', texto: FALAS_OBJETOS[id] }]);
   }
@@ -615,7 +624,7 @@ function aoClicar(id, x, y) {
 
 function aoPassar(id, x, y) {
   if (!id || !emJogo() || ocupado()) { ui.tooltip.classList.add('oculto'); return; }
-  let texto = id === 'voce' ? estado.nome : ROTULOS_OBJETOS[id];
+  let texto = id === 'voce' ? `${estado.nome} · toque para ${estado.voceFica ? 'levantar' : 'sentar na mesa'}` : ROTULOS_OBJETOS[id];
   if (id === 'porta') texto = obraAberta ? 'Porta de entrada — clique para mudar de lugar' : 'Porta de entrada';
   if (/^m\d+$/.test(id)) {
     const m = estado.moveis[+id.slice(1)];
@@ -911,6 +920,7 @@ function abrirMenu() {
         <button class="btn btn-primario" id="m-voltar">Voltar ao jogo</button>
         <button class="btn" id="m-ranking">🏆 Ranking${rankingLiberado() ? "" : ` <small>🔒 nível ${RANKING_NIVEL}</small>`}</button>
         <button class="btn" id="m-personagem">✏️ Editar personagem</button>
+        <button class="btn" id="m-som">${cfg.mudo ? '🔊 Ligar o som' : '🔇 Desligar o som'}</button>
         <button class="btn" id="m-config">⚙️ Configurações</button>
         <button class="btn btn-fundador" id="m-fundador">👑 Pacote Fundador</button>
         <button class="btn" id="m-sobre">ℹ️ Sobre o jogo</button>
@@ -921,6 +931,11 @@ function abrirMenu() {
   $('m-voltar').onclick = fecharOverlay;
   $('m-ranking').onclick = () => abrirRanking(abrirMenu);
   $('m-config').onclick = () => abrirConfiguracoes();
+  $('m-som').onclick = () => {   // v2.09: testadores não achavam como tirar a música (ficava só em Configurações)
+    cfg.mudo = !cfg.mudo; salvarCfg(); aplicarVolumes();
+    $('m-som').textContent = cfg.mudo ? '🔊 Ligar o som' : '🔇 Desligar o som';
+    if (!cfg.mudo) som('clique');
+  };
   $('m-sobre').onclick = () => abrirSobre(abrirMenu);
   $('m-fundador').onclick = () => abrirFundador(abrirMenu);
   $('m-home').onclick = () => { salvar(); telaTitulo(); };

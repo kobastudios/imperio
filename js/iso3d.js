@@ -4417,9 +4417,11 @@ const Iso3D = (() => {
       const esc = CLARO && f.escritorio;   // escritório: roupa colorida e, em parte do time, fone de ouvido
       const uni = (CLARO && UNIFORMES[f.ramo]) || {};   // v1.49: uniforme do ramo (freela mantém o colete laranja)
       // v1.94: sem uniforme do ramo, a equipe veste a cor da marca (cada empresa tem a sua); freela mantém o colete
-      const marca = !f.freela && !uni.camisa && CLARO && st.corMarca;
-      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: (!f.freela && uni.camisa) || marca || f.camisa, calca: uni.calca || CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[(h >> 2) % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06,
-        altura: 0.94 + ((h >> 5) % 5) * 0.03, barba: BARBAS_EQ[(h >> 7) % BARBAS_EQ.length], roupa: marca ? ['camiseta', 'social', 'camiseta', 'moletom'][(h >> 9) % 4] : undefined, logo: !!marca,
+      // v2.09: cor escolhida pelo jogador vale também nos ramos com uniforme próprio (o formato da roupa do ramo continua)
+      const escolhida = !f.freela && CLARO && st.uniformeEscolhido && st.corMarca;
+      const marca = escolhida || (!f.freela && !uni.camisa && CLARO && st.corMarca);
+      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: escolhida || (!f.freela && uni.camisa) || marca || f.camisa, calca: uni.calca || CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[(h >> 2) % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06,
+        altura: 0.94 + ((h >> 5) % 5) * 0.03, barba: BARBAS_EQ[(h >> 7) % BARBAS_EQ.length], roupa: marca && !uni.camisa ? ['camiseta', 'social', 'camiseta', 'moletom'][(h >> 9) % 4] : undefined, logo: !!marca,
         avental: uni.avental !== undefined ? uni.avental : !esc, crachaCor: '#ff9f1c', regata: uni.regata, toalha: uni.toalha, touca: uni.touca, bone: uni.bone, oculosProtecao: uni.oculosProtecao,
         extra: (uni.fones || (esc && h % 3 !== 0)) ? 'fones' : null, corExtra: '#2b2f36' });
       m.g.position.set(f.x + 0.5, 0, f.y + 0.5);
@@ -4607,9 +4609,12 @@ const Iso3D = (() => {
     if (!v.pts) {
       v.espera -= dt;
       if (v.espera <= 0 && cb.caminho && !st.construcao && st.interativo) {
-        v.espera = (cadeiraCasa ? 12 : 5) + Math.random() * 7;   // sentado, demora mais para levantar
+        // v2.09: tocando no personagem, ele fica na mesa trabalhando (ou levanta e circula)
+        const ficar = st.voceFica && !v.forcaVolta, passear = v.forcaVolta;
+        v.forcaVolta = false;
+        v.espera = ficar ? 1.5 : (cadeiraCasa ? 12 : 5) + Math.random() * 7;   // sentado, demora mais para levantar
         // na maior parte do tempo volta para perto da mesa; às vezes dá uma volta pela sala
-        const destino = Math.random() < 0.45 ? [Math.floor(CASA_VOCE[0]), Math.floor(CASA_VOCE[1])]
+        const destino = ficar || (!passear && Math.random() < 0.45) ? [Math.floor(CASA_VOCE[0]), Math.floor(CASA_VOCE[1])]
           : [1 + Math.floor(Math.random() * (W - 2)), 1 + Math.floor(Math.random() * (D - 2))];
         const rota = cb.caminho([Math.floor(v.x), Math.floor(v.y)], destino);
         if (rota && rota.length > 1) {
@@ -4938,7 +4943,7 @@ const Iso3D = (() => {
 
     if (sujo) { reconstruir(); destacado = null; }
     else if (moveisSujos) { atualizarMoveis(); destacado = null; }   // v1.96: só os móveis que mudaram
-    const sigEq = st.construcao ? assinaturaEquipe : JSON.stringify(st.funcionarios) + (st.corMarca || '');
+    const sigEq = st.construcao ? assinaturaEquipe : JSON.stringify(st.funcionarios) + (st.corMarca || '') + (st.uniformeEscolhido ? '!' : '');
     if (sigEq !== assinaturaEquipe) { assinaturaEquipe = sigEq; reconstruirEquipe(); destacado = null; }
     grupoEquipe.visible = !st.construcao;
     grupoGrade.visible = st.construcao;
@@ -5476,7 +5481,7 @@ const Iso3D = (() => {
   // v2.00: confirma a prévia do toque (botão ✓ do jogo)
   function mostrarPrevia(tile) { previaToque = tile; st.tileHover = tile; cb.previa && cb.previa(tile); }
   const confirmarPrevia = () => { if (!st.fantasma || !previaToque || !cb.colocar) return false; const [x, y] = previaToque; previaToque = null; cb.colocar(x, y); return true; };
-  return { init, set, retrato, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  return { init, set, retrato, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, voceLevantar: () => { vocePos.espera = 0; vocePos.forcaVolta = true; }, voceSentar: () => { vocePos.espera = 0; }, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D
