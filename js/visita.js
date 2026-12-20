@@ -160,7 +160,7 @@ function motivoSaque() {
   if (!pvp().ativo || !podeUsarPvp()) return 'Entre nas invasões (🌎 Império › 🦹 Invasões) para saquear';
   if (!a) return `${v.apelido} não participa das invasões`;
   if (jaSaqueeiHoje(v.uid)) return `Você já tentou saquear ${v.apelido} hoje`;
-  if (protegido(a)) return `${v.apelido} está protegido(a) por ${horas(a.protegidoAte - Date.now())}`;
+  if (protegido(a)) return `${v.apelido} está sob proteção por ${horas(a.protegidoAte - Date.now())}`;
   const espera = proximaInvasao() - Date.now();
   if (espera > 0) return `Sua próxima invasão é em ${horas(espera)}`;
   return '';

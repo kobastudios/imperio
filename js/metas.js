@@ -202,7 +202,7 @@ function mostrarTelaFinal() {
       ${htmlPremio(50, 'Prêmio do império')}
       <div class="detalhe-numeros">${linhasTrajetoria().map(([i, r, v]) => `<div><small>${i} ${r}</small><strong>${v}</strong></div>`).join('')}</div>
       <div class="acoes">
-        <button class="btn btn-primario" id="final-livre">Continuar crescendo 🚀</button>
+        <button class="btn btn-primario" id="final-livre">Continuar crescendo</button>
       </div>
     </div>`);
   $('final-livre').onclick = () => {

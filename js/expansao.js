@@ -239,7 +239,7 @@ function abrirExpansao(manterConfirmacao = false) {
       <h4>🗺️ Filiais pela cidade</h4>
       ${requisitosOk(FILIAL_CONFIG.req) ? '' : `<div class="aviso aviso-info">Para abrir a primeira filial você precisa provar que o negócio funciona:<ul class="req-lista">${lista(reqFilial)}</ul></div>`}
       <div class="grade-filiais">${bairros}</div>
-      <p class="sub-card rodape-eq">Cada filial é tocada por um(a) gerente: o resultado depende do faturamento da matriz, da reputação da marca, do bairro e da habilidade de quem gerencia. Leva uns 3 meses para conquistar a clientela. O lucro (ou prejuízo) entra no fechamento do mês. Cada filial também deixa a marca mais conhecida: +${Math.round(FILIAL_CONFIG.marcaPorFilial * 100)}% de procura na matriz.</p>
+      <p class="sub-card rodape-eq">Cada filial tem gerência própria: o resultado depende do faturamento da matriz, da reputação da marca, do bairro e da habilidade de quem gerencia. Leva uns 3 meses para conquistar a clientela. O lucro (ou prejuízo) entra no fechamento do mês. Cada filial também deixa a marca mais conhecida: +${Math.round(FILIAL_CONFIG.marcaPorFilial * 100)}% de procura na matriz.</p>
     </div>`, 'fechavel');
 
   $('fechar-exp').onclick = fecharOverlay;

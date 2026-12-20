@@ -136,9 +136,9 @@ const EVENTOS = [
     texto: ({ def }) => `${def.icone} ${def.nome} parou de funcionar no meio do expediente.`,
     escolhas: ({ i, def, cap, reparo }) => [
       { rotulo: 'Chamar o técnico com urgência', dica: `${fmt(reparo)} · volta a funcionar hoje`, custo: reparo,
-        fazer: () => { pagar(reparo); return `${def.nome} consertado(a) na hora.`; } },
-      { rotulo: 'Esperar a assistência da garantia', dica: 'Grátis · fica 4 dias parado(a)',
-        fazer: () => { addMod({ id: 'quebrou', tipo: 'moveis', valor: cap, dias: 4, rotulo: `${def.nome} parado(a)`, icone: '🔧', alvo: i });
+        fazer: () => { pagar(reparo); return `${def.nome}: conserto feito na hora.`; } },
+      { rotulo: 'Esperar a assistência da garantia', dica: 'Grátis · fica 4 dias sem uso',
+        fazer: () => { addMod({ id: 'quebrou', tipo: 'moveis', valor: cap, dias: 4, rotulo: `${def.nome} em conserto`, icone: '🔧', alvo: i });
           return `O técnico da garantia só vem em 4 dias. Até lá, ${def.nome.toLowerCase()} fica fora de uso.`; } },
     ],
   },

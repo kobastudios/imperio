@@ -121,7 +121,7 @@ function contratarFaxineira() {
   conf().faxineira = { nome, salario: LIMPEZA.faxineira.salario, desde: estado.dia };
   limparTudo();
   stat('contratados');
-  registrar(`${nome} foi contratado(a) para a limpeza.`);
+  registrar(flexDe(nome, `${nome} foi contratado(a) para a limpeza.`));
   toast(`${nome} chegou com balde e vassoura!`, '🧹');
   salvar(); render(); abrirEquipe();
 }
@@ -133,7 +133,7 @@ function dispensarFaxineira() {
   confirmando = null;
   estado.dinheiro -= f.salario;
   conf().faxineira = null;
-  registrar(`${f.nome} foi dispensado(a). Rescisão: ${fmt(f.salario)}.`);
+  registrar(flexDe(f.nome, `${f.nome} foi dispensado(a). Rescisão: ${fmt(f.salario)}.`));
   salvar(); render(); abrirEquipe();
 }
 

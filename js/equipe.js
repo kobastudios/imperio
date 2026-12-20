@@ -271,7 +271,7 @@ function abrirEquipe(manterConfirmacao = false) {
   // v2.02: se a capacidade já passa da procura, o que falta são clientes (não adianta contratar)
   const gargalo = !kitCompleto() ? 'estrutura essencial incompleta'
     : cap.efetiva >= proc * 1.1 ? 'clientes: invista em marketing e reputação'
-    : cap.moveis <= cap.pessoas && cap.parados ? `${cap.parados} móvel(is) sem ninguém operando`
+    : cap.moveis <= cap.pessoas && cap.parados ? `${pl(cap.parados, 'móvel', 'móveis')} sem ninguém operando`
     : cap.moveis <= cap.pessoas ? 'móveis de atendimento' : 'pessoas para atender';
   const corSat = s => s >= 60 ? 'verde' : s >= 30 ? 'laranja' : 'vermelho';
   const chipTraco = t => `<span class="chip-traco" title="${TRACOS[t].desc}">${TRACOS[t].icone} ${TRACOS[t].nome}</span>`;

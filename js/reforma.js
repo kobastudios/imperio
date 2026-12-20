@@ -503,7 +503,7 @@ function lugarSugerido() {
 // v1.30: móvel de trabalho só com gente para operar
 function avisoSemGente(def) {
   som('erro');
-  toast(`Sem ninguém para operar outro(a) ${def.nome.toLowerCase()}: você tem ${pl(limiteMoveisTrabalho(), 'pessoa')} para ${moveisTrabalho()} móvel(is) de trabalho. Contrate em 👥 Equipe primeiro.`, '👤');
+  toast(`Falta gente para operar mais um móvel desses: você tem ${pl(limiteMoveisTrabalho(), 'pessoa')} para ${pl(moveisTrabalho(), 'móvel', 'móveis')} de trabalho. Contrate em 👥 Equipe primeiro.`, '👤');
 }
 
 function girarColocacao() {

@@ -206,7 +206,7 @@ function chegadaCliente() {
   n.totalClientes++;
   indicacaoTraco(res);   // v1.59: consultoria ganha indicações
   if (n.totalClientes === 1) {
-    registrar('Primeiro cliente atendido! 🎉');
+    registrar('Primeiro cliente atendido.');
     toast('Primeiro cliente atendido!', '🥳');
     render();
   }
@@ -653,7 +653,7 @@ function inaugurar() {
   while ((estado.dia - 1) % 7 === 6) estado.dia++;   // ninguém inaugura no domingo
   n.mes.repInicio = estado.reputacao;
   estado.reputacao = Math.min(100, estado.reputacao + 2);
-  registrar(`Inauguração da ${emp.nome}! 🎉`);
+  registrar(`Inauguração da ${emp.nome}.`);
   evento('inaugurar', { ramo: estado.segmento, dia: estado.dia });
   estado.mensagens.push({ de: 'Tio Ernesto', texto: `Parabéns pela inauguração da ${emp.nome}! 🎉 Tô orgulhoso. Vou mandar a família toda aí!` });
   estado.naoLidas++;
@@ -789,14 +789,14 @@ function dicaGestao(perdidos) {
   const cap = capacidade();
   if (perdidos > 0 && mkt().ativas.length) return `📣 Sua campanha está trazendo mais gente do que você consegue atender: ${pl(perdidos, 'cliente')} foram embora. Aumente a capacidade antes da próxima.`;
   if (perdidos > 0 && cap.parados && cap.moveisTotal > cap.moveis && cap.moveis <= cap.pessoas)
-    return `🪑 Você perdeu ${pl(perdidos, 'cliente')} e ${cap.parados} móvel(is) ficaram parados porque não tem ninguém para operar. Contrate em 👥 Equipe ou chame freelancers.`;
+    return `🪑 Você perdeu ${pl(perdidos, 'cliente')} e ${pl(cap.parados, 'móvel', 'móveis')} ${cap.parados === 1 ? 'ficou parado' : 'ficaram parados'} porque não tem ninguém para operar. Contrate em 👥 Equipe ou chame freelancers.`;
   if (perdidos > 0 && equipe().length >= maxEquipe() && cap.moveis >= cap.pessoas)
     return `🏙️ Você perdeu ${pl(perdidos, 'cliente')} e a equipe já está no limite deste ponto. Hora de pensar em 🏙️ Expansão.`;
   if (perdidos > 0 && cap.moveis >= cap.pessoas) return equipe().length
     ? `😓 Você perdeu ${pl(perdidos, 'cliente')}: a equipe atual dá conta de ${Math.floor(cap.pessoas)} por dia. Contrate mais gente ou treine quem já está em 👥 Equipe.`
     : `😓 Você perdeu ${pl(perdidos, 'cliente')}: sozinho você só dá conta de ${cap.solo} por dia. Contrate alguém em 👥 Equipe.`;
   { const u = estado.negocio.historico[estado.negocio.historico.length - 1];   // v1.77
-    if (u && u.complexidade > 8000 && estado.gestao && !ges().diretor) return `🧩 A complexidade de gestão custou ${fmt(u.complexidade)} no último mês. Um(a) Diretor(a) de operações corta 35% disso (👥 Equipe › Gestão e apoio).`; }
+    if (u && u.complexidade > 8000 && estado.gestao && !ges().diretor) return `🧩 A complexidade de gestão custou ${fmt(u.complexidade)} no último mês. Contratar alguém para a diretoria de operações corta 35% disso (👥 Equipe › Gestão e apoio).`; }
   if (equipe().some(f => f.satisfacao < 30)) return '😠 Tem gente insatisfeita na equipe. Um bônus ou aumento evita um pedido de demissão.';
   if (perdidos > 0) return `🛠️ Você perdeu ${pl(perdidos, 'cliente')} por falta de estrutura. Compre mais móveis de atendimento em 🔨 Reforma → Móveis.`;
   if (ambiente() < 0.1) return '🪴 Dica: plantas, luminárias, tapete e sofá deixam o ambiente melhor, atraem mais clientes e aumentam a reputação.';

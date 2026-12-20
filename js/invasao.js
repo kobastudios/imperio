@@ -215,7 +215,7 @@ function htmlInvasoes() {
     <div class="org-card">
       <div class="org-topo"><strong>🛡️ Sua defesa</strong><span>${def}/100</span></div>
       <div class="sat-trilho"><div class="sat-${def >= 60 ? 'verde' : def >= 30 ? 'laranja' : 'vermelho'}" style="width:${def}%"></div></div>
-      <small>Quanto mais defesa, mais difícil para quem tenta te invadir. ${estado.gestao && ges().seguranca ? '💂 Seu segurança conta +30.' : '💂 Um(a) segurança na equipe conta +30.'} Se você estiver jogando na hora, ainda sai na mão com o ladrão. Depois de ser roubado, você fica ${PVP.protecaoH} h protegido.</small>
+      <small>Quanto mais defesa, mais difícil para quem tenta te invadir. ${estado.gestao && ges().seguranca ? '💂 Seu segurança conta +30.' : '💂 Ter segurança na equipe conta +30.'} Se você estiver jogando na hora, ainda sai na mão com o ladrão. Depois de ser roubado, você fica ${PVP.protecaoH} h protegido.</small>
     </div>
     <div class="lista-ben">${defesas}</div>`;
   if (!p.ativo) return `
@@ -227,7 +227,7 @@ function htmlInvasoes() {
 
   const prox = proximaInvasao(), espera = prox - Date.now();
   const alvos = (pvpAlvos || []).map(a => {
-    const max = Math.floor(maximoDe(a) * PVP.planos[pvpPlano].parte), bloqueio = jaSaqueeiHoje(a.id) ? '✔️ já tentou hoje' : protegido(a) ? `🛡️ protegido(a) por ${horas(a.protegidoAte - Date.now())}` : '';
+    const max = Math.floor(maximoDe(a) * PVP.planos[pvpPlano].parte), bloqueio = jaSaqueeiHoje(a.id) ? '✔️ já tentou hoje' : protegido(a) ? `🛡️ sob proteção por ${horas(a.protegidoAte - Date.now())}` : '';
     return `<li class="pvp-alvo">
       <span class="pvp-on ${alvoOnline(a) ? 'sim' : ''}" title="${alvoOnline(a) ? 'Jogando agora: o dono vai sair na mão com você' : 'Fora do jogo'}"></span>
       <span class="rk-nome"><strong>${esc(a.apelido || '?')}</strong><small>Nível ${a.nivel || 0} · caixa ≈${fmt(a.caixa || 0)} · ${rotuloDefesa(a.defesa || 0)}${a.cofre ? ' · 🔐 cofre' : ''}${alvoOnline(a) ? ' · 🥊 na loja agora' : ''}</small></span>
@@ -262,7 +262,7 @@ function ligarInvasoes() {
     try {
       const a = await lerPerfil(b.dataset.pvpRevidar);
       if (!a) { toast('Essa pessoa saiu das invasões. Não dá para revidar.', '🏳️'); return; }
-      if (protegido(a)) { toast(`${a.apelido} está protegido(a) por ${horas(a.protegidoAte - Date.now())}.`, '🛡️'); return; }
+      if (protegido(a)) { toast(`${a.apelido} está sob proteção por ${horas(a.protegidoAte - Date.now())}.`, '🛡️'); return; }
       prepararInvasao(a, true);
     } catch (e) { pvpErro = erroPvp(e); abrirImperio('pvp'); }
   });

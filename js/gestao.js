@@ -148,8 +148,8 @@ EVENTOS.push(
       const def = GESTAO.seguranca, podeContratar = !def.minEquipe || equipe().length >= def.minEquipe;
       return [
         { rotulo: 'Registrar o B.O. e seguir', dica: `−${fmt(c.valor)}`, custo: c.valor,
-          fazer: () => { pagar(c.valor); return `Prejuízo de ${fmt(c.valor)}. Um(a) segurança evitaria isso (👥 Equipe › Gestão e apoio).`; } },
-        ...(podeContratar ? [{ rotulo: 'Contratar um(a) segurança agora', dica: `−${fmt(c.valor)} · ${fmt(def.salario)}/mês daqui em diante`, custo: c.valor,
+          fazer: () => { pagar(c.valor); return `Prejuízo de ${fmt(c.valor)}. Com segurança na equipe, isso não teria acontecido (👥 Equipe › Gestão e apoio).`; } },
+        ...(podeContratar ? [{ rotulo: 'Contratar segurança agora', dica: `−${fmt(c.valor)} · ${fmt(def.salario)}/mês daqui em diante`, custo: c.valor,
           fazer: () => { pagar(c.valor); const nome = novoApoio('seguranca'); return nome ? `Prejuízo de ${fmt(c.valor)}, mas ${nome} já começa amanhã: furto aqui, nunca mais.` : `Prejuízo de ${fmt(c.valor)}.`; } }] : []),
       ];
     },
@@ -167,8 +167,8 @@ function novoApoio(tipo) {
   const nome = livres.length ? sorteia(livres) : `${sorteia(GESTAO.nomes)} ${String.fromCharCode(65 + GESTAO.apoios.indexOf(tipo))}.`;   // v1.35: 8 cargos, o nome não pode acabar
   g[tipo] = { nome, salario: def.salario, desde: estado.dia };
   stat('contratados');
-  registrar(`${nome} foi contratado(a) como ${def.nome}.`);
-  toast(`${nome} chegou: ${def.nome}!`, def.icone);
+  registrar(flexDe(nome, `${nome} foi contratado(a) como ${def.nome[0].toLowerCase() + def.nome.slice(1)}.`));
+  toast(flexDe(nome, `${nome} chegou: ${def.nome}`), def.icone);
   return nome;
 }
 function contratarApoio(tipo) {

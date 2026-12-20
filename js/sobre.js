@@ -17,7 +17,7 @@ function abrirSobre(voltar) {
         <div><small>Aparelho</small><strong>${onde}</strong></div>
         <div><small>Motor</small><strong>${motor}</strong></div>
         ${emJogo() ? `<div><small>Dificuldade</small><strong>${dif().icone} ${dif().nome}</strong></div>` : ''}
-        ${Fundador.ativo() ? '<div><small>Apoio</small><strong>👑 Fundador(a)</strong></div>' : ''}
+        ${Fundador.ativo() ? '<div><small>Apoio</small><strong>👑 ' + flex('Fundador(a)') + '</strong></div>' : ''}
       </div>
       <div class="sobre-atualizacao">
         <p id="sb-status">${pwa && pwa.temAtualizacao() ? '⬆️ Há uma versão nova pronta para instalar.' : 'Veja se há uma versão nova do jogo.'}</p>
