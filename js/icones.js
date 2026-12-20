@@ -1,5 +1,5 @@
 // v1.91: plural de verdade nos textos ("1 cliente", "3 clientes") no lugar de "cliente(s)". Fica no primeiro script: os dados já usam.
-const pl = (n, palavra, plural = palavra + 's') => `${n} ${Number(String(n).replace(/\./g, '').replace(',', '.')) === 1 ? palavra : plural}`;
+const pl = (n, palavra, plural = palavra + 's') => `${n}\u00A0${Number(String(n).replace(/\./g, '').replace(',', '.')) === 1 ? palavra : plural}`;
 
 // =============================================================
 //  ÍCONES (v1.79): um traço só, desenhados para o jogo (24×24).
@@ -145,7 +145,7 @@ function trocarEmojisNo(no) {
   let mudou = false;
   // v2.02: quando o emoji é tudo o que a caixa mostra (ícone de campanha, de item...), ele fica; sumir deixava a caixa vazia
   const soEmoji = !texto.replace(RE_EMOJI, '').trim() && !(pai.textContent.replace(RE_EMOJI, '').trim());
-  const html = escIcone(texto).replace(RE_EMOJI, (e, _a, _b, off) => {
+  let html = escIcone(texto).replace(RE_EMOJI, (e, _a, _b, off) => {
     const noInicio = abreLinha && !escIcone(texto).slice(0, off).trim();
     const nome = EMOJI_ICONE[e] || EMOJI_ICONE[e.replace(/️/g, '')];
     if (nome) { mudou = true; return svgIcone(nome); }
@@ -153,18 +153,31 @@ function trocarEmojisNo(no) {
     return e;
   });
   if (!mudou) return;
+  // v2.13: palavra + ícone + pontuação ("com ♡).") não se separam; sem isso o ícone ia sozinho para a última linha
+  html = html.replace(/([^\s<>]+)[ \u00A0](<svg [^>]*>(?:(?!<\/svg>).)*<\/svg>)([).,!?:;]+)/g, '<span class="ic-cola">$1\u00A0$2$3</span>');
   const span = document.createElement('span');
   span.className = 'ic-txt';
   span.innerHTML = cromo || abreLinha ? html.replace(/^\s+/, '') : html;
   no.replaceWith(span);
 }
+// v2.13: espaços que não quebram. "US$ 1.700" nunca se separa no fim da linha,
+// e o separador "·" fica preso à palavra de antes (a linha nunca começa com "·").
+// Frase com 6+ palavras: as duas últimas ficam juntas quando a última é curta, para não sobrar uma palavra sozinha na linha.
+function colarEspacos(no) {
+  const v = no.nodeValue;
+  if (!v || v.length < 4) return;
+  let n = v;
+  if (n.indexOf('$ ') >= 0 || n.indexOf(' ·') >= 0) n = n.replace(/(US\$|R\$) (?=[\d≈~−-])/g, '$1\u00A0').replace(/ ·(?= )/g, '\u00A0·');
+  if (n.length > 30 && (n.match(/ /g) || []).length >= 5) n = n.replace(/ (\S{1,14}\s*)$/, '\u00A0$1');
+  if (n !== v) no.nodeValue = n;
+}
 function iconizar(raiz) {
-  if (!raiz || raiz.nodeType !== 1) { if (raiz && raiz.nodeType === 3) trocarEmojisNo(raiz); return; }
+  if (!raiz || raiz.nodeType !== 1) { if (raiz && raiz.nodeType === 3) { colarEspacos(raiz); trocarEmojisNo(raiz); } return; }
   if (raiz.closest && raiz.closest(ICONES_FORA)) return;
   const andar = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT);
   const nos = [];
   while (andar.nextNode()) nos.push(andar.currentNode);
-  nos.forEach(trocarEmojisNo);
+  nos.forEach(n => { colarEspacos(n); trocarEmojisNo(n); });
 }
 let pendentesIcone = new Set(), agendadoIcone = false;
 function ligarIcones() {

@@ -308,7 +308,7 @@ function abrirEquipe(manterConfirmacao = false) {
       <div class="func-avatar" style="background:${k.camisa}">${c.icone}</div>
       <div class="func-info">
         <strong>${esc(k.nome)}</strong>
-        <small><span class="estrelas">${estrelas(k.hab)}</span> · atende ≈${num(capFuncionario(k))}/dia</small>
+        <small><span class="estrelas">${estrelas(k.hab)}</span> · atende\u00A0≈${num(capFuncionario(k))}/dia</small>
         ${chipTraco(k.traco)}
       </div>
       <div class="func-salario"><strong>${fmt(k.salario)}</strong><small>por mês</small></div>

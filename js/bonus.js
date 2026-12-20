@@ -30,19 +30,25 @@ const bonusPendente = () => emJogo() && estado.negocio.aberto && (estado.negocio
 function mostrarBonusDiario() {
   if (!bonusPendente() || ocupado() || ausenciaPendente || (typeof obraAberta !== 'undefined' && obraAberta)) return;
   const dia = diaDaSequencia(), valor = valorBonus(dia), ultimoDia = dia === 7;
+  // v2.13: trilha de bolinhas numeradas (feito = ✓, hoje em laranja, 7º dia = presente) e o valor de hoje em destaque
   const caixas = BONUS.mult.map((_, i) => {
     const d = i + 1, cls = d < dia ? 'feito' : d === dia ? 'hoje' : '';
-    return `<div class="bd-dia ${cls}"><small>Dia ${d}</small><span>${d < dia ? '✓' : d === 7 ? '🎁' : '💰'}</span><b>${d === dia ? fmt(valor) : d === 7 ? 'Prêmio' : ''}</b></div>`;
+    return `<li class="bd-dia ${cls}" aria-label="Dia ${d}${d < dia ? ', pego' : d === dia ? ', hoje' : ''}">${d < dia ? '✓' : d === 7 ? '🎁' : d}</li>`;
   }).join('');
+  const amanha = dia < 7 ? valorBonus(dia + 1) : 0;
   abrirOverlay(`
     <div class="card card-bonus">
       <div class="card-emoji">${ultimoDia ? '🎁' : '☀️'}</div>
       <h2>Bônus diário</h2>
-      <p class="sub-card">${dia === 1 ? 'Volte todo dia: o presente cresce a cada dia seguido!' : `${dia} dias seguidos! Não quebre a sequência.`}</p>
-      <div class="bd-trilha">${caixas}</div>
-      <p class="bd-valor">Hoje: <strong class="ok">+${fmt(valor)}</strong>${ultimoDia ? ' <span>+ energia cheia e ⭐ +3</span>' : ''}</p>
+      <p class="sub-card">${dia === 1 ? 'O presente cresce a cada dia seguido.' : ultimoDia ? '7 dias seguidos: hoje é o presente grande.' : `Dia ${dia} de 7 seguidos. Não quebre a sequência.`}</p>
+      <ol class="bd-trilha">${caixas}</ol>
+      <div class="bd-hoje">
+        <small>Hoje você ganha</small>
+        <strong>${fmt(valor)}</strong>
+        <span>${ultimoDia ? 'e ainda: energia cheia e reputação +3' : `Amanhã, se voltar: ≈ ${fmt(amanha)}`}</span>
+      </div>
       <div class="premio-caixa" id="bd-premio"></div>
-      <div class="acoes"><button class="btn btn-primario" id="bd-ok">💰 Pegar</button></div>
+      <div class="acoes coluna"><button class="btn btn-primario" id="bd-ok">Pegar ${fmt(valor)}</button></div>
     </div>`, '');
   const coletar = (mult = 1) => {
     if (estado.bonusDiario.ultimo === hojeTexto()) return;   // nada de pegar duas vezes

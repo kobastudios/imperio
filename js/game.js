@@ -95,7 +95,7 @@ let naTitulo = true;
 let filtros = { ordem: 'padrao', cabeNoCaixa: false };
 
 // ---------- Utilidades ----------
-const fmt = n => `${CONFIG.moeda} ${Math.round(n).toLocaleString('pt-BR')}`;
+const fmt = n => `${CONFIG.moeda}\u00A0${Math.round(n).toLocaleString('pt-BR')}`;   // v2.13: espaço que não quebra
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GRAUS = ['muito baixo', 'baixo', 'médio', 'alto', 'muito alto'];
 const barra = (n, tipo) => `<span class="nota nota-${tipo}" title="${n} de 5"><span class="nota-pts">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span><em>${GRAUS[n - 1] || ''}</em></span>`;

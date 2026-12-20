@@ -615,12 +615,55 @@ h3 { font-size: 1rem; }
 }
 .selo-titulo, .evento-selo, .rec { letter-spacing: .06em; }
 .objetivos summary { font-family: var(--fonte); font-weight: 800; letter-spacing: 0; }
-/* bônus diário: o valor quebra em duas linhas ("US$" / "310") em vez de vazar da casinha */
-.bd-dia b { white-space: normal; text-align: center; line-height: 1.05; }
-/* no celular estreito o valor de cada casinha não cabe; o de hoje já aparece logo abaixo ("Hoje: +US$ ...") e o presente do 7º dia tem o ícone */
-@media (max-width: 400px) { .bd-dia b { display: none; } }
 @media (max-width: 380px) { .atalhos-eq { gap: .3rem; } .atalhos-eq .atalho { padding: 0 .25rem; } }
 .dm-mais { display: inline-grid; place-items: center; line-height: 1; }
 /* diálogo: "Pular introdução" e "toque para continuar" não cabem lado a lado no celular estreito; a dica desce de linha */
 .fala-rodape { flex-wrap: wrap; gap: .15rem .6rem; }
 .fala-rodape .fala-dica { margin-left: auto; }
+
+/* v2.13: telas de aviso com prêmio (bônus diário, energia, turbo, ganhos de ausência).
+   Ícone menor, valor do dia em destaque, botões com a largura toda (o valor não quebra de linha). */
+.card-bonus, .card-energia { text-align: center; }
+.card-bonus .card-emoji, .card-energia .card-emoji { font-size: 2.25rem; line-height: 1; margin: 0 0 .3rem; }
+.card-bonus h2, .card-energia h2 { margin-bottom: .2rem; }
+.card-bonus .sub-card { margin: 0 0 .2rem; }
+.premio-caixa { justify-content: stretch; }
+.premio-caixa > .btn, .premio-caixa > button { width: 100%; white-space: nowrap; }
+.card-bonus .acoes, .card-energia .acoes, .card-ausencia .acoes { flex-direction: column; align-items: stretch; margin-top: .6rem; }
+.card-bonus .acoes .btn, .card-energia .acoes .btn, .card-ausencia .acoes .btn { width: 100%; }
+
+/* trilha dos 7 dias: bolinhas ligadas por uma linha */
+.bd-trilha { list-style: none; padding: 0; margin: 1rem .25rem 1.1rem; display: flex; justify-content: space-between; align-items: center; position: relative; gap: 0; grid-template-columns: none; }
+.bd-trilha::before { content: ''; position: absolute; left: 14px; right: 14px; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 2px; background: var(--borda); }
+.bd-dia { position: relative; flex: none; width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  background: #fff; border: 2px solid var(--borda); color: var(--tinta-2); font-weight: 900; font-size: .9rem; box-shadow: none; transform: none; }
+.bd-dia .ic { width: 18px; height: 18px; }
+.bd-dia.feito { background: var(--verde, #2fb36d); border-color: #239a5a; color: #fff; }
+.bd-dia.hoje { background: var(--laranja); border-color: #e0870c; color: #fff; transform: scale(1.2); box-shadow: 0 2px 0 #c97508; }
+@media (max-width: 380px) { .bd-dia { width: 30px; height: 30px; font-size: .8125rem; } .bd-trilha { margin-left: 0; margin-right: 0; } }
+
+/* valor de hoje */
+.bd-hoje { margin: 0 0 .8rem; padding: .65rem 1rem .7rem; border-radius: 14px; background: #fff; border: 2px solid var(--borda); }
+.bd-hoje small { display: block; color: var(--tinta-2); font-weight: 700; }
+.bd-hoje strong { display: block; font-family: var(--fonte-titulo); font-weight: 400; font-size: 1.75rem; line-height: 1.15; color: #1f9d5a; }
+.bd-hoje span { display: block; color: var(--tinta-2); font-size: .8125rem; }
+/* energia e turbo: a oferta é a ação principal (azul); "Voltar ao jogo" fica secundário */
+.card-energia .btn-premio:not(:disabled) { background: var(--azul); border-color: #1f8cc4; color: #fff; box-shadow: 0 4px 0 #1a77a8; text-shadow: 0 1.5px 0 rgba(0, 0, 0, .28); }
+.en-barra { height: 10px; margin: .4rem auto .7rem; max-width: 220px; border-radius: 99px; background: #fff; border: 2px solid var(--borda); overflow: hidden; }
+.en-barra i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ffb020, #2fb36d); }
+
+/* v2.13: um padrão de alinhamento para o jogo todo.
+   - Janelas curtas (tela inicial, avisos, prêmios, eventos, confirmações, menus): tudo centralizado.
+   - Painéis com listas (Equipe, Marketing, Banco, Relatórios, Metas...): tudo à esquerda, para ler em coluna.
+   Dentro de uma janela o alinhamento não muda de um bloco para outro. */
+.card-home { text-align: center; }
+.card-home .home-save { align-items: center; }
+.evento-pergunta, .volta-titulo { text-align: center; }
+
+/* quebra de linha: sem palavra sozinha na última linha, e títulos e botões com linhas do mesmo tamanho */
+body { text-wrap: pretty; }
+h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance; }
+.menu-movel-linha .btn-mini { white-space: nowrap; }
+/* rótulos curtos de números (KPIs, cartões de ganhos) quebram em linhas iguais */
+.kpis small, .detalhe-numeros small, .ausencia-ganhos small, .bd-hoje small { text-wrap: balance; }
+.ic-cola { white-space: nowrap; }

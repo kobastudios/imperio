@@ -170,10 +170,11 @@ function abrirEnergia() {
     <div class="card card-energia">
       <div class="card-emoji">⚡</div>
       <h2>Energia: ${Math.round(estado.energia)}%</h2>
+      <div class="en-barra" aria-hidden="true"><i style="width:${Math.max(0, Math.min(100, Math.round(estado.energia)))}%"></i></div>
       <p>Trabalhar, limpar e reformar gastam energia. Ela volta com <b>folga</b>, <b>descanso</b> ou quando você fica um tempo fora do jogo.</p>
       ${pode ? `<div class="premio-caixa" id="en-premio"></div><small class="premio-aviso">Recarga de +${PREMIOS.energia.ganho}% · ${resta} de ${PREMIOS.energia.porDia} hoje</small>` : ''}
       ${!pode && resta <= 0 ? '<small class="premio-aviso">As recargas de hoje acabaram. Amanhã tem mais!</small>' : ''}
-      <div class="acoes"><button class="btn btn-primario" id="en-ok">Voltar ao jogo</button></div>
+      <div class="acoes"><button class="btn ${pode ? '' : 'btn-primario'}" id="en-ok">Voltar ao jogo</button></div>
     </div>`, 'fechavel');
   $('en-ok').onclick = fecharOverlay;
   if (pode) botaoPremio('en-premio', 'recarga_energia', `Recarregar +${PREMIOS.energia.ganho}%`, () => {
@@ -285,7 +286,7 @@ function abrirTurbo() {
         ? `<p>O turbo está ligado: cada venda vale <b>${P.mult}×</b> por mais <b>${relogioTurbo()}</b> de jogo.</p>`
         : `<p>Por <b>${P.segundos / 60} minutos de jogo</b>, cada venda vale o <b>dobro</b>. O tempo só corre com a loja aberta e o jogo rodando.</p>
            ${resta > 0 ? `<div class="premio-caixa" id="tb-premio"></div><small class="premio-aviso">${resta} de ${P.porDia} hoje</small>` : '<small class="premio-aviso">Os turbos de hoje acabaram. Amanhã tem mais!</small>'}`}
-      <div class="acoes"><button class="btn btn-primario" id="tb-ok">Voltar ao jogo</button></div>
+      <div class="acoes"><button class="btn ${!turboAtivo() && resta > 0 ? '' : 'btn-primario'}" id="tb-ok">Voltar ao jogo</button></div>
     </div>`, 'fechavel');
   $('tb-ok').onclick = fecharOverlay;
   if (!turboAtivo() && resta > 0) botaoPremio('tb-premio', 'turbo_vendas', `Ligar vendas em dobro`, () => {

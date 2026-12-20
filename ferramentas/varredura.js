@@ -107,3 +107,66 @@
   };
   window.problemasDaTela = problemas;
 })();
+
+// ---- alinhamento e quebras de linha ----
+(function () {
+  const esperar = ms => new Promise(r => setTimeout(r, ms));
+  const linhasDe = el => {
+    const rg = document.createRange(); rg.selectNodeContents(el);
+    const tops = []; [...rg.getClientRects()].forEach(r => { if (r.width > 1 && !tops.some(t => Math.abs(t - r.top) < r.height / 2)) tops.push(r.top); });
+    return tops.length;
+  };
+  // última linha com uma palavra só: mede a posição de cada palavra
+  function viuva(el) {
+    const txt = el.innerText.trim(); if (txt.split(/\s+/).length < 4) return false;
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); const pal = [];
+    for (let n; (n = w.nextNode());) { const re = /\S+/g; let m; while ((m = re.exec(n.textContent))) { const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const r = rg.getBoundingClientRect(); if (r.width) pal.push({ t: m[0], top: r.top }); } }
+    if (pal.length < 4) return false;
+    const ult = pal[pal.length - 1].top, naUlt = pal.filter(p => Math.abs(p.top - ult) < 4);
+    return naUlt.length === 1 && pal.some(p => p.top < ult - 4) ? naUlt[0].t : false;
+  }
+  function quebraRuim(el) {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT); const pal = [];
+    for (let n; (n = w.nextNode());) { const re = /\S+/g; let m; while ((m = re.exec(n.textContent))) { const rg = document.createRange(); rg.setStart(n, m.index); rg.setEnd(n, m.index + m[0].length); const r = rg.getBoundingClientRect(); if (r.width) pal.push({ t: m[0], top: r.top }); } }
+    for (let i = 0; i + 1 < pal.length; i++) if (pal[i + 1].top > pal[i].top + 4 && (/^(US\$|[+−-]?US\$|≈US\$|R\$|nº)$/.test(pal[i].t) || /^·/.test(pal[i + 1].t))) return pal[i].t + ' | ' + pal[i + 1].t;
+    return false;
+  }
+  const BLOCOS = 'h1, h2, h3, h4, p, li, label, small, .sub-card, .aviso, button, .btn, strong, .fala-texto, .tutorial-texto, .tut-texto';
+  window.auditarTexto = (rotulo) => {
+    const out = { cards: [], viuvas: [], quebras: [] };
+    const raizes = [...document.querySelectorAll('.overlay:not(.oculto) .card, .obra:not(.oculto), .tutorial:not(.oculto), .dialogo:not(.oculto), .card-titulo, .menu-movel:not(.oculto)')].filter(e => e.offsetParent || getComputedStyle(e).position === 'fixed');
+    raizes.forEach(raiz => {
+      const al = { titulo: new Set(), texto: new Set() };
+      raiz.querySelectorAll(BLOCOS).forEach(el => {
+        if (!el.offsetParent || !el.innerText || !el.innerText.trim()) return;
+        if (el.closest('details:not([open])') && !el.closest('summary')) return;
+        const c = getComputedStyle(el), bloco = c.display === 'block' || c.display === 'list-item' || c.display === 'flex';
+        const ta = c.textAlign === 'center' ? 'centro' : c.textAlign === 'right' || c.textAlign === 'end' ? 'direita' : 'esquerda';
+        const largo = el.getBoundingClientRect().width > raiz.getBoundingClientRect().width * 0.6;
+        if (bloco && largo && !el.closest('button, .btn')) (/^H[1-4]$/.test(el.tagName) ? al.titulo : (el.matches('p, .sub-card, .aviso, .fala-texto') ? al.texto : null))?.add(ta);
+        if (el.matches('p, li, .sub-card, .aviso, small, label, .fala-texto, h2, h3') && linhasDe(el) >= 2) { const v = viuva(el); if (v) out.viuvas.push(`"${el.innerText.trim().slice(0, 40)}…" termina com "${v}" sozinha`); }
+        const q = quebraRuim(el); if (q) out.quebras.push(`"${q}" em "${el.innerText.trim().slice(0, 30)}"`);
+      });
+      out.cards.push(`${String(raiz.className).split(' ').slice(0, 2).join('.')}: título ${[...al.titulo].join('/') || '-'} · texto ${[...al.texto].join('/') || '-'}`);
+      // bloco largo com alinhamento diferente do da janela
+      const base = getComputedStyle(raiz).textAlign === 'center' ? 'centro' : 'esquerda';
+      raiz.querySelectorAll('h2, h3, h4, p, .sub-card, .aviso').forEach(el => {
+        if (!el.offsetParent || !el.innerText.trim() || el.closest('button, .btn, details:not([open]), li, .cartao, [class*="item"], [class*="linha"]')) return;
+        const ta = getComputedStyle(el).textAlign, a = ta === 'center' ? 'centro' : 'esquerda';
+        if (a !== base && el.getBoundingClientRect().width > raiz.getBoundingClientRect().width * 0.6 && linhasDe(el) >= 1 && el.innerText.trim().length > 12)
+          (out.mistos = out.mistos || []).push(`${el.tagName}.${String(el.className).split(' ')[0]} ${a} numa janela ${base}: "${el.innerText.trim().slice(0, 30)}"`);
+      });
+    });
+    return out;
+  };
+  window.auditarTextoTudo = async (de = 0, ate = 999) => {
+    const lista = Object.entries(TELAS_VARREDURA()).slice(de, ate), res = {};
+    const salvo = window.salvar; window.salvar = () => {};
+    for (const [n, f] of lista) {
+      try { for (let k = 0; k < 3; k++) { while (!ui.dialogo.classList.contains('oculto')) { ui.dialogo.click(); await esperar(20); } fecharOverlay(); if (typeof obraAberta !== 'undefined' && obraAberta) fecharObra(); await esperar(30); } await f(); await esperar(200); } catch (e) { res[n] = 'ERRO ' + e.message; continue; }
+      res[n] = auditarTexto(n);
+    }
+    window.salvar = salvo;
+    return res;
+  };
+})();
