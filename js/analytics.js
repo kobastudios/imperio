@@ -51,8 +51,41 @@ const Estatisticas = (() => {
     gtag('set', 'user_properties', { plataforma, versao: VERSAO_APP });
     const s = document.createElement('script');
     s.async = true;
+    s.onerror = () => contarUmaVezNoDia('bloq', ['bloqueado']);   // bloqueador de anúncios/rastreamento barrou o Analytics
     s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(FIREBASE.measurementId)}`;
     document.head.appendChild(s);
+  }
+
+  // ---------- v2.15: contador próprio (Firestore), independente do Google Analytics ----------
+  // Só soma +1 em totais do dia (coleção "contagem", um documento por data). Não manda nenhum
+  // identificador, nome, email ou texto: o servidor não tem como saber quem foi. Serve para ver
+  // quantos aparelhos o Analytics deixa de ver (bloqueadores) e quantos fecham na tela dos Termos.
+  // Respeita quem desligou as estatísticas; aparelhos da equipe e cópias locais não contam.
+  const CONT = 'dzi_contador';
+  const diaBR = () => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date()).replace(/-/g, ''); } catch (e) { const d = new Date(Date.now() - 3 * 36e5); return d.toISOString().slice(0, 10).replace(/-/g, ''); } };
+  const lerCont = () => { try { return JSON.parse(localStorage.getItem(CONT)) || {}; } catch (e) { return {}; } };
+  const marcarCont = p => { try { localStorage.setItem(CONT, JSON.stringify({ ...lerCont(), ...p })); } catch (e) {} };
+  const podeContar = () => !local && !equipe() && cfg.estatisticas !== false && typeof FIREBASE !== 'undefined' && !!FIREBASE.projectId
+    && !/metricas|vitrine|tv=1/.test(location.href);
+  function somar(campos, feito) {
+    if (!podeContar() || !campos.length) return;
+    const base = `projects/${FIREBASE.projectId}/databases/(default)/documents`;
+    fetch(`https://firestore.googleapis.com/v1/${base}:commit?key=${encodeURIComponent(FIREBASE.apiKey || '')}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, keepalive: true,
+      body: JSON.stringify({ writes: [{ update: { name: `${base}/contagem/${diaBR()}`, fields: {} }, updateMask: { fieldPaths: [] },
+        updateTransforms: campos.map(c => ({ fieldPath: c, increment: { integerValue: '1' } })) }] }),
+    }).then(r => { if (r.ok && feito) feito(); }).catch(() => {});
+  }
+  function contarUmaVezNoDia(chave, campos) {
+    const dia = diaBR();
+    if (lerCont()[chave] === dia) return;
+    somar(campos, () => marcarCont({ [chave]: dia }));
+  }
+  function contarAbertura() {
+    const c = lerCont(), dia = diaBR();
+    if (c.dia === dia) return;
+    // novo = primeira vez neste aparelho (quem já tinha aceitado os Termos antes do contador não conta como novo)
+    somar(['abriu', plataforma].concat(c.visto || termosAceitos() ? [] : ['novo']), () => marcarCont({ dia, visto: 1 }));
   }
 
   // evento('nome', { parametro: valor }) — ignora em silêncio se estiver desligado
@@ -105,6 +138,7 @@ const Estatisticas = (() => {
       salvarCfg();
       el.remove();
       if (ligado()) { carregar(); evento('termos_aceitos'); }
+      if (!lerCont().termos) somar(['termos'], () => marcarCont({ termos: 1 }));
     };
     $('termos-ok').onclick = () => { aceitar(); if (novato()) novoJogo(); };
     if ($('termos-conta')) $('termos-conta').onclick = () => { aceitar(); if ($('home-google')) $('home-google').click(); };
@@ -119,7 +153,7 @@ const Estatisticas = (() => {
     evento('exception', { description: `${String(e.message).slice(0, 80)} @${onde}`.slice(0, 100), fatal: false });
   });
 
-  window.addEventListener('load', carregar);
+  window.addEventListener('load', () => { carregar(); contarAbertura(); });
   document.addEventListener('DOMContentLoaded', () => setTimeout(pedirTermos, 150));   // v2.05: antes esperava 1,2 s e aparecia por cima de quem já ia tocar
   return { evento, propriedades, escolher, ligado, configurado, plataforma, equipe, marcarEquipe };
 })();

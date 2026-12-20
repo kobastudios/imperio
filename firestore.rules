@@ -160,6 +160,24 @@ service cloud.firestore {
         && request.resource.data.versao is string && request.resource.data.versao.size() <= 12
         && request.resource.data.atualizado is timestamp;
     }
+    // ---------- v2.15: contador próprio (anônimo) ----------
+    // Um documento por dia (AAAAMMDD, horário de Brasília; aceita o dia do servidor ±1). Não tem dono nem
+    // identificador: o jogo só soma +1 em cada campo, uma vez por aparelho. Qualquer um lê (são só totais).
+    function dataDe(t) {
+      return string(t.year() * 10000 + t.month() * 100 + t.day());
+    }
+    function somaUm(k) {
+      return request.resource.data.get(k, 0) is int
+        && request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)) >= 0
+        && request.resource.data.get(k, 0) - (resource == null ? 0 : resource.data.get(k, 0)) <= 1;
+    }
+    match /contagem/{dia} {
+      allow read: if true;
+      allow create, update: if dia in [dataDe(request.time), dataDe(request.time - duration.value(1, 'd')), dataDe(request.time + duration.value(1, 'd'))]
+        && request.resource.data.keys().hasOnly(['abriu', 'novo', 'termos', 'bloqueado', 'web', 'app', 'play'])
+        && somaUm('abriu') && somaUm('novo') && somaUm('termos') && somaUm('bloqueado')
+        && somaUm('web') && somaUm('app') && somaUm('play');
+    }
     // todo o resto fica fechado
     match /{document=**} {
       allow read, write: if false;

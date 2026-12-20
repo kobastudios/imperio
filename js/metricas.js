@@ -83,11 +83,12 @@ async function buscar(P, plat) {
     return { dimensions: [{ name: 'cohort' }, { name: 'cohortNthDay' }], metrics: [{ name: 'cohortActiveUsers' }], cohortSpec: { cohorts: cs, cohortsRange: { granularity: 'DAILY', startOffset: 0, endOffset: fim } } };
   };
   const q = Math.min(P, 14);
-  const [rep, ret, agora, fb] = await Promise.all([
+  const [rep, ret, agora, fb, cont] = await Promise.all([
     GA.lote(pedidos),
     GA.lote([coortes(1, q, 1), coortes(7, q, 7), coortes(30, q, 30), coortes(0, 8, 7)]).catch(() => null),
     GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }).catch(() => null),
     GA.firebase().catch(() => null),
+    GA.contagem().catch(() => null),
   ]);
   const L = GA.linhas;
   const comparar = (r, mi) => {
@@ -126,6 +127,7 @@ async function buscar(P, plat) {
   }
   D.agora = agora && agora.rows ? +agora.rows[0].metricValues[0].value : 0;
   D.fb = fb;
+  D.cont = cont;
   return D;
 }
 
@@ -156,6 +158,7 @@ function exemplo(P) {
     tempoNivel: [['2', 4], ['3', 9], ['4', 15], ['5', 24], ['6', 33], ['7', 45], ['8', 58], ['9', 74], ['10', 96], ['12', 140], ['15', 230]],
     falencias: [['4', 5], ['3', 4], ['6', 3], ['8', 2]], motivos: [['novo_jogo', 15], ['apagou', 7]],
     ofertas: { ausencia: { oferta: 260, viu: 104 }, energia: { oferta: 150, viu: 42 } },
+    cont: Object.fromEntries(Array.from({ length: P }, (_, i) => { const a = 70 + Math.round(Math.random() * 30); return [diaGA(i), { abriu: a, novo: Math.round(a * .35), termos: Math.round(a * .3), bloqueado: Math.round(a * .18), play: Math.round(a * .55), web: Math.round(a * .32), app: Math.round(a * .13) }]; })),
     fb: { ranking: 27, temp: 19, pvp: 11, escritorios: 24, top: Array.from({ length: 27 }, (_, i) => ({ nivel: 10 + (i % 14), pontos: 2e5 * (1 + (i % 14)) * (1 + Math.random()), atualizado: Date.now() - i * 864e5 / 3 })) },
   };
 }
@@ -292,6 +295,7 @@ function desenharPainel() {
   $m('mt-erros').innerHTML = !D.erros ? semCampo('description') : D.erros.length
     ? `<ul class="mt-erros">${D.erros.slice(0, 6).map(([t, n]) => `<li><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
   desenharFirebase(D);
+  desenharContagem(D, P);
   $m('mt-agora').textContent = fmtN(D.agora);
 
   const avisos = [];
@@ -415,6 +419,30 @@ function desenharFirebase(D) {
   $m('mt-pvp').innerHTML = `<div class="mt-duo"><div><small>Nas invasões</small><p class="mt-num">${fmtN(fb.pvp)}</p></div><div><small>Escritórios abertos a visita</small><p class="mt-num">${fmtN(fb.escritorios)}</p></div></div>
     <p class="mt-letra" style="margin-bottom:.3rem">No período: <b>${fmtN(ev(D, 'invasao').n)}</b> invasões · <b>${fmtN(ev(D, 'visita').n)}</b> visitas · <b>${fmtN(ev(D, 'forca').n)}</b> forças</p>`
     + (tot ? `<div class="mt-par"><div style="flex:${ok}"></div><div style="flex:${pego}"></div></div><div class="mt-par-rotulos"><span>✅ ${pct(ok, tot)}% deram certo</span><span>🚔 ${pct(pego, tot)}% pegos</span></div>` : !D.inv ? semCampo('resultado') : '');
+}
+
+// v2.15: contador próprio do jogo (Firebase), comparado com o Google Analytics nos mesmos dias
+function desenharContagem(D, P) {
+  const el = $m('mt-contagem'); if (!el) return;
+  if (!D.cont) { el.innerHTML = vazio('Não deu para ler o contador agora.'); return; }
+  const dias = []; for (let n = P - 1; n >= 0; n--) { const g = diaGA(n); if (D.cont[g]) dias.push(g); }
+  if (!dias.length) { el.innerHTML = vazio('O contador começa a somar na v2.15. Os primeiros números aparecem quando alguém abrir o jogo.'); return; }
+  const soma = k => dias.reduce((s, g) => s + (D.cont[g][k] || 0), 0);
+  const abriu = soma('abriu'), novo = soma('novo'), termos = soma('termos'), bloq = soma('bloqueado');
+  const gaPorDia = Object.fromEntries((D.dias || []).map(d => [d.d, d.ativos]));
+  const ga = dias.reduce((s, g) => s + (gaPorDia[g] || 0), 0);
+  const viu = Math.min(100, pct(ga, abriu));
+  const plat = [['play', soma('play')], ['app', soma('app')], ['web', soma('web')]].filter(p => p[1]).sort((a, b) => b[1] - a[1]);
+  el.innerHTML = `<div class="mt-cont"><div><div class="mt-duo">
+      <div><small>Aparelhos por dia (média)</small><p class="mt-num">${fmtN(abriu / dias.length)}</p></div>
+      <div><small>Aparelhos novos</small><p class="mt-num">${fmtN(novo)}</p></div>
+      <div><small>O Analytics viu</small><p class="mt-num">${abriu ? viu + '%' : '–'}</p></div>
+    </div>
+    <div class="mt-ret"><div class="mt-ret-topo"><span>Analytics × contador (soma dos dias)</span><b>${fmtN(ga)} de ${fmtN(abriu)}</b></div><div class="mt-trilho"><div style="width:${viu}%;background:#2ea8e6"></div></div></div>
+    <p class="mt-letra">🛡️ Com bloqueador do Analytics: <b>${pct(bloq, abriu)}%</b> das aberturas (${fmtN(bloq)}).
+      ${novo ? `<br>📜 Passaram da tela dos Termos: <b>${Math.min(100, pct(termos, novo))}%</b> dos aparelhos novos (${fmtN(termos)} de ${fmtN(novo)}).` : ''}</p></div>
+    <div>${plat.length ? `<p class="mt-letra" style="margin-top:0">Onde abriram (contador):</p>${barras(plat, { cor: '#2ea8e6', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true })}` : ''}
+    <p class="mt-letra">Conta cada aparelho uma vez por dia, sem identificar ninguém, direto no nosso Firebase: bloqueador não barra. Quem desligou as estatísticas e os aparelhos da equipe não entram. Dados desde ${rotuloDia(dias[0])}.</p></div></div>`;
 }
 
 // ---------- TV do escritório ----------

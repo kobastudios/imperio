@@ -151,6 +151,17 @@ const GA = (() => {
       return { nivel: num(f.nivel), pontos: num(f.pontos), icone: f.icone ? f.icone.stringValue : '', atualizado: f.atualizado ? Date.parse(f.atualizado.timestampValue) : 0 };
     });
   }
+  // v2.15: contador próprio do jogo (totais por dia, sem identificar ninguém): { 'AAAAMMDD': { abriu, novo, ... } }
+  async function contagem() {
+    const r = await fetch(`${DOCS()}/contagem?pageSize=400&key=${FIREBASE.apiKey}`);
+    if (!r.ok) throw new Error(r.status);
+    const j = await r.json(), out = {};
+    (j.documents || []).forEach(doc => {
+      const f = doc.fields || {}, dia = doc.name.split('/').pop();
+      out[dia] = Object.fromEntries(Object.entries(f).map(([k, v]) => [k, +(v.integerValue ?? v.doubleValue ?? 0)]));
+    });
+    return out;
+  }
   const temporada = () => { const d = new Date(); return d.getUTCFullYear() * 100 + d.getUTCMonth() + 1; };
   async function firebase() {
     const [ranking, temp, pvp, escritorios, top] = await Promise.all([
@@ -168,5 +179,5 @@ const GA = (() => {
   const diaGA = n => diaISO(n).replace(/-/g, '');
   const rotuloDia = ga => `${+ga.slice(6, 8)}/${+ga.slice(4, 6)}`;
 
-  return { PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
+  return { PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, contagem, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
 })();

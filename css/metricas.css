@@ -186,3 +186,6 @@ body.corpo-tv { background: #1d1424; color: #fff5e1; overflow: hidden; cursor: n
 .mt-degrau { font-size: .75rem; padding: .2rem .55rem; border-radius: 99px; background: #f3e8cf; color: var(--tinta-2); }
 .mt-degrau.feito { background: #d8f3e3; color: #1d7a48; font-weight: 700; }
 .mt-degrau.agora { background: #fff; color: var(--tinta); font-weight: 700; box-shadow: inset 0 0 0 2px #2fb36d; }
+/* v2.15: cartão do contador próprio: números à esquerda, plataformas e explicação à direita */
+.mt-cont { display: grid; gap: 1.2rem; }
+@media (min-width: 900px) { .mt-cont { grid-template-columns: 3fr 2fr; } }
