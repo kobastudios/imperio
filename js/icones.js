@@ -183,4 +183,4 @@ function ligarIcones() {
     });
   }).observe(document.body, { childList: true, subtree: true, characterData: true });
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ligarIcones); else ligarIcones();
+if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', ligarIcones); else ligarIcones();
