@@ -5075,7 +5075,7 @@ const Iso3D = (() => {
         const [a, b] = [...toques.values()];
         gesto = { dist: Math.hypot(a.x - b.x, a.y - b.y), ang: Math.atan2(b.y - a.y, b.x - a.x) };
         arrasto = null;
-      } else arrasto = { x: e.clientX, y: e.clientY, girar: e.button === 2 || e.shiftKey, total: 0 };
+      } else arrasto = { x: e.clientX, y: e.clientY, girar: e.button === 2 || e.shiftKey, total: 0, chao: tileNoPonto(e), previa: previaToque };
     });
     window.addEventListener('pointermove', e => {
       if (!toques.has(e.pointerId)) return;
@@ -5089,6 +5089,17 @@ const Iso3D = (() => {
         if (dAng > Math.PI) dAng -= 2 * Math.PI; else if (dAng < -Math.PI) dAng += 2 * Math.PI;
         controleCamera('girar', dAng * 0.8, true);
         gesto = { dist, ang }; arrastou = true;
+        return;
+      }
+      // v2.08: com um móvel na mão, o dedo arrasta o móvel (anda o mesmo tanto que o dedo, sem ficar escondido embaixo dele)
+      if (st.fantasma && arrasto && e.pointerType !== 'mouse') {
+        const agora = tileNoPonto(e);
+        if (!agora || !arrasto.chao || !arrasto.previa) return;
+        let alvo = [arrasto.previa[0] + agora[0] - arrasto.chao[0], arrasto.previa[1] + agora[1] - arrasto.chao[1]];
+        if (cb.limitar) alvo = cb.limitar(alvo);
+        if (Math.hypot(e.clientX - arrasto.x, e.clientY - arrasto.y) < 8 && !arrastou) return;
+        arrastou = true;
+        if (!previaToque || alvo[0] !== previaToque[0] || alvo[1] !== previaToque[1]) mostrarPrevia(alvo);
         return;
       }
       if (!arrasto || st.fantasma) return;
@@ -5118,7 +5129,7 @@ const Iso3D = (() => {
         // v2.00: no toque, o 1º toque mostra onde o móvel fica; tocar de novo no mesmo lugar (ou no ✓) confirma
         if (ultimoPonteiro !== 'mouse') {
           const mesmo = previaToque && previaToque[0] === tile[0] && previaToque[1] === tile[1];
-          if (!mesmo) { previaToque = tile; st.tileHover = tile; cb.previa && cb.previa(tile); return; }
+          if (!mesmo) { mostrarPrevia(tile); return; }
         }
         previaToque = null;
         if (cb.colocar) cb.colocar(tile[0], tile[1]);
@@ -5463,8 +5474,9 @@ const Iso3D = (() => {
   // estatística do último quadro (chamadas de desenho, triângulos), para medir o peso da cena
   const estatisticas = () => renderer ? { ...renderer.info.render, geometrias: renderer.info.memory.geometries, malhas: (() => { const conta = g => { let n = 0, s = 0; g.traverse(o => { if (o.isMesh && o.visible) { n++; if (o.castShadow) s++; } }); return n + "/" + s; }; return { sala: conta(grupoSala), equipe: conta(grupoEquipe), clientes: conta(grupoClientes), resto: conta(scene) }; })() } : null;
   // v2.00: confirma a prévia do toque (botão ✓ do jogo)
+  function mostrarPrevia(tile) { previaToque = tile; st.tileHover = tile; cb.previa && cb.previa(tile); }
   const confirmarPrevia = () => { if (!st.fantasma || !previaToque || !cb.colocar) return false; const [x, y] = previaToque; previaToque = null; cb.colocar(x, y); return true; };
-  return { init, set, retrato, miniatura: pedirMiniatura, previa: () => previaToque, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  return { init, set, retrato, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D

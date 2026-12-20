@@ -445,7 +445,7 @@ function iniciarColocacao(tipo, original = null) {
   ui.menuMovel.classList.add('oculto');
   Iso.set({ fantasma: { tipo, rot: colocando.rot, estilo: original && original.estilo } });
   ui.dicaObra.innerHTML = `${def.icone} <b>${def.nome}</b>${original ? '' : ' · ' + fmt(precoMovel(def))}
-    <span id="dica-col">${toqueNaTela ? 'Toque no chão para ver onde fica' : 'Clique no chão para posicionar'}</span>
+    <span id="dica-col">${toqueNaTela ? 'Arraste ou toque no chão para escolher o lugar' : 'Clique no chão para posicionar'}</span>
     ${toqueNaTela ? `<button class="btn-mini btn-confirmar-col oculto" id="confirmar-col">✓ ${original ? 'Colocar aqui' : 'Comprar aqui'}</button>` : ''}
     <button class="btn-mini" id="girar">↻ Girar${toqueNaTela ? '' : ' (R)'}</button>
     <button class="btn-mini" id="cancelar-col">Cancelar${toqueNaTela ? '' : ' (Esc)'}</button>`;
@@ -455,6 +455,49 @@ function iniciarColocacao(tipo, original = null) {
   $('cancelar-col').onclick = cancelarColocacao;
   if ($('confirmar-col')) $('confirmar-col').onclick = () => { if (typeof Iso.confirmarPrevia === 'function') Iso.confirmarPrevia(); };
   if (abaObra === 'moveis') renderObra();
+  // v2.08: no toque, o móvel já aparece num lugar que serve: é só confirmar ou arrastar
+  if (toqueNaTela && typeof Iso.mostrarPrevia === 'function') {
+    const lugar = original ? [original.x, original.y] : lugarSugerido();
+    if (lugar) Iso.mostrarPrevia(lugar);
+  }
+}
+
+// v2.08: arrastando, o móvel não sai do chão da sala
+function limitarPrevia([x, y]) {
+  if (!colocando) return [x, y];
+  const [w, d] = tamanhoMovel(defMovel(colocando.tipo), colocando.rot);
+  return [Math.max(0, Math.min(TW() - w, x)), Math.max(0, Math.min(TD() - d, y))];
+}
+
+// v2.08: lugar livre mais perto do meio da sala onde o móvel cabe sem cercar ninguém
+function lugarSugerido() {
+  const def = defMovel(colocando.tipo), girado = colocando.rot, cx = TW() / 2, cy = TD() / 2;
+  for (const rot of [girado, (girado + 1) % 4]) {
+    colocando.rot = rot;
+    const [w, d] = tamanhoMovel(def, rot), opcoes = [];
+    for (let y = 0; y <= TD() - d; y++) for (let x = 0; x <= TW() - w; x++) if (podeColocar(x, y, w, d)) opcoes.push([x, y, Math.hypot(x + w / 2 - cx, y + d / 2 - cy)]);
+    // encostado em outro móvel fica difícil de enxergar: prefere um pouco de espaço em volta
+    const ocupados = tilesOcupados(true);
+    for (const o of opcoes) for (let i = -1; i <= w; i++) for (let j = -1; j <= d; j++) if (ocupados.has(`${o[0] + i},${o[1] + j}`)) { o[2] += 2; i = w; break; }
+    opcoes.sort((a, b) => a[2] - b[2]);
+    const atende = m => op() && op().servico[m.tipo];
+    // conta também o que já está a caminho (ainda não está na sala, mas vai ocupar o lugar)
+    const aCaminho = (estado.entregas || []).map(({ id, fim, total, ...m }) => m), base = estado.moveis.length;
+    const cercados = () => estado.moveis.filter(m => atende(m) && movelBloqueado(m)).length;
+    estado.moveis.push(...aCaminho);
+    const antes = estado.segmento ? cercados() : 0;
+    estado.moveis.length = base;
+    for (const [x, y] of opcoes.slice(0, 24)) {
+      estado.moveis.push(...aCaminho, { tipo: def.id, x, y, rot });
+      const cerca = estado.segmento && !def.piso && cercados() > antes;
+      estado.moveis.length = base;
+      if (cerca) continue;
+      Iso.set({ fantasma: { tipo: def.id, rot } });
+      return [x, y];
+    }
+  }
+  colocando.rot = girado;
+  return null;
 }
 
 // v1.30: móvel de trabalho só com gente para operar
@@ -476,7 +519,7 @@ function previaColocacao(tile) {
   const def = defMovel(colocando.tipo), [w, d] = tamanhoMovel(def, colocando.rot), ok = podeColocar(tile[0], tile[1], w, d);
   b.classList.remove('oculto'); b.disabled = !ok;
   b.textContent = ok ? `✓ ${colocando.original ? 'Colocar aqui' : 'Comprar aqui'}` : '🚫 Não cabe aí';
-  const dc = $('dica-col'); if (dc) dc.textContent = ok ? 'Toque de novo ou no ✓ para confirmar' : 'Toque em outro lugar do chão';
+  const dc = $('dica-col'); if (dc) dc.textContent = ok ? 'Arraste para mudar de lugar' : 'Arraste para um lugar livre';
   if (!ok) som('erro');
 }
 

@@ -107,6 +107,7 @@ function tickEntregas(forcar = false) {
   desenharEntregas();
 }
 
+let entregasAbertas = false;
 // lista pequena embaixo do relógio: o que está a caminho e quanto falta
 function desenharEntregas() {
   let el = document.getElementById('entregas');
@@ -118,9 +119,13 @@ function desenharEntregas() {
   if (!el) {
     el = document.createElement('div'); el.id = 'entregas'; el.className = 'entregas';
     document.getElementById('cena').parentElement.appendChild(el);
-    el.addEventListener('click', ev => { const b = ev.target.closest('[data-agilizar]'); if (b) agilizar(b.dataset.tipo, b.dataset.agilizar); });
+    el.addEventListener('click', ev => { if (ev.target.closest('[data-mais]')) { entregasAbertas = !entregasAbertas; desenharEntregas(); return; } const b = ev.target.closest('[data-agilizar]'); if (b) agilizar(b.dataset.tipo, b.dataset.agilizar); });
   }
-  const html = lista.map(it => {
+  // v2.08: muita coisa ao mesmo tempo cobria a sala: mostra o que fica pronto antes, o resto abre com um toque
+  lista.sort((a, b) => a.fim - b.fim);
+  const limite = window.innerWidth < 700 ? 2 : 5, sobra = lista.length - limite;
+  if (sobra <= 0) entregasAbertas = false;
+  const html = (sobra > 0 && !entregasAbertas ? lista.slice(0, limite) : lista).map(it => {
     const falta = it.fim - agora(), pronto = falta <= 0, pct = pronto ? 100 : Math.round((1 - falta / it.total) * 100);
     return `<div class="entrega ${pronto ? 'pronta' : ''}">
       <span class="sem-ic">${it.icone}</span>
@@ -128,7 +133,7 @@ function desenharEntregas() {
         <div class="sem-barra"><i style="width:${pct}%"></i><span>${pronto ? (it.tipo === 'obra' ? 'Pronto!' : 'Na caixa · abrindo') : (it.tipo === 'obra' ? 'Em obra · ' : 'A caminho · ') + fmtEspera(falta)}</span></div></div>
       ${pronto ? '' : `<button class="entrega-agil" data-tipo="${it.tipo}" data-agilizar="${it.id}" title="Agilizar com barras de ouro">${custoAgilizar(falta)} 💎</button>`}
     </div>`;
-  }).join('');
+  }).join('') + (sobra > 0 ? `<button class="entrega-mais" data-mais>${entregasAbertas ? 'Mostrar menos' : `+${sobra} em andamento`}</button>` : '');
   if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = `<div class="entregas-titulo">📦 Entregas e obras</div>${html}`; }
 }
 

@@ -528,3 +528,47 @@ body.noite { background:
 .obra.recolhida .guia-abrir { display: none; }
 /* v2.05: entregas sobem quando a dica está na tela (antes cobriam o botão "Entendi") */
 @media (max-width: 700px) { .tutorial:not(.oculto) ~ .entregas { bottom: calc(7.9rem + var(--tut-alt, 9rem)); } }
+/* v2.08: comprar/mover móvel no celular: botões embaixo, perto do polegar e longe dos avisos */
+@media (max-width: 700px) {
+  .dica-obra { top: auto; bottom: .6rem; left: .6rem; right: .6rem; max-width: none; padding: .7rem .8rem .8rem; z-index: 7; }
+  .dica-obra #dica-col { flex: 1 0 100%; order: 1; }
+  .dica-obra .btn-mini { order: 2; min-height: 46px; padding: .4rem .7rem; font-size: .9rem; }
+  .dica-obra #cancelar-col { order: 2; }
+  .dica-obra .btn-confirmar-col { order: 3; flex: 1; }
+  body:has(.obra.colocando) :is(.barra, .entregas, .tutorial, .objetivos, .camera-ctl) { visibility: hidden; }
+}
+.entrega-mais { justify-self: start; min-height: 36px; padding: .3rem .8rem; border: 2px solid var(--traco); border-radius: 10px; background: var(--marinho); color: #fff; font: inherit; font-weight: 700; font-size: .82rem; cursor: pointer; }
+/* v2.08: alvos de toque maiores e letras pequenas mais legíveis no celular */
+@media (max-width: 700px) {
+  .nav-fechar { min-width: 44px; min-height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+  .nav-fechar.canto { top: .45rem; right: .45rem; z-index: 3; }
+  #overlay input[type="checkbox"] { width: 24px; height: 24px; flex: none; }
+  .freela-chave, .fb-check { min-height: 44px; display: flex; align-items: center; gap: .5rem; }
+  #overlay input[type="range"] { height: 36px; }
+  .ferramenta em { font-size: .7rem; }
+  #overlay small, .coluna-num { font-size: max(.72rem, 11.5px); }
+}
+/* v2.08: celular estreito: os 5 botões do relógio cabem (o ⚡ saía cortado) e o relógio ocupa menos altura */
+@media (max-width: 400px) {
+  .relogio-linha { gap: .35rem; }
+  .relogio-info { flex: none; }
+  .relogio-vel { flex: 1 1 auto; min-width: 0; justify-content: flex-end; gap: 3px; }
+  .relogio .vel { flex: 0 1 40px; min-width: 33px; }
+}
+@media (max-width: 700px) and (max-height: 720px) {
+  .relogio-rodape span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .relogio-trilho { margin: .25rem 0 .2rem; }
+}
+/* v2.08: Equipe no celular: atalhos para contratar e números recolhidos (só o gargalo aparece) */
+.atalhos-eq { display: none; }
+.ver-numeros { display: none; }
+@media (max-width: 700px) {
+  .atalhos-eq { display: flex; gap: .4rem; margin: .6rem 0 .2rem; position: sticky; top: -1px; z-index: 2; background: inherit; padding: .3rem 0; }
+  .atalhos-eq .atalho { flex: 1; min-height: 42px; border: 2px solid var(--traco); border-radius: 12px; background: #fff; color: var(--marinho); font: inherit; font-weight: 800; font-size: .82rem; cursor: pointer; white-space: nowrap; }
+  .atalhos-eq .atalho:first-child { background: var(--verde, #2fb36d); color: #fff; }
+  .atalhos-eq b { display: inline-block; min-width: 1.3em; border-radius: 99px; background: rgba(0, 0, 0, .18); padding: 0 .3em; }
+  .card-equipe .detalhe-numeros:not(.aberto) > div:not(:last-child) { display: none; }
+  .card-equipe .detalhe-numeros:not(.aberto) { margin-bottom: .3rem; }
+  .ver-numeros { display: block; margin: 0 auto .6rem; min-height: 40px; }
+  #eq-time, #eq-bem, #eq-cand { scroll-margin-top: 3.6rem; }
+}

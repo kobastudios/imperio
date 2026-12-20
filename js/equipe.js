@@ -239,6 +239,7 @@ function anunciarVaga() {
 let confirmando = null;
 let funcAberto = null;   // v2.03: no celular, só o cartão tocado mostra os botões de ação
 
+let numerosEqAbertos = false;
 function abrirEquipe(manterConfirmacao = false) {
   if (!emJogo() || !estado.segmento) return;
   if (!manterConfirmacao) confirmando = null;
@@ -297,7 +298,12 @@ function abrirEquipe(manterConfirmacao = false) {
       <button class="nav-fechar canto" id="fechar-eq" aria-label="Fechar">✕</button>
       <h2>👥 Equipe</h2>
       <p class="sub-card">${c.icone} ${c.cargo} · ${equipe().length} de ${pl(Math.min(maxEquipe(), vagasNaSala()), 'vaga')} na sala · folha ${fmt(folhaMensal())}/mês</p>
-      <div class="detalhe-numeros">
+      <div class="atalhos-eq">
+        <button class="atalho" data-ir="eq-cand">➕ Contratar${estado.equipe.candidatos.length && !bloqueio ? ` <b>${estado.equipe.candidatos.length}</b>` : ''}</button>
+        <button class="atalho" data-ir="eq-time">👥 Equipe${equipe().length ? ` <b>${equipe().length}</b>` : ''}</button>
+        <button class="atalho" data-ir="eq-bem">💚 Bem-estar</button>
+      </div>
+      <div class="detalhe-numeros ${numerosEqAbertos ? 'aberto' : ''}">
         <div><small>Procura estimada</small><strong>${num(proc)}/dia</strong></div>
         <div><small>Você atende</small><strong>${num(cap.solo)}/dia</strong></div>
         <div><small>Equipe atende</small><strong>${num(cap.equipe)}/dia</strong></div>
@@ -306,14 +312,15 @@ function abrirEquipe(manterConfirmacao = false) {
         <div><small>Móveis de trabalho</small><strong>${moveisTrabalho()} de ${limiteMoveisTrabalho()}</strong><small>você + equipe + freelancers</small></div>
         <div><small>Gargalo</small><strong class="gargalo">${gargalo}</strong></div>
       </div>
+      <button class="btn-link ver-numeros" id="ver-numeros-eq">${numerosEqAbertos ? 'Esconder os números' : 'Ver todos os números'}</button>
       ${htmlCaixa()}
-      ${equipe().length ? `<h4>Sua equipe</h4><div class="lista-func">${cards}</div>`
-        : '<div class="aviso aviso-info">💡 Sozinho você tem um limite de atendimento e se cansa todo dia. Cada funcionário aumenta a capacidade e poupa sua energia.</div>'}
-      ${htmlBemEstar()}
+      ${equipe().length ? `<h4 id="eq-time">Sua equipe</h4><div class="lista-func">${cards}</div>`
+        : '<div class="aviso aviso-info" id="eq-time">💡 Sozinho você tem um limite de atendimento e se cansa todo dia. Cada funcionário aumenta a capacidade e poupa sua energia.</div>'}
+      <span id="eq-bem"></span>${htmlBemEstar()}
       ${htmlFreelas()}
       ${htmlGestaoEquipe()}
       ${htmlConfortoEquipe()}
-      <div class="titulo-cand">
+      <div class="titulo-cand" id="eq-cand">
         <h4>Candidatos da semana</h4>
         <button class="btn-mini" id="anunciar" ${estado.dinheiro < EQUIPE_CONFIG.custoAnuncio ? 'disabled' : ''}>📣 Anunciar vaga · ${fmt(EQUIPE_CONFIG.custoAnuncio)}</button>
       </div>
@@ -324,6 +331,9 @@ function abrirEquipe(manterConfirmacao = false) {
 
   $('fechar-eq').onclick = fecharOverlay;
   $('anunciar').onclick = anunciarVaga;
+  // v2.08: no celular a tela é comprida; os atalhos levam direto a cada parte
+  ui.overlay.querySelectorAll('[data-ir]').forEach(b => b.onclick = () => { const alvo = $(b.dataset.ir); if (alvo) alvo.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('ver-numeros-eq').onclick = () => { numerosEqAbertos = !numerosEqAbertos; ui.overlay.querySelector('.detalhe-numeros').classList.toggle('aberto', numerosEqAbertos); $('ver-numeros-eq').textContent = numerosEqAbertos ? 'Esconder os números' : 'Ver todos os números'; };
   ligarConfortoEquipe();
   ligarGestaoEquipe();
   ligarFreelas();

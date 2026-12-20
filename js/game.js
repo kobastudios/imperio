@@ -102,7 +102,8 @@ const barra = (n, tipo) => `<span class="nota nota-${tipo}" title="${n} de 5"><s
 const segAtual = () => SEGMENTOS.find(s => s.id === estado.segmento);
 let visitaAtual = null;   // v1.39: escritório de outro jogador aberto (visita.js)
 const emJogo = () => !naTitulo && !visitaAtual && estado.etapa === 'jogo';
-const ocupado = () => !ui.overlay.classList.contains('oculto') || !ui.dialogo.classList.contains('oculto');
+// v2.08: o convite da conta (e os avisos de termos/nuvem) também param o relógio; antes o mês fechava por baixo deles
+const ocupado = () => !ui.overlay.classList.contains('oculto') || !ui.dialogo.classList.contains('oculto') || !!document.querySelector('.overlay-estat');
 
 function registrar(texto) { estado.diario.unshift({ dia: estado.dia, texto }); }
 
@@ -966,7 +967,7 @@ const ctlCamera = (() => {
 if (window.innerWidth >= 900) ui.objetivos.setAttribute('open', '');
 Iso.init($('cena'), {
   click: aoClicar, hover: aoPassar,
-  colocar: colocarMovel, cancelar: cancelarColocacao, podeColocar, previa: previaColocacao,
+  colocar: colocarMovel, cancelar: cancelarColocacao, podeColocar, previa: previaColocacao, limitar: limitarPrevia,
   tick: tickNegocio,
   caminho: (de, para) => { try { return caminhoBFS(de, para, tilesLivres()); } catch (e) { return null; } },
   abrirCaixa: id => abrirEntrega(id),   // v1.86: você chegou na caixa do móvel
