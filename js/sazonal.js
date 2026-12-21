@@ -28,10 +28,14 @@ const EVENTOS_SAZONAIS = [
     ],
     trilha: [
       { pts: 60, icone: '⛄', nome: 'Boneco de neve', item: 'bonecoNeve', diamantes: 10 },
+      { pts: 100, icone: '🎀', nome: 'Porta com guirlanda', item: 'guirlanda' },   // v2.26: 100, 220 e 400
       { pts: 150, icone: '🎁', nome: 'Pilha de presentes', item: 'pilhaPresentes', diamantes: 20 },
+      { pts: 220, icone: '🛷', nome: 'Trenó do Noel', item: 'trenoNoel' },
       { pts: 300, icone: '🦌', nome: 'Rena de luz', item: 'renaLuz', diamantes: 30, trofeu: 'ev_natal2026_espirito' },
+      { pts: 400, icone: '🎅', nome: 'Poltrona do Noel', item: 'poltronaNoel' },
       { pts: 500, icone: '🎅', nome: 'Noel dos Negócios', diamantes: 50, trofeu: 'ev_natal2026_noel' },
     ],
+    trilhaAntiga: [60, 150, 300, 500],   // até a v2.25 a trilha era só esta, contada por posição
     podio: [   // prêmios do placar final (posição até)
       { ate: 1, diamantes: 500, trofeu: 'ev_natal2026_campeao', rotulo: '🥇 1º lugar' },
       { ate: 2, diamantes: 300, trofeu: 'ev_natal2026_vice', rotulo: '🥈 2º lugar' },
@@ -63,6 +67,9 @@ function estadoEvento(e) {
   const c = estado.conta;
   c.eventos = c.eventos || {};
   const ev = c.eventos[e.id] = c.eventos[e.id] || { pts: 0, dias: [], missoes: {}, trilha: 0, clientes: 0, campanhas: 0, mesesLucro: 0, hoje: '', cliHoje: 0, sobra: 0, entrou: false, premiado: false };
+  // v2.26: cada prêmio da trilha é marcado pelos pontos dele, então dá para incluir prêmios novos no meio sem repetir os já entregues
+  ev.premios = ev.premios || {};
+  (e.trilhaAntiga || []).slice(0, ev.trilha || 0).forEach(p => { ev.premios[p] = 1; });
   return ev;
 }
 function ganharPontosEvento(e, ev, n, motivo) {
@@ -87,8 +94,10 @@ function darTrofeuEvento(id) {
   som('nivel'); if (typeof confete === 'function') confete(80, 2000);
 }
 function conferirTrilha(e, ev) {
-  while (ev.trilha < e.trilha.length && ev.pts >= e.trilha[ev.trilha].pts) {
-    const p = e.trilha[ev.trilha++];
+  for (const p of e.trilha) {
+    if (ev.pts < p.pts || ev.premios[p.pts]) continue;
+    ev.premios[p.pts] = 1; ev.mudou = true;
+    ev.trilha = (e.trilhaAntiga || []).filter(x => ev.premios[x]).length;   // versões antigas do jogo ainda leem este número
     if (p.item) darItemConta(p.item);
     if (p.diamantes) estado.conta.diamantes += p.diamantes;
     toast(`${p.icone} Prêmio do ${e.nome}: ${p.nome}${p.diamantes ? ` · +${p.diamantes} 💎` : ''}`, e.icone);
@@ -104,6 +113,7 @@ function verificarEvento() {
   if (e) {
     const ev = estadoEvento(e), n = estado.negocio;
     if (!ev.entrou) { if (n.aberto && n.totalClientes >= 3 && !ocupado() && Date.now() - ultimaJanelaFechada > 20000) mostrarChegadaEvento(e, ev); return; }   // v2.00.1: espera 20 s de jogo depois de outra janela
+    conferirTrilha(e, ev);   // v2.26: quem já tinha os pontos recebe os prêmios novos
     const hoje = diaEvento();
     if (ev.hoje !== hoje) {   // primeiro acesso do dia
       ev.hoje = hoje; ev.cliHoje = 0;
@@ -154,7 +164,7 @@ function mostrarChegadaEvento(e, ev) {
       <p>Até <b>${fim}</b>, junte ${e.moeda} ${e.moedaNome} atendendo clientes, voltando todo dia e cumprindo as missões de Natal.</p>
       <ul class="lista-sazonal">
         <li>🎄 <b>Presente de boas-vindas:</b> uma Árvore de Natal no catálogo de móveis, que fica com você para sempre</li>
-        <li>⛄🎁🦌 Enfeites exclusivos e 💎 barras de ouro pelo caminho</li>
+        <li>⛄🎀🎁🛷🦌 Seis enfeites exclusivos e 💎 barras de ouro pelo caminho</li>
         <li>🥇🥈🥉 Pódio no placar do evento: até 500 💎 e troféus que só existem neste Natal</li>
         <li>🛍️ Clima de Natal: +${Math.round(e.procura * 100)}% de clientes durante o evento</li>
       </ul>
@@ -236,7 +246,7 @@ function abrirEvento() {
   const ev = estadoEvento(e);
   if (!ev.entrou) { mostrarChegadaEvento(e, ev); return; }
   const faltaMs = e.fim - agoraEvento(), dias = Math.floor(faltaMs / 864e5), horas = Math.floor(faltaMs / 36e5) % 24;
-  const prox = e.trilha[ev.trilha];
+  const prox = e.trilha.find(p => !ev.premios[p.pts]);
   let corpo = '';
   if (abaEvento === 'missoes') {
     const missoes = e.missoes.map(m => {
@@ -251,12 +261,12 @@ function abrirEvento() {
     }).join('');
     // v1.88: cartão de prêmio arrumado (ícone, meta em pontos, nome e selos do que vem junto)
     const icE = em => (typeof svgIcone === 'function' && EMOJI_ICONE[em] && svgIcone(EMOJI_ICONE[em])) || em;
-    const trilha = e.trilha.map((p, i) => `<div class="sz-premio ${i < ev.trilha ? 'ganho' : ''}">
+    const trilha = e.trilha.map(p => `<div class="sz-premio ${ev.premios[p.pts] ? 'ganho' : ''}">
       <span class="szp-ic">${icE(p.icone)}</span>
       <strong class="szp-pts">${p.pts} ${icE(e.moeda)}</strong>
       <span class="szp-nome">${p.nome}</span>
-      <span class="szp-extras">${p.diamantes ? `<b class="szp-ouro">+${p.diamantes} ${icE('💎')}</b>` : ''}${p.trofeu ? `<b class="szp-trofeu">${icE('🏆')} troféu</b>` : ''}</span>
-      ${i < ev.trilha ? `<span class="szp-ok">${icE('✅')} ganho</span>` : ''}</div>`).join('');
+      <span class="szp-extras">${p.item ? '<b class="szp-trofeu">móvel</b>' : ''}${p.diamantes ? `<b class="szp-ouro">+${p.diamantes} ${icE('💎')}</b>` : ''}${p.trofeu ? `<b class="szp-trofeu">${icE('🏆')} troféu</b>` : ''}</span>
+      ${ev.premios[p.pts] ? `<span class="szp-ok">${icE('✅')} ganho</span>` : ''}</div>`).join('');
     corpo = `<h4>🎯 Missões de Natal</h4><div class="sz-missoes">${missoes}</div>
       <h4>🎁 Prêmios pelo caminho</h4><div class="sz-trilha">${trilha}</div>
       <p class="sub-card">Todo dia: +${e.diario} ${e.moeda} por entrar e +1 ${e.moeda} a cada ${e.porClientes} clientes (até ${e.tetoClientesDia} por dia; hoje ${ev.cliHoje}/${e.tetoClientesDia}).</p>`;

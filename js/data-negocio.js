@@ -29,7 +29,7 @@ const OPERACAO = {
 };
 
 // Itens de ambiente: aumentam a procura e a qualidade (reputação)
-const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, estante: 0.03, bebedouro: 0.03, trofeu: 0.04, neon: 0.05, aquario: 0.05, placa: 0.04, estatua: 0.06, coroa: 0.07, puff: 0.02, frigobar: 0.01, armario: 0.01, videogame: 0.03, pingpong: 0.03, poltrona: 0.04, cabideiro: 0.01, costela: 0.04, arco: 0.03, snacks: 0.01, relogio: 0.04, lousa: 0.01, nichos: 0.04, mesaAlmoco: 0.02, microondas: 0.01, bistro: 0.03, jardim: 0.05, impressora: 0.01, reciclagem: 0.01,
+const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, estante: 0.03, bebedouro: 0.03, trofeu: 0.04, neon: 0.05, aquario: 0.05, aquarioFundador: 0.05, placa: 0.04, estatua: 0.06, coroa: 0.07, puff: 0.02, frigobar: 0.01, armario: 0.01, videogame: 0.03, pingpong: 0.03, poltrona: 0.04, cabideiro: 0.01, costela: 0.04, arco: 0.03, snacks: 0.01, relogio: 0.04, lousa: 0.01, nichos: 0.04, mesaAlmoco: 0.02, microondas: 0.01, bistro: 0.03, jardim: 0.05, impressora: 0.01, reciclagem: 0.01,
   // v1.34 · Pack Escritório Completo
   quadroBranco: 0.02, arquivo: 0.01, cabineFoco: 0.03, mesaEmPe: 0.01, rack: 0.02, telao: 0.03, pia: 0.01, fruteira: 0.02, rede: 0.04, pebolim: 0.03,
   dardos: 0.02, esteira: 0.02, bicicleta: 0.02, caixa: 0.01, arara: 0.01, fogao: 0.01, maca: 0.02, vitrine: 0.04, biombo: 0.03, escultura: 0.06,
@@ -48,7 +48,7 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   cristaleira: 0.06, mastroBandeira: 0.04, carrinhoBar: 0.05, telescopio: 0.05, mesaXadrez: 0.04,
   // v1.64: itens das v1.38 e v1.45 que não contavam no ambiente da loja
   oliveira: 0.05, bancoJardim: 0.03, posteJardim: 0.03, arcade: 0.04, robo: 0.07, adega: 0.06, chesterfield: 0.08, mesaMarmore: 0.06, trofeuEstrela: 0.06, geladeiraRetro: 0.03,
-  arvoreNatal: 0.06, bonecoNeve: 0.05, pilhaPresentes: 0.05, renaLuz: 0.07 };
+  arvoreNatal: 0.06, bonecoNeve: 0.05, pilhaPresentes: 0.05, renaLuz: 0.07, guirlanda: 0.05, trenoNoel: 0.06, poltronaNoel: 0.06 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };

@@ -212,6 +212,10 @@ const MOVEIS = [
   { id: 'bonecoNeve', nome: 'Boneco de neve', icone: '⛄', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
   { id: 'pilhaPresentes', nome: 'Pilha de presentes', icone: '🎁', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
   { id: 'renaLuz', nome: 'Rena de luz', icone: '🦌', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
+  // v2.26: mais três prêmios do Natal
+  { id: 'guirlanda', nome: 'Porta com guirlanda', icone: '🎀', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
+  { id: 'trenoNoel', nome: 'Trenó do Noel', icone: '🛷', preco: 100, w: 2, d: 1, segs: [], evento: 'natal' },
+  { id: 'poltronaNoel', nome: 'Poltrona do Noel', icone: '🎅', preco: 100, w: 1, d: 1, segs: [], evento: 'natal' },
   // v1.86 · exclusivos de diamante (desbloqueia uma vez na 💎 Loja e fica na conta para sempre; só decoração)
   { id: 'estatuaOuro', nome: 'Estátua dourada', icone: '🗿', preco: 200, w: 1, d: 1, segs: [], diamante: 120, retirado: true },
   { id: 'aquario', nome: 'Aquário de peixes', icone: '🐠', preco: 300, w: 2, d: 1, segs: [], diamante: 150, retirado: true },
@@ -295,7 +299,7 @@ const MOVEIS = [
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
-  { id: 'aquario', nome: 'Aquário', icone: '🐠', preco: 600, w: 2, d: 1, segs: [], fundador: true },
+  { id: 'aquarioFundador', nome: 'Aquário', icone: '🐠', preco: 600, w: 2, d: 1, segs: [], fundador: true },
   // prêmios de nível da carreira (liberados ao alcançar o nível)
   { id: 'placa', nome: 'Placa de honra', icone: '🎖️', preco: 250, w: 1, d: 1, segs: [], nivel: 10 },
   { id: 'estatua', nome: 'Estátua de magnata', icone: '🗿', preco: 500, w: 1, d: 1, segs: [], nivel: 15 },

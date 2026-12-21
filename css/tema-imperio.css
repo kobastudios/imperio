@@ -781,3 +781,4 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 .cri-pagina { transition: opacity .25s; }
 .cri-pagina[inert] { opacity: 0; }   /* a marca da cor escolhida no passo vizinho aparecia na borda */
 @media (max-width: 340px) { .card-largo .imp-camada .detalhe-numeros strong { font-size: .8rem; } }
+@media (max-width: 520px) { .sz-trilha .sz-premio:last-child:nth-child(odd) { grid-column: 1 / -1; } }   /* v2.26: 7 prêmios em 2 colunas */
