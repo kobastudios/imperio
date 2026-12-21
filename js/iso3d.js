@@ -1205,6 +1205,33 @@ const Iso3D = (() => {
     };
     mat.customProgramCacheKey = () => 'rim' + forca + expo;
   }
+  // v2.22: joelho e cotovelo. O membro continua uma malha só e dobra no desenho (vértices abaixo da junta giram em
+  // torno dela), sem peças a mais. A junta fica na altura y0 do membro e a dobra se espalha por 'meia' para cada lado.
+  function dobrarMembro(piv, y0, meia) {
+    const dobra = { value: new T3.Vector3(0, y0, meia) };
+    piv.traverse(o => {
+      if (!o.isMesh || o.userData.casca) return;
+      o.updateMatrix();
+      const geo = o.geometry.clone(); geo.userData = {}; geo.applyMatrix4(o.matrix);   // peças soltas passam para as medidas do membro
+      if (!o.geometry.userData.compartilhada) o.geometry.dispose();
+      geo.computeBoundingSphere(); geo.boundingSphere.radius += 0.3;
+      o.geometry = geo; o.position.set(0, 0, 0); o.quaternion.identity(); o.scale.set(1, 1, 1);
+      const mat = o.material = o.material.clone();
+      comContorno(mat, 0.55, 3);
+      const antes = mat.userData.rim ? mat.onBeforeCompile : null, chave = mat.userData.rim ? mat.customProgramCacheKey() : 'liso';
+      mat.onBeforeCompile = sh => {
+        if (antes) antes(sh);
+        sh.uniforms.uDobra = dobra;
+        sh.vertexShader = 'uniform vec3 uDobra;\n' + sh.vertexShader
+          .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
+            float dbA = uDobra.x * (1.0 - smoothstep(uDobra.y - uDobra.z, uDobra.y + uDobra.z, position.y)), dbC = cos(dbA), dbS = sin(dbA);
+            objectNormal = vec3(objectNormal.x, dbC * objectNormal.y - dbS * objectNormal.z, dbS * objectNormal.y + dbC * objectNormal.z);`)
+          .replace('#include <begin_vertex>', `vec3 transformed = vec3(position.x, uDobra.y + dbC * (position.y - uDobra.y) - dbS * position.z, dbS * (position.y - uDobra.y) + dbC * position.z);`);
+      };
+      mat.customProgramCacheKey = () => 'dobra' + chave;
+    });
+    return dobra.value;   // .x é o ângulo da junta
+  }
   const contornarLuz = (obj, forca, expo) => obj.traverse(o => { if (o.isMesh) comContorno(o.material, forca, expo); });
   const MADEIRA = '#d9b382';
   const DESENHOS = {
@@ -1724,7 +1751,8 @@ const Iso3D = (() => {
       const tela = B(0.085, 0.29, 1.185, 0.31, 0.02, 0.35, '#fffaf0', { rough: 0.6, sombra: false }); tela.rotation.y = 0.35; tela.position.x += 0.02;
       animar.push(() => {
         const vivo = st.aoVivo;
-        anel.material.emissiveIntensity = vivo ? 1.3 + Math.sin(t * 3) * 0.15 : 0.3;
+        anel.material.color.set(vivo ? '#fff6e0' : '#a7a39a');   // v2.22: apagado de verdade fora da live
+        anel.material.emissiveIntensity = vivo ? 1.3 + Math.sin(t * 3) * 0.15 : 0.04;
         rec.material.emissiveIntensity = vivo && Math.sin(t * 5) > 0 ? 1.5 : 0;
       });
     },
@@ -3629,9 +3657,9 @@ const Iso3D = (() => {
     camiseta: compartilhar(new T3.LatheGeometry(perfil([[0.16, -0.22], [0.165, -0.1], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.26, 0.52)),
     quadril: compartilhar(new T3.LatheGeometry(perfil([[0, -0.1], [0.1, -0.1], [0.155, -0.06], [0.168, 0.0], [0.162, 0.06], [0.15, 0.09], [0, 0.09]]), 24)),
     // v2.18: perna afinada (coxa mais cheia, joelho, tornozelo fino) no lugar do cilindro reto; mesma altura de antes
-    perna: compartilhar(new T3.LatheGeometry(perfil([[0, -0.292], [0.05, -0.29], [0.057, -0.27], [0.06, -0.2], [0.063, -0.1], [0.066, -0.02], [0.074, 0.08], [0.083, 0.18], [0.088, 0.25], [0.08, 0.282], [0.045, 0.292], [0, 0.294]]), 16)),
+    perna: compartilhar(new T3.LatheGeometry(perfil([[0, -0.292], [0.05, -0.29], [0.057, -0.27], [0.06, -0.2], [0.0615, -0.15], [0.063, -0.1], [0.0645, -0.06], [0.066, -0.02], [0.07, 0.03], [0.074, 0.08], [0.083, 0.18], [0.088, 0.25], [0.08, 0.282], [0.045, 0.292], [0, 0.294]]), 16)),
     // braço afinado até o punho (antes era um palito da mesma grossura)
-    braco: compartilhar(new T3.LatheGeometry(perfil([[0, -0.195], [0.03, -0.19], [0.036, -0.17], [0.038, -0.1], [0.042, -0.02], [0.047, 0.07], [0.05, 0.14], [0.046, 0.18], [0, 0.196]]), 14)),
+    braco: compartilhar(new T3.LatheGeometry(perfil([[0, -0.195], [0.03, -0.19], [0.036, -0.17], [0.038, -0.1], [0.04, -0.06], [0.042, -0.02], [0.0445, 0.025], [0.047, 0.07], [0.05, 0.14], [0.046, 0.18], [0, 0.196]]), 14)),
     // manga que nasce do ombro: cobre o alto do braço e se abre um pouco na barra (antes era uma cápsula solta, parecia ombreira)
     manga: compartilhar(new T3.LatheGeometry(perfil([[0.058, -0.085], [0.064, -0.075], [0.066, -0.04], [0.066, 0.01], [0.063, 0.05], [0.052, 0.085], [0.03, 0.105], [0, 0.112]]), 16)),
     // aba de trás do paletó: contorna o quadril e fica aberta na frente
@@ -4136,6 +4164,10 @@ const Iso3D = (() => {
     }
     // junta as peças fixas: cada perna, cada braço e a cabeça viram poucas malhas
     pernas.forEach(p => fundir(p)); bracos.forEach(b => fundir(b));
+    const joelhos = pernas.map(p => dobrarMembro(p, -0.33, 0.075)), cotovelos = bracos.map(b => dobrarMembro(b, -0.25, 0.06));   // v2.22
+    // mão ocupada com algo que pende (sacola, pasta, bengala...): o cotovelo quase não dobra, para a peça não tombar
+    const pesada = [o.extra === 'sacola', !!(o.bengala || ['pasta', 'notebook', 'toalha', 'cachorro'].includes(o.item))];
+    if (o.acessorio === 'celular') { pesada[0] = pesada[0] || pesada[1]; pesada[1] = false; }
     fundir(cabeca, new Set([bocaFeliz, bocaTriste, bocaReta, bocaO, ...sobrancelhas, ...olheiras, ...bochechas]));
     // v2.19: o que se veste no tronco acompanha o balanço dele (antes o tronco subia a cada passo e entrava na roupa)
     const pecas = new T3.Group();
@@ -4165,11 +4197,18 @@ const Iso3D = (() => {
     g.userData.projetam = projetam;
     // v2.20: quem está com pressa anda inclinado para a frente; quem tem mais idade, um pouco curvado
     const inclina = o.acessorio === 'relogio' ? 0.13 : o.idoso ? 0.07 : 0;
-    const emPe = () => { if (saiaAv) saiaAv.rotation.x = 0; if (saia) saia.scale.y = 1; if (bengala) bengala.visible = true; if (barraCasaco) barraCasaco.scale.y = 1; ajuste.rotation.x = 0; ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; };
+    const emPe = () => { if (saiaAv) saiaAv.rotation.x = 0; if (saia) saia.scale.y = 1; if (bengala) bengala.visible = true; if (barraCasaco) barraCasaco.scale.y = 1; ajuste.rotation.x = 0; ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; joelhos.forEach(j => { j.x = 0; }); cotovelos.forEach((c, i) => { c.x = pesada[i] ? -0.05 : -0.16; }); };
+    // v2.22: põe um braço na pose: ombro para a frente, abertura para dentro e cotovelo
+    const braco = (i, ombro, dentro, cotovelo) => { bracos[i].rotation.x = ombro; bracos[i].rotation.z = (i ? -1 : 1) * dentro; cotovelos[i].x = cotovelo; };
+    // gestos das mãos ocupadas parado ou andando (celular erguido, mão no queixo, cesto no colo)
+    const maos = () => {
+      if (o.item === 'cesto') { braco(0, -0.35, 0.02, -1.05); braco(1, -0.35, 0.02, -1.05); }
+      if (o.acessorio === 'celular') braco(1, -0.95, 0.12, -0.55);
+    };
     const subir = d => { tronco.position.y = TRONCO_Y + d; cabeca.position.y = CABECA_Y + d; pescoco.position.y = PESCOCO_Y + d; gola.position.y = 1.25 + d; };
 
     const m = {
-      g, pernas, bracos, cabeca, tronco, celular, acessorio: o.acessorio, humorAtual: null,
+      g, pernas, bracos, joelhos, cotovelos, cabeca, tronco, celular, acessorio: o.acessorio, humorAtual: null,
       // v1.92: humores — feliz, neutro, focado (trabalhando), cansado, bravo, surpreso/comemorando
       humor(h) {
         if (h === m.humorAtual) return;
@@ -4195,7 +4234,12 @@ const Iso3D = (() => {
         pernas[0].rotation.x = a; pernas[1].rotation.x = -a;
         if (saiaAv) saiaAv.rotation.x = -Math.abs(a) * 0.65;
         if (inclina) ajuste.rotation.x = inclina;
-        bracos[0].rotation.x = -a * 0.7; bracos[1].rotation.x = m.acessorio === 'celular' ? -1.25 : a * 0.7;
+        // v2.22: a perna que vem para a frente dobra o joelho e o cotovelo acompanha o balanço do braço
+        const vem = Math.cos(fase);
+        joelhos[0].x = 0.06 + Math.max(0, -vem) * 0.95; joelhos[1].x = 0.06 + Math.max(0, vem) * 0.95;
+        bracos[0].rotation.x = -a * 0.8; bracos[1].rotation.x = a * 0.8;
+        cotovelos.forEach((c, i) => { c.x = pesada[i] ? -0.06 : -(o.acessorio === 'relogio' ? 0.75 : 0.34) - Math.max(0, i ? -a : a) * 0.9; });
+        maos();
         subir(pulo * 0.045);                                     // v1.92: pulinho a cada passo
         ajuste.scale.set(1 + (1 - pulo) * 0.025, 1 - (1 - pulo) * 0.03, 1);   // achata um tiquinho ao pisar
         tronco.rotation.y = Math.sin(fase) * 0.08;
@@ -4204,22 +4248,57 @@ const Iso3D = (() => {
       // v1.92: digitando — braços para a frente com as mãos batendo de leve, cabeça um pouco baixa olhando a tela
       digitar(tt, seed) {
         const k = tt * 9 + seed * 2;
-        bracos.forEach((b, i) => { b.rotation.x = -1.05 + Math.max(0, Math.sin(k + i * 2.1)) ** 3 * 0.12; b.rotation.z = (i ? -1 : 1) * 0.22; });
+        [0, 1].forEach(i => braco(i, -0.3, 0.12, -1.12 + Math.max(0, Math.sin(k + i * 2.1)) ** 3 * 0.16));
         cabeca.rotation.x = 0.13; cabeca.rotation.y = Math.sin(tt * 0.35 + seed) * 0.12;
         tronco.rotation.x = 0.05;
         if ((tt * 0.23 + seed) % 6 < 0.35) cabeca.rotation.y += 0.35;   // de vez em quando olha para o lado
+      },
+      // v2.22: gesto de cada função no posto (antes todo mundo "digitava")
+      trabalhar(tt, seed, oficio) {
+        if (oficio === 'digitar') return m.digitar(tt, seed);
+        const k = tt * 2.2 + seed * 2, s = Math.sin(k), c = Math.cos(k);
+        cabeca.rotation.x = 0.13; cabeca.rotation.y = Math.sin(tt * 0.35 + seed) * 0.1; tronco.rotation.x = 0.05;
+        if (oficio === 'cafe') { const p = Math.max(0, s) ** 2; braco(0, -0.22, 0.16, -1.15); braco(1, -0.55 + p * 0.4, 0.14, -0.85 - p * 0.4); }           // segura a xícara e puxa a alavanca
+        else if (oficio === 'panela') { braco(0, -0.15, 0.1, -1.1); braco(1, -0.42 + s * 0.13, 0.16 + c * 0.15, -0.9); }                                     // mexe em círculos
+        else if (oficio === 'cabelo') { const x = Math.max(0, Math.sin(tt * 9 + seed)) * (s > -0.3 ? 0.12 : 0); braco(0, -0.75, 0.2, -1.15); braco(1, -0.8 + c * 0.1, 0.16, -1.05 - x); cabeca.rotation.z = s * 0.08; }   // pente numa mão, tesoura na outra
+        else if (oficio === 'ferramenta') { tronco.rotation.x = 0.12; cabeca.rotation.x = 0.2; braco(0, -0.3, 0.2, -1.05); braco(1, -0.36, 0.18 + Math.sin(tt * 7 + seed) * 0.05 * (s > 0 ? 1 : 0), -0.95 + Math.sin(tt * 7 + seed) * 0.07 * (s > 0 ? 1 : 0)); }   // gira a chave
+        else if (oficio === 'dobrar') { const ab = Math.max(0, s) * 0.42; braco(0, -0.34, 0.2 - ab, -1.0 - ab * 0.4); braco(1, -0.34, 0.2 - ab, -1.0 - ab * 0.4); }              // abre e fecha a roupa
+        else if (oficio === 'escovar') { braco(0, -0.25, 0.14, -1.0); braco(1, -0.4 + s * 0.3, 0.1, -0.85 - s * 0.3); }                                     // escovadas de vai e vem
+        else if (oficio === 'treinar') {   // palmas para animar o aluno e, de vez em quando, aponta para a frente
+          cabeca.rotation.x = 0; tronco.rotation.x = 0;
+          if (Math.sin(tt * 0.6 + seed) > 0.55) { braco(0, 0, -0.08, -0.16); braco(1, -1.4, 0.05, -0.1 + s * 0.05); }
+          else { const p = 0.12 + Math.abs(Math.sin(tt * 5 + seed)) * 0.2; braco(0, -0.4, p, -1.3); braco(1, -0.4, p, -1.3); }
+        }
+        else return m.digitar(tt, seed);
+      },
+      // v2.22: jeitos de esperar no balcão e de sair (clientes)
+      esperar(tt, seed) {
+        m.parado(tt, seed);
+        if (o.acessorio === 'relogio') {   // apressado: bate o pé e olha o relógio
+          const bate = Math.max(0, Math.sin(tt * 9 + seed));
+          pernas[1].rotation.x = -0.16 * bate; joelhos[1].x = 0.3 * bate;
+          if ((tt * 0.5 + seed) % 1 < 0.6) { braco(0, -0.75, 0.42, -1.25); cabeca.rotation.x = 0.24; cabeca.rotation.y = 0.12; }
+        } else if (o.acessorio === 'oculos') {   // exigente: braços cruzados, olhando em volta
+          braco(0, -0.5, 0.42, -1.3); braco(1, -0.62, 0.42, -1.3); cabeca.rotation.y = Math.sin(tt * 1.1 + seed) * 0.42;
+        }
+      },
+      despedir(k, humor) {   // por cima da caminhada: contente acena, bravo sai pisando duro (k de 0 a 1)
+        const s = Math.min(1, Math.sin(Math.min(1, k) * Math.PI) * 1.6);
+        if (humor === 'feliz' && !pesada[1] && o.acessorio !== 'celular' && o.item !== 'cesto') { braco(1, -2.3 * s, -0.25 * s, -0.5 - Math.sin(k * 26) * 0.35 * s); }
+        else if (humor === 'bravo') { tronco.rotation.x = 0.08 * s; cabeca.rotation.x = 0.16 * s; [0, 1].forEach(i => { if (!pesada[i]) cotovelos[i].x -= 0.7 * s; }); }
       },
       // v1.92: comemorar uma venda (k de 0 a 1): pulinho com os braços para cima
       comemorar(k) {
         const s = Math.sin(k * Math.PI);
         subir(s * 0.14); ajuste.scale.set(1, 1 + s * 0.03, 1);
-        bracos.forEach((b, i) => { b.rotation.x = -2.75 * s; b.rotation.z = (i ? 1 : -1) * (0.08 + 0.42 * s); });
+        bracos.forEach((b, i) => { b.rotation.x = -2.75 * s; b.rotation.z = (i ? 1 : -1) * (0.08 + 0.42 * s); cotovelos[i].x = -0.16 - 0.3 * s; });
+        joelhos.forEach((j, i) => { const f = Math.max(0, 0.35 - k) * 1.6; j.x = f * 2; pernas[i].rotation.x = -f; });   // agacha um pouco antes de pular
         cabeca.rotation.x = -0.15 * s;
       },
       // v1.92: espreguiçar na pausa (k de 0 a 1)
       espreguicar(k) {
         const s = Math.sin(k * Math.PI);
-        bracos.forEach((b, i) => { b.rotation.x = -3.0 * s; b.rotation.z = (i ? 1 : -1) * (0.08 + 0.12 * s); });
+        bracos.forEach((b, i) => { b.rotation.x = -2.9 * s; b.rotation.z = (i ? 1 : -1) * (0.08 + 0.2 * s); cotovelos[i].x = -0.16 - 0.7 * s; });
         tronco.rotation.x = -0.08 * s; cabeca.rotation.x = -0.22 * s;
         subir(s * 0.02);
       },
@@ -4228,16 +4307,16 @@ const Iso3D = (() => {
         m.parado(tt, seed);
         ajuste.position.set(0, alturaAssento - QUADRIL + 0.06, -0.06);
         sombraPes.visible = false;
-        pernas[0].rotation.x = pernas[1].rotation.x = -1.45;
+        pernas[0].rotation.x = pernas[1].rotation.x = -1.36; joelhos.forEach((j, i) => { j.x = 1.3 + Math.sin(tt * 0.8 + seed + i * 2) * 0.04; });   // v2.22: joelho dobrado, pés para baixo
         if (saiaAv) saiaAv.rotation.x = -1.42;   // o avental deita no colo
         if (bengala) bengala.visible = false;
         if (saia) saia.scale.y = 0.42; if (barraCasaco) barraCasaco.scale.y = 0.4;   // saia e casaco se acomodam no assento
-        bracos.forEach((b, i) => { b.rotation.x = -0.75; b.rotation.z = (i ? -1 : 1) * 0.12; });
-        if (m.acessorio === 'celular') bracos[1].rotation.x = -1.3;
+        [0, 1].forEach(i => braco(i, -0.3, 0.1, pesada[i] ? -0.75 : -1.0));
+        maos();
       },
       // estende o braço entregando algo (k de 0 a 1)
       entregar(k) {
-        bracos[1].rotation.x = -1.35 * k; bracos[1].rotation.z = -0.1 * k;
+        bracos[1].rotation.x = -1.2 * k; bracos[1].rotation.z = -0.1 * k; cotovelos[1].x = -0.16 - Math.sin(k * Math.PI) * 0.5;
         tronco.rotation.x = 0.06 * k;
         cabeca.rotation.x = 0.12 * k;
       },
@@ -4245,7 +4324,7 @@ const Iso3D = (() => {
       cafe(tt, seed) {
         m.parado(tt, seed);
         const gole = Math.max(0, Math.sin(tt * 0.9 + seed)) ** 6;
-        bracos[1].rotation.x = -0.9 - gole * 1.5; bracos[1].rotation.z = -0.25 - gole * 0.2;
+        braco(1, -0.45 - gole * 0.9, 0.12 + gole * 0.3, -1.2 - gole * 0.3);   // v2.22: o cotovelo leva a xícara à boca
         cabeca.rotation.x = -gole * 0.15;
       },
       parado(tt, seed) {
@@ -4258,8 +4337,9 @@ const Iso3D = (() => {
         cabeca.rotation.y = Math.sin(tt * 0.45 + seed * 3) * 0.22;
         cabeca.rotation.z = Math.sin(tt * 0.31 + seed * 5) * 0.04;
         bracos[0].rotation.x = Math.sin(tt * 1.1 + seed) * 0.03;
-        bracos[1].rotation.x = m.acessorio === 'celular' ? -1.3 : m.acessorio === 'mao_queixo' ? -2.45 : -Math.sin(tt * 1.1 + seed) * 0.03;
-        if (m.acessorio === 'mao_queixo') bracos[1].rotation.z = -0.35;
+        bracos[1].rotation.x = -Math.sin(tt * 1.1 + seed) * 0.03;
+        if (m.acessorio === 'mao_queixo') { braco(1, -0.95, 0.34, -1.85); braco(0, -0.5, 0.42, -1.2); }   // mão no queixo, a outra apoiando o cotovelo
+        maos();
       },
       piscar(tt, seed) {
         const fecha = ((tt + seed) % 3.7) < 0.12;
@@ -4685,12 +4765,20 @@ const Iso3D = (() => {
       m.g.position.set(f.x + 0.5, 0, f.y + 0.5);
       m.g.rotation.y = f.olha != null ? f.olha : Math.PI / 4 + ((h % 5) - 2) * 0.15;   // de frente para o móvel que opera
       m.rotBase = m.g.rotation.y; m.posto = [f.x + 0.5, f.y + 0.5];
-      m.g.userData.id = 'f' + i; m.fase = f.fase; m.triste = f.triste;
+      m.g.userData.id = 'f' + i; m.fase = f.fase; m.oficio = OFICIO_MOVEL[f.movel] || OFICIOS[f.ramo] || (f.movel === 'bancada' ? 'dobrar' : 'digitar'); m.triste = f.triste;
       m.humor(f.triste ? 'cansado' : 'feliz');
       grupoEquipe.add(m.g);
       return m;
     });
   }
+  // v2.22: o gesto de trabalho vem do móvel que a pessoa opera; sem móvel com gesto próprio, vale o do ramo
+  const OFICIOS = { cafeteria: 'cafe', marmitas: 'panela', petshop: 'escovar', estetica: 'cabelo', academia: 'treinar', assistencia: 'ferramenta', lavanderia: 'dobrar', solar: 'ferramenta' };
+  const OFICIO_MOVEL = {
+    estacao: 'digitar', estacaoDev: 'digitar', mesa: 'digitar', mesaEmPe: 'digitar', mesaCriacao: 'digitar', caixa: 'digitar', reuniao: 'digitar', mesaSom: 'digitar',
+    cafeteira: 'cafe', carrinhoCafe: 'cafe', fogao: 'panela', panelao: 'panela', seladora: 'dobrar', mesaEmbalagem: 'dobrar', mesaPassar: 'escovar',
+    cadeira_salao: 'cabelo', lavatorio: 'escovar', maca: 'escovar', manicure: 'ferramenta', banheira: 'escovar', mesaTosa: 'escovar',
+    estacaoSolda: 'ferramenta', bancadaInversor: 'ferramenta', lousaDigital: 'treinar',
+  };
   const CALCAS_EQ = ['#2f3b52', '#3d3d46', '#2b4c7e'];
   // v1.49: uniforme de cada ramo (ramos de escritório sem entrada usam roupa própria, sem avental)
   const UNIFORMES = {
@@ -4758,7 +4846,9 @@ const Iso3D = (() => {
       if (a.estado === 'atendido' && m.ultimoEstado !== 'atendido') entregarPedido(a);
       m.ultimoEstado = a.estado;
       const andando = a.estado === 'entrando' || a.estado === 'saindo' || a.estado === 'indoSentar';
-      if (andando) m.andar(a.fase);
+      if (a.estado === 'saindo' && m.saiuEm === undefined) m.saiuEm = t;
+      if (andando) { m.andar(a.fase); if (a.estado === 'saindo' && t - m.saiuEm < 1.8) m.despedir((t - m.saiuEm) / 1.8, a.humor); }
+      else if (a.estado === 'atendido') m.esperar(t, m.seed);
       else if (parado && a.assento && a.assento.tipo === 'cafe') m.cafe(t, m.seed);
       else if (parado && a.assento) m.sentar(t, m.seed, a.assento.altura);
       else m.parado(t, m.seed);
@@ -4847,7 +4937,7 @@ const Iso3D = (() => {
       m.parado(t, m.fase || i);
       // v1.92: no posto trabalhando = digitando e com cara de concentrado; triste = cansado
       const f = st.funcionarios[i], trabalhando = !!(r && r.trabalhando && !(r.papo > 0));
-      if (trabalhando) m.digitar(t, m.fase || i);
+      if (trabalhando) m.trabalhar(t, m.fase || i, m.oficio);
       const e = m.entrega, festa = m.festa && t < m.festa.ate;
       m.humor(f && f.triste ? 'cansado' : festa ? 'comemorando' : trabalhando ? 'focado' : 'feliz');
       m.piscar(t, i * 1.3);

@@ -63,13 +63,13 @@ function postosDetalhados() {
   for (const m of moveisEmOperacao().operados) {
     if (postos.length >= total) break;
     // v2.09: em mesa com computador, senta do lado do teclado (antes podia ficar de costas para a tela)
-    const op = base.filter(a => a.movel === m).map(a => ({ tile: tileUnico(a), centro: a.centro }))
+    const op = base.filter(a => a.movel === m).map(a => ({ tile: tileUnico(a), centro: a.centro, movel: m.tipo }))
       .sort((a, b) => ladoDaTela(m, b.tile) - ladoDaTela(m, a.tile)).find(a => cabe(a.tile));
     if (op) postos.push(op);
   }
   for (const t of unicos) {
     if (postos.length >= total) break;
-    if (cabe(t)) postos.push({ tile: t, centro: (base.find(a => a.tile[0] === t[0] && a.tile[1] === t[1]) || {}).centro });
+    if (cabe(t)) { const a = base.find(a => a.tile[0] === t[0] && a.tile[1] === t[1]) || {}; postos.push({ tile: t, centro: a.centro, movel: a.movel && a.movel.tipo }); }
   }
   return postos;
 }
@@ -82,10 +82,10 @@ const vagasNaSala = () => {
 const RAMOS_ESCRITORIO = ['marketing', 'ecommerce', 'software', 'educacao', 'consultoria', 'solar', 'coworking', 'estudio'];   // v1.48: equipe sem avental
 function visuaisEquipe() {
   if (!estado.segmento || !estado.equipe) return [];
-  return postosDetalhados().map(({ tile: t, centro }, i) => {
+  return postosDetalhados().map(({ tile: t, centro, movel }, i) => {
     const f = equipe()[i] || FREELA_VISUAIS[(i - equipe().length) % FREELA_VISUAIS.length];   // freela: colete laranja
     const olha = centro ? Math.atan2(centro[0] - t[0] - 0.5, centro[1] - t[1] - 0.5) : null;   // de frente para o móvel
-    return { x: t[0], y: t[1], olha, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento), ramo: estado.segmento, freela: i >= equipe().length };
+    return { x: t[0], y: t[1], olha, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento), ramo: estado.segmento, movel, freela: i >= equipe().length };
   });
 }
 
