@@ -220,6 +220,9 @@ const MOVEIS = [
   { id: 'painel2027', nome: 'Letreiro 2027', icone: '🎆', preco: 100, w: 2, d: 1, segs: [], evento: 'anonovo' },
   { id: 'baldeEspumante', nome: 'Mesa do brinde', icone: '🍾', preco: 100, w: 1, d: 1, segs: [], evento: 'anonovo' },
   { id: 'relogioVirada', nome: 'Relógio da virada', icone: '🕛', preco: 100, w: 1, d: 1, segs: [], evento: 'anonovo' },
+  // v2.29: lançamento
+  { id: 'placaComeco', nome: 'Placa "Estive no começo"', icone: '🎖️', preco: 100, w: 1, d: 1, segs: [], evento: 'lancamento' },
+  { id: 'trofeuInauguracao', nome: 'Troféu de inauguração', icone: '✂️', preco: 100, w: 1, d: 1, segs: [], evento: 'lancamento' },
   // v1.86 · exclusivos de diamante (desbloqueia uma vez na 💎 Loja e fica na conta para sempre; só decoração)
   { id: 'estatuaOuro', nome: 'Estátua dourada', icone: '🗿', preco: 200, w: 1, d: 1, segs: [], diamante: 120, retirado: true },
   { id: 'aquario', nome: 'Aquário de peixes', icone: '🐠', preco: 300, w: 2, d: 1, segs: [], diamante: 150, retirado: true },

@@ -2933,6 +2933,43 @@ const Iso3D = (() => {
       });
       acender(luzes, 0xffdf80, 1.3);
     },
+    // ---------- v2.29 · Grande Inauguração (exclusivos do lançamento) ----------
+    placaComeco({ B, C, S }) {   // placa comemorativa inclinada num púlpito de pedra
+      const ouro = { metal: 0.8, rough: 0.27 }, pedra = { rough: 0.5 };
+      B(0.14, 0.2, 0, 0.72, 0.6, 0.07, '#16213f', pedra); B(0.2, 0.26, 0.07, 0.6, 0.48, 0.05, '#e6c36a', ouro);
+      const f = new T3.Shape(); [[-0.72, 0.12], [-0.28, 0.12], [-0.28, 0.98], [-0.72, 0.72]].forEach(([a, b], i) => i ? f.lineTo(a, b) : f.moveTo(a, b)); f.closePath();   // lado do púlpito, mais alto atrás
+      const g = new T3.ExtrudeGeometry(f, { depth: 0.52, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 1 }); g.rotateY(Math.PI / 2);
+      S(0.24, 0, 0, 1, '#1d2b4f', { ...pedra, geo: g });
+      const piv = new T3.Group(), pl = B(-0.33, -0.27, 0, 0.66, 0.54, 0.035, '#5b3a29', { map: texMadeira(), rough: 0.5 });
+      pl.parent.add(piv); piv.position.set(0.5, 0.872, 0.5); piv.rotation.x = Math.atan2(0.26, 0.44);
+      const chapa = B(-0.295, -0.235, 0.035, 0.59, 0.47, 0.014, '#e6c36a', ouro), face = S(0, 0, 0.0505, 1, '#ffffff', { rough: 0.4, metal: 0.35, sombra: false, geo: new T3.PlaneGeometry(0.55, 0.43).rotateX(-Math.PI / 2) });
+      quadroVivo('placaComeco', 440, 344, c => {
+        c.fillStyle = '#f0ca5e'; c.fillRect(0, 0, 440, 344); c.strokeStyle = '#8a6414'; c.lineWidth = 7; c.strokeRect(16, 16, 408, 312); c.fillStyle = '#4f370a'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        c.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 17 : 38; c.lineTo(220 + Math.cos(a) * r, 74 + Math.sin(a) * r); } c.fill();
+        c.font = '800 58px Nunito, sans-serif'; c.fillText('Estive no', 220, 154); c.fillText('começo', 220, 212); c.font = '800 44px Nunito, sans-serif'; c.fillText('2027', 220, 278);
+      })(face);
+      const cantos = [[-0.27, -0.21], [0.27, -0.21], [-0.27, 0.21], [0.27, 0.21]].map(([a, b]) => S(a, b, 0.052, 0.014, '#8a6414', { ...ouro, geo: GEO.esferaLow, sombra: false }));
+      [pl, chapa, face, ...cantos].forEach(m => piv.add(m)); fundir(piv);
+      C(0.5, 0.775, 0.42, 0.1, 0.02, '#e6c36a', { ...ouro, deitadoV: true }); C(0.5, 0.79, 0.42, 0.065, 0.014, '#fff1c0', { ...ouro, geo: geoFigura('estrela'), deitadoV: true, sombra: false });
+    },
+    trofeuInauguracao({ B, C, S }) {   // tesoura dourada de cortar a fita, com laço vermelho no pedestal
+      const ouro = { metal: 0.8, rough: 0.24 }, verm = { rough: 0.5 }, mad = { map: texMadeira(), rough: 0.5 };
+      B(0.17, 0.17, 0, 0.66, 0.66, 0.08, '#16213f', { rough: 0.5 }); B(0.23, 0.23, 0.08, 0.54, 0.54, 0.5, '#1d2b4f', { rough: 0.5 }); B(0.18, 0.18, 0.58, 0.64, 0.64, 0.05, '#e6c36a', ouro);
+      B(0.222, 0.222, 0.3, 0.556, 0.556, 0.11, '#d8323f', verm);   // fita em volta
+      [-1, 1].forEach(s => { const l = S(0.5 + s * 0.095, 0.8, 0.375, 1, '#e84350', { ...verm, geo: new T3.TorusGeometry(0.07, 0.03, 8, 20) }); l.scale.set(1.25, 0.72, 0.9); l.rotation.z = s * 0.35;
+        tubo(S, [[0.5 + s * 0.015, 0.8, 0.34], [0.5 + s * 0.06, 0.815, 0.25], [0.5 + s * 0.11, 0.8, 0.15]], 0.026, '#d8323f', verm, 0.034); });
+      S(0.5, 0.812, 0.355, 0.042, '#c0242f', { ...verm, geo: GEO.esferaMed });
+      const topo = 0.63, meio = 1.06;
+      [-1, 1].forEach(s => {
+        const g = new T3.Group(), f = new T3.Shape(); f.moveTo(-0.034 * s, -0.05); f.lineTo(0.036 * s, -0.05); f.lineTo(0.036 * s, 0.16); f.quadraticCurveTo(0.03 * s, 0.36, -0.03 * s, 0.47); f.closePath();
+        const lam = S(0, 0, 0, 1, '#f4f1e6', { metal: 0.85, rough: 0.18, geo: new T3.ExtrudeGeometry(f, { depth: 0.018, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.005, bevelSegments: 1 }) });
+        const cabo = tubo(S, [[0, 0.009, -0.03], [-s * 0.012, 0.009, -0.11], [-s * 0.03, 0.009, -0.185]], 0.026, '#f2c14e', ouro, 0.022), aro = S(-s * 0.055, 0.009, -0.27, 1, '#f2c14e', { ...ouro, geo: new T3.TorusGeometry(0.082, 0.024, 10, 26) }); aro.scale.y = 1.12;
+        lam.parent.add(g); [lam, cabo, aro].forEach(m => g.add(m)); g.position.set(0.5, meio, 0.5 + (s > 0 ? 0.004 : -0.024)); g.rotation.z = -s * 0.24; fundir(g);
+      });
+      C(0.5, 0.5, meio, 0.034, 0.085, '#fff1c0', { ...ouro, deitadoV: true });
+      B(0.27, 0.42, topo, 0.46, 0.16, 0.07, '#5b3a29', mad);
+      const b = S(0.5, 0.5, meio + 0.55, 0.055, '#fff3b0', { geo: GEO.estrela, emis: 0xfff3b0, emisI: 0.7 }); animar.push(() => { b.material.emissiveIntensity = 0.5 + Math.sin(t * 2.4) * 0.35; b.rotation.y = t * 0.8; });
+    },
     // ---------- v2.27 · Virada do Império (exclusivos do Ano-Novo) ----------
     painel2027({ B, S }) {   // letreiro de festa: 2027 em dourado, com lâmpadas nos números
       B(0.08, 0.26, 0, 1.84, 0.48, 0.1, '#1d2b4f', { rough: 0.6 }); B(0.08, 0.26, 0.1, 1.84, 0.48, 0.025, '#e6c36a', { metal: 0.8, rough: 0.3 });

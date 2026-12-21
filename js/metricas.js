@@ -22,6 +22,7 @@ let dados = null;
 const EVENTOS_PAINEL = [
   { id: 'natal2026', icone: '🎄', inicio: 0, nome: 'Natal do Império', fim: '26/12', moeda: '🎁', marcos: [[300, '🦌 Rena de luz'], [500, '🎅 Noel dos Negócios']] },
   { id: 'anonovo2027', icone: '🎆', inicio: Date.UTC(2026, 11, 27, 3), nome: 'Virada do Império', fim: '06/01', moeda: '🥂', marcos: [[60, '🍾 Mesa do brinde'], [200, '🕛 Relógio da virada'], [500, '🎆 Virada de Ouro']] },
+  { id: 'lancamento2027', icone: '🎉', inicio: Date.UTC(2027, 0, 15, 21), nome: 'Grande Inauguração', fim: '31/01', moeda: '🎈', marcos: [[200, '✂️ Troféu de inauguração'], [300, '🎉 Fita cortada'], [500, '🚀 Presente na estreia']] },
 ];
 const EVENTO_ATUAL = EVENTOS_PAINEL.filter(e => Date.now() >= e.inicio).pop();
 const PASSOS = ['notebook', 'celular', 'reforma', 'movel', 'empresa', 'abertura', 'tempo', 'camera', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];

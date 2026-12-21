@@ -79,6 +79,38 @@ const EVENTOS_SAZONAIS = [
     ],
     maxPontos: 2000,
   },
+  {   // v2.29: lançamento do jogo, das 18h de 15/01 até o fim de janeiro
+    id: 'lancamento2027', tema: 'lancamento', icone: '🎉', nome: 'Grande Inauguração', moeda: '🎈', moedaNome: 'balões',
+    curto: 'Estreia', art: 'a', missaoDe: 'da Inauguração', brindeTexto: 'a Placa "Estive no começo"', resumo: '✂️ Troféu de inauguração', podioTexto: 'troféus que só existem na Inauguração', clima: '🛍️ Clima de estreia',
+    inicio: Date.UTC(2027, 0, 15, 21), fim: Date.UTC(2027, 1, 1, 3),      // 15/01 às 18h até 31/01, 23h59 (Brasília)
+    procura: 0.12, diario: 10, porClientes: 5, tetoClientesDia: 30,
+    brinde: 'placaComeco',
+    missoes: [
+      { id: 'placa', icone: '🎖️', nome: 'Eu estava lá', desc: 'Coloque a Placa "Estive no começo" no escritório', pts: 20, ok: () => temMovelNoEscritorio('placaComeco') },
+      { id: 'cli50', icone: '🤝', nome: 'Casa aberta', desc: 'Atenda 50 clientes durante o evento', pts: 30, ok: ev => ev.clientes >= 50, prog: ev => [ev.clientes, 50] },
+      { id: 'campanha', icone: '📣', nome: 'Espalhe a notícia', desc: 'Lance uma campanha de marketing durante o evento', pts: 20, ok: ev => ev.campanhas >= 1 },
+      { id: 'equipe', icone: '👥', nome: 'Time de estreia', desc: 'Tenha pelo menos 1 funcionário', pts: 30, ok: () => equipe().length >= 1 },
+      { id: 'dias3', icone: '📅', nome: 'Voltou para ver', desc: 'Jogue em 3 dias diferentes do evento', pts: 30, ok: ev => ev.dias.length >= 3, prog: ev => [ev.dias.length, 3] },
+      { id: 'nivel5', icone: '⭐', nome: 'Subindo na vida', desc: 'Chegue ao nível 5 da carreira', pts: 30, ok: () => estado.metas.nivel >= 5, prog: () => [estado.metas.nivel, 5] },
+      { id: 'lucro', icone: '💵', nome: 'Estreia no azul', desc: 'Feche um mês com lucro durante o evento', pts: 30, ok: ev => ev.mesesLucro >= 1 },
+      { id: 'cli300', icone: '🛍️', nome: 'Fila na porta', desc: 'Atenda 300 clientes durante o evento', pts: 60, ok: ev => ev.clientes >= 300, prog: ev => [ev.clientes, 300] },
+      { id: 'dias7', icone: '🔥', nome: 'Freguês da casa', desc: 'Jogue em 7 dias diferentes do evento', pts: 60, ok: ev => ev.dias.length >= 7, prog: ev => [ev.dias.length, 7] },
+    ],
+    trilha: [
+      { pts: 60, icone: '🎈', nome: 'Primeiros balões', diamantes: 15 },
+      { pts: 200, icone: '✂️', nome: 'Troféu de inauguração', item: 'trofeuInauguracao', diamantes: 20 },
+      { pts: 300, icone: '🎉', nome: 'Fita cortada', diamantes: 30, trofeu: 'ev_lancamento2027_fita' },
+      { pts: 500, icone: '🚀', nome: 'Presente na estreia', diamantes: 50, trofeu: 'ev_lancamento2027_ouro' },
+    ],
+    podio: [
+      { ate: 1, diamantes: 500, trofeu: 'ev_lancamento2027_campeao', rotulo: '🥇 1º lugar' },
+      { ate: 2, diamantes: 300, trofeu: 'ev_lancamento2027_vice', rotulo: '🥈 2º lugar' },
+      { ate: 3, diamantes: 200, trofeu: 'ev_lancamento2027_terceiro', rotulo: '🥉 3º lugar' },
+      { ate: 10, diamantes: 100, rotulo: 'Top 10' },
+      { ate: 50, diamantes: 40, rotulo: 'Top 50' },
+    ],
+    maxPontos: 2000,
+  },
 ];
 // troféus de evento: contam para o nível de troféus, mas não para a platina (não dá para voltar no tempo)
 const TROFEUS_EVENTO = [
@@ -92,6 +124,11 @@ const TROFEUS_EVENTO = [
   { id: 'ev_anonovo2027_terceiro', tipo: 'ouro', icone: '🥉', nome: 'Pódio da Virada 2027', desc: 'Terminar em 3º no placar da Virada do Império 2027' },
   { id: 'ev_anonovo2027_vice', tipo: 'ouro', icone: '🥈', nome: 'Vice da Virada 2027', desc: 'Terminar em 2º no placar da Virada do Império 2027' },
   { id: 'ev_anonovo2027_campeao', tipo: 'ouro', icone: '🥇', nome: 'Campeão da Virada 2027', desc: 'Terminar em 1º no placar da Virada do Império 2027' },
+  { id: 'ev_lancamento2027_fita', tipo: 'bronze', icone: '🎉', nome: 'Fita cortada', desc: 'Juntar 300 🎈 na Grande Inauguração' },
+  { id: 'ev_lancamento2027_ouro', tipo: 'prata', icone: '🚀', nome: 'Presente na estreia', desc: 'Juntar 500 🎈 na Grande Inauguração' },
+  { id: 'ev_lancamento2027_terceiro', tipo: 'ouro', icone: '🥉', nome: 'Pódio da Inauguração', desc: 'Terminar em 3º no placar da Grande Inauguração' },
+  { id: 'ev_lancamento2027_vice', tipo: 'ouro', icone: '🥈', nome: 'Vice da Inauguração', desc: 'Terminar em 2º no placar da Grande Inauguração' },
+  { id: 'ev_lancamento2027_campeao', tipo: 'ouro', icone: '🥇', nome: 'Campeão da Inauguração', desc: 'Terminar em 1º no placar da Grande Inauguração' },
 ];
 
 const agoraEvento = () => Date.now() + (window.__eventoOffset || 0);   // __eventoOffset: só para testes

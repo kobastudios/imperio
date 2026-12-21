@@ -50,7 +50,8 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   oliveira: 0.05, bancoJardim: 0.03, posteJardim: 0.03, arcade: 0.04, robo: 0.07, adega: 0.06, chesterfield: 0.08, mesaMarmore: 0.06, trofeuEstrela: 0.06, geladeiraRetro: 0.03,
   arvoreNatal: 0.06, bonecoNeve: 0.05, pilhaPresentes: 0.05, renaLuz: 0.07, guirlanda: 0.05, trenoNoel: 0.06, poltronaNoel: 0.06, painel2027: 0.06, baldeEspumante: 0.05, relogioVirada: 0.07,
   // v2.28 · prêmios de nível
-  notaEmoldurada: 0.04, maqueteCidade: 0.05, mesaPresidente: 0.06, sinoBolsa: 0.06, globoDourado: 0.07, bustoFundador: 0.07, miniaturaJato: 0.07 };
+  notaEmoldurada: 0.04, maqueteCidade: 0.05, mesaPresidente: 0.06, sinoBolsa: 0.06, globoDourado: 0.07, bustoFundador: 0.07, miniaturaJato: 0.07,
+  placaComeco: 0.06, trofeuInauguracao: 0.07 };   // v2.29
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };
