@@ -47,17 +47,27 @@ function ladoDaTela(m, tile) {
   const fx = f[0] - c[0], fy = f[1] - c[1];
   return ((tile[0] + 0.5 - c[0]) * fx + (tile[1] + 0.5 - c[1]) * fy) / Math.hypot(fx, fy) > 0.5 ? 1 : 0;
 }
+// v2.32: os postos só mudam quando mudam móveis, equipe, porta, terreno ou entregas; antes a conta (cheia de buscas de
+// caminho) era refeita a cada render e travava o fim do dia em salas grandes
+let postosCache = { chave: '', postos: [] };
 function postosDetalhados() {
   if (!estado.segmento) return [];
-  const base = tilesAtendimentoBase(), total = equipe().length + freelasHoje();   // freelancers do dia também ocupam um posto
+  const total = equipe().length + freelasHoje();   // freelancers do dia também ocupam um posto
+  const chave = JSON.stringify([estado.segmento, total, operadores(), portaY(), reparoFeito('tralhas'), typeof lotes === 'function' ? lotes() : 0, salaBase(),
+    (estado.entregas || []).map(e => [e.tipo, e.x, e.y, e.rot]), estado.moveis.map(m => [m.tipo, m.x, m.y, m.rot])]);
+  if (postosCache.chave !== chave) postosCache = { chave, postos: calcularPostos(total) };
+  return postosCache.postos.map(p => ({ ...p }));
+}
+function calcularPostos(total) {
+  const base = tilesAtendimentoBase();
   const unicos = [...new Map(base.map(a => [a.tile.join(','), a.tile])).values()]
     .sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
-  const livresBase = tilesLivresBase(), postos = [];
+  const livresBase = tilesLivresBase(), postos = [], paredes = typeof bordasParede === 'function' ? bordasParede() : new Set(), porta = PORTA();
   const cabe = t => {
     if (postos.some(p => p.tile === t)) return false;
     const teste = [...postos.map(p => p.tile), t];
-    const bloqueados = new Set([...livresBase, ...teste.map(p => p.join(','))]);
-    return unicos.filter(u => !teste.includes(u)).some(r => caminhoBFS(PORTA(), r, bloqueados));
+    const alcance = alcancaveis(porta, new Set([...livresBase, ...teste.map(p => p.join(','))]), paredes);   // v2.32: uma busca por teste
+    return unicos.some(u => !teste.includes(u) && alcance.has(u.join(',')));
   };
   const tileUnico = a => unicos.find(u => u[0] === a.tile[0] && u[1] === a.tile[1]);
   for (const m of moveisEmOperacao().operados) {

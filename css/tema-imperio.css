@@ -782,3 +782,44 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 .cri-pagina[inert] { opacity: 0; }   /* a marca da cor escolhida no passo vizinho aparecia na borda */
 @media (max-width: 340px) { .card-largo .imp-camada .detalhe-numeros strong { font-size: .8rem; } }
 @media (max-width: 520px) { .sz-trilha .sz-premio:last-child:nth-child(odd) { grid-column: 1 / -1; } }   /* v2.26: 7 prêmios em 2 colunas */
+/* v2.32: atalho de live ao lado da câmera (o balão fica por cima da sala e não pausa o jogo) */
+.live-rapida { position: relative; }
+.live-rapida.oculto { display: none; }
+.camera-ctl .live-rapida-btn { background: var(--vermelho); box-shadow: inset 0 -3px 0 var(--vermelho-escuro), 0 3px 0 rgba(0, 0, 0, .3); display: grid; place-items: center; align-content: center; gap: 0; padding: 0; line-height: 1; }
+.live-rapida-btn span { font-size: 1rem; line-height: 1; }
+.live-rapida-btn em { font-style: normal; font-family: 'Nunito', system-ui, sans-serif; font-weight: 800; font-size: .58rem; letter-spacing: .02em; margin-top: 1px; }
+.live-rapida.marcada .live-rapida-btn::after { content: ''; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #fff; border: 3px solid var(--vermelho); }
+.live-rapida.aovivo .live-rapida-btn { animation: pulsoLive 1.2s ease-in-out infinite; }
+@keyframes pulsoLive { 50% { box-shadow: inset 0 -3px 0 var(--vermelho-escuro), 0 0 0 6px rgba(229, 57, 53, .35); } }
+.live-rapida-pop { position: absolute; right: calc(100% + .5rem); bottom: 0; width: min(300px, calc(100vw - 5.5rem)); max-height: min(70dvh, 420px); overflow-y: auto; z-index: 7;
+  background: var(--papel, #fffaf0); color: var(--tinta); border: 2px solid var(--traco, #2b2b2b); border-radius: 14px; padding: .6rem; box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+  font-family: 'Nunito', system-ui, sans-serif; text-align: left; display: grid; gap: .4rem; }
+.live-rapida-pop.oculto { display: none; }
+.lr-estado { margin: 0 0 .1rem; font-size: .82rem; font-weight: 700; color: var(--tinta-2); display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .5rem; }
+.lr-estado .btn-mini { margin: 0; }
+.lr-aovivo { color: var(--vermelho); }
+.lr-linha { display: flex; gap: .35rem; align-items: stretch; }
+.camera-ctl .live-rapida-pop button { width: auto; height: auto; font-family: 'Nunito', system-ui, sans-serif; box-shadow: none; border-radius: 10px; }
+.camera-ctl .live-rapida-pop .lr-marcar { flex: 1; min-width: 0; display: grid; grid-template-columns: auto 1fr; column-gap: .45rem; align-items: center; text-align: left; padding: .4rem .55rem;
+  background: #fff; color: var(--tinta); border: 2px solid var(--borda); }
+.lr-marcar span { grid-row: span 2; font-size: 1.2rem; }
+.lr-marcar b { font-size: .84rem; font-weight: 800; line-height: 1.2; }
+.lr-marcar small { font-size: .74rem; font-weight: 600; color: var(--tinta-2); line-height: 1.25; }
+.camera-ctl .live-rapida-pop .lr-marcar:not(:disabled):hover { border-color: var(--vermelho); }
+.camera-ctl .live-rapida-pop .lr-marcar:disabled { opacity: .5; cursor: not-allowed; }
+.camera-ctl .live-rapida-pop .lr-repetir { flex: 0 0 44px; min-height: 44px; background: #fff; color: var(--tinta); border: 2px solid var(--borda); font-size: 1rem; padding: 0; }
+.camera-ctl .live-rapida-pop .lr-repetir.ativa { background: var(--vermelho); border-color: var(--vermelho-escuro); }
+.lr-rodape { margin: .1rem 0 0; font-size: .72rem; color: var(--tinta-2); line-height: 1.35; }
+.live-botoes { display: flex; flex-direction: column; gap: .35rem; align-items: stretch; }
+.live-botoes .btn-mini.ativa { background: var(--vermelho); border-color: var(--vermelho-escuro); color: #fff; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .live-rapida-pop { max-height: min(215px, calc(100dvh - 9rem)); padding: .45rem; gap: .3rem; }
+  .lr-rodape { display: none; }
+  .camera-ctl .live-rapida-pop .lr-marcar { padding: .25rem .5rem; }
+}
+.camera-ctl:has(.live-rapida-pop:not(.oculto)) { z-index: 8; }   /* o balão aberto fica por cima de avisos e diálogos */
+@media (max-width: 760px) {
+  .mkt-card > .live-botoes { width: 100%; flex-direction: row; }
+  .live-botoes .btn-contratar { flex: 1 1 auto; width: auto; }
+  .live-botoes .btn-mini { flex: 0 0 auto; min-height: 44px; padding-left: .9rem; padding-right: .9rem; }
+}

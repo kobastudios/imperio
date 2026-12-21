@@ -370,6 +370,21 @@ function caminhoBFS(inicio, fim, bloqueados) {
   return null;
 }
 
+// v2.32: todos os quadrados que dá para alcançar a partir de um ponto (uma busca só, em vez de uma por destino)
+function alcancaveis(inicio, bloqueados, paredes = typeof bordasParede === 'function' ? bordasParede() : new Set()) {
+  const visto = new Set([inicio.join(',')]), fila = [inicio];
+  for (let i = 0; i < fila.length; i++) {
+    const atual = fila[i];
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const v = [atual[0] + dx, atual[1] + dy], k = v[0] + ',' + v[1];
+      if (v[0] < 0 || v[1] < 0 || v[0] >= TW() || v[1] >= TD() || visto.has(k) || bloqueados.has(k)) continue;
+      if (paredes.size && paredes.has(bordaEntre(atual, v))) continue;
+      visto.add(k); fila.push(v);
+    }
+  }
+  return visto;
+}
+
 const VELOCIDADE_TIPO = { apressado: 3.3, indeciso: 1.6, influencer: 1.9 };
 
 // v2.23: pontos do lado de fora, de quem chega até a porta. No 3D a porta é um vão de verdade: a pessoa vem pela

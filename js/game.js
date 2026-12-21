@@ -140,6 +140,7 @@ function render() {
   if (typeof ctlCamera !== 'undefined' && ctlCamera) ctlCamera.classList.toggle('oculto', !jogando);
   if (jogando) { verificarConquistas(); renderHud(); renderObjetivos(); renderBarra(); }
   renderRelogio();
+  if (typeof atualizarLiveRapida === 'function') atualizarLiveRapida(jogando);   // v2.32
   const visEq = jogando ? visuaisEquipe() : [];
   if (typeof sincronizarRotinas === 'function') sincronizarRotinas(visEq);   // almoço, café e papo seguem o posto de cada um
   Iso.set({
@@ -192,7 +193,7 @@ function renderBarra() {
   const destaqueExp = livre && ativo && ativo.id === 'expandir';
   const eqOk = estado.segmento && estado.empresa.cnpj;
   const n = estado.negocio, sem = estado.segmento ? '' : 'disabled title="Escolha um segmento primeiro"';
-  ui.barra.innerHTML = `
+  const html = `
     <button class="ferramenta ${obraAberta ? 'ativa' : ''} ${destaqueReforma ? 'destaque' : ''}" id="b-reforma" ${sem}><span>🔨</span>Reforma</button>
     ${n.aberto
       ? '<button class="ferramenta" id="b-relatorios"><span>📊</span>Relatórios</button>'
@@ -209,6 +210,8 @@ function renderBarra() {
     ${estado.rivais && estado.rivais.lista.length ? `<button class="ferramenta" id="b-rivais"><span>🥊</span>Rivais${rivaisAtivos().length ? `<em>${rivaisAtivos().length} na briga</em>` : ''}</button>` : ''}
     ${n.aberto && typeof turboDisponivel === 'function' && turboDisponivel() ? `<button class="ferramenta ${turboAtivo() ? 'ativa ferramenta-turbo' : ''}" id="b-turbo"><span>🚀</span>2x vendas<em>${turboAtivo() ? relogioTurbo() : '📺'}</em></button>` : ''}
     <button class="ferramenta ${!ativo && !estado.metas.zerou ? 'destaque' : ''}" id="b-metas"><span>🏆</span>Metas<em>nível ${estado.metas.nivel}</em></button>`;
+  if (ui.barra._html === html) return;   // v2.32: barra igual não é redesenhada (cada render refazia os botões)
+  ui.barra._html = html; ui.barra.innerHTML = html;
   $('b-reforma').onclick = () => obraAberta ? fecharObra() : abrirObra();
   if ($('b-abertura')) $('b-abertura').onclick = () => { if (obraAberta) fecharObra(); abrirAbertura(); };
   if ($('b-relatorios')) $('b-relatorios').onclick = abrirRelatorios;

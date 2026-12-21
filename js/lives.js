@@ -55,7 +55,7 @@ function previsaoLive(f) {
 const liveHoje = () => diaAtual && !diaAtual.fechado && diaAtual.live;
 
 // ---------- agendar ----------
-function agendarLive(id) {
+function agendarLive(id, doPainel = true) {
   const n = estado.negocio, f = defFormato(id);
   if (!f || !n.aberto) return;
   const hojeDa = diaAtual && !diaAtual.fechado && !diaAtual.live && !diaAtual.liveFeita && n.progressoDia < LIVE.inicio - 0.02;
@@ -69,18 +69,33 @@ function agendarLive(id) {
     toast(`${f.nome} marcada para ${diaAtual ? 'o próximo dia aberto' : 'hoje'}, às 18h.`, '🔴');
   }
   registrar(`Live agendada: ${f.icone} ${f.nome}.`);
-  salvar(); render(); abrirMarketing();
+  salvar(); render(); if (doPainel) abrirMarketing();
 }
-function cancelarLive() {
+function cancelarLive(doPainel = true) {
   if (diaAtual && diaAtual.live && !diaAtual.live.fase) delete diaAtual.live;
   lv().agendada = null;
-  salvar(); render(); abrirMarketing();
+  salvar(); render(); if (doPainel) abrirMarketing();
+}
+// v2.32: live todo dia aberto, sem precisar marcar (para quem faz live sempre)
+function repetirLive(id, doPainel = true) {
+  lv().repetir = lv().repetir === id ? null : id;
+  const f = defFormato(id);
+  toast(lv().repetir ? `${f.nome} todo dia às 18h, enquanto houver energia.` : 'Live diária desligada.', '🔴');
+  if (lv().repetir && diaAtual && !diaAtual.fechado && !diaAtual.live && !diaAtual.liveFeita && estado.negocio.progressoDia < LIVE.inicio - 0.02 && !lv().agendada) diaAtual.live = { formato: id, fase: 0 };
+  salvar(); render(); if (doPainel) abrirMarketing();
 }
 // chamado quando um dia abre: a live agendada entra na agenda do dia
 function liveNoInicioDoDia() {
+  liveRepetidaNoDia();
   if (!lv() || !lv().agendada || !diaAtual || diaAtual.fechado) return;
   diaAtual.live = { formato: lv().agendada.formato, fase: 0 };
   lv().agendada = null;
+}
+// v2.32: a live diária entra sozinha; com pouca energia ela pula o dia em silêncio (a energia volta na folga)
+function liveRepetidaNoDia() {
+  if (!lv() || !lv().repetir || !diaAtual || diaAtual.fechado || diaAtual.live || lv().agendada) return;
+  if (!defFormato(lv().repetir) || estado.energia < LIVE.energia + 15) return;
+  diaAtual.live = { formato: lv().repetir, fase: 0 };
 }
 
 // ---------- acontecer (chamado a cada quadro pelo loop do negócio) ----------
@@ -166,6 +181,8 @@ function htmlLives() {
     : l && l.fase === 0 ? `<div class="aviso aviso-info">🔴 ${defFormato(l.formato).icone} ${defFormato(l.formato).nome} marcada para hoje às 18h. <button class="btn-mini" id="live-cancelar">Desmarcar</button></div>`
     : ag ? `<div class="aviso aviso-info">🔴 ${defFormato(ag.formato).icone} ${defFormato(ag.formato).nome} marcada para o próximo dia aberto, às 18h. <button class="btn-mini" id="live-cancelar">Desmarcar</button></div>`
     : diaAtual && diaAtual.liveFeita ? '<div class="aviso aviso-info">✅ Você já fez live hoje. Dá para marcar a próxima para amanhã.</div>' : '';
+  const rep = lv().repetir && defFormato(lv().repetir);
+  const avisoRep = rep ? `<div class="aviso aviso-info">🔁 ${rep.icone} ${rep.nome} todo dia aberto, às 18h. <button class="btn-mini" data-repetir="${rep.id}">Desligar</button></div>` : '';
   const cards = FORMATOS_LIVE.map(f => `
     <div class="mkt-card">
       <div class="mkt-icone">${f.icone}</div>
@@ -178,7 +195,10 @@ function htmlLives() {
           <span class="chip-traco">👥 ≈+${num(gente(previsaoLive(f).espect * f.ganho * folgaSeguidores()))} seguidores</span>
         </div>
       </div>
-      <button class="btn btn-primario btn-contratar" data-live="${f.id}" ${!n.aberto || marcada || estado.energia < LIVE.energia ? 'disabled' : ''}>Marcar live</button>
+      <div class="live-botoes">
+        <button class="btn btn-primario btn-contratar" data-live="${f.id}" ${!n.aberto || marcada || estado.energia < LIVE.energia ? 'disabled' : ''}>Marcar live</button>
+        <button class="btn-mini ${lv().repetir === f.id ? 'ativa' : ''}" data-repetir="${f.id}" ${!n.aberto ? 'disabled' : ''}>${lv().repetir === f.id ? '🔁 Todo dia' : 'Todo dia'}</button>
+      </div>
     </div>`).join('');
   const hist = lv().historico.slice(0, 5);
   const fad = fadigaLive();
@@ -195,6 +215,7 @@ function htmlLives() {
     ${fad < 1 ? `<div class="aviso">😴 Muitas lives seguidas: o público está cansado (audiência −${Math.round((1 - fad) * 100)}%). Até ${LIVE.livresSemana} por semana não cansa.</div>` : ''}
     ${estado.energia < LIVE.energia ? '<div class="aviso">😴 Você está sem energia para entrar ao vivo.</div>' : ''}
     ${estadoAtual}
+    ${avisoRep}
     <div class="lista-func">${cards}</div>
     ${hist.length ? `<h4>Últimas lives</h4>
       <table class="tabela tabela-hist">
@@ -204,9 +225,76 @@ function htmlLives() {
 }
 function ligarLives(raiz) {
   raiz.querySelectorAll('[data-live]').forEach(b => b.onclick = () => agendarLive(b.dataset.live));
+  raiz.querySelectorAll('[data-repetir]').forEach(b => b.onclick = () => repetirLive(b.dataset.repetir));
   const c = raiz.querySelector('#live-cancelar');
   if (c) c.onclick = cancelarLive;
   const k = raiz.querySelector('#comprar-kit-live');
   // vai direto para a Reforma com o kit na mão, pronto para tocar no chão
   if (k) k.onclick = () => { fecharOverlay(); abaObra = 'moveis'; abrirObra(); if (obraAberta) iniciarColocacao('kitLive'); };
+}
+
+// ---------- v2.32: atalho de live na tela (ao lado da câmera) ----------
+// Marcar pelo Marketing pausava o jogo e levava mais tempo que a própria live. O atalho abre um
+// balãozinho por cima da sala, sem pausar: um toque marca, outro deixa a live repetindo todo dia.
+let liveRapidaEl = null, liveRapidaAberta = false, liveRapidaHtml = '';
+function montarLiveRapida() {
+  const cam = document.querySelector('.camera-ctl');
+  if (!cam) return null;
+  const el = document.createElement('div');
+  el.className = 'live-rapida oculto';
+  el.innerHTML = '<button class="live-rapida-btn" title="Live rápida (o jogo continua correndo)" aria-expanded="false"><span>📡</span><em>Live</em></button><div class="live-rapida-pop oculto"></div>';
+  cam.insertBefore(el, cam.firstChild);
+  el.querySelector('.live-rapida-btn').onclick = e => { e.stopPropagation(); abrirLiveRapida(!liveRapidaAberta); };
+  el.querySelector('.live-rapida-pop').addEventListener('pointerdown', e => e.stopPropagation());
+  document.addEventListener('pointerdown', e => { if (liveRapidaAberta && !el.contains(e.target)) abrirLiveRapida(false); });
+  return el;
+}
+function abrirLiveRapida(abrir) {
+  liveRapidaAberta = abrir;
+  if (!liveRapidaEl) return;
+  liveRapidaEl.querySelector('.live-rapida-pop').classList.toggle('oculto', !abrir);
+  liveRapidaEl.querySelector('.live-rapida-btn').setAttribute('aria-expanded', abrir);
+  liveRapidaHtml = '';
+  atualizarLiveRapida(true);
+}
+function htmlLiveRapida() {
+  const l = liveHoje(), ag = lv().agendada, marcada = (l && l.fase < 2) || ag, semEnergia = estado.energia < LIVE.energia;
+  const limite = Math.max(1, Math.round(capacidade().efetiva * LIVE.capacidade));
+  const topo = l && l.fase === 1 ? '<p class="lr-estado lr-aovivo">🔴 Ao vivo agora</p>'
+    : l && l.fase === 0 ? `<p class="lr-estado">${defFormato(l.formato).icone} ${defFormato(l.formato).nome} hoje às 18h <button class="btn-mini" data-lr-cancelar>Desmarcar</button></p>`
+    : ag ? `<p class="lr-estado">${defFormato(ag.formato).icone} ${defFormato(ag.formato).nome} no próximo dia aberto <button class="btn-mini" data-lr-cancelar>Desmarcar</button></p>`
+    : diaAtual && diaAtual.liveFeita ? '<p class="lr-estado">✅ Live de hoje feita. Marque a de amanhã.</p>'
+    : semEnergia ? '<p class="lr-estado">😴 Sem energia para entrar ao vivo.</p>' : '<p class="lr-estado">Escolha a live de hoje, às 18h.</p>';
+  const linhas = FORMATOS_LIVE.map(f => {
+    const p = previsaoLive(f), v = Math.min(p.vendas, limite);
+    return `<div class="lr-linha">
+      <button class="lr-marcar" data-lr-live="${f.id}" ${marcada || semEnergia ? 'disabled' : ''}>
+        <span>${f.icone}</span><b>${f.nome}</b><small>≈${pl(Math.round(v).toLocaleString('pt-BR'), 'venda')} · ${fmt(p.vendas ? p.receita * v / p.vendas : 0)}</small>
+      </button>
+      <button class="lr-repetir ${lv().repetir === f.id ? 'ativa' : ''}" data-lr-repetir="${f.id}" title="Repetir todo dia aberto" aria-pressed="${lv().repetir === f.id}">🔁</button>
+    </div>`;
+  }).join('');
+  const fad = fadigaLive();
+  return `${topo}${linhas}<p class="lr-rodape">${lv().repetir ? '🔁 Repetindo todo dia. Toque de novo para desligar.' : '🔁 repete a live todo dia aberto.'}${fad < 1 ? ` Público cansado: −${Math.round((1 - fad) * 100)}%.` : ''}</p>`;
+}
+// chamada pelo render(): mostra o atalho só com o negócio aberto e atualiza o balão se ele estiver aberto
+function atualizarLiveRapida(jogando) {
+  if (!liveRapidaEl) liveRapidaEl = montarLiveRapida();
+  if (!liveRapidaEl) return;
+  const mostra = !!jogando && estado.negocio && estado.negocio.aberto && !!estado.empresa.cnpj && !obraAberta;
+  liveRapidaEl.classList.toggle('oculto', !mostra);
+  if (!mostra) { if (liveRapidaAberta) abrirLiveRapida(false); return; }
+  const l = liveHoje();
+  liveRapidaEl.classList.toggle('marcada', !!((l && l.fase === 0) || lv().agendada || lv().repetir));
+  liveRapidaEl.classList.toggle('aovivo', !!(l && l.fase === 1));
+  if (!liveRapidaAberta) return;
+  const html = htmlLiveRapida();
+  if (html === liveRapidaHtml) return;
+  liveRapidaHtml = html;
+  const pop = liveRapidaEl.querySelector('.live-rapida-pop');
+  pop.innerHTML = html;
+  pop.querySelectorAll('[data-lr-live]').forEach(b => b.onclick = () => { agendarLive(b.dataset.lrLive, false); abrirLiveRapida(false); });
+  pop.querySelectorAll('[data-lr-repetir]').forEach(b => b.onclick = () => repetirLive(b.dataset.lrRepetir, false));
+  const c = pop.querySelector('[data-lr-cancelar]');
+  if (c) c.onclick = () => cancelarLive(false);
 }
