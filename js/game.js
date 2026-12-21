@@ -136,7 +136,9 @@ function render() {
   const jogando = emJogo();
   ui.hud.classList.toggle('oculto', !jogando);
   ui.objetivos.classList.toggle('oculto', !jogando || obraAberta);
+  const barraOculta = ui.barra.classList.contains('oculto');
   ui.barra.classList.toggle('oculto', !jogando);
+  if (barraOculta && jogando) medirBarra();   // v2.33: a barra acabou de aparecer
   if (typeof ctlCamera !== 'undefined' && ctlCamera) ctlCamera.classList.toggle('oculto', !jogando);
   if (jogando) { verificarConquistas(); renderHud(); renderObjetivos(); renderBarra(); }
   renderRelogio();
@@ -212,6 +214,7 @@ function renderBarra() {
     <button class="ferramenta ${!ativo && !estado.metas.zerou ? 'destaque' : ''}" id="b-metas"><span>🏆</span>Metas<em>nível ${estado.metas.nivel}</em></button>`;
   if (ui.barra._html === html) return;   // v2.32: barra igual não é redesenhada (cada render refazia os botões)
   ui.barra._html = html; ui.barra.innerHTML = html;
+  if (!ui.barra.classList.contains('oculto')) medirBarra();   // v2.33
   $('b-reforma').onclick = () => obraAberta ? fecharObra() : abrirObra();
   if ($('b-abertura')) $('b-abertura').onclick = () => { if (obraAberta) fecharObra(); abrirAbertura(); };
   if ($('b-relatorios')) $('b-relatorios').onclick = abrirRelatorios;
@@ -962,6 +965,10 @@ function abrirMenu() {
 }
 
 // ---------- Controles de câmera na tela (além de roda, arrasto e pinça) ----------
+// v2.33: a coluna da câmera usa a altura real da barra de baixo (em alguns Galaxy a barra é mais alta e as duas se encostavam)
+function medirBarra() { const r = ui.barra.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--barra-alto', Math.round(innerHeight - r.top) + 'px'); }
+if (window.ResizeObserver) new ResizeObserver(medirBarra).observe(ui.barra);
+addEventListener('resize', medirBarra);
 const ctlCamera = (() => {
   if (!Iso.camera) return null;
   const el = document.createElement('div');
