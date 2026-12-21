@@ -77,6 +77,36 @@ const CALCAS = ['#2f3b52', '#3d3d46', '#5b4a3a', '#2b4c7e', '#6b6f78'];
 const EXTRAS_CLIENTE = ['mochila', 'bolsa', 'chapeu', 'oculosSol', 'sacola', 'fones'];
 const CORES_EXTRA = ['#c0392b', '#2c3e50', '#8e6c4a', '#16a085', '#d35400', '#7d3c98', '#f1c40f'];
 
+// v2.20: visual de cada tipo de cliente, para reconhecer de longe quem entrou e não confundir com a equipe.
+// Só aparência: o jeito de comprar, a velocidade e a chance de cada tipo continuam os mesmos.
+const CABELOS_IDOSO = ['#e8e6e1', '#c9c7c2', '#a9a7a3'];
+const SAPATOS_CLIENTE = ['#e63946', '#2a9d8f', '#f4a261', '#457b9d', '#33302d', '#6d597a', '#8a5a3b'];
+const CASACOS_COR = {
+  sobretudo: ['#4a3f55', '#5c4632', '#2f4858', '#6b2d3e'], cardigan: ['#8a9a5b', '#b5651d', '#7a6c9d', '#c97b63'],
+  jeans: ['#5d8bc0', '#44688f'], puffer: ['#f4a261', '#2a9d8f', '#e9c46a', '#9b5de5'],
+};
+function visualCliente(tipo) {
+  const v = { sapato: sorteia(SAPATOS_CLIENTE) }, chance = p => Math.random() < p;
+  const veste = c => { v.casaco = c; v.corCasaco = sorteia(CASACOS_COR[c]); };
+  if (tipo === 'exigente') { veste('sobretudo'); v.roupa = 'camiseta'; v.camisa = '#f7f4ee'; v.extra = chance(0.6) ? 'bolsa' : null; v.sapato = '#33302d'; }
+  else if (tipo === 'apressado') { v.roupa = 'terno'; v.camisa = sorteia(['#6b7a90', '#8a7560', '#4f6d7a']); v.gravata = sorteia(['#e8890c', '#c0392b', '#2a9d8f']); v.extra = null; v.item = 'pasta'; v.sapato = '#33302d'; }
+  else if (tipo === 'influencer') { veste('puffer'); v.corCasaco = sorteia(['#f472b6', '#c084fc', '#facc15']); v.roupa = 'camiseta'; v.baixo = chance(0.5) ? 'saia' : null; v.extra = null; v.sapato = '#ffffff'; }
+  else if (tipo === 'fiel') { veste('cardigan'); v.roupa = 'camiseta'; v.extra = 'sacola'; v.corExtra = '#e84a5f'; }
+  else if (tipo === 'simpatico') { v.roupa = 'social'; v.estampa = sorteia(['listras', 'xadrez', 'bolinhas']); v.baixo = chance(0.5) ? 'bermuda' : null; v.extra = chance(0.5) ? 'chapeu' : null; v.corExtra = '#d9b36c'; }
+  else if (tipo === 'indeciso') { v.roupa = 'moletom'; v.extra = 'mochila'; v.baixo = chance(0.35) ? 'bermuda' : null; }
+  else {   // comum: gente de todo tipo
+    if (chance(0.35)) { veste(sorteia(['jeans', 'jeans', 'puffer', 'cardigan'])); v.roupa = 'camiseta'; }
+    else if (chance(0.3)) v.estampa = sorteia(['listras', 'xadrez', 'bolinhas']);
+    if (v.roupa !== 'vestido') v.baixo = chance(0.2) ? 'bermuda' : chance(0.18) ? 'saia' : null;
+  }
+  // idades: parte dos clientes tem mais idade ou é bem jovem
+  if (['comum', 'fiel', 'simpatico', 'exigente'].includes(tipo) && chance(0.2)) {
+    Object.assign(v, { idoso: true, cabelo: sorteia(CABELOS_IDOSO), altura: 0.94, estilo: sorteia(['curto', 'coque', 'careca', 'chanel', 'cacheado']) });
+    if (tipo !== 'exigente') { veste('cardigan'); v.roupa = 'camiseta'; v.estampa = null; v.baixo = v.baixo === 'saia' ? 'saia' : null; v.bengala = v.extra !== 'sacola' && chance(0.6); if (v.bengala) v.extra = null; }
+  } else if (['comum', 'indeciso'].includes(tipo) && chance(0.18)) Object.assign(v, { altura: 0.86, corpo: 0.9, barba: null, extra: 'mochila' });
+  return v;
+}
+
 // v1.50: o que o cliente traz, de acordo com o ramo (cerca de 6 em cada 10 trazem algo)
 const ITENS_CLIENTE_RAMO = {
   cafeteria:   ['copo', 'copo', 'notebook'],

@@ -3542,6 +3542,10 @@ const Iso3D = (() => {
     manga: compartilhar(new T3.LatheGeometry(perfil([[0.058, -0.085], [0.064, -0.075], [0.066, -0.04], [0.066, 0.01], [0.063, 0.05], [0.052, 0.085], [0.03, 0.105], [0, 0.112]]), 16)),
     // aba de trás do paletó: contorna o quadril e fica aberta na frente
     paleto: compartilhar(new T3.LatheGeometry(perfil([[0.182, -0.37], [0.184, -0.33], [0.18, -0.27], [0.172, -0.21], [0.166, -0.15]]), 22, 0.42, Math.PI * 2 - 0.84)),
+    // v2.20: roupas dos clientes — barra longa do sobretudo, colete/jaqueta acolchoada (com gomos) e bermuda
+    abaLonga: compartilhar(new T3.LatheGeometry(perfil([[0.222, -0.4], [0.218, -0.36], [0.198, -0.2], [0.181, -0.05], [0.176, 0.03]]), 24, 0.3, Math.PI * 2 - 0.6)),
+    puffer: compartilhar(new T3.LatheGeometry(perfil([[0.15, -0.27], [0.178, -0.25], [0.19, -0.205], [0.178, -0.155], [0.192, -0.105], [0.182, -0.055], [0.2, 0], [0.192, 0.055], [0.208, 0.11], [0.2, 0.16], [0.202, 0.2], [0.178, 0.26], [0.125, 0.305], [0.07, 0.32]]), 26)),
+    bermuda: compartilhar(new T3.LatheGeometry(perfil([[0.07, -0.055], [0.086, -0.05], [0.089, 0.03], [0.092, 0.12], [0.096, 0.22], [0.088, 0.285], [0, 0.297]]), 16)),
     gola: compartilhar(new T3.TorusGeometry(0.066, 0.02, 8, 20)),
     cabelo: compartilhar(new T3.SphereGeometry(0.226, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62)),
     esf: compartilhar(new T3.SphereGeometry(1, 14, 10)),
@@ -3555,26 +3559,28 @@ const Iso3D = (() => {
     // v1.77: jaqueta só no visual padrão; camisa social, terno, moletom e regata têm a própria forma
     const temJaqueta = o.jaqueta && tipoRoupa === 'camiseta', regata = o.regata || tipoRoupa === 'regata', mangaLonga = tipoRoupa === 'terno' || tipoRoupa === 'moletom';
     const estampa = o.estampa && o.estampa !== 'liso' ? texturaEstampa(o.camisa, o.estampa) : null;
-    const pele = material(o.pele, { rough: 0.55 }), roupa = estampa ? material('#ffffff', { ...fosco, map: estampa }) : material(o.camisa, fosco), calca = vestido ? material(o.pele, { rough: 0.55 }) : material(o.calca || '#2f3b52', fosco);
+    const pele = material(o.pele, { rough: 0.55 }), roupa = estampa ? material('#ffffff', { ...fosco, map: estampa }) : material(o.camisa, fosco), tecidoBaixo = material(o.calca || '#2f3b52', fosco), pernaDeFora = vestido || o.baixo === 'saia' || o.baixo === 'bermuda', calca = pernaDeFora ? pele : tecidoBaixo;
+    const casacoMat = o.casaco ? material(o.corCasaco || '#5b4a3a', fosco) : null;   // v2.20: casaco dos clientes (sobretudo, cardigan, jeans, puffer)
     const sapato = material(o.sapato || '#33302d', { rough: 0.55 }), sola = material('#f2efe9', { rough: 0.7 }), escuro = material('#17120f', { rough: 0.15 });
     const brilho = new T3.MeshBasicMaterial({ color: 0xffffff });
     const pernas = [-1, 1].map(s => {
       const piv = new T3.Group(); piv.position.set(s * 0.08 * corpo, QUADRIL, 0); g.add(piv);
       const p = malha(GEO_P.perna, calca, piv); p.position.y = -0.33; p.scale.set(Math.min(1.25, corpo), 1, Math.min(1.25, corpo));
       // v2.18: barra da calça e tênis com bico para a frente (o pé aparece e a perna "pousa" no chão)
-      if (!vestido) { const barra = malha(GEO.cil, calca, piv); barra.scale.set(0.064 * Math.min(1.25, corpo), 0.035, 0.064 * Math.min(1.25, corpo)); barra.position.y = -0.585; }
+      if (o.baixo === 'bermuda') { const b = malha(GEO_P.bermuda, tecidoBaixo, piv); b.position.y = -0.33; b.scale.set(Math.min(1.25, corpo), 1, Math.min(1.25, corpo)); }
+      if (!pernaDeFora) { const barra = malha(GEO.cil, calca, piv); barra.scale.set(0.064 * Math.min(1.25, corpo), 0.035, 0.064 * Math.min(1.25, corpo)); barra.position.y = -0.585; }
       const pe = malha(GEO_P.esf, sapato, piv); pe.scale.set(0.074, 0.06, 0.14); pe.position.set(0, -0.615, 0.05);
       const so = malha(geoArredondada(0.15, 0.032, 0.29, 0.014), sola, piv); so.position.set(0, -0.665, 0.05);
       return piv;
     });
-    const quadril = malha(GEO_P.quadril, calca, g); quadril.scale.set(corpo, 1, prof); quadril.position.y = QUADRIL;
+    const quadril = malha(GEO_P.quadril, o.baixo === 'bermuda' ? tecidoBaixo : calca, g); quadril.scale.set(corpo, 1, prof); quadril.position.y = QUADRIL;
     let saia = null;
-    if (vestido) {   // saia rodada na cor da roupa, do quadril até o joelho
+    if (vestido || o.baixo === 'saia') {   // saia rodada na cor da roupa, do quadril até o joelho (v2.20: ou saia separada, na cor de baixo)
       quadril.visible = false;
-      saia = malha(GEO_P.saia, roupa, g); saia.scale.set(corpo, 1, prof / 0.74 * 0.9); saia.position.y = 0.78;
+      saia = malha(GEO_P.saia, vestido ? roupa : tecidoBaixo, g); saia.scale.set(corpo * (vestido ? 1 : 0.96), 1, prof / 0.74 * 0.9); saia.position.y = 0.78;
     }
     const tronco = malha(GEO_P.tronco, roupa, g); tronco.scale.set(corpo, 1, prof); tronco.position.y = TRONCO_Y;
-    const cinto = vestido ? null : malha(GEO.cil, material('#2b2522', { rough: 0.5 }), g); if (cinto) { cinto.scale.set(0.16 * corpo, 0.035, 0.16 * prof); cinto.position.y = 0.72; }
+    const cinto = vestido || o.baixo === 'saia' ? null : malha(GEO.cil, material('#2b2522', { rough: 0.5 }), g); if (cinto) { cinto.scale.set(0.16 * corpo, 0.035, 0.16 * prof); cinto.position.y = 0.72; }
     const pescoco = malha(GEO.cil, pele, g); pescoco.scale.set(0.055, 0.12, 0.055); pescoco.position.y = PESCOCO_Y;
     const gola = malha(GEO_P.gola, roupa, g); gola.rotation.x = Math.PI / 2; gola.scale.set(1, prof / 0.74, 1); gola.position.y = 1.25;
     const frente = 0.182 * prof;   // superfície da frente do peito
@@ -3639,9 +3645,10 @@ const Iso3D = (() => {
     const bracos = [-1, 1].map(s => {
       // v2.18: ombro um pouco para dentro (a manga encosta no tronco), braço afinado e mão com palma e polegar
       const piv = new T3.Group(); piv.position.set(s * (0.165 * corpo + 0.03), OMBRO, 0); g.add(piv);
-      const manga = malha(GEO_P.manga, regata ? pele : roupa, piv); manga.position.y = -0.07; manga.scale.set(Math.min(1.2, corpo), 1, Math.min(1.2, corpo));     // manga curta (regata: ombro de fora)
-      const b = malha(GEO_P.braco, mangaLonga ? roupa : pele, piv); b.position.y = -0.25;   // v1.77: terno e moletom têm manga comprida
-      if (mangaLonga) { const punho = malha(GEO.cil, material(tipoRoupa === 'terno' ? '#f7f4ee' : corDe(o.camisa, 0.85), fosco), piv); punho.scale.set(0.041, 0.03, 0.041); punho.position.y = -0.425; }
+      const gordo = o.casaco === 'puffer' ? 1.22 : o.casaco ? 1.08 : 1;
+      const manga = malha(GEO_P.manga, casacoMat || (regata ? pele : roupa), piv); manga.position.y = -0.07; manga.scale.set(Math.min(1.2, corpo) * gordo, 1, Math.min(1.2, corpo) * gordo);     // manga curta (regata: ombro de fora)
+      const b = malha(GEO_P.braco, casacoMat || (mangaLonga ? roupa : pele), piv); b.position.y = -0.25; if (casacoMat) b.scale.set(gordo * 1.08, 1, gordo * 1.08);   // v1.77: terno e moletom têm manga comprida
+      if (mangaLonga || casacoMat) { const punho = malha(GEO.cil, material(casacoMat ? corDe(o.corCasaco || '#5b4a3a', 0.8) : tipoRoupa === 'terno' ? '#f7f4ee' : corDe(o.camisa, 0.85), fosco), piv); punho.scale.set(0.041, 0.03, 0.041); punho.position.y = -0.425; }
       const mao = malha(GEO_P.esf, pele, piv); mao.scale.set(0.046, 0.066, 0.038); mao.position.set(0, -0.475, 0.004);
       const ded = malha(GEO_P.esf, pele, piv); ded.scale.set(0.017, 0.034, 0.018); ded.position.set(-s * 0.036, -0.455, 0.02); ded.rotation.z = s * 0.45;   // polegar
       piv.rotation.z = s * 0.06;
@@ -3874,6 +3881,38 @@ const Iso3D = (() => {
       const ol = malha(geoArredondada(0.21, 0.06, 0.03), lente, cabeca, false); ol.position.set(0, 0.008, 0.2);
       const el = malha(GEO.box, material('#2b2f36', fosco), cabeca, false); el.scale.set(0.215, 0.012, 0.012); el.position.set(0, 0.04, 0.205);
     }
+    // v2.20: casacos dos clientes. Seguem a curva do tronco (tiraCorpo) e ficam abertos na frente, mostrando a camisa
+    let barraCasaco = null;
+    if (casacoMat) {
+      const PI2 = Math.PI * 2, corCas = o.corCasaco || '#5b4a3a', escCas = material(corDe(corCas, 0.8), fosco), cl = material(corDe(corCas, 1.25), fosco);
+      if (o.casaco === 'puffer') {
+        const pf = malha(GEO_P.puffer, casacoMat, g); pf.scale.set(corpo, 1, prof * 1.02); pf.position.y = TRONCO_Y;
+        const ziper = malha(geoArredondada(0.014, 0.42, 0.014, 0.005), escCas, g, false); ziper.position.set(0, 0.93, 0.203 * prof);
+        const golaP = malha(new T3.TorusGeometry(0.078, 0.034, 10, 20), casacoMat, g); golaP.rotation.x = Math.PI / 2; golaP.scale.set(1, 0.95, 1); golaP.position.y = 1.262;
+      } else {
+        const ab = o.casaco === 'sobretudo' ? 0.3 : 0.42;
+        tira([[o.casaco === 'jeans' ? -0.19 : -0.25, ab, PI2 - ab], [0.3, ab * 1.25, PI2 - ab * 1.25]], casacoMat, 0.012, 22);
+        if (o.casaco === 'sobretudo') {
+          barraCasaco = malha(GEO_P.abaLonga, casacoMat, g); barraCasaco.scale.set(corpo, 1, prof * 1.18); barraCasaco.position.y = 0.76;
+          [-1, 1].forEach(s => tira(lado(s, [[0.295, 0.34, 0.85], [0.16, 0.3, 0.72], [0.02, 0.3, 0.36]]), escCas, 0.018));
+          tira([[-0.15, ab, PI2 - ab], [-0.115, ab, PI2 - ab]], escCas, 0.018, 22);   // cinto do casaco
+        }
+        if (o.casaco === 'cardigan') {
+          const aba = malha(GEO_P.paleto, casacoMat, g); aba.scale.set(corpo, 1, prof * 1.06); aba.position.y = TRONCO_Y;
+          [-1, 1].forEach(s => tira(lado(s, [[-0.25, 0.4, 0.54], [0.15, 0.4, 0.54], [0.3, 0.5, 0.75]]), cl, 0.017, 2));
+        }
+        if (o.casaco === 'jeans') {
+          tira([[-0.2, ab, PI2 - ab], [-0.16, ab, PI2 - ab]], escCas, 0.017, 22);
+          [-1, 1].forEach(s => { tira(lado(s, [[0.295, 0.5, 1.05], [0.235, 0.5, 0.9]]), escCas, 0.02); tira(lado(s, [[0.05, 0.6, 0.95], [0.13, 0.6, 0.95]]), cl, 0.016); });
+        }
+      }
+    }
+    let bengala = null;
+    if (o.bengala) {   // bengala de quem já tem mais idade (grupo à parte: some quando a pessoa senta)
+      const mad = material('#6b4226', { rough: 0.5 }), mb = bengala = new T3.Group(); bracos[1].add(bengala);
+      const h = malha(GEO.cil, mad, mb); h.scale.set(0.013, 0.66, 0.013); h.position.set(0, -0.82, 0.05);
+      const c = malha(geoArredondada(0.028, 0.026, 0.13, 0.01), mad, mb); c.position.set(0, -0.49, 0.04);
+    }
     // v2.18: peça de cada função, para reconhecer o ramo de longe
     const kit = o.kit, fk = (c, x = {}) => material(c, { ...fosco, ...x });
     if (kit === 'chef') {   // dólmã: duas fileiras de botões
@@ -3971,11 +4010,14 @@ const Iso3D = (() => {
       if (o.extra === 'mochila') {
         const mo = malha(geoArredondada(0.24 * corpo, 0.3, 0.12), cor, g); mo.position.set(0, 0.98, costas);
         const bolso = malha(geoArredondada(0.16 * corpo, 0.11, 0.05), cor, g); bolso.position.set(0, 0.89, costas - 0.07);
-        [-1, 1].forEach(s => { const al = malha(GEO.box, cor, g); al.scale.set(0.03, 0.3, 0.02); al.position.set(s * 0.08 * corpo, 1.04, frente - 0.005); });
+        [-1, 1].forEach(s => tira(lado(s, [[-0.08, 0.62, 0.8], [0.2, 0.56, 0.74], [0.3, 0.8, 1.15]]), cor, o.casaco === 'puffer' ? 0.036 : 0.024, 2));
       }
       if (o.extra === 'bolsa') {
         const bo = malha(geoArredondada(0.07, 0.15, 0.19), cor, g); bo.position.set(0.2 * corpo + 0.05, 0.79, 0);
-        const al = malha(GEO.box, cor, g); al.scale.set(0.02, 0.52, 0.02); al.position.set(0.05, 1.02, 0); al.rotation.z = -0.55;
+        // v2.20: alça transversal que dá a volta no corpo (antes passava por dentro do peito)
+        const fa = o.casaco === 'puffer' ? 0.036 : 0.024, P1 = Math.PI;
+        tira([[-0.12, 1.2, 1.36], [0.1, 0.3, 0.46], [0.29, -0.7, -0.5]], cor, fa, 2);
+        tira([[-0.12, P1 - 1.36, P1 - 1.2], [0.1, P1 - 0.46, P1 - 0.3], [0.29, P1 + 0.5, P1 + 0.7]], cor, fa, 2);
       }
       if (o.extra === 'sacola') {
         const sa = malha(GEO.box, material('#f5efe4', fosco), bracos[0]); sa.scale.set(0.16, 0.18, 0.08); sa.position.set(0, -0.62, 0);
@@ -4003,14 +4045,14 @@ const Iso3D = (() => {
     fundir(cabeca, new Set([bocaFeliz, bocaTriste, bocaReta, bocaO, ...sobrancelhas, ...olheiras, ...bochechas]));
     // v2.19: o que se veste no tronco acompanha o balanço dele (antes o tronco subia a cada passo e entrava na roupa)
     const pecas = new T3.Group();
-    g.children.filter(c => c.isMesh && !c.userData.anima && c.position.y > 0.6 && ![tronco, pescoco, gola, quadril, cinto, saia].includes(c))
+    g.children.filter(c => c.isMesh && !c.userData.anima && c.position.y > 0.6 && ![tronco, pescoco, gola, quadril, cinto, saia, barraCasaco].includes(c))
       .forEach(c => { c.position.y -= TRONCO_Y; pecas.add(c); });
     if (pecas.children.length) {
       pecas.updateMatrix = function () { this.position.copy(tronco.position); this.quaternion.copy(tronco.quaternion); T3.Object3D.prototype.updateMatrix.call(this); };
       g.add(pecas); fundir(pecas);
     }
     if (saiaAv) fundir(saiaAv);
-    fundir(g, new Set([tronco, pescoco, gola]));
+    fundir(g, new Set([tronco, pescoco, gola, saia, barraCasaco]));
     contornar(g);
     // tudo num subgrupo, para poder "abaixar" o corpo ao sentar
     contornarLuz(g, 0.55, 3);   // v1.95: contorno de luz no personagem
@@ -4027,7 +4069,9 @@ const Iso3D = (() => {
     g.traverse(c => { if (c.isMesh && c.castShadow) { c.castShadow = false; if (c === tronco || c.parent === cabeca) projetam.push(c); } });
     projetam.forEach(c => { c.castShadow = !multidao; });
     g.userData.projetam = projetam;
-    const emPe = () => { if (saiaAv) saiaAv.rotation.x = 0; ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; };
+    // v2.20: quem está com pressa anda inclinado para a frente; quem tem mais idade, um pouco curvado
+    const inclina = o.acessorio === 'relogio' ? 0.13 : o.idoso ? 0.07 : 0;
+    const emPe = () => { if (saiaAv) saiaAv.rotation.x = 0; if (saia) saia.scale.y = 1; if (bengala) bengala.visible = true; if (barraCasaco) barraCasaco.scale.y = 1; ajuste.rotation.x = 0; ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; };
     const subir = d => { tronco.position.y = TRONCO_Y + d; cabeca.position.y = CABECA_Y + d; pescoco.position.y = PESCOCO_Y + d; gola.position.y = 1.25 + d; };
 
     const m = {
@@ -4056,6 +4100,7 @@ const Iso3D = (() => {
         const a = Math.sin(fase) * 0.42, pulo = Math.abs(Math.cos(fase));
         pernas[0].rotation.x = a; pernas[1].rotation.x = -a;
         if (saiaAv) saiaAv.rotation.x = -Math.abs(a) * 0.65;
+        if (inclina) ajuste.rotation.x = inclina;
         bracos[0].rotation.x = -a * 0.7; bracos[1].rotation.x = m.acessorio === 'celular' ? -1.25 : a * 0.7;
         subir(pulo * 0.045);                                     // v1.92: pulinho a cada passo
         ajuste.scale.set(1 + (1 - pulo) * 0.025, 1 - (1 - pulo) * 0.03, 1);   // achata um tiquinho ao pisar
@@ -4091,6 +4136,8 @@ const Iso3D = (() => {
         sombraPes.visible = false;
         pernas[0].rotation.x = pernas[1].rotation.x = -1.45;
         if (saiaAv) saiaAv.rotation.x = -1.42;   // o avental deita no colo
+        if (bengala) bengala.visible = false;
+        if (saia) saia.scale.y = 0.42; if (barraCasaco) barraCasaco.scale.y = 0.4;   // saia e casaco se acomodam no assento
         bracos.forEach((b, i) => { b.rotation.x = -0.75; b.rotation.z = (i ? -1 : 1) * 0.12; });
         if (m.acessorio === 'celular') bracos[1].rotation.x = -1.3;
       },
@@ -4596,7 +4643,8 @@ const Iso3D = (() => {
       let m = modelosClientes.get(a);
       if (!m) {
         m = criarPessoa({ pele: a.pele, cabelo: a.cabelo, estilo: a.estilo || 'curto', camisa: a.camisa, calca: a.calca, roupa: a.roupa, corpo: a.corpo || 1, altura: a.altura, barba: a.barba, acessorio: ACESSORIO_TIPO[a.tipo], extra: a.extra, corExtra: a.corExtra,
-          regata: a.regata, item: a.item, corItem: a.corItem });   // v1.50: item do ramo
+          regata: a.regata, item: a.item, corItem: a.corItem,   // v1.50: item do ramo
+          casaco: a.casaco, corCasaco: a.corCasaco, baixo: a.baixo, sapato: a.sapato, estampa: a.estampa, gravata: a.gravata, bengala: a.bengala, idoso: a.idoso });   // v2.20: visual de cada tipo
         m.px = a.x; m.py = a.y; m.rot = Math.atan2(1, 0); m.seed = Math.random() * 9;
         grupoClientes.add(m.g); modelosClientes.set(a, m);
       }

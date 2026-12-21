@@ -386,7 +386,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
     estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), altura: sorteia(ALTURAS), barba: Math.random() < 0.18 ? sorteia(BARBAS) : null, calca: sorteia(CALCAS), roupa: (r => r < 0.2 ? 'vestido' : r < 0.32 ? 'social' : r < 0.44 ? 'moletom' : 'camiseta')(Math.random()),   // v1.77: camisa e moletom também
     extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
-    ...clienteDoRamo(),
+    ...vestirCliente(tipo),
     tipo, humor: 'neutro', resultado: res, total, alvo: alvo.centro,
     pausa: tipo === 'indeciso' ? Math.floor(pts.length / 2) : -1,   // o indeciso para no meio do caminho
     fala: null, falaVida: 0,
@@ -893,6 +893,21 @@ function mostrarFalencia(rel) {
 }
 
 // v1.50: item e roupa de cliente que combinam com o ramo
+// v2.20: junta o visual do tipo (exigente, apressado...) com o que o ramo pede, sem peças que brigam entre si
+function vestirCliente(tipo) {
+  const v = visualCliente(tipo), r = clienteDoRamo();
+  if (r.regata) { v.casaco = null; v.roupa = 'regata'; v.estampa = null; v.baixo = Math.random() < 0.6 ? 'bermuda' : null; v.bengala = false; if (v.item === 'pasta') delete v.item; }
+  else if (v.casaco || v.roupa === 'terno' || v.estampa) delete r.camisa;   // a cor da camisa do ramo só vale em roupa simples
+  const s = { ...v, ...r };
+  if (s.item) { s.bengala = false; if (s.extra === 'sacola' || (s.item === 'violao' && s.extra)) s.extra = null; }   // mãos e costas livres para o que ele traz
+  if (s.extra === 'sacola') s.bengala = false;
+  if (s.extra === 'oculosSol' && tipo === 'exigente') s.extra = 'bolsa';   // já usa óculos
+  if (['influencer', 'indeciso'].includes(tipo) && ['cesto', 'celular', 'violao'].includes(s.item)) delete s.item;   // a mão já está no celular ou no queixo
+  if (s.item === 'violao' && s.casaco === 'puffer') { s.casaco = 'jeans'; s.corCasaco = CASACOS_COR.jeans[0]; }
+  if (s.roupa === 'vestido' || s.roupa === 'regata' && s.baixo === 'saia') s.baixo = null;
+  if (s.estampa && !s.roupa) s.roupa = 'camiseta';
+  return s;
+}
 function clienteDoRamo() {
   const seg = estado.segmento, itens = ITENS_CLIENTE_RAMO[seg], roupa = ROUPA_CLIENTE_RAMO[seg] || {};
   const r = {};
