@@ -64,7 +64,7 @@ function sairParaPausa(r, tipo) {
   // sem copa na sala: almoça fora e volta depois
   const cam = caminhoBFS([r.px, r.py], PORTA(), bloq);
   if (!cam) return;
-  Object.assign(r, { estado: 'indo', tipo: 'fora', pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), [-0.3, portaY() + 0.3]], k: 0, destino: null, alvo: null, olha: null, papo: 0 });
+  Object.assign(r, { estado: 'indo', tipo: 'fora', pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), ...pontosDeFora().reverse()], k: 0, destino: null, alvo: null, olha: null, papo: 0 });
   falarRotina(r, sorteia(FALAS_ALMOCO_FORA), 1.8);
 }
 
@@ -75,8 +75,9 @@ function voltarAoPosto(r) {
   const cam = caminhoBFS(inicio, [r.px, r.py], bloq);
   r.destino = null; r.alvo = null; r.olha = null;
   if (!cam) return voltarJa(r);
-  if (deFora) { r.x = -0.3; r.y = 5.3; }
-  r.pts = [[r.x, r.y], ...centrosRota(deFora ? cam : cam.slice(1))];
+  const chegada = deFora ? pontosDeFora() : [[r.x, r.y]];
+  [r.x, r.y] = chegada[0];
+  r.pts = [...chegada, ...centrosRota(deFora ? cam : cam.slice(1))];
   r.k = 0; r.estado = 'voltando';
 }
 function voltarJa(r) { Object.assign(r, { estado: 'posto', x: r.px + 0.5, y: r.py + 0.5, pts: null, destino: null, alvo: null, olha: null, papo: 0 }); }

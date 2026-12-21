@@ -712,13 +712,23 @@ const Iso3D = (() => {
     g.add(piso);
     // paredes (corpo + superfície interna texturizada)
     caixa(gD, -ESP, -ESP, 0, W + ESP, ESP, H, CLARO ? '#eadcc2' : '#7d8b80', { sombra: false });
-    caixa(gE, -ESP, 0, 0, ESP, D, H, CLARO ? '#dccdb0' : '#6a7a6f', { sombra: false });
+    // v2.23: vão de verdade na porta (era uma chapa marrom, e quem entrava atravessava ela)
+    const pv0 = (Number.isInteger(st.porta) ? st.porta : 5) - 0.5, pv1 = Math.min(D, pv0 + 1.4), corE = CLARO ? '#dccdb0' : '#6a7a6f';
+    caixa(gE, -ESP, 0, 0, ESP, pv0, H, corE, { sombra: false }); caixa(gE, -ESP, pv0, 2.45, ESP, pv1 - pv0, H - 2.45, corE, { sombra: false });
+    if (D > pv1) caixa(gE, -ESP, pv1, 0, ESP, D - pv1, H, corE, { sombra: false });
     if (CLARO) { caixa(gD, -ESP - 0.03, -ESP - 0.03, H, W + ESP + 0.03, ESP + 0.1, 0.11, madeiraClara, { sombra: false, rough: 0.5 }); caixa(gE, -ESP - 0.03, 0.07, H, ESP + 0.1, D - 0.07, 0.11, '#c97c3d', { sombra: false, rough: 0.5 }); } else {
     caixa(gD, -ESP, -ESP, H, W + ESP, ESP, 0.02, '#efe6d3', { sombra: false });
     caixa(gE, -ESP, 0, H, ESP, D, 0.02, '#e4dac4', { sombra: false }); }
     const paredeMat = tex => { const m = new T3.MeshStandardMaterial({ map: tex, roughness: 0.92 }); m.bumpMap = tex; m.bumpScale = 0.006; return m; };
     planoParede(gD, 'dir', 0, W, 0, H, paredeMat(texParede(W, cp.dir, 'dir')));
     const pe = planoParede(gE, 'esq', 0, D, 0, H, paredeMat(texParede(D, cp.esq, 'esq')));
+    {   // recorta o vão na superfície da parede, mantendo a textura no lugar
+      const f = new T3.Shape(), a = D / 2 - pv1, b = D / 2 - pv0, y0 = -H / 2, y1 = 2.45 - H / 2;
+      [[-D / 2, y0], [a, y0], [a, y1], [b, y1], [b, y0], [D / 2, y0], [D / 2, H / 2], [-D / 2, H / 2]].forEach(([x, y], i) => (i ? f.lineTo(x, y) : f.moveTo(x, y)));
+      const geo = new T3.ShapeGeometry(f), p = geo.attributes.position, uv = geo.attributes.uv;
+      for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / D + 0.5, p.getY(i) / H + 0.5);
+      pe.geometry.dispose(); pe.geometry = geo;
+    }
     pe.material.map.wrapS = T3.RepeatWrapping; pe.material.map.repeat.x = -1;   // a parede esquerda é vista "de trás"
     // oclusão de ambiente: cantos e encontro parede/chão ficam mais escuros, como numa sala real
     const ao = texAO();
@@ -730,7 +740,8 @@ const Iso3D = (() => {
     faixa(W / 2, 0.35, 0.004, W, 0.7, -Math.PI / 2, 0, 0, 0.32, gD);             // chão junto à parede direita
     faixa(0.35, D / 2, 0.004, D, 0.7, -Math.PI / 2, 0, Math.PI / 2, 0.32, gE);   // chão junto à parede esquerda
     faixa(W / 2, 0.009, 0.3, W, 0.6, 0, 0, Math.PI, 0.22, gD);                   // pé da parede direita
-    faixa(0.009, D / 2, 0.3, D, 0.6, 0, Math.PI / 2, Math.PI, 0.22, gE);        // pé da parede esquerda
+    faixa(0.009, pv0 / 2, 0.3, pv0, 0.6, 0, Math.PI / 2, Math.PI, 0.22, gE);    // pé da parede esquerda, dos dois lados da porta
+    if (D > pv1) faixa(0.009, (pv1 + D) / 2, 0.3, D - pv1, 0.6, 0, Math.PI / 2, Math.PI, 0.22, gE);
     faixa(0.3, 0.01, H / 2, H, 0.6, 0, 0, Math.PI / 2, 0.22, gD);                // canto vertical (lado direito)
     faixa(0.01, 0.3, H / 2, H, 0.6, 0, Math.PI / 2, -Math.PI / 2, 0.22, gE);    // canto vertical (lado esquerdo)
     // rodapé e moldura do teto em relevo (a porta fica entre y 4,5 e 5,9 da parede esquerda)
@@ -817,7 +828,10 @@ const Iso3D = (() => {
 
     // porta (abre quando um cliente chega perto). Na reforma dá para clicar nela e mudar de lugar.
     const gPorta = new T3.Group(); gPorta.userData.id = 'porta'; gE.add(gPorta);
-    naEsq(gPorta, p0, p1, 0, 2.45, '#5b3f27', 0.05);
+    // batente em volta do vão, com soleira; quem chega aparece do lado de fora e atravessa
+    const corBat = '#5b3f27', profB = ESP + 0.05;
+    caixa(gPorta, -ESP, p0, 0, profB, 0.1, 2.45, corBat, { arred: false }); caixa(gPorta, -ESP, p1 - 0.1, 0, profB, 0.1, 2.45, corBat, { arred: false });
+    caixa(gPorta, -ESP, p0, 2.35, profB, p1 - p0, 0.1, corBat, { arred: false }); caixa(gPorta, -ESP, p0 + 0.1, 0, profB, p1 - p0 - 0.2, 0.012, '#8a6440', { sombra: false });
     porta = new T3.Group(); porta.position.set(0.06, 0, py - 0.4); gPorta.add(porta);
     const corPorta = rep('pintura') ? '#a0714a' : '#83603f';
     caixa(porta, 0, 0, 0, 0.05, 1.2, 2.35, corPorta, { map: texMadeira() });
@@ -1140,6 +1154,11 @@ const Iso3D = (() => {
     esferaMed: compartilhar(new T3.SphereGeometry(1, 14, 10)),
     xicara: compartilhar(new T3.CylinderGeometry(1, 0.7, 1, 14)),
     funil: compartilhar(new T3.CylinderGeometry(1, 0.45, 1, 20)),
+    estrela: (() => {   // v2.23: estrela de cinco pontas, de frente
+      const f = new T3.Shape();
+      for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.44 : 1; f[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r); }
+      return compartilhar(new T3.ExtrudeGeometry(f, { depth: 0.25, bevelEnabled: false }));
+    })(),
     noEscultura: compartilhar(new T3.TorusKnotGeometry(0.21, 0.052, 110, 10, 2, 3)),
     puffGomos: (() => {   // almofada redonda com 10 gomos e o meio afundado pelo botão
       const g = new T3.LatheGeometry([[0, 0], [0.27, 0], [0.31, 0.04], [0.33, 0.13], [0.32, 0.23], [0.27, 0.3], [0.17, 0.335], [0.07, 0.335], [0, 0.318]].map(([r, y]) => new T3.Vector2(r, y)), 60);
@@ -2140,12 +2159,16 @@ const Iso3D = (() => {
       B(L / 2 - 0.08, 0.62, 0.02, 0.16, 0.12, 0.03, '#e84a5f');                                // livro aberto no tapete
     },
     // ---------- v1.54 · exclusivos de consultoria, energia solar e marketing ----------
-    reuniaoExecutiva({ B, C, L }) {   // mesa de reunião escura com cadeiras de couro e tela
-      C(L / 2, 0.5, 0, 0.12, 0.7, '#2b2f36');
+    reuniaoExecutiva({ B, C, L }) {   // mesa de reunião escura com cadeiras de couro (v2.23: assento, encosto e pé de verdade)
+      C(L / 2, 0.5, 0, 0.12, 0.7, '#2b2f36'); C(L / 2, 0.5, 0, 0.24, 0.04, '#2b2f36');
       B(0.12, 0.22, 0.7, L - 0.24, 0.56, 0.05, '#3a2a20', { map: texMadeira() });
-      [0.4, L / 2, L - 0.4].forEach(u => [[0.06, 0], [0.82, Math.PI]].forEach(([v]) => {
-        B(u - 0.12, v, 0, 0.24, 0.14, 0.42, '#1d1f24', { rough: 0.5 });                     // cadeira
-        B(u - 0.12, v < 0.5 ? v - 0.02 : v + 0.12, 0.42, 0.24, 0.04, 0.38, '#1d1f24', { rough: 0.5 });
+      const couro = { rough: 0.5 }, cromo = { metal: 0.7, rough: 0.3 };
+      [0.4, L / 2, L - 0.4].forEach(u => [0, 1].forEach(frente => {
+        const v = frente ? 0.86 : 0.14;
+        C(u, v, 0, 0.11, 0.025, '#aab2bd', cromo); C(u, v, 0.025, 0.02, 0.36, '#aab2bd', cromo);
+        B(u - 0.14, v - 0.12, 0.38, 0.28, 0.24, 0.08, '#2a2c33', couro);
+        B(u - 0.14, frente ? 0.94 : 0.0, 0.42, 0.28, 0.06, 0.44, '#2a2c33', couro);
+        [-0.16, 0.13].forEach(d => B(u + d, v - 0.08, 0.53, 0.035, 0.16, 0.035, '#aab2bd', cromo));
       }));
       B(L / 2 - 0.2, 0.4, 0.75, 0.4, 0.2, 0.012, '#f7f4ee', { sombra: false });              // papéis
       C(0.4, 0.4, 0.75, 0.035, 0.1, '#f7f4ee'); C(L - 0.4, 0.6, 0.75, 0.035, 0.1, '#f7f4ee');   // xícaras
@@ -2171,15 +2194,17 @@ const Iso3D = (() => {
       B(L / 2 - 0.1, 0.42, 0.45, 0.16, 0.2, 0.015, '#2ea8e6'); B(L / 2 - 0.06, 0.46, 0.465, 0.16, 0.2, 0.015, '#e84a5f');
       S(L / 2 + 0.1, 0.6, 0.5, 0.05, '#4cbf5a');
     },
-    painelSolarDemo({ B, C, L }) {   // painel solar de exposição num cavalete
-      [0.2, L - 0.26].forEach(u => { B(u, 0.6, 0, 0.06, 0.06, 0.95, '#c9ced6', { metal: 0.7, rough: 0.3 }); B(u, 0.2, 0, 0.06, 0.06, 0.45, '#c9ced6', { metal: 0.7, rough: 0.3 }); });
-      const p = B(0.06, 0.15, 0.4, L - 0.12, 0.7, 0.05, '#c9ced6', { metal: 0.6, rough: 0.3 }); p.rotation.x = 0.55; p.position.y += 0.32;
-      for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) {
-        const c = B(0.1 + i * (L - 0.2) / 6, 0.18 + j * 0.22, 0.45, (L - 0.2) / 6 - 0.02, 0.2, 0.01, '#1f3f7a', { metal: 0.4, rough: 0.15, sombra: false });
-        c.rotation.x = 0.55; c.position.y += 0.32 + 0.03; c.position.z += 0.0;
-      }
-      B(L / 2 - 0.25, 0.86, 0, 0.5, 0.08, 0.32, '#ffd166', { rough: 0.5 });                  // plaquinha de economia
-      B(L / 2 - 0.18, 0.94, 0.08, 0.36, 0.005, 0.14, '#2b2f36', { sombra: false });
+    painelSolarDemo({ B, L }) {   // painel solar de exposição num cavalete (v2.23: placas coladas na moldura inclinada)
+      const ang = 0.55, c = Math.cos(ang), s = Math.sin(ang), cy = 0.76, cz = 0.44, metal = { metal: 0.7, rough: 0.3 };
+      const noPainel = (m, frente, fora) => { m.rotation.x = ang; m.position.y = cy - frente * s + fora * c; m.position.z = cz + frente * c + fora * s; };
+      [0.2, L - 0.26].forEach(u => { B(u, 0.65, 0, 0.06, 0.06, 0.6, '#c9ced6', metal); B(u, 0.17, 0, 0.06, 0.06, 0.88, '#c9ced6', metal); B(u, 0.2, 0.18, 0.05, 0.48, 0.04, '#aab2bd', metal); });
+      noPainel(B(0.06, 0, 0, L - 0.12, 0.74, 0.05, '#dfe4ea', { metal: 0.5, rough: 0.35 }), 0, 0);
+      const lc = (L - 0.24) / 6;
+      for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) noPainel(B(0.12 + i * lc + 0.008, 0, 0, lc - 0.016, 0.21, 0.012, '#1f3f7a', { metal: 0.4, rough: 0.15, sombra: false }), (j - 1) * 0.225, 0.03);
+      B(L / 2 - 0.03, 0.86, 0, 0.06, 0.06, 0.16, '#aab2bd', metal); B(L / 2 - 0.15, 0.82, 0, 0.3, 0.14, 0.03, '#aab2bd', metal);   // pé do visor
+      B(L / 2 - 0.25, 0.85, 0.14, 0.5, 0.08, 0.32, '#ffd166', { rough: 0.5 });               // visor de economia
+      B(L / 2 - 0.19, 0.931, 0.2, 0.38, 0.006, 0.2, '#23342b', { sombra: false });
+      [0.05, 0.09, 0.07, 0.13].forEach((h, i) => B(L / 2 - 0.14 + i * 0.075, 0.937, 0.225, 0.045, 0.006, h, '#7ee2a0', { emis: 0x7ee2a0, emisI: 0.5, sombra: false }));
     },
     bancadaInversor({ B, C, S }) {   // bancada com inversor, bateria e cabos
       [0.1, 0.84].forEach(u => B(u, 0.2, 0, 0.06, 0.6, 0.74, '#3a3f47', { metal: 0.4, rough: 0.4 }));
@@ -2257,21 +2282,24 @@ const Iso3D = (() => {
       C(0.3, 0.48, 0.95, 0.012, 0.25, '#c98a4f');                                            // concha
       [0.24, 0.5, 0.76].forEach(u => C(u, 0.87, 0.3, 0.03, 0.03, '#ff9f1c', { deitadoV: true }));   // botões
     },
-    motoEntrega({ B, C, S, L }) {   // moto de entrega com baú térmico
-      C(0.35, 0.5, 0.2, 0.2, 0.1, '#26282c', { deitadoV: true, rough: 0.7 });               // rodas
-      C(L - 0.35, 0.5, 0.2, 0.2, 0.1, '#26282c', { deitadoV: true, rough: 0.7 });
-      C(0.35, 0.5, 0.2, 0.09, 0.12, '#c9ced6', { deitadoV: true, metal: 0.7 });
-      C(L - 0.35, 0.5, 0.2, 0.09, 0.12, '#c9ced6', { deitadoV: true, metal: 0.7 });
-      B(0.45, 0.38, 0.22, L - 0.95, 0.24, 0.14, '#2b2f36');                                 // assoalho
-      const fr = B(L - 0.55, 0.38, 0.2, 0.22, 0.24, 0.62, '#e84a5f', { rough: 0.4 }); fr.rotation.z = -0.25;   // carenagem da frente
-      B(L - 0.5, 0.42, 0.88, 0.06, 0.16, 0.18, '#2b2f36');
-      C(L - 0.42, 0.5, 1.06, 0.015, 0.5, '#2b2f36', { deitadoV: true });                    // guidão
-      S(L - 0.34, 0.5, 0.82, 0.06, '#fff7d6', { emis: 0xfff0b0, emisI: 0.6 });              // farol
-      B(0.25, 0.36, 0.36, 0.7, 0.28, 0.2, '#e84a5f', { rough: 0.4 });                        // traseira
-      B(0.3, 0.37, 0.56, 0.5, 0.26, 0.06, '#2b2f36', { rough: 0.6 });                        // banco
-      B(0.04, 0.26, 0.62, 0.48, 0.48, 0.44, '#ff9f1c', { rough: 0.5 });                      // baú térmico
-      B(0.1, 0.739, 0.74, 0.36, 0.005, 0.2, '#f7f4ee', { sombra: false });
-      S(0.28, 0.742, 0.84, 0.05, '#e84a5f', { sy: 0.2, sombra: false });
+    motoEntrega({ B, C, S, L }) {   // moto de entrega com baú térmico (v2.23: coluna de direção inteira, guidão preso e para-lamas)
+      const verm = { rough: 0.4 }, pr = L - 0.35;
+      [0.35, pr].forEach(u => { C(u, 0.5, 0.2, 0.2, 0.1, '#26282c', { deitadoV: true, rough: 0.7 }); C(u, 0.5, 0.2, 0.1, 0.12, '#c9ced6', { deitadoV: true, metal: 0.7 }); });
+      B(0.45, 0.38, 0.22, L - 1.0, 0.24, 0.12, '#2b2f36');                                  // assoalho
+      tubo(S, [[pr, 0.5, 0.2], [pr - 0.12, 0.5, 0.6], [pr - 0.23, 0.5, 1.02]], 0.03, '#c9ced6', { metal: 0.7, rough: 0.3 });   // coluna de direção
+      const fr = B(pr - 0.23, 0.36, 0.3, 0.13, 0.28, 0.56, '#e84a5f', verm); fr.rotation.z = 0.27;   // carenagem da frente
+      const pl = B(pr - 0.2, 0.41, 0.38, 0.38, 0.18, 0.07, '#e84a5f', verm); pl.rotation.z = -0.12;   // para-lama
+      B(pr - 0.32, 0.4, 0.9, 0.17, 0.2, 0.13, '#e84a5f', verm);                              // painel
+      S(pr - 0.14, 0.5, 0.96, 0.065, '#fff7d6', { emis: 0xfff0b0, emisI: 0.6 });             // farol
+      C(pr - 0.25, 0.5, 1.05, 0.016, 0.56, '#2b2f36', { deitadoV: true });                   // guidão
+      [0.25, 0.75].forEach(v => { C(pr - 0.25, v, 1.05, 0.028, 0.12, '#17181b', { deitadoV: true }); });
+      [0.32, 0.68].forEach(v => { C(pr - 0.24, v, 1.05, 0.008, 0.14, '#2b2f36'); S(pr - 0.24, v, 1.21, 0.05, '#2b2f36', { sx: 0.35 }); });   // retrovisores
+      B(0.25, 0.36, 0.34, 0.7, 0.28, 0.22, '#e84a5f', verm);                                 // traseira
+      B(0.5, 0.37, 0.55, 0.45, 0.26, 0.07, '#2b2f36', { rough: 0.6 });                       // banco
+      B(0.06, 0.45, 0.42, 0.2, 0.1, 0.05, '#e63946', { emis: 0xe63946, emisI: 0.3 });        // lanterna
+      B(0.04, 0.26, 0.56, 0.48, 0.48, 0.44, '#ff9f1c', { rough: 0.5 });                      // baú térmico
+      B(0.1, 0.739, 0.68, 0.36, 0.005, 0.2, '#f7f4ee', { sombra: false });
+      S(0.28, 0.742, 0.78, 0.05, '#e84a5f', { sy: 0.2, sombra: false });
     },
     mesaSom({ B, C, S, L }) {   // mesa de som com mixer, monitores e microfone
       [0.08, L - 0.14].forEach(u => B(u, 0.2, 0, 0.06, 0.6, 0.74, '#2b2f36'));
@@ -2287,15 +2315,17 @@ const Iso3D = (() => {
       C(L / 2, 0.3, 0.79, 0.012, 0.4, '#2b2f36');                                             // microfone
       C(L / 2, 0.3, 1.19, 0.045, 0.12, '#8a8f99', { metal: 0.6, rough: 0.3 });
     },
-    cameraTripe({ B, C, S }) {   // câmera no tripé e softbox de luz
-      [0, 2.1, 4.2].forEach(a => { const p = B(0.32 + Math.cos(a) * 0.08, 0.4 + Math.sin(a) * 0.08, 0, 0.025, 0.025, 1.1, '#2b2f36'); p.rotation.set(Math.sin(a) * 0.2, 0, -Math.cos(a) * 0.2); });
+    cameraTripe({ B, C, S }) {   // câmera no tripé e softbox de luz (v2.23: pernas do tripé abrem para baixo)
+      [0.5, 2.6, 4.7].forEach(a => { const p = (r, z) => [0.34 + Math.cos(a) * r, 0.45 + Math.sin(a) * r, z]; tubo(S, [p(0.03, 1.04), p(0.13, 0.52), p(0.24, 0.02)], 0.018, '#2b2f36', { metal: 0.4 }, 0.014); });
+      C(0.34, 0.45, 0.98, 0.045, 0.08, '#2b2f36');
       B(0.24, 0.32, 1.06, 0.2, 0.26, 0.16, '#26282c', { rough: 0.4 });                        // câmera
+      B(0.32, 0.36, 1.21, 0.04, 0.16, 0.05, '#3a3f49');                                       // alça
       C(0.34, 0.6, 1.14, 0.07, 0.12, '#1d1f24', { deitadoV: true });                          // lente
       C(0.34, 0.66, 1.14, 0.05, 0.01, '#3a6ea5', { deitadoV: true, metal: 0.4, rough: 0.1, sombra: false });
-      S(0.42, 0.33, 1.25, 0.015, '#e84a5f', { emis: 0xe84a5f, emisI: 1 });                    // REC
-      C(0.76, 0.3, 0, 0.1, 0.03, '#2b2f36'); C(0.76, 0.3, 0.03, 0.015, 1.3, '#2b2f36');       // pedestal do softbox
-      B(0.58, 0.26, 1.2, 0.36, 0.1, 0.36, '#26282c');
-      B(0.6, 0.36, 1.22, 0.32, 0.01, 0.32, '#fff7e8', { emis: 0xfff0d0, emisI: 0.7, sombra: false });
+      S(0.42, 0.575, 1.19, 0.014, '#e84a5f', { emis: 0xe84a5f, emisI: 1 });                   // REC
+      C(0.76, 0.3, 0, 0.12, 0.03, '#2b2f36'); C(0.76, 0.3, 0.03, 0.017, 1.3, '#2b2f36');      // pedestal do softbox
+      B(0.56, 0.26, 1.18, 0.4, 0.1, 0.4, '#26282c');
+      B(0.58, 0.36, 1.2, 0.36, 0.01, 0.36, '#fff7e8', { emis: 0xfff0d0, emisI: 0.7, sombra: false });
     },
     paredeAcustica({ B, L }) {   // painel acústico com letreiro ON AIR
       B(0.04, 0.04, 0, L - 0.08, 0.06, 1.9, '#3a3f47', { rough: 0.9 });
@@ -2505,14 +2535,19 @@ const Iso3D = (() => {
       C(u, v, 0.53, 0.02, 0.06, '#e6e9ee', aco); const pa = B(u - 0.16, v - 0.012, 0.56, 0.32, 0.024, 0.02, '#e6e9ee', { ...aco, sombra: false }); pa.rotation.y = 0.6;
       const rampa = B(0.5, 0.62, 0.58, 0.18, 0.1, 0.025, '#b4bac3', aco); rampa.rotation.z = -0.3;
     },
-    lousaCardapio({ B }) {   // cavalete de lousa com o cardápio
-      const mad = { map: texMadeira() };
-      const f = B(0.2, 0.5, 0, 0.6, 0.06, 1.25, '#b5814f', mad); f.rotation.x = -0.18; f.position.z -= 0.08;
-      const t = B(0.2, 0.36, 0, 0.6, 0.06, 1.25, '#b5814f', mad); t.rotation.x = 0.18; t.position.z += 0.08;
-      const l = B(0.25, 0.56, 0.12, 0.5, 0.02, 1.0, '#2e3a33', { rough: 0.9 }); l.rotation.x = -0.18; l.position.z -= 0.06;
-      [['#f7f4ee', 0.95, 0.36], ['#ffd166', 0.82, 0.28], ['#f7f4ee', 0.7, 0.32], ['#f7f4ee', 0.6, 0.26], ['#f472b6', 0.48, 0.3], ['#f7f4ee', 0.38, 0.22]].forEach(([c, z, w]) => {
-        const r = B(0.32, 0.59 + z * 0.18, 0.12 + z, w, 0.01, 0.035, c, { sombra: false }); r.rotation.x = -0.18;
+    lousaCardapio({ B }) {   // cavalete de lousa com o cardápio (v2.23: as folhas se encontram no alto e o texto fica na lousa)
+      const mad = { map: texMadeira() }, ang = 0.18, c = Math.cos(ang), s = Math.sin(ang), cy = 0.62, cz = 0.62;
+      // peça presa à folha da frente: 'alto' ao longo da folha, 'fora' na direção de quem olha
+      const naFolha = (m, alto, fora) => { m.rotation.x = -ang; m.position.y = cy + alto * c + fora * s; m.position.z = cz - alto * s + fora * c; };
+      naFolha(B(0.2, 0, 0, 0.6, 0.05, 1.24, '#b5814f', mad), 0, 0);
+      const t = B(0.2, 0, 0, 0.6, 0.05, 1.24, '#b5814f', mad); t.rotation.x = ang; t.position.y = cy; t.position.z = cz - 0.24;
+      naFolha(B(0.25, 0, 0, 0.5, 0.02, 1.02, '#2e3a33', { rough: 0.9, sombra: false }), 0.03, 0.028);
+      naFolha(B(0.34, 0, 0, 0.32, 0.01, 0.05, '#ffd166', { sombra: false }), 0.42, 0.041);
+      [['#f7f4ee', 0.27, 0.24], ['#f7f4ee', 0.15, 0.2], ['#f472b6', 0.03, 0.26], ['#f7f4ee', -0.09, 0.18], ['#f7f4ee', -0.21, 0.23]].forEach(([cor, z, w]) => {
+        naFolha(B(0.3, 0, 0, w, 0.01, 0.032, cor, { sombra: false }), z, 0.041);
+        naFolha(B(0.63, 0, 0, 0.07, 0.01, 0.032, '#9fd8b4', { sombra: false }), z, 0.041);
       });
+      naFolha(B(0.42, 0, 0, 0.16, 0.01, 0.1, '#e8b28a', { sombra: false }), -0.36, 0.041);
     },
     carrinhoCafe({ B, C, S }) {   // carrinho de café com toldo listrado
       B(0.1, 0.2, 0.18, 0.8, 0.6, 0.62, '#2fb3a6', { rough: 0.5 });
@@ -2690,28 +2725,29 @@ const Iso3D = (() => {
       B(0.1, 0.84, 0.1, (L - 0.3) / 2, 0.012, 0.3, '#5a3a24', { map: m }); B(L / 2 + 0.05, 0.84, 0.1, (L - 0.3) / 2, 0.012, 0.3, '#5a3a24', { map: m });
       B(0.08, 0.18, 0.48, L - 0.16, 0.64, 0.025, '#2b2d42');
       B(0.1, 0.2, 0.505, L - 0.2, 0.6, 0.05, '#e8d6a0', { sombra: false });                  // areia
-      B(0.1, 0.2, 0.555, L - 0.2, 0.6, 0.5, '#5fb6e0', { opac: 0.38, rough: 0.05, sombra: false });   // água
-      B(0.08, 0.18, 0.5, L - 0.16, 0.64, 0.6, '#d9f1ff', { opac: 0.16, rough: 0.02, sombra: false }); // vidro
+      B(0.1, 0.2, 0.555, L - 0.2, 0.6, 0.5, '#2f9fd6', { opac: 0.5, rough: 0.05, emis: 0x1a7fb0, emisI: 0.35, sombra: false, depthWrite: false });   // água
+      B(0.08, 0.18, 0.5, L - 0.16, 0.64, 0.6, '#d9f1ff', { opac: 0.16, rough: 0.02, sombra: false, depthWrite: false }); // vidro
       B(0.06, 0.16, 1.1, L - 0.12, 0.68, 0.04, '#2b2d42');                                    // tampa
       B(0.2, 0.2, 1.085, L - 0.4, 0.04, 0.015, '#fff6d6', { emis: 0xfff1c0, emisI: 0.8, sombra: false });
-      [[0.35, 0.3], [0.6, 0.6], [1.45, 0.35], [1.7, 0.62]].forEach(([u, v], i) => C(u, v, 0.555, 0.05, 0.22 + (i % 2) * 0.12, i % 2 ? '#3f9a4b' : '#2f7f3c', { geo: GEO.cone, sombra: false }));
+      [[0.35, 0.3], [0.6, 0.6], [1.45, 0.35], [1.7, 0.62]].forEach(([u, v], i) => [0, 2.1, 4.2].forEach((a, k) => {   // v2.23: tufos de folhas compridas (eram cones)
+        const h = 0.24 + ((i + k) % 3) * 0.07, du = Math.cos(a + i) * 0.05, dv = Math.sin(a + i) * 0.05;
+        tubo(S, [[u, v, 0.55], [u + du, v + dv, 0.55 + h * 0.5], [u + du * 0.4, v + dv * 0.4, 0.55 + h]], 0.022, i % 2 ? '#3f9a4b' : '#2f7f3c', { sombra: false }, 0.006, 6);
+      }));
       S(1.05, 0.45, 0.58, 0.07, '#9a8f80', { sombra: false });                                // pedra
       const peixes = [['#f28c28', 0.75, 0.0], ['#ffd166', 0.9, 2.1], ['#e84a5f', 0.68, 4.2]].map(([cor, z, fase]) => {
-        const p = S(L / 2, 0.5, z, 0.045, cor, { sombra: false, emis: 0x331100, emisI: 0.2 }); p.scale.set(1.6, 0.9, 0.7); return { p, z, fase };
+        const p = S(L / 2, 0.5, z, 0.06, cor, { sombra: false, emis: new T3.Color(cor).getHex(), emisI: 0.35, sx: 1.5, sz: 0.9, sy: 0.6 });
+        const cauda = new T3.Mesh(GEO.pico, p.material); cauda.scale.set(0.75, 0.8, 0.5); cauda.rotation.z = -Math.PI / 2; cauda.position.x = -1.1; p.add(cauda);   // v2.23
+        return { p, z, fase };
       });
       animar.push(() => peixes.forEach(({ p, z, fase }) => {
         const a = t * 0.6 + fase; p.position.x = L / 2 + Math.sin(a) * (L / 2 - 0.3); p.position.y = z + Math.sin(a * 2.3) * 0.04;
         p.position.z = 0.5 + Math.cos(a * 1.4) * 0.15; p.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI;
       }));
     },
-    luminariaArco({ B, C, S }) {   // luminária de chão com arco dourado e cúpula
+    luminariaArco({ C, S }) {   // luminária de chão com arco dourado e cúpula (v2.23: o arco é uma haste só)
       const ouro = { metal: 0.85, rough: 0.25 };
       C(0.3, 0.5, 0, 0.2, 0.07, '#f2efe8', { rough: 0.3 });
-      C(0.3, 0.5, 0.07, 0.025, 1.45, '#c9a24a', ouro);
-      [[0.36, 1.58], [0.48, 1.66], [0.62, 1.66], [0.74, 1.58]].forEach(([u, z]) => S(u, 0.5, z, 0.03, '#c9a24a', ouro));
-      const a1 = B(0.3, 0.48, 1.5, 0.12, 0.04, 0.04, '#c9a24a', ouro); a1.rotation.z = 0.6;
-      const a2 = B(0.7, 0.48, 1.5, 0.12, 0.04, 0.04, '#c9a24a', ouro); a2.rotation.z = -0.6;
-      C(0.78, 0.5, 1.42, 0.02, 0.12, '#c9a24a', ouro);
+      tubo(S, [[0.3, 0.5, 0.05], [0.3, 0.5, 0.8], [0.3, 0.5, 1.4], [0.36, 0.5, 1.62], [0.54, 0.5, 1.72], [0.71, 0.5, 1.63], [0.78, 0.5, 1.4]], 0.024, '#c9a24a', ouro);
       C(0.78, 0.5, 1.22, 0.17, 0.2, '#f2e6d0', { geo: GEO.cone, emis: 0xffd27a, emisI: 0.35 });
       S(0.78, 0.5, 1.2, 0.05, '#fff6d6', { emis: 0xffe2a0, emisI: 1.2, sombra: false });
     },
@@ -2881,12 +2917,22 @@ const Iso3D = (() => {
       B(0.78, 0.78, 0.45, 0.44, 0.4, 0.08, '#c0392b');
       B(0.78, 1.12, 0.5, 0.44, 0.08, 0.6, '#c0392b');
     },
-    arcade({ B }) {   // fliperama com tela e controles
-      B(0.15, 0.2, 0, 0.7, 0.6, 1.65, '#2a1a5e');
-      B(0.12, 0.17, 1.65, 0.76, 0.66, 0.08, '#e0308b', { emis: 0xe0308b, emisI: 0.5 });   // letreiro
-      B(0.2, 0.78, 1.0, 0.6, 0.02, 0.45, '#1fd6c3', { emis: 0x1fd6c3, emisI: 0.8 });      // tela
-      B(0.15, 0.62, 0.85, 0.7, 0.28, 0.06, '#151515');                                     // painel
-      [[0.35, 0.7], [0.55, 0.72], [0.65, 0.72]].forEach(([u, v], i) => B(u, v, 0.91, 0.05, 0.05, i ? 0.02 : 0.08, i ? '#ffd23f' : '#e33'));
+    arcade({ B, C, S }) {   // fliperama (v2.23: jogo na tela, faixa lateral, painel com alavanca e botões)
+      B(0.15, 0.2, 0, 0.7, 0.58, 0.85, '#3b2a86'); B(0.15, 0.2, 0.8, 0.7, 0.44, 0.88, '#3b2a86');
+      B(0.12, 0.18, 1.62, 0.76, 0.64, 0.2, '#e0308b', { emis: 0xe0308b, emisI: 0.35 });      // letreiro
+      [0.24, 0.38, 0.52, 0.66].forEach((u, i) => B(u, 0.821, 1.67, 0.1, 0.008, 0.1, i % 2 ? '#1fd6c3' : '#ffd23f', { emis: i % 2 ? 0x1fd6c3 : 0xffd23f, emisI: 0.5, sombra: false }));
+      B(0.19, 0.64, 0.99, 0.62, 0.02, 0.6, '#17142b', { sombra: false });                    // moldura e tela
+      B(0.23, 0.661, 1.03, 0.54, 0.006, 0.52, '#101a3c', { emis: 0x18306e, emisI: 0.6, sombra: false });
+      const px = (u, z, w, h, cor) => B(u, 0.668, z, w, 0.006, h, cor, { emis: new T3.Color(cor).getHex(), emisI: 0.7, sombra: false });
+      const naves = []; for (let l = 0; l < 2; l++) for (let c = 0; c < 4; c++) { const u = 0.29 + c * 0.115, z = 1.41 - l * 0.11, cor = l ? '#ff5da8' : '#7ee2a0'; naves.push(px(u, z, 0.07, 0.035, cor), px(u + 0.018, z + 0.035, 0.034, 0.02, cor)); }
+      const nave = px(0.46, 1.07, 0.08, 0.03, '#ffd23f'), tiro = px(0.495, 1.16, 0.012, 0.045, '#ffffff');
+      const x0 = nave.position.x, y0 = tiro.position.y;
+      animar.push(() => { nave.position.x = x0 + Math.sin(t * 0.9) * 0.16; tiro.position.x = nave.position.x; tiro.position.y = y0 + (t * 0.5 % 1) * 0.2; });
+      const pn = B(0.13, 0.58, 0.85, 0.74, 0.3, 0.07, '#1d1a33'); pn.rotation.x = 0.16;                                             // painel
+      C(0.32, 0.74, 0.88, 0.012, 0.13, '#c9ced6', { metal: 0.8 }); S(0.32, 0.74, 1.02, 0.038, '#ff4d5e', { rough: 0.3 });
+      [[0.52, '#ffd23f'], [0.62, '#1fd6c3'], [0.72, '#ff5da8']].forEach(([u, cor], i) => C(u, 0.74 - (i % 2) * 0.05, 0.905, 0.032, 0.03, cor, { rough: 0.3, sombra: false }));
+      B(0.36, 0.781, 0.2, 0.28, 0.02, 0.36, '#241a54'); [0.43, 0.54].forEach(u => B(u, 0.803, 0.42, 0.03, 0.008, 0.07, '#ffd23f', { emis: 0xffd23f, emisI: 0.5, sombra: false }));   // moedeiro
+      [[0.24, '#1fd6c3'], [0.36, '#ffd23f'], [0.48, '#ff5da8']].forEach(([z, cor]) => B(0.846, 0.24, z, 0.01, 0.48, 0.07, cor, { sombra: false }));   // faixas laterais
     },
     robo({ B, C, S }) {   // robô branco com tela no peito e olhos de LED
       C(0.5, 0.5, 0, 0.26, 0.1, '#d9dde3', { metal: 0.3, rough: 0.3 });
@@ -2897,10 +2943,18 @@ const Iso3D = (() => {
       [0.44, 0.56].forEach(u => S(u, 0.7, 1.03, 0.025, '#5ff0ff', { emis: 0x5ff0ff, emisI: 1 }));
       [0.27, 0.73].forEach(u => C(u, 0.5, 0.45, 0.04, 0.35, '#d9dde3'));
     },
-    adega({ B, C }) {   // adega de vidro com garrafas deitadas e luz âmbar
-      B(0.12, 0.15, 0, 0.76, 0.7, 1.75, '#1d1a18', { rough: 0.4 });
-      B(0.16, 0.84, 0.08, 0.68, 0.02, 1.6, '#3b2a18', { opac: 0.35, rough: 0.05, emis: 0xffa34d, emisI: 0.35 });
-      for (let k = 0; k < 6; k++) [0.3, 0.5, 0.7].forEach(u => C(u, 0.5, 0.2 + k * 0.25, 0.045, 0.5, ['#4a0f17', '#2f3d1c', '#5c1220'][(k + Math.round(u * 10)) % 3], { deitadoU: false }));
+    adega({ B, C }) {   // adega climatizada (v2.23: prateleiras iluminadas com o fundo das garrafas à mostra)
+      B(0.12, 0.15, 0, 0.76, 0.66, 1.75, '#1d1a18', { rough: 0.4 });
+      B(0.17, 0.805, 0.1, 0.66, 0.012, 1.42, '#5a3416', { emis: 0xffa34d, emisI: 0.28, sombra: false });
+      const cores = ['#6d1a26', '#3f5a2a', '#8a2333', '#2f3d1c'];
+      for (let k = 0; k < 6; k++) {
+        B(0.17, 0.81, 0.1 + k * 0.236, 0.66, 0.045, 0.022, '#a9713d', { sombra: false });
+        [0.265, 0.422, 0.578, 0.735].forEach((u, i) => { if ((k * 3 + i) % 7 === 5) return; C(u, 0.83, 0.198 + k * 0.236, 0.062, 0.05, cores[(k + i * 3) % 4], { deitadoV: true, rough: 0.25, sombra: false }); C(u, 0.857, 0.198 + k * 0.236, 0.028, 0.006, '#e2c48a', { deitadoV: true, sombra: false }); });
+      }
+      [[0.12, 0.05], [0.83, 0.05]].forEach(([u, w]) => B(u, 0.81, 0.04, w, 0.06, 1.67, '#2b2724', { rough: 0.35 }));
+      B(0.12, 0.81, 1.54, 0.76, 0.06, 0.17, '#2b2724', { rough: 0.35 }); B(0.12, 0.81, 0.04, 0.76, 0.06, 0.06, '#2b2724', { rough: 0.35 });
+      B(0.4, 0.872, 1.59, 0.2, 0.006, 0.07, '#ffb35c', { emis: 0xffa34d, emisI: 0.7, sombra: false });   // visor da temperatura
+      B(0.77, 0.875, 0.6, 0.03, 0.03, 0.5, '#c9ced6', { metal: 0.8, rough: 0.25 });          // puxador
     },
     chesterfield({ B, C, L }) {   // sofá de couro capitonê com braços enrolados
       const couro = { rough: 0.45 };
@@ -3271,12 +3325,16 @@ const Iso3D = (() => {
       [[0.33, 0.36], [0.68, 0.6], [0.6, 0.34], [0.42, 0.66]].forEach(([u, v]) => S(u, v, 0.465, 0.028, '#f8bcd1', { geo: GEO.folha, sz: 0.25, sombra: false }));   // pétalas caídas
       copaBalanca(tronco, 1.18, 1.15, 0.02);
     },
-    vasosCeramica({ C, S }) {   // trio de vasos de cerâmica com galhos secos
-      [[0.3, 0.35, 0.7, 0.14, '#e9e2d4'], [0.66, 0.42, 0.5, 0.12, '#c97b55'], [0.46, 0.7, 0.36, 0.16, '#5c6b78']].forEach(([u, v, h, r, cor]) => {
-        C(u, v, 0, r * 0.7, h * 0.55, cor, { rough: 0.45 }); S(u, v, h * 0.55, r, cor, { rough: 0.45, sz: 0.8 });
-        C(u, v, h * 0.55 + r * 0.6, r * 0.45, h * 0.3, cor, { rough: 0.45 });
+    vasosCeramica({ S }) {   // trio de vasos de cerâmica torneados; os galhos secos saem da boca do vaso maior
+      [[0.3, 0.35, 0.72, 0.15, '#e9e2d4'], [0.68, 0.4, 0.52, 0.13, '#c97b55'], [0.47, 0.71, 0.36, 0.16, '#5c6b78']].forEach(([u, v, h, r, cor]) => {
+        const m = vasoTorno(S, [[0, 0], [r * 0.6, 0], [r * 0.92, h * 0.2], [r, h * 0.38], [r * 0.82, h * 0.58], [r * 0.42, h * 0.76], [r * 0.36, h * 0.88], [r * 0.5, h], [r * 0.4, h], [r * 0.3, h * 0.88]], cor, { rough: 0.45 });
+        m.position.set(u, 0, v);
       });
-      [[-0.3, 0.2], [0.25, -0.15], [0.05, 0.35]].forEach(([a, b]) => { const g = C(0.3, 0.35, 0.9, 0.01, 0.55, '#7a5a3a'); g.rotation.z = a; g.rotation.x = b; });
+      [[-0.16, 0.04, 1.3], [0.05, -0.1, 1.42], [0.17, 0.1, 1.24], [-0.03, 0.14, 1.12]].forEach(([a, b, z]) => {
+        const no = k => [0.3 + a * k * k, 0.35 + b * k * k, 0.6 + (z - 0.6) * k];
+        tubo(S, [no(0), no(0.5), no(1)], 0.011, '#7a5a3a', { rough: 0.8 }, 0.005);
+        [0.62, 0.8, 1].forEach((k, i) => { const [u, v, h] = no(k); S(u + (i % 2 ? 0.018 : -0.018), v, h, 0.026, '#f2d9c4', { geo: GEO.esferaLow, sz: 1.3, sombra: false }); });
+      });
     },
     gaiola({ C, S }) {   // gaiola antiga dourada com uma samambaia dentro
       const ouro = { metal: 0.8, rough: 0.3 };
@@ -3287,12 +3345,14 @@ const Iso3D = (() => {
       C(0.5, 0.5, 1.45, 0.015, 0.1, '#c9a24a', ouro); S(0.5, 0.5, 1.58, 0.04, '#c9a24a', ouro);
       [[0.5, 0.5, 0.9, 0.16], [0.4, 0.55, 0.85, 0.1], [0.6, 0.45, 0.86, 0.11]].forEach(([u, v, z, r]) => S(u, v, z, r, '#4f9d55', { geo: GEO.esferaLow, flat: true, rough: 0.7 }));
     },
-    luminariaGlobos({ C, S }) {   // luminária de pé com três globos de vidro acesos
+    luminariaGlobos({ C, S }) {   // luminária de pé com três globos de vidro acesos (v2.23: hastes saindo do poste)
+      const ouro = { metal: 0.8, rough: 0.3 };
       C(0.5, 0.5, 0, 0.17, 0.035, '#1f2024', { metal: 0.7, rough: 0.3 });
-      C(0.5, 0.5, 0.035, 0.016, 1.3, '#1f2024', { metal: 0.7, rough: 0.3 });
-      [[0.0, 1.42], [2.1, 1.6], [4.2, 1.3]].forEach(([a, z]) => {
-        const u = 0.5 + Math.cos(a) * 0.22, v = 0.5 + Math.sin(a) * 0.22;
-        const braco = C((u + 0.5) / 2, (v + 0.5) / 2, z - 0.12, 0.01, 0.26, '#c9a24a', { metal: 0.8, rough: 0.3 }); braco.rotation.z = Math.cos(a) * 1.2; braco.rotation.x = -Math.sin(a) * 1.2;
+      C(0.5, 0.5, 0.035, 0.018, 1.36, '#1f2024', { metal: 0.7, rough: 0.3 }); S(0.5, 0.5, 1.4, 0.035, '#c9a24a', ouro);
+      [[0.0, 1.46, 1.2], [2.1, 1.66, 1.39], [4.2, 1.34, 1.05]].forEach(([a, z, sai]) => {
+        const p = r => [0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r];
+        tubo(S, [[...p(0), sai], [...p(0.14), sai + 0.01], [...p(0.24), z - 0.1]], 0.012, '#c9a24a', ouro);
+        const [u, v] = p(0.24); C(u, v, z - 0.12, 0.04, 0.03, '#c9a24a', ouro);
         S(u, v, z, 0.11, '#fff2cc', { emis: 0xffe2a0, emisI: 0.9, rough: 0.2, opac: 0.92 });
       });
     },
@@ -3359,14 +3419,19 @@ const Iso3D = (() => {
       C(0.4, 0.33, 1.09, 0.06, 0.12, '#c97b55'); S(0.4, 0.33, 1.26, 0.08, '#3f8a4a', { geo: GEO.esferaLow, flat: true });
       B(0.5, 0.22, 1.49, 0.2, 0.12, 0.14, '#c9a24a', { metal: 0.7, rough: 0.3 });                // porta-retrato
     },
-    fonteZen({ C, S }) {   // fonte de pedra em três níveis com água correndo
-      const pedra = { rough: 0.9 }, agua = { opac: 0.75, rough: 0.05, metal: 0.1, sombra: false };
-      C(0.5, 0.5, 0, 0.42, 0.22, '#7d7b75', pedra); C(0.5, 0.5, 0.2, 0.38, 0.02, '#5fb3d9', agua);
+    fonteZen({ C, S }) {   // fonte de pedra em três níveis com água correndo (v2.23: fios de água no lugar da redoma)
+      const pedra = { rough: 0.9 }, agua = { opac: 0.8, rough: 0.05, metal: 0.1, sombra: false }, fio = { opac: 0.7, rough: 0.05, sombra: false };
+      C(0.5, 0.5, 0, 0.42, 0.22, '#7d7b75', pedra); C(0.5, 0.5, 0.215, 0.37, 0.02, '#5fb3d9', agua);
       C(0.5, 0.5, 0.22, 0.08, 0.35, '#8c8a84', pedra);
-      C(0.5, 0.5, 0.55, 0.26, 0.1, '#7d7b75', pedra); C(0.5, 0.5, 0.64, 0.23, 0.02, '#5fb3d9', agua);
+      C(0.5, 0.5, 0.55, 0.24, 0.1, '#7d7b75', pedra); C(0.5, 0.5, 0.645, 0.21, 0.02, '#5fb3d9', agua);
       C(0.5, 0.5, 0.65, 0.05, 0.25, '#8c8a84', pedra);
-      C(0.5, 0.5, 0.9, 0.14, 0.07, '#7d7b75', pedra); C(0.5, 0.5, 0.96, 0.12, 0.02, '#5fb3d9', agua);
-      C(0.5, 0.5, 0.25, 0.3, 0.7, '#bfe6f5', { opac: 0.22, rough: 0.05, sombra: false, depthWrite: false });
+      C(0.5, 0.5, 0.9, 0.13, 0.07, '#7d7b75', pedra); C(0.5, 0.5, 0.965, 0.11, 0.02, '#5fb3d9', agua);
+      const queda = (n, giro, r, z0, z1, sai) => { for (let i = 0; i < n; i++) {
+        const a = giro + i * Math.PI * 2 / n, p = (q, z) => [0.5 + Math.cos(a) * q, 0.5 + Math.sin(a) * q, z];
+        tubo(S, [p(r - 0.03, z0), p(r + sai * 0.7, z0 - 0.02), p(r + sai, z0 - (z0 - z1) * 0.45), p(r + sai * 1.1, z1)], 0.017, '#a9dcf2', fio, 0.011, 8);
+        const [u, v] = p(r + sai * 1.1, 0); S(u, v, z1 + 0.012, 0.035, '#e6f6fd', { geo: GEO.esferaLow, sz: 0.3, opac: 0.8, sombra: false });
+      } };
+      queda(6, 0.3, 0.24, 0.67, 0.235, 0.06); queda(5, 0, 0.13, 0.985, 0.665, 0.04);
       [[0.2, 0.25], [0.78, 0.3], [0.3, 0.8], [0.75, 0.78]].forEach(([u, v]) => S(u, v, 0.23, 0.05, '#e9e2d4', { sz: 0.5 }));   // seixos
     },
     cristaleira({ B, C, S }) {   // cristaleira de madeira com portas de vidro e a coleção dentro
@@ -3402,15 +3467,14 @@ const Iso3D = (() => {
       S(0.62, 0.38, 0.88, 0.05, '#c9a24a', ouro);                                                 // balde de gelo
       [0.35, 0.55].forEach(u => C(u, 0.5, 0.35, 0.05, 0.22, '#2f6a3a', { rough: 0.15, opac: 0.9 }));
     },
-    telescopio({ C }) {   // telescópio de latão num tripé de madeira
+    telescopio({ C, S }) {   // telescópio de latão num tripé de madeira (v2.23: pernas abrindo para baixo, tubo apontado para o céu)
       const mad = { map: texMadeira(), rough: 0.5 }, latao = { metal: 0.85, rough: 0.28 };
-      [[0, 0.3], [2.1, 0.3], [4.2, 0.3]].forEach(([a, inc]) => {
-        const p = C(0.5 + Math.cos(a) * 0.15, 0.5 + Math.sin(a) * 0.15, 0, 0.022, 1.08, '#6b4a2e', mad);
-        p.rotation.z = -Math.cos(a) * inc * 0.5; p.rotation.x = Math.sin(a) * inc * 0.5;
-      });
-      C(0.5, 0.5, 1.02, 0.05, 0.08, '#c9a24a', latao);
-      const tubo = C(0.5, 0.5, 1.15, 0.06, 0.9, '#c9a24a', { ...latao, deitadoU: true }); tubo.rotation.y = 0.5; tubo.rotation.x = 0.4;
-      const ocular = C(0.5, 0.5, 1.15, 0.03, 1.05, '#3a2a1f', { deitadoU: true }); ocular.rotation.y = 0.5; ocular.rotation.x = 0.4;
+      [0.6, 2.7, 4.8].forEach(a => { const p = (r, z) => [0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, z]; tubo(S, [p(0.03, 1.06), p(0.17, 0.53), p(0.31, 0.02)], 0.024, '#6b4a2e', mad, 0.018); });
+      C(0.5, 0.5, 0.5, 0.075, 0.02, '#c9a24a', latao); C(0.5, 0.5, 1.02, 0.06, 0.1, '#c9a24a', latao); S(0.5, 0.5, 1.16, 0.055, '#c9a24a', latao);
+      const e = k => [0.5 + k * 0.62, 0.5 + k * 0.42, 1.22 + k * 0.52], reto = (a, b) => [e(a), e((a + b) / 2), e(b)];
+      tubo(S, reto(-0.42, 0.42), 0.062, '#c9a24a', latao); tubo(S, reto(0.36, 0.5), 0.078, '#b08a36', latao); tubo(S, reto(-0.44, -0.38), 0.07, '#b08a36', latao);
+      tubo(S, reto(-0.56, -0.42), 0.034, '#3a2a1f'); const [u, v, z] = e(0.455); S(u, v, z, 0.066, '#9fd3ec', { rough: 0.05, metal: 0.2, sombra: false });
+      const f = e(-0.2); S(f[0], f[1], f[2] - 0.075, 0.03, '#3a2a1f');   // botão de foco
     },
     mesaXadrez({ B, C, S, L }) {   // mesinha com tabuleiro de xadrez e dois banquinhos
       const mad = { map: texMadeira(), rough: 0.5 };
@@ -3511,43 +3575,32 @@ const Iso3D = (() => {
       const brilho = S(0.5, 0.5, 1.46, 0.045, '#fff3b0', { emis: 0xfff3b0, emisI: 1 });
       animar.push(() => { brilho.material.emissiveIntensity = 0.6 + Math.sin(t * 3) * 0.5; taca.rotation.y = t * 0.4; });
     },
-    neon({ B, L }) {
-      B(0.15, 0.4, 0, 0.1, 0.2, 1.0, '#333', { metal: 0.6 }); B(L - 0.25, 0.4, 0, 0.1, 0.2, 1.0, '#333', { metal: 0.6 });
-      B(0.1, 0.45, 1.0, L - 0.2, 0.1, 0.7, '#1d1b2b');
-      const rosa = () => ({ emis: 0xff1f8e, emisI: 1.1, rough: 0.3 }), ciano = () => ({ emis: 0x00c8ff, emisI: 1.1, rough: 0.3 });
-      const tubos = [];
-      [0.42, 0.55].forEach(v => {
-        tubos.push(B(0.18, v, 1.07, L - 0.36, 0.03, 0.04, '#ff3d9a', rosa()), B(0.18, v, 1.59, L - 0.36, 0.03, 0.04, '#ff3d9a', rosa()),
-          B(0.18, v, 1.07, 0.04, 0.03, 0.56, '#ff3d9a', rosa()), B(L - 0.22, v, 1.07, 0.04, 0.03, 0.56, '#ff3d9a', rosa()));
-        for (let i = 0; i < 5; i++) tubos.push(B(0.42 + i * 0.25, v, 1.2, 0.12, 0.03, 0.3, '#22d3ff', ciano()));
-      });
+    neon({ B, C, L }) {   // letreiro neon com o texto ABERTO (v2.23: eram barras sem significado)
+      [0.25, L - 0.25].forEach(u => { C(u, 0.5, 0, 0.16, 0.04, '#2b2d36', { metal: 0.6 }); C(u, 0.5, 0.04, 0.028, 1.0, '#2b2d36', { metal: 0.6 }); });
+      B(0.1, 0.44, 1.0, L - 0.2, 0.1, 0.72, '#1d1b2b');
+      if (!TX.neonAberto) {
+        const c = novaTela(512, 200), g = c.getContext('2d');
+        g.fillStyle = '#171525'; g.fillRect(0, 0, 512, 200); g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        const brilho = (cor, desenha) => { g.shadowColor = cor; g.strokeStyle = cor; [[26, 9], [12, 7]].forEach(([b, l]) => { g.shadowBlur = b; g.lineWidth = l; desenha(); }); g.shadowBlur = 0; g.strokeStyle = '#ffffff'; g.lineWidth = 2.5; desenha(); };
+        brilho('#ff3d9a', () => { g.beginPath(); g.moveTo(44, 20); g.lineTo(468, 20); g.quadraticCurveTo(492, 20, 492, 44); g.lineTo(492, 156); g.quadraticCurveTo(492, 180, 468, 180); g.lineTo(44, 180); g.quadraticCurveTo(20, 180, 20, 156); g.lineTo(20, 44); g.quadraticCurveTo(20, 20, 44, 20); g.stroke(); });
+        g.font = '800 98px Nunito, sans-serif'; brilho('#22d3ff', () => g.strokeText('ABERTO', 256, 106, 430));
+        TX.neonAberto = compartilhar(new T3.CanvasTexture(c)); TX.neonAberto.encoding = T3.sRGBEncoding;
+      }
+      const luz = B(0.14, 0.54, 1.04, L - 0.28, 0.012, 0.64, '#ffffff', { emis: 0xffffff, emisI: 0.9, sombra: false });
+      luz.material.map = luz.material.emissiveMap = TX.neonAberto; luz.material.needsUpdate = true;
       const seed = Math.random() * 10;
-      animar.push(() => { const k = Math.sin(t * 7 + seed) > 0.985 ? 0.25 : 1.1; tubos.forEach(m => { m.material.emissiveIntensity = k; }); });
-    },
-    aquario({ B, S, L }) {
-      B(0.1, 0.15, 0, L - 0.2, 0.7, 0.6, '#2c3e50');
-      B(0.15, 0.2, 0.6, L - 0.3, 0.6, 0.06, '#e9d8a6');
-      B(0.3, 0.35, 0.66, 0.05, 0.05, 0.3, '#3fa34d'); B(L - 0.45, 0.55, 0.66, 0.05, 0.05, 0.38, '#57c065');
-      const brilhoPeixe = c => ({ emis: c, emisI: 0.45, sx: 1.6 });
-      const peixes = [S(0.6, 0.5, 0.9, 0.08, '#ff8c42', brilhoPeixe(0xff8c42)), S(L / 2 + 0.2, 0.4, 1.0, 0.07, '#ffd23f', brilhoPeixe(0xffd23f)), S(L - 0.5, 0.6, 0.82, 0.07, '#ff5d5d', brilhoPeixe(0xff5d5d))];
-      B(0.12, 0.17, 0.6, L - 0.24, 0.66, 0.6, '#3fb8ea', { opac: 0.42, rough: 0.05, emis: 0x1a7fb0, emisI: 0.4, depthWrite: false });
-      B(0.1, 0.15, 1.2, L - 0.2, 0.7, 0.06, '#2c3e50');
-      const base = peixes.map(p => p.position.clone()), seed = Math.random() * 6;
-      animar.push(() => peixes.forEach((p, i) => {
-        const a = t * (0.7 + i * 0.25) + seed + i * 2;
-        p.position.set(base[i].x + Math.sin(a) * 0.18, base[i].y + Math.sin(a * 1.7) * 0.05, base[i].z + Math.cos(a) * 0.05);
-      }));
+      animar.push(() => { luz.material.emissiveIntensity = Math.sin(t * 7 + seed) > 0.985 ? 0.25 : 0.9; });
     },
     // ---------- prêmios de nível ----------
-    placa({ B }) {
+    placa({ B, C, S }) {   // placa de honra no pedestal (v2.23: a face dourada agora olha para a frente)
       const ouro = { metal: 0.85, rough: 0.25, emis: 0x6b4a00, emisI: 0.2 };
-      B(0.3, 0.42, 0, 0.4, 0.16, 0.05, '#3e271b');
-      B(0.46, 0.46, 0.05, 0.08, 0.08, 0.75, '#5b3a29');
-      B(0.18, 0.44, 0.8, 0.64, 0.12, 0.6, '#5b3a29');
-      B(0.23, 0.42, 0.85, 0.54, 0.03, 0.5, '#e8b730', ouro);
-      B(0.3, 0.405, 1.18, 0.4, 0.02, 0.05, '#7a5a10', ouro);
-      [0.98, 1.06].forEach(z => B(0.32, 0.405, z, 0.36, 0.02, 0.025, '#9c7414', ouro));
-      const estrela = B(0.46, 0.4, 1.27, 0.08, 0.02, 0.08, '#fff3b0', { emis: 0xfff3b0, emisI: 0.8 });
+      C(0.5, 0.5, 0, 0.24, 0.05, '#3e271b'); C(0.5, 0.5, 0.05, 0.04, 0.75, '#5b3a29'); C(0.5, 0.5, 0.42, 0.055, 0.04, '#c9a24a', ouro);
+      B(0.16, 0.44, 0.78, 0.68, 0.1, 0.64, '#5b3a29', { map: texMadeira() });
+      B(0.22, 0.535, 0.84, 0.56, 0.02, 0.52, '#e8b730', ouro);
+      B(0.32, 0.553, 1.08, 0.36, 0.008, 0.045, '#7a5a10', { sombra: false });
+      [0.93, 1.0].forEach((z, i) => B(0.35 - i * 0.02, 0.553, z, 0.3 + i * 0.04, 0.008, 0.022, '#9c7414', { sombra: false }));
+      const estrela = S(0.5, 0.553, 1.24, 0.075, '#fff3b0', { geo: GEO.estrela, emis: 0xfff3b0, emisI: 0.8 });
+      [-1, 1].forEach(s => [0, 1, 2].forEach(k => S(0.5 + s * (0.1 + k * 0.012), 0.558, 1.19 + k * 0.045, 0.026, '#7a5a10', { sx: 0.5, sy: 0.3, geo: GEO.esferaLow, sombra: false })));   // louros
       animar.push(() => { estrela.material.emissiveIntensity = 0.5 + Math.sin(t * 2.5) * 0.4; });
     },
     estatua({ B, C, S }) {   // v2.21: magnata de casaca e cartola, com uma moeda erguida e a bengala na outra mão
@@ -3667,7 +3720,7 @@ const Iso3D = (() => {
     // v2.20: roupas dos clientes — barra longa do sobretudo, colete/jaqueta acolchoada (com gomos) e bermuda
     abaLonga: compartilhar(new T3.LatheGeometry(perfil([[0.222, -0.4], [0.218, -0.36], [0.198, -0.2], [0.181, -0.05], [0.176, 0.03]]), 24, 0.3, Math.PI * 2 - 0.6)),
     puffer: compartilhar(new T3.LatheGeometry(perfil([[0.15, -0.27], [0.178, -0.25], [0.19, -0.205], [0.178, -0.155], [0.192, -0.105], [0.182, -0.055], [0.2, 0], [0.192, 0.055], [0.208, 0.11], [0.2, 0.16], [0.202, 0.2], [0.178, 0.26], [0.125, 0.305], [0.07, 0.32]]), 26)),
-    bermuda: compartilhar(new T3.LatheGeometry(perfil([[0.07, -0.055], [0.086, -0.05], [0.089, 0.03], [0.092, 0.12], [0.096, 0.22], [0.088, 0.285], [0, 0.297]]), 16)),
+    bermuda: compartilhar(new T3.LatheGeometry(perfil([[0.074, -0.055], [0.09, -0.05], [0.091, -0.025], [0.092, 0], [0.093, 0.025], [0.093, 0.05], [0.093, 0.075], [0.094, 0.12], [0.096, 0.22], [0.088, 0.285], [0, 0.297]]), 16)),
     gola: compartilhar(new T3.TorusGeometry(0.066, 0.02, 8, 20)),
     cabelo: compartilhar(new T3.SphereGeometry(0.226, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62)),
     esf: compartilhar(new T3.SphereGeometry(1, 14, 10)),
@@ -3692,7 +3745,7 @@ const Iso3D = (() => {
       if (o.baixo === 'bermuda') { const b = malha(GEO_P.bermuda, tecidoBaixo, piv); b.position.y = -0.33; b.scale.set(Math.min(1.25, corpo), 1, Math.min(1.25, corpo)); }
       if (!pernaDeFora) { const barra = malha(GEO.cil, calca, piv); barra.scale.set(0.064 * Math.min(1.25, corpo), 0.035, 0.064 * Math.min(1.25, corpo)); barra.position.y = -0.585; }
       const pe = malha(GEO_P.esf, sapato, piv); pe.scale.set(0.074, 0.06, 0.14); pe.position.set(0, -0.615, 0.05);
-      const so = malha(geoArredondada(0.15, 0.032, 0.29, 0.014), sola, piv); so.position.set(0, -0.665, 0.05);
+      const so = malha(GEO.cil, sola, piv); so.scale.set(0.077, 0.026, 0.144); so.position.set(0, -0.665, 0.05);   // v2.23: sola oval, do tamanho do sapato (era uma placa quadrada)
       return piv;
     });
     const quadril = malha(GEO_P.quadril, o.baixo === 'bermuda' ? tecidoBaixo : calca, g); quadril.scale.set(corpo, 1, prof); quadril.position.y = QUADRIL;
@@ -3928,7 +3981,12 @@ const Iso3D = (() => {
       const ponte = malha(GEO.box, aro, cabeca, false); ponte.scale.set(0.05, 0.01, 0.01); ponte.position.set(0, 0.01, 0.214);
       cabeca.rotation.x = -0.1;   // nariz empinado
     }
-    if (o.acessorio === 'relogio') { const r = malha(GEO.box, material('#d4af37', { metal: 0.9, rough: 0.2 }), bracos[0]); r.scale.set(0.095, 0.03, 0.095); r.position.y = -0.4; }
+    const relogioPulso = () => {   // v2.23: pulseira redonda com mostrador (era uma moldura quadrada em volta da mão)
+      const r = malha(GEO.cil, material('#2b2522', { rough: 0.5 }), bracos[0]); r.scale.set(0.054, 0.024, 0.054); r.position.y = -0.405;
+      const cx = malha(GEO.cil, material('#d4af37', { metal: 0.9, rough: 0.2 }), bracos[0]); cx.scale.set(0.03, 0.018, 0.03); cx.rotation.z = Math.PI / 2; cx.position.set(-0.056, -0.405, 0);
+      const mo = malha(GEO.cil, material('#fffaf0', { rough: 0.3 }), bracos[0]); mo.scale.set(0.022, 0.02, 0.022); mo.rotation.z = Math.PI / 2; mo.position.set(-0.058, -0.405, 0);
+    };
+    if (o.acessorio === 'relogio') relogioPulso();
     if (o.acessorio === 'cachecol') { const c = malha(new T3.TorusGeometry(0.085, 0.04, 10, 20), material('#b8323f', fosco), g); c.rotation.x = Math.PI / 2; c.position.y = 1.27; }
     if (o.acessorio === 'celular') {
       celular = malha(GEO.box, material('#111', { emis: 0x2266aa, emisI: 0.5, rough: 0.2 }), bracos[1]); celular.scale.set(0.065, 0.13, 0.014); celular.position.set(0, -0.52, 0.055);
@@ -3982,7 +4040,7 @@ const Iso3D = (() => {
       const c = malha(GEO.box, material('#e3b23c', { metal: 0.85, rough: 0.22, emis: 0x6b4a00, emisI: 0.15 }), g, false); c.scale.set(0.09, 0.06, 0.01); c.position.set(0.09, 1.08, 0.17);
       const f = malha(GEO.box, material('#fff6dc', { rough: 0.6 }), g, false); f.scale.set(0.06, 0.012, 0.004); f.position.set(0.09, 1.075, 0.177);
     }
-    if (extra === 'relogio') { const r = malha(GEO.box, material('#d4af37', { metal: 0.9, rough: 0.2 }), bracos[0]); r.scale.set(0.095, 0.03, 0.095); r.position.y = -0.4; }
+    if (extra === 'relogio') relogioPulso();
     if (extra === 'cachecol') { const c = malha(new T3.TorusGeometry(0.085, 0.04, 10, 20), material(o.calca || '#b8323f', fosco), g); c.rotation.x = Math.PI / 2; c.position.y = 1.27; }
     // v1.49: peças de uniforme de cada ramo
     if (o.toalha) {   // toalha no ombro (academia)
@@ -4088,7 +4146,10 @@ const Iso3D = (() => {
       }
       if (it === 'celular') { const c = malha(geoArredondada(0.09, 0.17, 0.02), material('#1d1f24', { rough: 0.3 }), mao); c.position.set(0, -0.5, 0.055); }
       if (it === 'notebook') {   // notebook fechado na mão
-        const nb = malha(geoArredondada(0.035, 0.27, 0.38), material('#a9b0bb', { rough: 0.4 }), mao); nb.position.set(0.035, -0.47, 0.02);
+        // v2.23: pendurado pela borda, como uma pasta, com capa escura e etiqueta (parecia uma bandeja)
+        const nb = malha(geoArredondada(0.04, 0.23, 0.32), material('#4a5468', { rough: 0.6 }), mao); nb.position.set(0, -0.605, 0);
+        const zi = malha(GEO.box, material('#c9ced6', { rough: 0.4 }), mao); zi.scale.set(0.044, 0.01, 0.27); zi.position.set(0, -0.53, 0);
+        const lg = malha(GEO.cil, material('#ff9f1c', { rough: 0.5 }), mao); lg.scale.set(0.028, 0.046, 0.028); lg.rotation.z = Math.PI / 2; lg.position.set(0, -0.63, 0);
       }
       if (it === 'pasta') {   // pasta executiva
         const p = malha(geoArredondada(0.09, 0.22, 0.34), material('#5a3a22', { rough: 0.5 }), mao); p.position.set(0, -0.62, 0);
@@ -4197,9 +4258,10 @@ const Iso3D = (() => {
     g.userData.projetam = projetam;
     // v2.20: quem está com pressa anda inclinado para a frente; quem tem mais idade, um pouco curvado
     const inclina = o.acessorio === 'relogio' ? 0.13 : o.idoso ? 0.07 : 0;
-    const emPe = () => { if (saiaAv) saiaAv.rotation.x = 0; if (saia) saia.scale.y = 1; if (bengala) bengala.visible = true; if (barraCasaco) barraCasaco.scale.y = 1; ajuste.rotation.x = 0; ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; joelhos.forEach(j => { j.x = 0; }); cotovelos.forEach((c, i) => { c.x = pesada[i] ? -0.05 : -0.16; }); };
+    const emPe = () => { if (saiaAv) saiaAv.rotation.x = 0; if (saia) saia.scale.y = 1; if (bengala) bengala.visible = true; if (barraCasaco) barraCasaco.scale.y = 1; ajuste.rotation.x = 0; ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; b.rotation.y = 0; }); tronco.rotation.x = 0; joelhos.forEach(j => { j.x = 0; }); cotovelos.forEach((c, i) => { c.x = pesada[i] ? -0.05 : -0.16; }); };
     // v2.22: põe um braço na pose: ombro para a frente, abertura para dentro e cotovelo
-    const braco = (i, ombro, dentro, cotovelo) => { bracos[i].rotation.x = ombro; bracos[i].rotation.z = (i ? -1 : 1) * dentro; cotovelos[i].x = cotovelo; };
+    // v2.23: 'giro' torce o braço no próprio eixo, para o antebraço passar na frente do peito (braços cruzados)
+    const braco = (i, ombro, dentro, cotovelo, giro = 0) => { bracos[i].rotation.set(ombro, (i ? -1 : 1) * giro, (i ? -1 : 1) * dentro); cotovelos[i].x = cotovelo; };
     // gestos das mãos ocupadas parado ou andando (celular erguido, mão no queixo, cesto no colo)
     const maos = () => {
       if (o.item === 'cesto') { braco(0, -0.35, 0.02, -1.05); braco(1, -0.35, 0.02, -1.05); }
@@ -4277,9 +4339,9 @@ const Iso3D = (() => {
         if (o.acessorio === 'relogio') {   // apressado: bate o pé e olha o relógio
           const bate = Math.max(0, Math.sin(tt * 9 + seed));
           pernas[1].rotation.x = -0.16 * bate; joelhos[1].x = 0.3 * bate;
-          if ((tt * 0.5 + seed) % 1 < 0.6) { braco(0, -0.75, 0.42, -1.25); cabeca.rotation.x = 0.24; cabeca.rotation.y = 0.12; }
+          if ((tt * 0.5 + seed) % 1 < 0.6) { braco(0, -0.7, 0, -1.5, 0.75); cabeca.rotation.x = 0.24; cabeca.rotation.y = -0.1; }
         } else if (o.acessorio === 'oculos') {   // exigente: braços cruzados, olhando em volta
-          braco(0, -0.5, 0.42, -1.3); braco(1, -0.62, 0.42, -1.3); cabeca.rotation.y = Math.sin(tt * 1.1 + seed) * 0.42;
+          braco(0, -0.42, -0.02, -1.6, 1.15); braco(1, -0.62, -0.02, -1.6, 1.1); cabeca.rotation.y = Math.sin(tt * 1.1 + seed) * 0.42;
         }
       },
       despedir(k, humor) {   // por cima da caminhada: contente acena, bravo sai pisando duro (k de 0 a 1)
@@ -4290,7 +4352,7 @@ const Iso3D = (() => {
       // v1.92: comemorar uma venda (k de 0 a 1): pulinho com os braços para cima
       comemorar(k) {
         const s = Math.sin(k * Math.PI);
-        subir(s * 0.14); ajuste.scale.set(1, 1 + s * 0.03, 1);
+        ajuste.position.y = s * 0.14; ajuste.scale.set(1, 1 + s * 0.03, 1);   // v2.23: o corpo todo pula (só o tronco subia e abria uma fresta na cintura)
         bracos.forEach((b, i) => { b.rotation.x = -2.75 * s; b.rotation.z = (i ? 1 : -1) * (0.08 + 0.42 * s); cotovelos[i].x = -0.16 - 0.3 * s; });
         joelhos.forEach((j, i) => { const f = Math.max(0, 0.35 - k) * 1.6; j.x = f * 2; pernas[i].rotation.x = -f; });   // agacha um pouco antes de pular
         cabeca.rotation.x = -0.15 * s;
@@ -4338,7 +4400,7 @@ const Iso3D = (() => {
         cabeca.rotation.z = Math.sin(tt * 0.31 + seed * 5) * 0.04;
         bracos[0].rotation.x = Math.sin(tt * 1.1 + seed) * 0.03;
         bracos[1].rotation.x = -Math.sin(tt * 1.1 + seed) * 0.03;
-        if (m.acessorio === 'mao_queixo') { braco(1, -0.95, 0.34, -1.85); braco(0, -0.5, 0.42, -1.2); }   // mão no queixo, a outra apoiando o cotovelo
+        if (m.acessorio === 'mao_queixo') { braco(1, -1.35, 0.28, -2.05, 0.3); braco(0, -0.42, 0, -1.6, 1.15); }   // mão no queixo, a outra apoiando o cotovelo
         maos();
       },
       piscar(tt, seed) {
@@ -4516,7 +4578,7 @@ const Iso3D = (() => {
     const zc = z1 + 0.55;
     caixa(g, ix0, zc, -0.065, ix1 - ix0, 1.3, 0.065, CAL, sem);
     for (let x = ix0 + 1; x < ix1; x += 1) caixa(g, x, zc, -0.001, 0.025, 1.3, 0.002, JUNTA, sem);
-    const pz0 = Math.min(4.5, z1 - 1.6), pz1 = pz0 + 1.4;
+    const pz0 = Math.max(z0, Math.min((Number.isInteger(st.porta) ? st.porta : 5) - 0.5, z1 - 1.6)), pz1 = pz0 + 1.4;   // v2.23: acompanha a porta quando ela muda de lugar
     caixa(g, x0 - 1.9, pz0, -0.06, 1.35, zc - pz0, 0.06, '#cfc6b2', sem);                     // caminho lateral até a calçada
     caixa(g, x0 - ESP - 0.6, pz0, -0.058, 0.6, pz1 - pz0, 0.058, '#cfc6b2', sem);            // ligação com a porta
     for (let z = pz0 + 0.7; z < zc; z += 0.7) caixa(g, x0 - 1.9, z, -0.001, 1.35, 0.025, 0.002, JUNTA, sem);
@@ -4546,7 +4608,7 @@ const Iso3D = (() => {
       const c = malha(GEO.esfera, material('#62a24c', { rough: 0.9 }), g, false); c.scale.set(r * s, r * s * 0.8, r * s); c.position.set(x + dx * s, r * s * 0.55 - 0.05, z + dz * s);
     });
     arvore(ix0 + 1.0, iz0 + 1.2, 1.15); arvore(ix1 - 1.3, iz0 + 1.3, 1.05); arvore(ix0 + 1.0, (pz0 + iz0) / 2 + 0.6, 0.9);
-    arbusto(x1 + 0.9, z0 + 1.2); arbusto(x1 + 0.9, (z0 + z1) / 2 + 0.6, 0.9); arbusto((x0 + x1) / 2, z0 - 1.0, 0.9); arbusto(x0 - 1.0, pz1 + 0.9, 0.8);
+    arbusto(x1 + 0.9, z0 + 1.2); arbusto(x1 + 0.9, (z0 + z1) / 2 + 0.6, 0.9); arbusto((x0 + x1) / 2, z0 - 1.0, 0.9); arbusto(x0 - 2.25, pz1 + 0.9, 0.8);   // v2.23: na grama, fora do caminho de quem chega
     // canteiros com árvore na calçada da frente + postes (tronco grosso, braço e luminária)
     const canteiro = (x) => { caixa(g, x - 0.38, zc + 0.27, -0.06, 0.76, 0.76, 0.1, '#9c8f7a', sem); caixa(g, x - 0.32, zc + 0.33, -0.06, 0.64, 0.64, 0.115, '#6b4a33', sem); arvore(x, zc + 0.65, 0.8); };
     const poste = (x) => {

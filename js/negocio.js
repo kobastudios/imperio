@@ -372,6 +372,10 @@ function caminhoBFS(inicio, fim, bloqueados) {
 
 const VELOCIDADE_TIPO = { apressado: 3.3, indeciso: 1.6, influencer: 1.9 };
 
+// v2.23: pontos do lado de fora, de quem chega até a porta. No 3D a porta é um vão de verdade: a pessoa vem pela
+// calçada, atrás da parede. No desenho 2D não há vão, então ela continua surgindo na própria porta.
+const pontosDeFora = () => typeof Iso.miniatura === 'function' ? [[-0.62, portaY() + 1.9], [-0.62, portaY() + 0.3]] : [[-0.3, portaY() + 0.3]];
+
 function criarAndante(tipo = 'comum', res = {}, total = 0) {
   const alvos = tilesAtendimento();
   if (!alvos.length) return false;
@@ -380,9 +384,10 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
   if (!caminho) return false;
   // cada pessoa anda um pouco deslocada do centro do quadrado, para a fila não virar uma pilha
   const jx = (Math.random() - 0.5) * 0.4, jy = (Math.random() - 0.5) * 0.4;
-  const pts = [[-0.3, portaY() + 0.3], ...caminho.map(([x, y], i) => i === 0 ? [x + 0.5, y + 0.5] : [x + 0.5 + jx, y + 0.5 + jy])];
+  const fora = pontosDeFora();
+  const pts = [...fora, ...caminho.map(([x, y], i) => i === 0 ? [x + 0.5, y + 0.5] : [x + 0.5 + jx, y + 0.5 + jy])];
   andantes.push({
-    pts, i: 0, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
+    pts, i: 0, fora: fora.length, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
     estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), altura: sorteia(ALTURAS), barba: Math.random() < 0.18 ? sorteia(BARBAS) : null, calca: sorteia(CALCAS), roupa: (r => r < 0.2 ? 'vestido' : r < 0.32 ? 'social' : r < 0.44 ? 'moletom' : 'camiseta')(Math.random()),   // v1.77: camisa e moletom também
     extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
@@ -445,7 +450,7 @@ function sairDoLugar(a) {
   const cam = caminhoBFS(a.acesso, PORTA(), tilesLivresBase());
   a.assento = null; a.lugar = null;
   if (!cam) { a.remover = true; return; }
-  a.pts = [[a.x, a.y], ...cam.map(([x, y]) => [x + 0.5, y + 0.5]), [-0.3, portaY() + 0.3]];
+  a.pts = [[a.x, a.y], ...cam.map(([x, y]) => [x + 0.5, y + 0.5]), ...pontosDeFora().reverse()];
   a.i = 0; a.estado = 'saindo';
 }
 
@@ -474,7 +479,7 @@ function atualizarAndantes(dtJogo) {
         falarAndante(a, sorteia(['Hmm... o que eu levo?', 'Será que entro?', 'Deixa eu pensar...']), 1.4);
       }
       // o apressado que vai desistir dá meia-volta no meio do caminho
-      if (a.estado === 'entrando' && a.resultado.saiu && a.i >= Math.min(3, a.pts.length - 1)) {
+      if (a.estado === 'entrando' && a.resultado.saiu && a.i >= Math.min(2 + a.fora, a.pts.length - 1)) {
         a.humor = 'bravo'; falarAndante(a, a.resultado.fala, 2.4);
         a.estado = 'saindo'; a.pts = a.pts.slice(0, a.i + 1).reverse(); a.i = 0; passo = 0;
       }
