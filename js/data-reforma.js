@@ -215,7 +215,7 @@ const MOVEIS = [
   // v1.86 · exclusivos de diamante (desbloqueia uma vez na 💎 Loja e fica na conta para sempre; só decoração)
   { id: 'estatuaOuro', nome: 'Estátua dourada', icone: '🗿', preco: 200, w: 1, d: 1, segs: [], diamante: 120, retirado: true },
   { id: 'aquario', nome: 'Aquário de peixes', icone: '🐠', preco: 300, w: 2, d: 1, segs: [], diamante: 150, retirado: true },
-  { id: 'luminariaArco', nome: 'Luminária de arco', icone: '💡', preco: 150, w: 1, d: 1, segs: [], diamante: 90 },
+  { id: 'luminariaArco', nome: 'Luminária curva dourada', icone: '💡', preco: 150, w: 1, d: 1, segs: [], diamante: 90 },
   { id: 'tapetePersa', nome: 'Tapete persa', icone: '🟥', preco: 150, w: 2, d: 2, segs: [], piso: true, diamante: 80 },
   { id: 'poltronaChefe', nome: 'Poltrona do chefe', icone: '🛋️', preco: 250, w: 1, d: 1, segs: [], diamante: 110 },
   // v1.87 · exclusivos com cara de negócio
