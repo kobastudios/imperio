@@ -77,7 +77,7 @@
   window.TELAS_VARREDURA = () => {
     const rel = estado.historico && estado.historico.length ? estado.historico[estado.historico.length - 1] : null;
     const ev = typeof EVENTOS !== 'undefined' ? EVENTOS.slice(0, 40) : [];
-    const rv = typeof RIVAIS !== 'undefined' ? Object.values(RIVAIS)[0] : null;
+    const rv = estado.rivais && estado.rivais.lista ? estado.rivais.lista[0] : null;   // o rival em jogo, não a ficha dele
     const t = {
       jogo: () => {}, menu: abrirMenu, equipe: abrirEquipe, marketing: abrirMarketing, banco: abrirBanco, capital: abrirCapital,
       relatorios: abrirRelatorios, metas: abrirMetas, loja: abrirLojaDiamantes, config: abrirConfiguracoes, backup: abrirBackup,

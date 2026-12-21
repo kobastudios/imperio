@@ -141,7 +141,7 @@ function abrirMarketing() {
       <h2>📣 Marketing</h2>
       <div class="abas abas-rel">
         <button class="aba ${abaMkt === 'campanhas' ? 'ativa' : ''}" data-aba-mkt="campanhas">📣 Campanhas</button>
-        <button class="aba ${abaMkt === 'lives' ? 'ativa' : ''}" data-aba-mkt="lives">🔴 Lives${liveHoje() && liveHoje().fase === 1 ? ' · ao vivo' : ''}</button>
+        <button class="aba ${abaMkt === 'lives' ? 'ativa' : ''}" data-aba-mkt="lives">📡 Lives${liveHoje() && liveHoje().fase === 1 ? ' · ao vivo' : ''}</button>
       </div>
       ${abaMkt === 'lives' ? htmlLives() : `
       <p class="sub-card">${op().presencial ? '🏪 Negócio presencial: ações de rua funcionam melhor' : '💻 Negócio à distância: ações digitais funcionam melhor'}</p>
@@ -161,7 +161,7 @@ function abrirMarketing() {
       ${hist.length ? `<h4>Resultados das últimas campanhas</h4>
         <table class="tabela tabela-hist">
           <tr><th>Campanha</th><th>Clientes extras</th><th>Retorno estimado</th></tr>
-          ${hist.map(h => `<tr><td>${h.icone} ${h.nome}</td><td>≈${h.clientes}</td><td class="${h.retorno >= 0 ? 'pos' : 'neg'}">${h.retorno >= 0 ? '+' : '−'}${fmt(Math.abs(h.retorno))}</td></tr>`).join('')}
+          ${hist.map(h => `<tr><td>${h.icone} ${h.nome}</td><td>≈${Number(h.clientes).toLocaleString('pt-BR')}</td><td class="${h.retorno >= 0 ? 'pos' : 'neg'}">${h.retorno >= 0 ? '+' : '−'}${fmt(Math.abs(h.retorno))}</td></tr>`).join('')}
         </table>
         <p class="sub-card rodape-eq">Retorno = lucro dos clientes extras − custo da campanha − descontos dados.</p>` : ''}`}
     </div>`, 'fechavel');

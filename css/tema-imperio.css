@@ -567,7 +567,7 @@ body.noite { background:
   .atalhos-eq .atalho { flex: 1; min-height: 42px; border: 2px solid var(--traco); border-radius: 12px; background: #fff; color: var(--marinho); font: inherit; font-weight: 800; font-size:.8125rem; cursor: pointer; white-space: nowrap; }
   .atalhos-eq .atalho:first-child { background: var(--verde, #2fb36d); color: #fff; }
   .atalhos-eq b { display: inline-block; min-width: 1.3em; border-radius: 99px; background: rgba(0, 0, 0, .18); padding: 0 .3em; }
-  .card-equipe .detalhe-numeros:not(.aberto) > div:not(:last-child) { display: none; }
+  .card-equipe:has(.ver-numeros) .detalhe-numeros:not(.aberto) > div:not(:last-child) { display: none; }   /* v2.25: só na Equipe, que tem o botão de abrir; Marketing e Metas ficavam sem os números */
   .card-equipe .detalhe-numeros:not(.aberto) { margin-bottom: .3rem; }
   .ver-numeros { display: block; margin: 0 auto .6rem; min-height: 40px; }
   #eq-time, #eq-bem, #eq-cand { scroll-margin-top: 3.6rem; }
@@ -683,3 +683,101 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 .relogio.recolhido .relogio-rodape, .relogio.recolhido .relogio-efeitos > :not(.chip-caixa) { display: none; }
 .relogio.recolhido .relogio-trilho { margin-bottom: 0; }
 #palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .rl-recolher { display: none; }
+
+/* ---------- v2.25: varredura geral ---------- */
+/* Reforma: título e botões legíveis sobre o azul */
+.obra-topo { padding: .55rem .6rem .6rem 1rem; border-radius: 12px 12px 0 0; }
+.obra-topo h2 { color: #fff; text-shadow: 0 1.5px 0 rgba(0, 0, 0, .28); }
+.obra-topo h2 .ic { color: var(--ouro); }
+.obra-topo .nav-fechar { width: 36px; height: 36px; min-width: 36px; min-height: 36px; display: inline-flex; align-items: center; justify-content: center; position: relative; border: 2px solid var(--traco); border-radius: 10px; background: #fffaf0; color: var(--marinho); font-weight: 900; font-size: 1rem; }
+.obra-topo .nav-fechar::after { content: ''; position: absolute; inset: -6px -3px; }   /* área de toque maior que o desenho */
+.obra > .abas { padding-top: .6rem; }
+.obra-lupa { display: none; }
+@media (max-width: 700px), (max-height: 500px) {
+  .obra-topo { padding: .3rem .45rem .35rem .8rem; }
+  .obra-topo h2 { font-size: 1.125rem; }
+  .obra.recolhida .obra-topo { padding-bottom: .35rem; border-radius: 12px; }
+  .obra > .abas { padding: .4rem .6rem; gap: .3rem; }
+  .obra > .abas .aba { padding: .3rem .2rem; min-height: 38px; font-size: .8125rem; white-space: nowrap; }
+  .obra .progresso-sala { padding: .4rem .8rem 0; }
+  .obra-lista { padding: .5rem .8rem .8rem; gap: .5rem; }
+  .obra-lista > .obra-dica { display: none; }
+  .obra-lupa { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; }
+  .obra-busca:not(.aberta) { display: none; }
+  .obra-cat { min-height: 38px; }
+}
+@media (max-width: 700px) { .obra { height: 54%; } .obra:not(.oculto):not(.recolhida):not(.colocando) ~ .entregas { bottom: calc(6rem + 54% + .45rem); } }
+
+/* celular deitado: números inteiros no topo e painel da Reforma usando a altura toda */
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud-bolhas { gap: .45rem; flex: 0 0 auto; }
+  .hud-bolhas .bolha { flex: none; padding: .24rem .45rem .24rem 1.25rem; }
+  .hud-bolhas .bolha strong { font-size: .8125rem; }
+  .hud-perfil { flex: 1 1 0; overflow: hidden; }
+  .obra:not(.recolhida) { top: .4rem; right: .4rem; bottom: .4rem; width: min(340px, 46%); height: auto; }
+  #palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .barra,
+  #palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .objetivos,
+  #palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .camera-ctl { display: none; }
+  #palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .relogio { width: min(384px, calc(54% - 1.6rem)); }
+}
+@media (max-height: 500px) and (max-width: 760px) and (orientation: landscape) {
+  .hud-bolhas .bolha:has(#hud-dia) { display: none; }   /* a data já está no relógio */
+  .hud-sub { display: none; }
+}
+
+/* criação do personagem: aviso junto do campo do nome */
+.criacao-form input.falta { border-color: var(--vermelho); animation: faltaCampo .35s ease; }
+@keyframes faltaCampo { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.card .cri-erro { color: var(--vermelho); font-weight: 800; }
+.cri-passo { min-height: 38px; }
+
+/* medalhas: cada metal com a sua cor */
+.ic.med-ouro { color: #c98a00; fill: #ffe08a; }
+.ic.med-prata { color: #7b8797; fill: #e6ebf1; }
+.ic.med-bronze { color: #a5602a; fill: #f0c39b; }
+
+/* imprevistos: as escolhas têm a mesma largura do texto */
+.evento-escolhas { grid-template-columns: minmax(0, 1fr); }
+.evento-texto { width: 100%; box-sizing: border-box; }
+.ev-txt { flex: 1 1 0; }
+.ev-chip { white-space: normal; }
+
+/* respiro entre título, abas e texto nos painéis */
+.card-largo > h2 + .abas, .card-largo > h2 + .sub-card { margin-top: .7rem; }
+.card-largo > .abas + .aviso { margin-top: .8rem; }
+.kpis strong { white-space: normal; line-height: 1.2; }
+.g-eixo { font: 700 11px var(--fonte); fill: var(--tinta-2); }
+.uniforme-cores { display: grid; grid-template-columns: repeat(7, minmax(0, 40px)); gap: .5rem .4rem; }
+.uni-cor { width: 100%; height: auto; aspect-ratio: 1; padding: 0; }
+.tut-acoes .btn-link { min-height: 36px; padding: 0 .4rem; }
+.dm-mais { overflow: hidden; }
+@media (max-width: 700px), (max-height: 500px) { .obra-cats { margin: 0 -.8rem; padding: .1rem .8rem .25rem; scroll-padding-inline: .8rem; } }
+.card-mkt .aviso + .lista-func, .card-mkt .detalhe-numeros + .aviso { margin-top: .8rem; }
+.aviso .btn-mini { margin-top: .5rem; }
+/* ícone dentro do nome do troféu/conquista não aumenta a letra */
+.conquista strong span, .conquista small span, .conquista em span { font-size: inherit; }
+.card > .aviso + .abas { margin-top: .8rem; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .hud-bolhas .bolha-icone { left: -.2rem; width: 1.35rem; height: 1.35rem; font-size: .72rem; border-width: 1.5px; }
+  .obra-cats { flex: 0 0 auto; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .obra-cats::-webkit-scrollbar { display: none; }
+  .obra-cat { flex: 0 0 auto; white-space: nowrap; }
+  .camera-ctl .cam-mais { display: block; }
+  .camera-ctl:not(.aberto) button[data-cam]:not([data-cam='centro']) { display: none; }
+  .camera-ctl { top: auto; bottom: 4.4rem; transform: none; }
+  #palco:has(.obra:not(.oculto):not(.recolhida):not(.colocando)) .relogio > :not(.relogio-linha) { display: none; }
+}
+.dm-mais { font-size: .8rem; line-height: 0; }
+@media (max-width: 340px) { .card-largo .detalhe-numeros strong { font-size: 1rem; } .card-largo .detalhe-numeros > div { padding: .5rem .45rem; } }
+/* criação do personagem no celular: botões lado a lado, para os tons de pele aparecerem sem rolar */
+@media (max-width: 480px) {
+  .criacao-previa canvas { height: min(210px, 25dvh); }
+  .card-criacao .acoes { flex-wrap: nowrap; gap: .4rem; }
+  .card-criacao .acoes .btn { flex: 1 1 auto; min-width: 0; padding: .6rem .5rem; font-size: .9rem; white-space: nowrap; }
+  .card-criacao .acoes .btn[hidden] { display: none; }
+}
+@media (max-width: 480px) { .card-criacao .acoes:has(> .btn:not([hidden]) ~ .btn:not([hidden]) ~ .btn:not([hidden])) .btn { font-size: .8rem; padding: .6rem .35rem; } }
+@media (max-width: 350px) { .card-criacao .acoes { flex-wrap: wrap; } }
+.cri-pagina { transition: opacity .25s; }
+.cri-pagina[inert] { opacity: 0; }   /* a marca da cor escolhida no passo vizinho aparecia na borda */
+@media (max-width: 340px) { .card-largo .imp-camada .detalhe-numeros strong { font-size: .8rem; } }

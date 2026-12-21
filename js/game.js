@@ -418,6 +418,7 @@ function aplicarPosJanela(janela, chave) {
   janela.style.transform = `translate(${p.x}px, ${p.y}px)`;
 }
 addEventListener('resize', () => {
+  if (ui.menuMovel) ui.menuMovel.classList.add('oculto');   // v2.25: girou o celular: o menu do móvel ou da porta ficaria fora da tela
   const j = ui.overlay.firstElementChild;
   if (j && j.classList.contains('janela-movel')) aplicarPosJanela(j, chaveJanela(j));
 });

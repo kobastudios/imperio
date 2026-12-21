@@ -760,7 +760,7 @@ function linhasRelatorio(r) {
     ${(r.detalheImperio || []).map(d => linha(`${d.icone} ${d.nome}`, (d.valor >= 0 ? '+ ' : '− ') + fmt(Math.abs(d.valor)), (d.reinvestido ? 'reinv ' : '') + (d.valor >= 0 ? 'pos' : 'neg'))).join('')}
     ${r.beneficios ? linha('Benefícios da equipe', '− ' + fmt(r.beneficios), 'neg') : ''}
     ${r.estrutura ? linha('🏢 Estrutura corporativa (sede, jurídico, TI)', '− ' + fmt(r.estrutura), 'neg') : ''}
-    ${r.complexidade ? linha(`🧩 Complexidade de gestão (${Math.round((r.taxaComplexidade || 0) * 1000) / 10}% do faturamento)`, '− ' + fmt(r.complexidade), 'neg') : ''}
+    ${r.complexidade ? linha(`🧩 Complexidade de gestão (${(Math.round((r.taxaComplexidade || 0) * 1000) / 10).toLocaleString('pt-BR')}% do faturamento)`, '− ' + fmt(r.complexidade), 'neg') : ''}
     ${r.refeicao ? linha('🍽️ Refeição da equipe (todas as unidades)', '− ' + fmt(r.refeicao), 'neg') : ''}
     ${r.economiaRef ? linha('↳ economia com cozinha própria e cafeteria do grupo', fmt(r.economiaRef), 'neutro') : ''}
     ${linhasImposto(r)}
@@ -865,7 +865,7 @@ function abrirRelatorios() {
       <h4>Meses anteriores</h4>
       ${hist.length ? `<table class="tabela tabela-hist">
         <tr><th>Mês</th><th>Faturamento</th><th>Lucro</th><th>Clientes</th></tr>
-        ${hist.map(h => `<tr><td>${h.mes}</td><td>${fmt(h.receita)}</td><td class="${h.lucro >= 0 ? 'pos' : 'neg'}">${fmt(h.lucro)}</td><td>${h.clientes}</td></tr>`).join('')}
+        ${hist.map(h => `<tr><td>${h.mes}</td><td>${fmt(h.receita)}</td><td class="${h.lucro >= 0 ? 'pos' : 'neg'}">${fmt(h.lucro)}</td><td>${h.clientes.toLocaleString('pt-BR')}</td></tr>`).join('')}
       </table>` : '<p class="sub-card">O primeiro fechamento acontece após 30 dias de operação.</p>'}
       <div class="aviso aviso-info">${dicaGestao(n.mes.perdidos)}</div>
       `}

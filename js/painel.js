@@ -48,8 +48,9 @@ function htmlPainel() {
 }
 
 // ---------- faturamento e lucro: linhas no mesmo eixo (dinheiro) ----------
+const larguraGrafico = () => window.innerWidth < 700 ? 360 : 640;   // v2.25: no celular o desenho é menor, e as letras não encolhem
 function graficoLinhas(meses) {
-  const L = 640, A = 220, esq = 54, dir = 70, topo = 14, base = 28, w = L - esq - dir, hh = A - topo - base;
+  const L = larguraGrafico(), A = 220, esq = 54, dir = 70, topo = 14, base = 28, w = L - esq - dir, hh = A - topo - base;
   const vals = meses.flatMap(x => [x.receita, x.lucro]);
   const maxV = Math.max(1, ...vals), minV = Math.min(0, ...vals), passo = passoEixo(maxV - minV);
   const y0 = Math.floor(minV / passo) * passo, y1 = Math.ceil(maxV / passo) * passo;
@@ -59,7 +60,7 @@ function graficoLinhas(meses) {
   const ultI = meses.length - 1, rotulos = [['receita', 'Faturamento', COR_FATURAMENTO], ['lucro', 'Lucro', COR_LUCRO]]
     .map(([c, nome]) => ({ nome, y: Y(meses[ultI][c]) }));
   if (Math.abs(rotulos[0].y - rotulos[1].y) < 14) { const meio = (rotulos[0].y + rotulos[1].y) / 2; rotulos[0].y = meio - 8; rotulos[1].y = meio + 8; }
-  const passoX = Math.ceil(meses.length / 6);
+  const passoX = Math.ceil(meses.length / (L < 400 ? 3 : 6));
   return `
     <section class="grafico" data-grafico="linhas">
       <h4>Faturamento e lucro · ${meses.length === 1 ? 'primeiro mês' : `últimos ${meses.length} meses`}</h4>
@@ -132,7 +133,7 @@ function ligarPainel(raiz) {
   const sec = raiz.querySelector('[data-grafico="linhas"]');
   if (!sec) return;
   const meses = serieMeses(), svg = sec.querySelector('svg'), dica = sec.querySelector('.dica-grafico');
-  const L = 640, esq = 54, w = L - esq - 70;
+  const L = svg.viewBox.baseVal.width, esq = 54, w = L - esq - 70;
   const pts = [...svg.querySelectorAll('polyline')].map(p => p.getAttribute('points').split(' ').map(s => s.split(',').map(Number)));
   const mostrar = ev => {
     const r = svg.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * L;

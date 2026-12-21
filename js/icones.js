@@ -1,5 +1,5 @@
 // v1.91: plural de verdade nos textos ("1 cliente", "3 clientes") no lugar de "cliente(s)". Fica no primeiro script: os dados já usam.
-const pl = (n, palavra, plural = palavra + 's') => `${n}\u00A0${Number(String(n).replace(/\./g, '').replace(',', '.')) === 1 ? palavra : plural}`;
+const pl = (n, palavra, plural = palavra + 's') => `${typeof n === 'number' && Math.abs(n) >= 1000 ? n.toLocaleString('pt-BR') : n}\u00A0${Number(String(n).replace(/\./g, '').replace(',', '.')) === 1 ? palavra : plural}`;
 
 // =============================================================
 //  ÍCONES (v1.79): um traço só, desenhados para o jogo (24×24).
@@ -99,6 +99,12 @@ const ICONES = {
   moedas: 'M3.5 7a5 2.2 0 1 0 10 0a5 2.2 0 1 0-10 0M3.5 7v4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2V7M10.5 12.6c1-.3 2.4-.4 4-.4 2.8 0 5 1 5 2.2s-2.2 2.2-5 2.2-5-1-5-2.2M9.5 14.4v3.4c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2v-3.4',   // v1.90
   boneco: 'M9 6.5a3 3 0 1 0 6 0a3 3 0 1 0-6 0M6.5 15a5.5 5.5 0 1 0 11 0a5.5 5.5 0 1 0-11 0M9 3.6h6M6.6 12.5L3 10.5M17.4 12.5l3.6-2M12 13.5v.01M12 16.5v.01',   // v1.88
   rena: 'M8 11.5a4 4 0 0 0 8 0v2.5a4 4 0 0 1-8 0zM8.5 10L6 6.5M6 6.5L3.5 7M6 6.5V3.5M15.5 10L18 6.5M18 6.5l2.5.5M18 6.5V3.5M12 17v.01',
+  som: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11',   // v2.25
+  mudo: 'M4 9.5v5h3.5L12 18.5v-13L7.5 9.5zM16 9.5l5 5M21 9.5l-5 5',
+  aovivo: 'M12 13.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zM8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.7 5.7a9 9 0 0 0 0 12.6M18.3 5.7a9 9 0 0 1 0 12.6',
+  cartola: 'M7.5 16V5h9v11M3 16.5c2.5 1.7 5.5 2.5 9 2.5s6.5-.8 9-2.5M7.5 12.5h9',
+  jornal: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8.5h7M7 12h3M7 15.5h3M12.5 12H14v3.5h-1.5z',
+  barbatana: 'M4 17C6 10 10 5.5 17 4c-2 4-1.500 9 1.500 13M2.500 20c1.600 0 1.600-1.200 3.200-1.200S7.300 20 8.900 20s1.600-1.200 3.200-1.200 1.600 1.200 3.200 1.200 1.600-1.200 3.200-1.200 1.600 1.200 3 1.200',
   gorro: 'M4 17.5h14v3H4zM6 17.5C6 11 9 6.5 14.5 6.5l4 4.5M19.5 12.5a1.5 1.5 0 1 0 0-.01',
 };
 
@@ -118,10 +124,12 @@ const EMOJI_ICONE = {};
   ['pausa', '⏸'], ['play', '▶ ⏩ ⏭'], ['relogio', '⏱️ ⏰ ⏳ 🕰️'], ['planta', '🪴 🌿 🌱 🌳'], ['chat', '💬 🗣️'],
   ['salvar', '💾'], ['pino', '📍 📌'], ['lupa', '🔎'], ['olho', '👀'], ['atualizar', '🔄 🔁'], ['enviar', '📤'],
   ['lapis', '✏️'], ['balanca', '⚖️'], ['nuvem', '☁️'], ['sol', '☀️'], ['sino', '🔔 🛎️'], ['lixo', '🗑️'],
-  ['maleta', '💼 👔 🤵 🧑‍💼'], ['bandeira', '🏁 🏳️ 🚩'], ['menu', '☰'], ['info', 'ℹ️'], ['livro', '📚 📰 🧑‍🏫'], ['link', '🔗'],
+  ['maleta', '💼 👔 🤵 🧑‍💼'], ['bandeira', '🏁 🏳️ 🚩'], ['som', '🔊 🔉'], ['mudo', '🔇'], ['aovivo', '📡 🎬'], ['cartola', '🎩'], ['jornal', '📰'], ['barbatana', '🦈'], ['menu', '☰'], ['info', 'ℹ️'], ['livro', '📚 🧑‍🏫'], ['link', '🔗'],
   ['mascara', '🦹 🎭 🤡 😈 🥷'], ['pessoa', '👤 🙋'], ['peso', '🏋️'], ['carrinho', '🛒'], ['sacola', '🛍️'], ['mapa', '🗺 🧭'],
 ].forEach(([nome, lista]) => lista.split(' ').forEach(e => { EMOJI_ICONE[e] = nome; EMOJI_ICONE[e.replace(/️/g, '')] = nome; }));
 
+// v2.25: ouro, prata e bronze com a cor de cada um (antes as três medalhas eram iguais)
+const COR_MEDALHA = { '🥇': 'med-ouro', '🥈': 'med-prata', '🥉': 'med-bronze' };
 const svgIcone = (nome, classe = '') => ICONES[nome]
   ? `<svg class="ic ${classe}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[nome]}"/></svg>` : '';
 
@@ -148,7 +156,7 @@ function trocarEmojisNo(no) {
   let html = escIcone(texto).replace(RE_EMOJI, (e, _a, _b, off) => {
     const noInicio = abreLinha && !escIcone(texto).slice(0, off).trim();
     const nome = EMOJI_ICONE[e] || EMOJI_ICONE[e.replace(/️/g, '')];
-    if (nome) { mudou = true; return svgIcone(nome); }
+    if (nome) { mudou = true; return svgIcone(nome, COR_MEDALHA[e] || ''); }
     if ((cromo || noInicio) && !soEmoji) { mudou = true; return ''; }
     return e;
   });

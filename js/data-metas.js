@@ -21,7 +21,7 @@ const moedaCurta = v => {
 };
 // começo rápido: os primeiros níveis pedem ações (abrir, atender, contratar) e
 // valores pequenos, para o jogador subir vários níveis na primeira hora
-const PATRIMONIO_INICIO = { 2: 0, 3: 0, 4: 8000, 5: 10000, 6: 12000, 7: 14500, 8: 17500, 9: 21000, 10: 26000, 11: 45000, 12: 70000, 13: 110000 };
+const PATRIMONIO_INICIO = { 2: 0, 3: 0, 4: 6000, 5: 10000, 6: 12000, 7: 14500, 8: 17500, 9: 21000, 10: 26000, 11: 45000, 12: 70000, 13: 110000 };
 const patrimonioNivel = n => n < 2 ? 0 : n in PATRIMONIO_INICIO ? PATRIMONIO_INICIO[n] : n === 50 ? 1e9 : Math.round(10000 * Math.pow(1e5, (n - 2) / 48) / 1000) * 1000;
 
 // requisitos extras de alguns níveis (além do patrimônio)
@@ -48,9 +48,8 @@ const colecao = alvo => ({ texto: `Desbloquear ${alvo} conquistas`, atual: () =>
 const EXTRAS = {
   1: [{ texto: 'Inaugurar o negócio', atual: () => estado.negocio.aberto ? 1 : 0, alvo: 1 }, clientes(1)],
   2: [clientes(50)],
-  3: [{ texto: 'Ter pelo menos 1 funcionário', atual: () => equipe().length, alvo: 1 },
-      { texto: 'Fechar o primeiro mês', atual: () => estado.negocio.historico.length, alvo: 1 }],
-  4: [clientes(300)],
+  3: [{ texto: 'Ter pelo menos 1 funcionário', atual: () => equipe().length, alvo: 1 }, clientes(140)],   // v2.25: antes pedia fechar o mês, e o jogador ficava do dia 20 ao 47 sem subir
+  4: [{ texto: 'Fechar o primeiro mês', atual: () => estado.negocio.historico.length, alvo: 1 }, clientes(300)],
   5: [fat('Faturar US$ 8.000 num mês', 8000), rep(30)],
   6: [campanhas(1)],
   7: [equipeMin(3)],
@@ -110,7 +109,8 @@ const VANTAGENS = {
 const MOVEIS_NIVEL = { 10: 'placa', 15: 'estatua', 50: 'coroa' };
 const FALAS_NIVEL = {
   1: 'Primeiro cliente atendido! Agora você é oficialmente dono(a) do próprio negócio.',
-  3: 'Primeiro mês fechado e alguém trabalhando com você. Isso já é uma empresa!',
+  3: 'A freguesia cresceu e já tem alguém trabalhando com você. Isso já é uma empresa!',
+  4: 'Primeiro mês fechado! Você já sabe o que entra, o que sai e o que sobra.',
   6: 'Com equipe e clientes fiéis, o negócio já anda com as próprias pernas.',
   11: 'O bairro inteiro conhece a sua marca. O Tio Ernesto já não para de se gabar.',
   16: 'Filiais pela cidade, gente trabalhando para você... Isso já é coisa de magnata.',

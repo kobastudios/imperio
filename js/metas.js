@@ -132,7 +132,7 @@ function verificarNivel(dt) {
 
 const FALAS_TIO_NIVEL = [
   [1, 'Primeiro cliente! Seu avô ia ficar orgulhoso. Continua assim!'],
-  [3, 'Primeiro mês fechado e já tem funcionário, é? Trata bem essa gente que eles cuidam do teu negócio.'],
+  [3, 'Já tem funcionário, é? Trata bem essa gente que eles cuidam do teu negócio.'],
   [11, 'Te vi no jornal do bairro! Fiz até moldura. 🖼️'],
   [16, 'Magnata! Quando eu te emprestei a salinha, sabia que tinha coisa boa vindo.'],
   [21, 'Loja em outra cidade?! Agora eu tenho que viajar pra ver o teu negócio. 🚌'],
@@ -276,7 +276,8 @@ function graficoFaturamento() {
   const hist = estado.negocio.historico.slice(-24);
   if (!hist.length) return '<p class="sub-card">O gráfico aparece depois do primeiro fechamento de mês.</p>';
   const temFiliais = hist.some(h => h.receitaFiliais);
-  const W = 640, H = 200, esq = 52, base = H - 24, topo = 12;
+  const W = window.innerWidth < 700 ? 360 : 640, H = 200, esq = W < 400 ? 34 : 52,   // v2.25: no celular o desenho é menor, e as letras não encolhem
+    base = H - 24, topo = 12;
   const max = Math.max(...hist.map(h => h.receita + (h.receitaFiliais || 0)), 1);
   const passo = [1000, 2000, 5000, 10000, 20000, 50000, 100000].find(p => max / p <= 4) || 200000;
   const teto = Math.ceil(max / passo) * passo;
@@ -292,7 +293,7 @@ function graficoFaturamento() {
     const gap = fil && hM > 0 ? 2 : 0;
     const mat = fil ? `<rect x="${x}" y="${base - hM}" width="${bw}" height="${hM}" fill="${COR_MATRIZ}"/>` : `<path d="${topoArred(x, base - hM, bw, hM, 4)}" fill="${COR_MATRIZ}"/>`;
     const filiais = fil ? `<path d="${topoArred(x, base - hM - gap - hF, bw, hF, 4)}" fill="${COR_FILIAIS}"/>` : '';
-    const rotulo = hist.length <= 12 || i % 2 === 0 ? `<text x="${x + bw / 2}" y="${base + 15}" text-anchor="middle" class="g-eixo">${h.mes}</text>` : '';
+    const rotulo = hist.length <= 12 || i % (W < 400 ? 3 : 2) === 0 ? `<text x="${x + bw / 2}" y="${base + 15}" text-anchor="middle" class="g-eixo">${h.mes}</text>` : '';
     return `${mat}${filiais}${rotulo}
       <rect class="g-alvo" x="${esq + i * largura}" y="${topo}" width="${largura}" height="${base - topo}" fill="transparent"
         data-tip="Mês ${h.mes}|Matriz: ${fmt(h.receita)}${temFiliais ? `|Filiais: ${fmt(fil)}` : ''}|Lucro: ${fmt(h.lucro)}"/>`;

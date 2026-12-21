@@ -143,7 +143,7 @@ function semanaisDia(d) {
 function htmlSemanais() {
   if (!estado.semanais || !sem().metas.length || !estado.negocio.aberto) return '';
   const s = sem(), r = diasRestantesSemana();
-  const fmtV = (def, v) => def.fmt === 'dinheiro' ? fmt(v) : def.fmt === 'rep' ? (Math.floor(v * 10) / 10).toLocaleString('pt-BR') : Math.floor(v);
+  const fmtV = (def, v) => def.fmt === 'dinheiro' ? fmt(v) : def.fmt === 'rep' ? (Math.floor(v * 10) / 10).toLocaleString('pt-BR') : Math.floor(v).toLocaleString('pt-BR');
   const itens = s.metas.map(m => {
     const def = defMetaSemana(m.id); if (!def) return '';
     let estadoTxt, pct;

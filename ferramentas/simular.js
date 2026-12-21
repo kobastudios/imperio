@@ -45,6 +45,7 @@ function simularPartida(segmento, maxDias = 2200, dificuldade = 'normal', contin
     const i = r.opcoes.reduce((m, o, k) => o.custo < r.opcoes[m].custo ? k : m, 0);
     if (r.variantes) escolhaVariante[r.id] = escolhaVariante[r.id] || (r.variantes === 'parede' ? CORES_PAREDE[0].id : PISOS[0].id);
     executarReparo(r.id, i);
+    obras().forEach(o => { o.fim = 0; }); tickEntregas(true);   // v1.86: a obra leva tempo de relógio; o robô não espera
     if (estado.energia < 30) passarDias(2);
   });
   fechaUI(); if (obraAberta) fecharObra();

@@ -86,7 +86,8 @@ function abrirCriacao(aoConcluir, editando = false) {
         <div class="cri-paginas"><div class="cri-trilho" id="cri-trilho">
           <section class="cri-pagina">
             <label class="cri-rotulo" for="cri-nome">Nome</label>
-            <input id="cri-nome" maxlength="20" placeholder="Seu nome" autocomplete="off" value="${esc(nome)}">
+            <input id="cri-nome" maxlength="20" placeholder="Seu nome" autocomplete="off" value="${esc(nome)}" aria-describedby="cri-erro">
+            <p class="cri-erro" id="cri-erro" role="alert" hidden>Escreva seu nome para começar.</p>
             <label class="cri-rotulo">Como o jogo fala de você</label>
             <div class="cri-opcoes" id="cri-pronome">${PRONOMES.map(o => `
               <button type="button" class="cri-opcao ${p.pronome === o.id ? 'ativo' : ''}" data-campo="pronome" data-valor="${o.id}">
@@ -122,7 +123,6 @@ function abrirCriacao(aoConcluir, editando = false) {
             <div class="cri-swatches">${swatches(OPC_SAPATO, 'sapato')}</div>
           </section>
         </div></div>
-        <p class="cri-erro" id="cri-erro" hidden>Escreva seu nome para começar.</p>
         <div class="acoes">
           <button type="button" class="btn" id="cri-voltar">${editando ? 'Cancelar' : '‹ Voltar'}</button>
           <button type="button" class="btn btn-primario" id="cri-proximo">Próximo ›</button>
@@ -170,14 +170,22 @@ function abrirCriacao(aoConcluir, editando = false) {
   function fechar() { if (previa) previa.parar(); }
   const input = $('cri-nome');
   if (!editando) input.focus();
-  input.oninput = () => { $('cri-erro').hidden = true; };
+  input.oninput = () => { $('cri-erro').hidden = true; input.classList.remove('falta'); };
+  // v2.25: o aviso aparece logo abaixo do campo e a ficha rola até ele (antes ficava escondido no fim)
+  const faltaNome = () => {
+    irPara(0); $('cri-erro').hidden = false;
+    input.classList.remove('falta'); void input.offsetWidth; input.classList.add('falta');
+    input.focus({ preventScroll: true });
+    const ficha = input.closest('.card'), r = input.getBoundingClientRect(), c = ficha.getBoundingClientRect();
+    ficha.scrollTop += r.top - c.top - c.height * 0.35;
+  };
   $('form-criacao').onsubmit = e => {
     e.preventDefault();
     const n = input.value.trim();
     // Enter no nome (ou em qualquer página antes da última) só avança
     // Enter no nome também começa (antes avançava página por página)
-    if (!editando && pagina < PAGINAS.length - 1 && e.submitter && e.submitter !== $('cri-fim')) { if (n) irPara(pagina + 1); else $('cri-erro').hidden = false; return; }
-    if (!n) { irPara(0); $('cri-erro').hidden = false; input.focus(); return; }
+    if (!editando && pagina < PAGINAS.length - 1 && e.submitter && e.submitter !== $('cri-fim')) { if (n) irPara(pagina + 1); else faltaNome(); return; }
+    if (!n) { faltaNome(); return; }
     estado.nome = n;
     estado.perfil = p;
     fechar();

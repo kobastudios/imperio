@@ -216,15 +216,15 @@ function renderObra() {
       </div>
     </div>
     ${htmlGuia()}
-    <div class="progresso-sala">
-      <div class="progresso-rotulo"><span>Conservação da sala</span><strong>${pct}%</strong></div>
-      <div class="progresso-trilho"><div class="progresso-barra" style="width:${pct}%"></div></div>
-    </div>
     <div class="abas">
       <button class="aba ${abaObra === 'reparos' ? 'ativa' : ''}" data-aba="reparos">🧹 Reparos</button>
       <button class="aba ${abaObra === 'moveis' ? 'ativa' : ''}" data-aba="moveis">🛋️ Móveis</button>
       <button class="aba ${abaObra === 'terreno' ? 'ativa' : ''}" data-aba="terreno">🧱 Terreno</button>
     </div>
+    ${abaObra === 'reparos' ? `<div class="progresso-sala">
+      <div class="progresso-rotulo"><span>Conservação da sala</span><strong>${pct}%</strong></div>
+      <div class="progresso-trilho"><div class="progresso-barra" style="width:${pct}%"></div></div>
+    </div>` : ''}
     <div class="obra-lista" id="obra-lista" data-aba="${abaObra}">${abaObra === 'reparos' ? htmlReparos() : abaObra === 'terreno' ? htmlTerreno() : htmlMoveis()}</div>`;
 
   ui.obra.classList.toggle('recolhida', obraRecolhida);
@@ -247,6 +247,8 @@ function renderObra() {
   if (abaObra === 'terreno') ligarTerreno();
   ui.obra.querySelectorAll('[data-movel]').forEach(b => b.onclick = () => iniciarColocacao(b.dataset.movel));
   ui.obra.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { catObra = b.dataset.cat; renderObra(); $('obra-lista').scrollTop = 0; });
+  const lupa = $('obra-lupa');
+  if (lupa) lupa.onclick = () => { buscaAberta = !(buscaAberta || buscaObra); if (!buscaAberta) buscaObra = ''; renderObra(); $('obra-lista').scrollTop = 0; if (buscaAberta) $('obra-busca').focus(); };
   const busca = $('obra-busca');
   if (busca) { busca.oninput = () => { buscaObra = busca.value; filtrarBusca($('obra-lista')); }; filtrarBusca($('obra-lista')); }
   ligarLimpeza(renderObra);
@@ -337,18 +339,19 @@ function nivelDecor(id) {
   if (!v) return null;
   return { id: v >= 0.06 ? 'luxo' : v >= 0.03 ? 'bom' : 'comum', nome: v >= 0.06 ? 'Luxo' : v >= 0.03 ? 'Bom' : 'Comum', pct: Math.round(v * 100) };
 }
+let buscaAberta = false;   // v2.25: no celular a busca abre pela lupa, para os móveis aparecerem logo
 function htmlMoveis() {
   const seg = estado.segmento;
   let servico = {}; try { if (seg && typeof op === 'function') servico = op().servico || {}; } catch (e) {}   // item de trabalho do ramo não conta no ambiente
   if (catObra === 'rec' && !seg) catObra = 'tudo';
   const todos = MOVEIS.filter(m => !(m.retirado && !movelLiberado(m)) && !m.fixa && (!m.exclusivo || m.exclusivo === seg) && (!m.evento || movelLiberado(m) || (typeof eventoAtivo === 'function' && eventoAtivo() && eventoAtivo().tema === m.evento)));   // v1.74: de evento só se ganhou ou se o evento está no ar   // v1.51: exclusivo só no catálogo do ramo
   const cats = CATS_MOVEIS.filter(c => c.id !== 'rec' || seg).map(c => ({ ...c, n: todos.filter(m => noFiltro(m, c.id, seg)).length })).filter(c => c.n);
-  const chips = `<div class="obra-cats" role="tablist">${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
-    <input type="search" class="campo obra-busca" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
+  const chips = `<div class="obra-cats" role="tablist"><button class="obra-cat obra-lupa ${buscaAberta || buscaObra ? 'ativa' : ''}" id="obra-lupa" aria-label="Procurar móvel" title="Procurar móvel">🔎</button>${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
+    <input type="search" class="campo obra-busca ${buscaAberta || buscaObra ? 'aberta' : ''}" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
   const kitFalta = paraAbrir() ? kitQueFalta() : [];   // v2.05: o que falta para abrir vem primeiro (a estação da Agência era a 8ª da lista)
   const ordenados = todos.filter(m => noFiltro(m, catObra, seg)).sort((a, b) => (kitFalta.includes(b.id) - kitFalta.includes(a.id)) || (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
   const dicaObra = toqueNaTela
-    ? 'Compre e toque no chão para posicionar. Toque num móvel já colocado para mover ou vender.'
+    ? 'Escolha um móvel e toque no chão. Para mover ou vender, toque nele na sala.'
     : 'Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.';
   return `<p class="obra-dica">${dicaObra}</p>${chips}
     <div class="catalogo">${ordenados.map(m => {
