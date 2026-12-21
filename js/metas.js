@@ -71,6 +71,16 @@ function htmlPremio(i, titulo) {
 // quem já tinha passado de nível antes desta versão recebe o que ficou para trás
 function premiosAtrasados() {
   const m = estado.metas;
+  // v2.28: quem já tinha passado dos níveis que ganharam móvel fica sabendo (uma vez só)
+  if (!m.avisoMoveis228) {
+    m.avisoMoveis228 = true;
+    const nomes = [5, 20, 25, 30, 35, 40, 45].filter(n => n <= m.nivel).map(n => defMovel(MOVEIS_NIVEL[n]).nome);
+    if (nomes.length) {
+      estado.mensagens.push({ de: 'Tio Ernesto', texto: `Agora tem prêmio de móvel a cada 5 níveis! Pela sua carreira, ${nomes.length > 1 ? 'já estão liberados' : 'já está liberado'}: ${nomes.join(', ')}. É só procurar em Reforma › Móveis. 🎁` });
+      estado.naoLidas++;
+      toast(nomes.length > 1 ? `${nomes.length} móveis de nível liberados` : `Móvel de nível liberado: ${nomes[0]}`, '🎁');
+    }
+  }
   if ((m.premiado || 0) >= m.nivel) return;
   let total = 0;
   for (let i = (m.premiado || 0) + 1; i <= m.nivel; i++) total += (NIVEIS[i].premio || {}).dinheiro || 0;

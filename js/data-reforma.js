@@ -305,7 +305,14 @@ const MOVEIS = [
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
   { id: 'aquarioFundador', nome: 'Aquário', icone: '🐠', preco: 600, w: 2, d: 1, segs: [], fundador: true },
   // prêmios de nível da carreira (liberados ao alcançar o nível)
+  { id: 'notaEmoldurada', nome: 'Primeira nota emoldurada', icone: '💵', preco: 150, w: 1, d: 1, segs: [], nivel: 5 },   // v2.28: um prêmio a cada 5 níveis
   { id: 'placa', nome: 'Placa de honra', icone: '🎖️', preco: 250, w: 1, d: 1, segs: [], nivel: 10 },
   { id: 'estatua', nome: 'Estátua de magnata', icone: '🗿', preco: 500, w: 1, d: 1, segs: [], nivel: 15 },
+  { id: 'maqueteCidade', nome: 'Maquete da cidade', icone: '🏙️', preco: 550, w: 2, d: 1, segs: [], nivel: 20 },
+  { id: 'mesaPresidente', nome: 'Mesa da presidência', icone: '💼', preco: 600, w: 2, d: 2, segs: [], nivel: 25 },
+  { id: 'sinoBolsa', nome: 'Sino da bolsa', icone: '🔔', preco: 650, w: 1, d: 1, segs: [], nivel: 30 },
+  { id: 'globoDourado', nome: 'Globo dourado', icone: '🌐', preco: 700, w: 1, d: 1, segs: [], nivel: 35 },
+  { id: 'bustoFundador', nome: 'Seu busto de bronze', icone: '🗿', preco: 740, w: 1, d: 1, segs: [], nivel: 40 },
+  { id: 'miniaturaJato', nome: 'Miniatura do jato', icone: '✈️', preco: 780, w: 2, d: 1, segs: [], nivel: 45 },
   { id: 'coroa', nome: 'Coroa do império', icone: '👑', preco: 800, w: 1, d: 1, segs: [], nivel: 50 },
 ];

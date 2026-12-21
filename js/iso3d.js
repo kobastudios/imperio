@@ -1016,6 +1016,7 @@ const Iso3D = (() => {
       });
     } },
     { id: 'voce', d(g) {
+      delete MINI.cache.bustoFundador;   // v2.28: o busto tem o rosto do jogador
       voce = criarPessoa({ ...JOGADOR_PADRAO, ...(st.jogador || {}), corpo: 1.05, jaqueta: true });
       voce.g.position.set(vocePos.x, 0, vocePos.y); voce.g.rotation.y = vocePos.rot;
       voce.humor('feliz');
@@ -1214,6 +1215,10 @@ const Iso3D = (() => {
     g.computeVertexNormals(); return g;
   }
   // almofada quadrada estufada: esfera "puxada" para os cantos
+  // v2.28: contorno dos continentes (longitude, latitude), usado pelos dois globos
+  const CONTINENTES = [['#6fae4f', [-165, 65, -130, 70, -95, 72, -80, 63, -60, 52, -70, 43, -81, 30, -90, 29, -97, 20, -84, 10, -95, 15, -110, 25, -123, 40, -135, 58]], ['#58a04a', [-78, 8, -60, 9, -50, 0, -35, -7, -40, -22, -55, -35, -66, -53, -74, -48, -71, -20, -81, -5]],
+          ['#d8b45c', [-17, 15, -8, 34, 10, 37, 32, 31, 43, 12, 51, 11, 40, -5, 35, -22, 20, -35, 13, -18, 9, 3, -8, 5]], ['#7bb556', [-9, 38, 0, 49, 8, 57, 12, 66, 28, 71, 60, 69, 105, 76, 170, 68, 160, 58, 135, 45, 121, 31, 108, 18, 100, 6, 90, 22, 78, 8, 68, 24, 55, 25, 44, 13, 35, 32, 26, 38, 15, 42, 3, 43]],
+          ['#d39a52', [114, -22, 130, -12, 143, -11, 153, -27, 146, -39, 130, -32, 116, -34]], ['#eef4f7', [-55, 60, -22, 70, -20, 81, -50, 82, -65, 76]], ['#6fae4f', [96, 4, 118, 5, 140, -4, 120, -9, 104, -6]], ['#d8b45c', [44, -14, 50, -16, 46, -25]]];
   function almofadaGeo() {
     const g = new T3.SphereGeometry(1, 28, 14), p = g.attributes.position;
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), m = Math.max(Math.abs(x), Math.abs(z)), k = m > 0.001 ? 0.35 + 0.65 * Math.hypot(x, z) / m : 1; p.setX(i, x * k * 0.98); p.setZ(i, z * k * 0.98); }
@@ -3495,9 +3500,7 @@ const Iso3D = (() => {
       quadroVivo('mapaMundi', 512, 256, g => {
         g.fillStyle = '#3f8fd0'; g.fillRect(0, 0, 512, 256); g.strokeStyle = 'rgba(255,255,255,.22)'; g.lineWidth = 1; for (let x = 0; x < 512; x += 43) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); } for (let y = 32; y < 256; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
         const P = (lon, lat) => [(lon + 180) / 360 * 512, (90 - lat) / 180 * 256];
-        [['#6fae4f', [-165, 65, -130, 70, -95, 72, -80, 63, -60, 52, -70, 43, -81, 30, -90, 29, -97, 20, -84, 10, -95, 15, -110, 25, -123, 40, -135, 58]], ['#58a04a', [-78, 8, -60, 9, -50, 0, -35, -7, -40, -22, -55, -35, -66, -53, -74, -48, -71, -20, -81, -5]],
-          ['#d8b45c', [-17, 15, -8, 34, 10, 37, 32, 31, 43, 12, 51, 11, 40, -5, 35, -22, 20, -35, 13, -18, 9, 3, -8, 5]], ['#7bb556', [-9, 38, 0, 49, 8, 57, 12, 66, 28, 71, 60, 69, 105, 76, 170, 68, 160, 58, 135, 45, 121, 31, 108, 18, 100, 6, 90, 22, 78, 8, 68, 24, 55, 25, 44, 13, 35, 32, 26, 38, 15, 42, 3, 43]],
-          ['#d39a52', [114, -22, 130, -12, 143, -11, 153, -27, 146, -39, 130, -32, 116, -34]], ['#eef4f7', [-55, 60, -22, 70, -20, 81, -50, 82, -65, 76]], ['#6fae4f', [96, 4, 118, 5, 140, -4, 120, -9, 104, -6]], ['#d8b45c', [44, -14, 50, -16, 46, -25]]]
+        CONTINENTES
           .forEach(([c, p]) => { g.fillStyle = c; g.strokeStyle = 'rgba(60,70,30,.45)'; g.lineWidth = 2; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo(...P(p[i], p[i + 1])); g.closePath(); g.fill(); g.stroke(); });
         g.fillStyle = '#eef4f7'; g.fillRect(0, 238, 512, 18); g.fillRect(0, 0, 512, 6);
       })(terra);
@@ -3900,6 +3903,129 @@ const Iso3D = (() => {
       animar.push(() => { luz.material.emissiveIntensity = Math.sin(t * 7 + seed) > 0.985 ? 0.25 : 0.9; });
     },
     // ---------- prêmios de nível ----------
+    notaEmoldurada({ B, S }) {   // v2.28 · nível 5: a primeira nota que entrou no caixa, emoldurada num cavalete
+      const mad = { map: texMadeira(), rough: 0.5 }, ouro = { metal: 0.8, rough: 0.28 };
+      [[0.465, 0.18], [0.535, 0.82]].forEach(([a, b]) => tubo(S, [[a, 0.5, 1.36], [(a + b) / 2, 0.52, 0.69], [b, 0.54, 0.015]], 0.022, '#5b3a29', mad));
+      tubo(S, [[0.5, 0.48, 1.36], [0.5, 0.31, 0.69], [0.5, 0.14, 0.015]], 0.022, '#5b3a29', mad);
+      S(0.5, 0.49, 1.37, 0.05, '#5b3a29', { ...mad, geo: GEO.esferaMed });
+      B(0.14, 0.52, 0.6, 0.72, 0.12, 0.035, '#6b4a2e', mad);
+      B(0.08, 0.545, 0.635, 0.84, 0.05, 0.56, '#e6c36a', ouro); B(0.125, 0.59, 0.68, 0.75, 0.012, 0.47, '#1d2b4f', { rough: 0.8 });
+      quadroVivo('primeiraNota', 384, 200, g => {
+        g.fillStyle = '#d8ecd0'; g.fillRect(0, 0, 384, 200); g.strokeStyle = '#3f8f5a'; g.lineWidth = 10; g.strokeRect(12, 12, 360, 176); g.lineWidth = 3; g.strokeRect(25, 25, 334, 150);
+        g.fillStyle = '#3f8f5a'; g.beginPath(); g.arc(192, 90, 48, 0, 7); g.fill(); g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillStyle = '#f4fbf0'; g.font = '800 72px Nunito, sans-serif'; g.fillText('$', 192, 94); g.fillStyle = '#2c6e43'; g.font = '800 46px Nunito, sans-serif'; [[62, 58], [322, 58]].forEach(([x, y]) => g.fillText('1', x, y));
+        g.font = '800 25px Nunito, sans-serif'; g.fillText('PRIMEIRA VENDA', 192, 157);
+      })(B(0.185, 0.602, 0.75, 0.63, 0.006, 0.33, '#ffffff', { sombra: false, rough: 0.8 }));
+      B(0.38, 0.6, 0.652, 0.24, 0.012, 0.035, '#c9922a', ouro);
+    },
+    maqueteCidade({ B, C, S, L }) {   // v2.28 · nível 20: a cidade inteira numa maquete, com a matriz laranja no meio
+      const mad = { map: texMadeira(), rough: 0.5 }, ouro = { metal: 0.8, rough: 0.3 };
+      B(0.16, 0.16, 0, L - 0.32, 0.68, 0.07, '#3e271b', mad); B(0.2, 0.2, 0.07, L - 0.4, 0.6, 0.5, '#6b4a2e', mad);
+      [0.3, 1.03].forEach(u => B(u, 0.795, 0.14, 0.67, 0.012, 0.36, '#7d5836', mad)); B(0.07, 0.07, 0.57, L - 0.14, 0.86, 0.07, '#5b3a29', mad); B(0.85, 0.925, 0.583, 0.3, 0.012, 0.044, '#e6c36a', ouro);
+      B(0.11, 0.11, 0.64, L - 0.22, 0.78, 0.02, '#8fbf6a', { rough: 0.95 });
+      const z = 0.66; B(0.11, 0.46, z, L - 0.22, 0.1, 0.006, '#5d6470', { sombra: false }); [0.62, 1.28].forEach(u => B(u, 0.11, z, 0.09, 0.78, 0.006, '#5d6470', { sombra: false }));
+      for (let i = 0; i < 12; i++) B(0.16 + i * 0.145, 0.507, z + 0.006, 0.06, 0.008, 0.002, '#f4efe4', { sombra: false });
+      const luzes = [];
+      const predio = (u, v, lu, lv, h, cor) => {
+        B(u, v, z, lu, lv, h, cor, { rough: 0.7 }); B(u - 0.006, v - 0.006, z + h, lu + 0.012, lv + 0.012, 0.014, '#f7f3ea');
+        for (let k = 0; k < Math.floor((h - 0.03) / 0.065); k++) { const zz = z + 0.03 + k * 0.065; for (let a = 0; a < Math.round(lu / 0.06); a++) luzes.push(B(u + 0.016 + a * (lu - 0.02) / Math.round(lu / 0.06), v - 0.002, zz, 0.032, lv + 0.004, 0.032, '#fff0b8', { sombra: false, geo: GEO.box })); for (let b = 0; b < Math.round(lv / 0.06); b++) luzes.push(B(u - 0.002, v + 0.016 + b * (lv - 0.02) / Math.round(lv / 0.06), zz, lu + 0.004, 0.032, 0.032, '#fff0b8', { sombra: false, geo: GEO.box })); }
+      };
+      [[0.17, 0.17, 0.16, 0.2, 0.42, '#5b86b8'], [0.4, 0.2, 0.17, 0.17, 0.26, '#d9c7a3'], [0.17, 0.63, 0.18, 0.17, 0.2, '#c96a5a'], [0.42, 0.62, 0.14, 0.18, 0.13, '#7fb0a8'], [1.42, 0.17, 0.18, 0.2, 0.5, '#6d7fa8'], [1.67, 0.2, 0.14, 0.16, 0.28, '#d9a066'], [1.43, 0.62, 0.14, 0.17, 0.16, '#d9c7a3'], [1.64, 0.62, 0.17, 0.18, 0.24, '#8a6fb0'], [0.76, 0.16, 0.13, 0.16, 0.22, '#7fb0a8'], [1.12, 0.16, 0.12, 0.16, 0.3, '#c96a5a']].forEach(a => predio(...a));
+      predio(0.9, 0.17, 0.21, 0.23, 0.62, '#f08a2c'); C(1.005, 0.285, z + 0.63, 0.008, 0.12, '#e6c36a', ouro); C(1.005, 0.285, z + 0.79, 0.06, 0.02, '#e6c36a', { ...ouro, geo: geoFigura('estrela'), deitadoV: true });
+      C(1.0, 0.72, z, 0.13, 0.012, '#e9e2d2'); C(1.0, 0.72, z + 0.012, 0.09, 0.006, '#6cc4e8', { rough: 0.2 }); C(1.0, 0.72, z + 0.01, 0.014, 0.06, '#e9e2d2');
+      [[0.78, 0.63], [0.8, 0.8], [1.2, 0.64], [1.21, 0.81], [0.34, 0.83], [0.57, 0.84], [1.6, 0.84], [0.36, 0.14], [1.63, 0.14], [1.84, 0.42], [0.15, 0.42]].forEach(([u, v]) => { C(u, v, z, 0.008, 0.05, '#7a4a2a'); S(u, v, z + 0.075, 0.036, '#3f8f4a', { geo: GEO.esferaLow, rough: 0.95 }); });
+      [[0.3, 0.485, '#e84a5f'], [0.86, 0.535, '#ffffff'], [1.5, 0.485, '#2ea8e6'], [1.12, 0.535, '#ffd166']].forEach(([u, v, c]) => { B(u, v - 0.014, z + 0.01, 0.06, 0.028, 0.018, c); B(u + 0.014, v - 0.011, z + 0.028, 0.03, 0.022, 0.012, '#2b3444'); });
+      acender(luzes, 0xffdc80, 0.55);
+    },
+    mesaPresidente({ B, C, S, L }) {   // v2.28 · nível 25: mesa da presidência com cadeira de encosto alto
+      const mad = { map: texMadeira(), rough: 0.42 }, ouro = { metal: 0.8, rough: 0.28 }, couro = { map: texTecido(), rough: 0.7 }, m1 = '#5a3020', m2 = '#6f3f2a';
+      [0.14, 1.36].forEach(u => { B(u, 0.92, 0, 0.5, 0.78, 0.07, '#3e2015', mad); B(u + 0.02, 0.94, 0.07, 0.46, 0.74, 0.62, m1, mad); [0.12, 0.31, 0.5].forEach(z => { B(u + 0.06, 0.925, z, 0.38, 0.018, 0.16, m2, mad); S(u + 0.25, 0.918, z + 0.08, 0.018, '#e6c36a', { ...ouro, geo: GEO.esferaLow }); }); });
+      B(0.62, 1.5, 0.1, 0.76, 0.14, 0.59, m1, mad); B(0.68, 1.635, 0.17, 0.64, 0.018, 0.44, m2, mad);
+      [0.2, 1.42].forEach(u => B(u, 1.675, 0.14, 0.38, 0.016, 0.48, m2, mad));
+      C(1, 1.655, 0.39, 0.13, 0.018, '#e6c36a', { ...ouro, deitadoV: true }); C(1, 1.668, 0.39, 0.085, 0.014, '#fff1c0', { ...ouro, geo: geoFigura('estrela'), deitadoV: true, sombra: false });
+      B(0.07, 0.86, 0.69, L - 0.14, 0.92, 0.025, '#e6c36a', ouro); B(0.05, 0.84, 0.715, L - 0.1, 0.96, 0.055, m2, mad);
+      const z = 0.77; B(0.68, 0.92, z, 0.64, 0.42, 0.008, '#23452f', { rough: 0.85 }); B(0.84, 0.98, z + 0.008, 0.22, 0.29, 0.005, '#fbf8ef', { sombra: false }); tubo(S, [[1.12, 1.02, z + 0.018], [1.13, 1.12, z + 0.018], [1.14, 1.22, z + 0.018]], 0.009, '#1d2b4f', ouro);
+      B(0.76, 1.6, z, 0.48, 0.07, 0.085, '#3e2015', mad); B(0.78, 1.668, z + 0.015, 0.44, 0.008, 0.055, '#e6c36a', { ...ouro, sombra: false });
+      C(0.34, 1.3, z, 0.085, 0.02, '#c9a24a', ouro); C(0.34, 1.3, z + 0.02, 0.013, 0.25, '#c9a24a', ouro);   // luminária de banqueiro
+      const cup = C(0.34, 1.3, z + 0.27, 0.075, 0.3, '#1f7a4a', { rough: 0.25, deitadoU: true }); cup.scale.set(0.055, 0.3, 0.085);
+      acender([B(0.21, 1.25, z + 0.215, 0.26, 0.1, 0.008, '#fff3c4', { sombra: false })], 0xffe9a0, 0.9);
+      [['#8a2432', 0], ['#1d2b4f', 0.035], ['#2c6e43', 0.07]].forEach(([c, dz], i) => B(1.5 + i * 0.012, 1.02 + i * 0.01, z + dz, 0.26 - i * 0.02, 0.19, 0.033, c, { rough: 0.8 }));
+      C(1.68, 1.48, z, 0.055, 0.02, '#3e2015', mad); S(1.68, 1.48, z + 0.085, 0.07, '#3f8fd0', { geo: GEO.esferaMed, rough: 0.3 }); S(1.68, 1.48, z + 0.085, 1, '#e6c36a', { ...ouro, geo: aroDeitado(0.076, 0.006, 5, 20) }).rotation.x = Math.PI / 2;
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; tubo(S, [[1, 0.46, 0.09], [1 + Math.sin(a) * 0.14, 0.46 + Math.cos(a) * 0.14, 0.075], [1 + Math.sin(a) * 0.27, 0.46 + Math.cos(a) * 0.27, 0.055]], 0.022, '#c9a24a', ouro); S(1 + Math.sin(a) * 0.27, 0.46 + Math.cos(a) * 0.27, 0.03, 0.03, '#23262d', { geo: GEO.esferaLow }); }
+      C(1, 0.46, 0.08, 0.035, 0.3, '#c9a24a', ouro); B(0.7, 0.2, 0.38, 0.6, 0.56, 0.13, '#7a2230', couro);
+      const enc = B(0.7, 0.1, 0.46, 0.6, 0.14, 0.92, '#7a2230', couro); enc.rotation.x = -0.08;
+      for (let i = 0; i < 3; i++) for (let k = 0; k < 4; k++) S(0.84 + i * 0.16, 0.243 - k * 0.0145, 0.66 + k * 0.18, 0.017, '#e6c36a', { ...ouro, geo: GEO.esferaLow, sombra: false });
+      [0.66, 1.26].forEach(u => { B(u, 0.24, 0.66, 0.08, 0.42, 0.06, '#5a3020', mad); B(u + 0.02, 0.56, 0.46, 0.04, 0.05, 0.2, '#c9a24a', ouro); });
+    },
+    sinoBolsa({ B, C, S }) {   // v2.28 · nível 30: o sino que abre o pregão, balançando de vez em quando
+      const ouro = { metal: 0.8, rough: 0.24 }, mad = { map: texMadeira(), rough: 0.5 };
+      B(0.08, 0.2, 0, 0.84, 0.6, 0.08, '#16213f', { rough: 0.5 }); B(0.13, 0.25, 0.08, 0.74, 0.5, 0.2, '#1d2b4f', { rough: 0.5 }); B(0.1, 0.22, 0.28, 0.8, 0.56, 0.04, '#e6c36a', ouro);
+      B(0.32, 0.745, 0.12, 0.36, 0.014, 0.12, '#e6c36a', { ...ouro, sombra: false });
+      [0.375, 0.445, 0.515, 0.585].forEach((u, i) => B(u, 0.758, 0.135, 0.045, 0.006, 0.03 + i * 0.018, '#1d2b4f', { sombra: false }));   // barrinhas subindo na placa
+      tubo(S, [[0.18, 0.5, 0.32], [0.17, 0.5, 0.75], [0.2, 0.5, 1.2], [0.34, 0.5, 1.42], [0.5, 0.5, 1.47], [0.66, 0.5, 1.42], [0.8, 0.5, 1.2], [0.83, 0.5, 0.75], [0.82, 0.5, 0.32]], 0.038, '#5b3a29', mad);
+      [0.18, 0.82].forEach(u => C(u, 0.5, 0.32, 0.065, 0.05, '#e6c36a', ouro)); S(0.5, 0.5, 1.53, 0.045, '#e6c36a', { ...ouro, geo: GEO.esferaMed });
+      const LT = (pts, n = 28) => new T3.LatheGeometry(pts.map(([r, y]) => new T3.Vector2(r, y)), n);
+      const pecas = [S(0.5, 0.5, 0, 1, '#f2c14e', { ...ouro, geo: LT([[0.2, -0.56], [0.235, -0.57], [0.25, -0.55], [0.215, -0.48], [0.175, -0.38], [0.155, -0.24], [0.125, -0.15], [0.05, -0.11], [0, -0.105]]) }),
+        S(0.5, 0.5, 0, 1, '#8a6414', { ...ouro, geo: LT([[0, -0.16], [0.11, -0.18], [0.145, -0.26], [0.165, -0.4], [0.2, -0.56]].reverse().map(([r, y]) => [r, y]).reverse()) }),
+        S(0.5, 0.5, -0.4, 1, '#fff1c0', { ...ouro, geo: aroDeitado(0.183, 0.01, 5, 28) }), S(0.5, 0.5, -0.56, 0.05, '#8a6414', { ...ouro, geo: GEO.esferaMed }), C(0.5, 0.5, -0.55, 0.012, 0.4, '#8a6414', ouro), C(0.5, 0.5, -0.12, 0.028, 0.11, '#c9922a', ouro),
+        tubo(S, [[0.5, 0.5, -0.6], [0.505, 0.5, -0.7], [0.5, 0.5, -0.82]], 0.011, '#b3202a'), S(0.5, 0.5, -0.85, 0.032, '#b3202a', { geo: GEO.esferaMed, sy: 1 })];
+      const piv = new T3.Group(); pecas[0].parent.add(piv); piv.position.set(0.5, 1.45, 0.5); pecas.forEach(m => { piv.add(m); m.position.x -= 0.5; m.position.z -= 0.5; }); fundir(piv);
+      const s0 = Math.random() * 9; animar.push(() => { const k = (t + s0) % 9; piv.rotation.z = k < 3.2 ? Math.sin(k * 6) * 0.2 * (1 - k / 3.2) : 0; });
+    },
+    globoDourado({ B, C, S }) {   // v2.28 · nível 35: o mundo em azul e ouro, girando
+      const ouro = { metal: 0.8, rough: 0.25 };
+      vasoTorno(S, [[0, 0], [0.32, 0], [0.32, 0.05], [0.27, 0.08], [0.15, 0.14], [0.11, 0.26], [0.1, 0.42], [0.14, 0.52], [0.24, 0.57], [0.24, 0.61], [0, 0.61]], '#ece8de', { rough: 0.4 });
+      [[0.3, 0.065], [0.115, 0.27], [0.243, 0.59]].forEach(([r, z]) => S(0.5, 0.5, z, 1, '#e6c36a', { ...ouro, geo: aroDeitado(r, 0.014, 6, 30) }));
+      C(0.5, 0.5, 0.61, 0.05, 0.08, '#e6c36a', ouro);
+      const terra = S(0.5, 0.5, 1.04, 0.33, '#ffffff', { rough: 0.35, metal: 0.25, geo: GEO.esfera });
+      quadroVivo('mapaOuro', 512, 256, g => {
+        g.fillStyle = '#17264d'; g.fillRect(0, 0, 512, 256); g.strokeStyle = 'rgba(230,195,106,.35)'; g.lineWidth = 1.5; for (let x = 0; x < 512; x += 42.7) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke(); } for (let y = 32; y < 256; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke(); }
+        CONTINENTES.forEach(([, p]) => { g.fillStyle = '#f0c04a'; g.strokeStyle = '#fff0b8'; g.lineWidth = 2.5; g.lineJoin = 'round'; g.beginPath(); for (let i = 0; i < p.length; i += 2) g.lineTo((p[i] + 180) / 360 * 512, (90 - p[i + 1]) / 180 * 256); g.closePath(); g.fill(); g.stroke(); });
+      })(terra);
+      terra.userData.anima = true; terra.rotation.order = 'ZYX'; terra.rotation.z = -0.41;
+      const arco = []; for (let i = 0; i <= 14; i++) { const a = -0.41 + Math.PI + i / 14 * Math.PI; arco.push([0.5 - Math.sin(a) * 0.375, 0.5, 1.04 + Math.cos(a) * 0.375]); } tubo(S, arco, 0.02, '#e6c36a', ouro, 0.02, 30);
+      [1, -1].forEach(s => S(0.5 + Math.sin(0.41) * 0.35 * s, 0.5, 1.04 + Math.cos(0.41) * 0.35 * s, 0.032, '#e6c36a', { ...ouro, geo: GEO.esferaMed }));
+      animar.push(() => { terra.rotation.y = t * 0.18 - 0.6; });
+    },
+    bustoFundador({ B, C, S }) {   // v2.28 · nível 40: busto de bronze com o rosto, o cabelo e os acessórios do próprio jogador
+      const bronze = { metal: 0.5, rough: 0.36 }, c1 = '#b08a58', c2 = '#8c6a40', c3 = '#54402a';
+      B(0.18, 0.18, 0, 0.64, 0.64, 0.08, '#d9d4c7', { rough: 0.6 }); B(0.25, 0.25, 0.08, 0.5, 0.5, 0.56, '#ece8de', { rough: 0.55 }); B(0.2, 0.2, 0.64, 0.6, 0.6, 0.06, '#d9d4c7', { rough: 0.6 });
+      B(0.33, 0.746, 0.3, 0.34, 0.014, 0.14, '#e6c36a', { metal: 0.8, rough: 0.3, sombra: false }); C(0.5, 0.758, 0.37, 0.045, 0.008, c3, { geo: geoFigura('estrela'), deitadoV: true, sombra: false });
+      vasoTorno(S, [[0, 0.7], [0.12, 0.7], [0.12, 0.73], [0.065, 0.765], [0.08, 0.8], [0.19, 0.85], [0.255, 0.93], [0.262, 0.99], [0.225, 1.05], [0.1, 1.095], [0.07, 1.13], [0.068, 1.2], [0, 1.2]], c1, bronze, 0.62);
+      [-1, 1].forEach(s => tubo(S, [[0.5 + s * 0.085, 0.535, 1.105], [0.5 + s * 0.08, 0.63, 1.035], [0.5 + s * 0.045, 0.657, 0.96], [0.5 + s * 0.006, 0.635, 0.87]], 0.02, c2, bronze));   // gola do paletó
+      const a0 = animar.length, p = criarPessoa({ ...JOGADOR_PADRAO, ...(st.jogador || {}), corpo: 1.05, jaqueta: true }); animar.length = a0; p.humor('feliz'); p.g.updateMatrixWorld(true);
+      let cab = null; p.g.traverse(o => { if (!cab && o.isGroup && o.scale.x === CABECA_ESC) cab = o; });
+      const inv = cab.matrixWorld.clone().invert(), tom = (st.jogador || {}).pele || JOGADOR_PADRAO.pele, peles = [new T3.Color(corViva(tom)), new T3.Color(tom)], K = [c1, c2, c3, '#cdb080'].map(c => new T3.Color(corViva(c)));
+      const troca = c => peles.some(q => Math.abs(c.r - q.r) + Math.abs(c.g - q.g) + Math.abs(c.b - q.b) < 0.16) ? K[0] : c.r + c.g + c.b < 0.2 ? K[2] : c.r + c.g + c.b > 2.6 ? K[3] : K[1];   // pele, olhos, brilho e cabelo viram tons de bronze
+      cab.traverseVisible(o => {
+        if (!o.isMesh || o.userData.casca || o.material.transparent) return;
+        const geo = o.geometry.clone(), cv = o.material.vertexColors && geo.attributes.color, n = geo.attributes.position.count, cor = new Float32Array(n * 3), c = new T3.Color(), fixa = o.geometry === GEO.sorriso ? K[2] : troca(o.material.color);
+        for (let i = 0; i < n; i++) { const q = cv ? troca(c.fromBufferAttribute(cv, i)) : fixa; cor[i * 3] = q.r; cor[i * 3 + 1] = q.g; cor[i * 3 + 2] = q.b; }
+        geo.userData = {}; geo.setAttribute('color', new T3.BufferAttribute(cor, 3)); geo.applyMatrix4(inv.clone().multiply(o.matrixWorld));
+        const m = S(0.5, 0.5, 1.355, 0.98, '#ffffff', { ...bronze, geo }); m.material.vertexColors = true; m.material.color.set('#ffffff'); m.material.needsUpdate = true;
+      });
+      descartar(p.g);
+    },
+    miniaturaJato({ B, C, S, L }) {   // v2.28 · nível 45: miniatura do jato da empresa, decolando do pedestal
+      const ouro = { metal: 0.8, rough: 0.26 }, br = { rough: 0.3, metal: 0.1 };
+      B(0.4, 0.2, 0, 1.2, 0.6, 0.07, '#16213f', { rough: 0.5 }); B(0.46, 0.26, 0.07, 1.08, 0.48, 0.42, '#1d2b4f', { rough: 0.5 }); B(0.42, 0.22, 0.49, 1.16, 0.56, 0.04, '#e6c36a', ouro);
+      B(0.76, 0.735, 0.2, 0.48, 0.014, 0.16, '#e6c36a', { ...ouro, sombra: false }); C(1, 0.75, 0.28, 0.055, 0.01, '#1d2b4f', { geo: geoFigura('estrela'), deitadoV: true, sombra: false });
+      tubo(S, [[0.78, 0.5, 0.53], [0.84, 0.5, 0.72], [0.95, 0.5, 0.92]], 0.03, '#e6c36a', ouro, 0.018); C(0.78, 0.5, 0.53, 0.08, 0.02, '#e6c36a', ouro);
+      const LT = pts => { const g = new T3.LatheGeometry(pts.map(([r, y]) => new T3.Vector2(r, y)), 20); g.rotateZ(-Math.PI / 2); return g; };   // corpo deitado, bico para +u
+      const chapa = (pts, h) => { const f = new T3.Shape(); pts.forEach(([a, b], i) => i ? f.lineTo(a, b) : f.moveTo(a, b)); f.closePath(); return new T3.ExtrudeGeometry(f, { depth: h, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }); };
+      const p = [S(0, 0, 0, 1, '#fbfbf8', { ...br, geo: LT([[0, -0.82], [0.03, -0.8], [0.075, -0.6], [0.108, -0.35], [0.115, 0], [0.115, 0.4], [0.1, 0.58], [0.07, 0.72], [0.03, 0.81], [0, 0.83]]) }),
+        S(0, 0, 0, 1, '#f08a2c', { ...br, geo: LT([[0.1165, -0.2], [0.1172, -0.1], [0.1172, -0.02], [0.1165, 0.0]]) }), S(0, 0, 0, 1, '#e6c36a', { ...ouro, geo: LT([[0.1165, 0.02], [0.1175, 0.03], [0.1165, 0.045]]) })];
+      [-1, 1].forEach(s => {
+        const asa = chapa([[0.24, 0.05], [-0.2, 0.05], [-0.42, 0.72], [-0.27, 0.72]].map(([a, b]) => [a, b * s]), 0.014); asa.rotateX(Math.PI / 2); p.push(S(0, 0, -0.03, 1, '#eef1f4', { ...br, geo: asa }));
+        const pt = chapa([[-0.29, 0], [-0.4, 0], [-0.47, 0.13], [-0.4, 0.13]], 0.012); p.push(S(0, s * 0.72 - 0.006, -0.04, 1, '#f08a2c', { ...br, geo: pt }));
+        const est = chapa([[-0.6, 0.0], [-0.76, 0.0], [-0.86, 0.27], [-0.77, 0.27]].map(([a, b]) => [a, b * s]), 0.012); est.rotateX(Math.PI / 2); p.push(S(0, 0, 0.3, 1, '#f08a2c', { ...br, geo: est }));
+        p.push(S(-0.42, s * 0.165, 0.06, 1, '#dfe4ea', { ...br, geo: LT([[0.03, -0.17], [0.05, -0.12], [0.062, 0], [0.062, 0.12], [0.05, 0.15], [0.045, 0.13]]) }), S(-0.29, s * 0.165, 0.06, 0.047, '#2b3444', { geo: GEO.esferaLow, sx: 0.2 }), B(-0.5, s * 0.115 - 0.03, 0.05, 0.16, 0.06, 0.02, '#dfe4ea', br));
+        for (let i = 0; i < 6; i++) p.push(S(0.06 + i * 0.075, s * 0.107, 0.04, 0.02, '#2b3a55', { geo: GEO.esferaLow, sy: 0.35, sombra: false, rough: 0.15 }));
+        p.push(S(0.62, s * 0.05, 0.062, 0.042, '#2b3a55', { geo: GEO.esferaLow, sx: 1.25, sy: 0.7, sz: 0.55, rough: 0.12 }));
+      });
+      const deriva = chapa([[-0.52, 0.06], [-0.74, 0.04], [-0.86, 0.32], [-0.74, 0.32]], 0.014); p.push(S(0, -0.007, 0, 1, '#f08a2c', { ...br, geo: deriva }));
+      const jato = new T3.Group(); p[0].parent.add(jato); p.forEach(m => jato.add(m)); jato.position.set(1.0, 1.0, 0.5); jato.rotation.set(0.08, 0, 0.2); jato.scale.setScalar(0.98); fundir(jato);
+    },
     placa({ B, C, S }) {   // placa de honra no pedestal (v2.23: a face dourada agora olha para a frente)
       const ouro = { metal: 0.85, rough: 0.25, emis: 0x6b4a00, emisI: 0.2 };
       C(0.5, 0.5, 0, 0.24, 0.05, '#3e271b'); C(0.5, 0.5, 0.05, 0.04, 0.75, '#5b3a29'); C(0.5, 0.5, 0.42, 0.055, 0.04, '#c9a24a', ouro);

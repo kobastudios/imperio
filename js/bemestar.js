@@ -13,7 +13,7 @@ const BEM_ESTAR = [
   { id: 'verde', icone: '🪴', nome: 'Verde', tipos: ['planta', 'mureta', 'aquario', 'aquarioFundador', 'costela', 'jardim', 'bonsai', 'oliveira'], max: 15 },
   { id: 'lazer', icone: '🎮', nome: 'Lazer', tipos: ['videogame', 'pingpong', 'pebolim', 'dardos', 'sinuca', 'esteira', 'bicicleta', 'setupGamer', 'arcade'], max: 15 },
   { id: 'luz', icone: '💡', nome: 'Boa iluminação', tipos: ['luminaria', 'neon', 'arco', 'lareira', 'divisoria_led', 'divisoria_neon', 'posteJardim'], max: 10 },
-  { id: 'arte', icone: '🖼️', nome: 'Capricho na decoração', tipos: ['tapete', 'estante', 'trofeu', 'placa', 'estatua', 'coroa', 'relogio', 'lousa', 'nichos', 'biombo', 'escultura', 'vitrola', 'piano', 'globo', 'mesaCentro', 'quadroBranco', 'telao', 'divisoria_ripado', 'divisoria_ripado_curta', 'robo', 'mesaMarmore', 'trofeuEstrela'], max: 10 },
+  { id: 'arte', icone: '🖼️', nome: 'Capricho na decoração', tipos: ['tapete', 'estante', 'trofeu', 'placa', 'estatua', 'coroa', 'relogio', 'lousa', 'nichos', 'biombo', 'escultura', 'vitrola', 'piano', 'globo', 'mesaCentro', 'quadroBranco', 'telao', 'divisoria_ripado', 'divisoria_ripado_curta', 'robo', 'mesaMarmore', 'trofeuEstrela', 'notaEmoldurada', 'maqueteCidade', 'mesaPresidente', 'sinoBolsa', 'globoDourado', 'bustoFundador', 'miniaturaJato'], max: 10 },
   { id: 'armario', icone: '🗄️', nome: 'Armários da equipe', tipos: ['armario', 'cabideiro', 'arquivo'], max: 10 },
 ];
 // v1.64 · Pack Decoração: cada item novo cuida de uma necessidade

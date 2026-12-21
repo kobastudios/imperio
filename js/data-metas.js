@@ -106,7 +106,7 @@ const VANTAGENS = {
   33: 'Lucro das unidades regionais +5%', 35: 'Libera abrir no exterior', 38: 'Renda fixa rende +0,2% ao mês',
   41: 'Libera os centros globais', 45: 'Unidades regionais 10% mais baratas', 50: 'Libera os mercados do mundo',
 };
-const MOVEIS_NIVEL = { 10: 'placa', 15: 'estatua', 50: 'coroa' };
+const MOVEIS_NIVEL = { 5: 'notaEmoldurada', 10: 'placa', 15: 'estatua', 20: 'maqueteCidade', 25: 'mesaPresidente', 30: 'sinoBolsa', 35: 'globoDourado', 40: 'bustoFundador', 45: 'miniaturaJato', 50: 'coroa' };
 const FALAS_NIVEL = {
   1: 'Primeiro cliente atendido! Agora você é oficialmente dono(a) do próprio negócio.',
   3: 'A freguesia cresceu e já tem alguém trabalhando com você. Isso já é uma empresa!',
