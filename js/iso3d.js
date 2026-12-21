@@ -3511,9 +3511,16 @@ const Iso3D = (() => {
     saia: compartilhar(new T3.LatheGeometry(perfil([[0, -0.37], [0.25, -0.37], [0.245, -0.34], [0.205, -0.2], [0.17, -0.06], [0.15, 0.02], [0, 0.02]]), 24)),
     camiseta: compartilhar(new T3.LatheGeometry(perfil([[0.16, -0.22], [0.165, -0.1], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.26, 0.52)),
     quadril: compartilhar(new T3.LatheGeometry(perfil([[0, -0.1], [0.1, -0.1], [0.155, -0.06], [0.168, 0.0], [0.162, 0.06], [0.15, 0.09], [0, 0.09]]), 24)),
-    perna: compartilhar(new T3.CapsuleGeometry(0.072, 0.44, 6, 14)),
-    braco: compartilhar(new T3.CapsuleGeometry(0.043, 0.3, 6, 12)),
-    manga: compartilhar(new T3.CapsuleGeometry(0.06, 0.09, 6, 14)),
+    // v2.18: perna afinada (coxa mais cheia, joelho, tornozelo fino) no lugar do cilindro reto; mesma altura de antes
+    perna: compartilhar(new T3.LatheGeometry(perfil([[0, -0.292], [0.05, -0.29], [0.057, -0.27], [0.06, -0.2], [0.063, -0.1], [0.066, -0.02], [0.074, 0.08], [0.083, 0.18], [0.088, 0.25], [0.08, 0.282], [0.045, 0.292], [0, 0.294]]), 16)),
+    // braço afinado até o punho (antes era um palito da mesma grossura)
+    braco: compartilhar(new T3.LatheGeometry(perfil([[0, -0.195], [0.03, -0.19], [0.036, -0.17], [0.038, -0.1], [0.042, -0.02], [0.047, 0.07], [0.05, 0.14], [0.046, 0.18], [0, 0.196]]), 14)),
+    // manga que nasce do ombro: cobre o alto do braço e se abre um pouco na barra (antes era uma cápsula solta, parecia ombreira)
+    manga: compartilhar(new T3.LatheGeometry(perfil([[0.058, -0.085], [0.064, -0.075], [0.066, -0.04], [0.066, 0.01], [0.063, 0.05], [0.052, 0.085], [0.03, 0.105], [0, 0.112]]), 16)),
+    // aba de trás do paletó: contorna o quadril e fica aberta na frente
+    paleto: compartilhar(new T3.LatheGeometry(perfil([[0.182, -0.37], [0.184, -0.33], [0.18, -0.27], [0.172, -0.21], [0.166, -0.15]]), 22, 0.42, Math.PI * 2 - 0.84)),
+    // camisa do terno: só o "V" de cima aparece entre as lapelas (antes a faixa branca ia até a cintura e parecia colete)
+    camisaV: compartilhar(new T3.LatheGeometry(perfil([[0.17, -0.02], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.34, 0.68)),
     gola: compartilhar(new T3.TorusGeometry(0.066, 0.02, 8, 20)),
     cabelo: compartilhar(new T3.SphereGeometry(0.226, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62)),
     esf: compartilhar(new T3.SphereGeometry(1, 14, 10)),
@@ -3531,11 +3538,12 @@ const Iso3D = (() => {
     const sapato = material(o.sapato || '#33302d', { rough: 0.55 }), sola = material('#f2efe9', { rough: 0.7 }), escuro = material('#17120f', { rough: 0.15 });
     const brilho = new T3.MeshBasicMaterial({ color: 0xffffff });
     const pernas = [-1, 1].map(s => {
-      const piv = new T3.Group(); piv.position.set(s * 0.085 * corpo, QUADRIL, 0); g.add(piv);
+      const piv = new T3.Group(); piv.position.set(s * 0.08 * corpo, QUADRIL, 0); g.add(piv);
       const p = malha(GEO_P.perna, calca, piv); p.position.y = -0.33; p.scale.set(Math.min(1.25, corpo), 1, Math.min(1.25, corpo));
-      // tênis: cabedal arredondado + sola clara
-      const pe = malha(GEO_P.esf, sapato, piv); pe.scale.set(0.078, 0.062, 0.13); pe.position.set(0, -0.61, 0.035);
-      const so = malha(GEO.box, sola, piv); so.scale.set(0.15, 0.03, 0.26); so.position.set(0, -0.665, 0.035);
+      // v2.18: barra da calça e tênis com bico para a frente (o pé aparece e a perna "pousa" no chão)
+      if (!vestido) { const barra = malha(GEO.cil, calca, piv); barra.scale.set(0.064 * Math.min(1.25, corpo), 0.035, 0.064 * Math.min(1.25, corpo)); barra.position.y = -0.585; }
+      const pe = malha(GEO_P.esf, sapato, piv); pe.scale.set(0.074, 0.06, 0.14); pe.position.set(0, -0.615, 0.05);
+      const so = malha(geoArredondada(0.15, 0.032, 0.29, 0.014), sola, piv); so.position.set(0, -0.665, 0.05);
       return piv;
     });
     const quadril = malha(GEO_P.quadril, calca, g); quadril.scale.set(corpo, 1, prof); quadril.position.y = QUADRIL;
@@ -3561,10 +3569,18 @@ const Iso3D = (() => {
     if (tipoRoupa === 'social' || tipoRoupa === 'terno') {   // colarinho em V e botões
       const corGola = tipoRoupa === 'terno' ? '#f7f4ee' : (estampa ? '#f7f4ee' : corDe(o.camisa, 0.85));
       if (tipoRoupa === 'terno') {   // camisa branca por baixo do paletó aberto + gravata
-        const cam = malha(GEO_P.camiseta, material('#f7f4ee', fosco), g); cam.scale.set(corpo * 0.97, 1, prof); cam.position.y = TRONCO_Y;
+        // v2.18: paletó de verdade: camisa só no V, lapelas, dois botões e a aba do paletó cobrindo o quadril
+        const cam = malha(GEO_P.camisaV, material('#f7f4ee', fosco), g); cam.scale.set(corpo * 0.99, 1, prof * 1.01); cam.position.y = TRONCO_Y;
         const grav = material(o.gravata || '#b8323f', { rough: 0.5 });
         const n = malha(GEO_P.esf, grav, g); n.scale.set(0.028, 0.026, 0.02); n.position.set(0, 1.215, frente + 0.03);
-        const t = malha(geoArredondada(0.055, 0.26, 0.018), grav, g); t.position.set(0, 1.06, frente + 0.022); t.rotation.x = -0.08;
+        const t = malha(geoArredondada(0.05, 0.22, 0.018), grav, g); t.position.set(0, 1.085, frente + 0.024); t.rotation.x = -0.1;
+        const lapela = material(corDe(o.camisa, 0.82), fosco);
+        [-1, 1].forEach(s => {
+          const l = malha(geoArredondada(0.05, 0.31, 0.016, 0.012), lapela, g);
+          l.position.set(s * 0.046 * corpo, 1.085, frente + 0.016); l.rotation.set(-0.13, 0, -s * 0.23);
+        });
+        [0.885, 0.815].forEach(y => { const b = malha(GEO_P.esf, material('#1c1a1f', { rough: 0.35 }), g, false); b.scale.setScalar(0.013); b.position.set(0, y, frente * 0.93 + 0.008); });
+        const aba = malha(GEO_P.paleto, roupa, g); aba.scale.set(corpo, 1, prof / 0.74 * 0.96); aba.position.y = TRONCO_Y;
       }
       [-1, 1].forEach(s => {
         const c = malha(geoArredondada(0.075, 0.05, 0.016), material(corGola, fosco), g);
@@ -3587,12 +3603,14 @@ const Iso3D = (() => {
       if (o.crachaCor) { const c = malha(GEO.box, material(o.crachaCor), g); c.scale.set(0.05, 0.034, 0.01); c.position.set(0.075 * corpo, 1.09, frente + 0.012); c.rotation.x = -0.12; }
     }
     const bracos = [-1, 1].map(s => {
-      const piv = new T3.Group(); piv.position.set(s * (0.175 * corpo + 0.035), OMBRO, 0); g.add(piv);
-      const manga = malha(GEO_P.manga, regata ? pele : roupa, piv); manga.position.y = -0.07;     // manga curta (regata: ombro de fora)
+      // v2.18: ombro um pouco para dentro (a manga encosta no tronco), braço afinado e mão com palma e polegar
+      const piv = new T3.Group(); piv.position.set(s * (0.165 * corpo + 0.03), OMBRO, 0); g.add(piv);
+      const manga = malha(GEO_P.manga, regata ? pele : roupa, piv); manga.position.y = -0.07; manga.scale.set(Math.min(1.2, corpo), 1, Math.min(1.2, corpo));     // manga curta (regata: ombro de fora)
       const b = malha(GEO_P.braco, mangaLonga ? roupa : pele, piv); b.position.y = -0.25;   // v1.77: terno e moletom têm manga comprida
-      const mao = malha(GEO_P.esf, pele, piv); mao.scale.set(0.05, 0.062, 0.045); mao.position.y = -0.47;
-      const ded = malha(GEO_P.esf, pele, piv); ded.scale.set(0.02, 0.03, 0.02); ded.position.set(-s * 0.035, -0.45, 0.025);   // polegar
-      piv.rotation.z = s * 0.08;
+      if (mangaLonga) { const punho = malha(GEO.cil, material(tipoRoupa === 'terno' ? '#f7f4ee' : corDe(o.camisa, 0.85), fosco), piv); punho.scale.set(0.041, 0.03, 0.041); punho.position.y = -0.425; }
+      const mao = malha(GEO_P.esf, pele, piv); mao.scale.set(0.046, 0.066, 0.038); mao.position.set(0, -0.475, 0.004);
+      const ded = malha(GEO_P.esf, pele, piv); ded.scale.set(0.017, 0.034, 0.018); ded.position.set(-s * 0.036, -0.455, 0.02); ded.rotation.z = s * 0.45;   // polegar
+      piv.rotation.z = s * 0.06;
       return piv;
     });
 
