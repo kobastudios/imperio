@@ -12,6 +12,8 @@
 const EVENTOS_SAZONAIS = [
   {
     id: 'natal2026', tema: 'natal', icone: '🎄', nome: 'Natal do Império', moeda: '🎁', moedaNome: 'presentes',
+    // v2.27: textos de cada evento (antes o Natal estava escrito direto nas telas)
+    curto: 'Natal', art: 'o', missaoDe: 'de Natal', brindeTexto: 'uma Árvore de Natal', resumo: '⛄🎀🎁🛷🦌 Seis enfeites exclusivos', podioTexto: 'troféus que só existem neste Natal', clima: '🛍️ Clima de Natal',
     inicio: Date.UTC(2026, 11, 14, 3), fim: Date.UTC(2026, 11, 27, 3),     // até 26/12, 23h59 (Brasília)
     procura: 0.12,                                                       // clima de Natal: mais gente na rua
     diario: 10, porClientes: 5, tetoClientesDia: 30,                     // 🎁 por dia jogado; 1 🎁 a cada 5 clientes (até 30/dia)
@@ -22,7 +24,7 @@ const EVENTOS_SAZONAIS = [
       { id: 'campanha', icone: '📣', nome: 'Promoção de Natal', desc: 'Lance uma campanha de marketing durante o evento', pts: 20, ok: ev => ev.campanhas >= 1 },
       { id: 'dias3', icone: '📅', nome: 'Visita de fim de ano', desc: 'Jogue em 3 dias diferentes do evento', pts: 30, ok: ev => ev.dias.length >= 3, prog: ev => [ev.dias.length, 3] },
       { id: 'lucro', icone: '💵', nome: 'Décimo terceiro', desc: 'Feche um mês com lucro durante o evento', pts: 30, ok: ev => ev.mesesLucro >= 1 },
-      { id: 'enfeites', icone: '✨', nome: 'Escritório natalino', desc: 'Tenha 3 enfeites de Natal no escritório', pts: 40, ok: ev => enfeitesNoEscritorio() >= 3, prog: () => [enfeitesNoEscritorio(), 3] },
+      { id: 'enfeites', icone: '✨', nome: 'Escritório natalino', desc: 'Tenha 3 enfeites de Natal no escritório', pts: 40, ok: ev => enfeitesNoEscritorio('natal') >= 3, prog: () => [enfeitesNoEscritorio('natal'), 3] },
       { id: 'cli300', icone: '🎅', nome: 'Noite feliz', desc: 'Atenda 300 clientes durante o evento', pts: 60, ok: ev => ev.clientes >= 300, prog: ev => [ev.clientes, 300] },
       { id: 'dias7', icone: '🔥', nome: 'Espírito de Natal', desc: 'Jogue em 7 dias diferentes do evento', pts: 60, ok: ev => ev.dias.length >= 7, prog: ev => [ev.dias.length, 7] },
     ],
@@ -45,6 +47,38 @@ const EVENTOS_SAZONAIS = [
     ],
     maxPontos: 2000,
   },
+  {   // v2.27: começa na hora em que o Natal acaba e vai até o Dia de Reis
+    id: 'anonovo2027', tema: 'anonovo', icone: '🎆', nome: 'Virada do Império', moeda: '🥂', moedaNome: 'brindes',
+    curto: 'Virada', art: 'a', missaoDe: 'da Virada', brindeTexto: 'um Letreiro 2027', resumo: '🍾🕛 Mesa do brinde, Relógio da virada', podioTexto: 'troféus que só existem nesta Virada', clima: '🛍️ Clima de festa',
+    inicio: Date.UTC(2026, 11, 27, 3), fim: Date.UTC(2027, 0, 7, 3),      // de 27/12 até 06/01, 23h59 (Brasília)
+    procura: 0.12, diario: 10, porClientes: 5, tetoClientesDia: 30,
+    brinde: 'painel2027',
+    missoes: [
+      { id: 'painel', icone: '🎆', nome: 'Acenda o letreiro', desc: 'Coloque o Letreiro 2027 no escritório', pts: 20, ok: () => temMovelNoEscritorio('painel2027') },
+      { id: 'cli50', icone: '🤝', nome: 'Últimos pedidos do ano', desc: 'Atenda 50 clientes durante o evento', pts: 30, ok: ev => ev.clientes >= 50, prog: ev => [ev.clientes, 50] },
+      { id: 'campanha', icone: '📣', nome: 'Ano novo, cliente novo', desc: 'Lance uma campanha de marketing durante o evento', pts: 20, ok: ev => ev.campanhas >= 1 },
+      { id: 'virada', icone: '🥂', nome: 'Brinde da virada', desc: 'Jogue no dia 31/12 ou no dia 01/01', pts: 40, ok: ev => ev.dias.includes('2026-12-31') || ev.dias.includes('2027-01-01') },
+      { id: 'dias3', icone: '📅', nome: 'Contagem regressiva', desc: 'Jogue em 3 dias diferentes do evento', pts: 30, ok: ev => ev.dias.length >= 3, prog: ev => [ev.dias.length, 3] },
+      { id: 'lucro', icone: '💵', nome: 'Começar no azul', desc: 'Feche um mês com lucro durante o evento', pts: 30, ok: ev => ev.mesesLucro >= 1 },
+      { id: 'enfeites', icone: '✨', nome: 'Festa completa', desc: 'Tenha os 3 enfeites da Virada no escritório', pts: 40, ok: () => enfeitesNoEscritorio('anonovo') >= 3, prog: () => [enfeitesNoEscritorio('anonovo'), 3] },
+      { id: 'cli300', icone: '🎉', nome: 'Casa cheia', desc: 'Atenda 300 clientes durante o evento', pts: 60, ok: ev => ev.clientes >= 300, prog: ev => [ev.clientes, 300] },
+      { id: 'dias7', icone: '🔥', nome: 'Promessa cumprida', desc: 'Jogue em 7 dias diferentes do evento', pts: 60, ok: ev => ev.dias.length >= 7, prog: ev => [ev.dias.length, 7] },
+    ],
+    trilha: [
+      { pts: 60, icone: '🍾', nome: 'Mesa do brinde', item: 'baldeEspumante', diamantes: 10 },
+      { pts: 200, icone: '🕛', nome: 'Relógio da virada', item: 'relogioVirada', diamantes: 20 },
+      { pts: 300, icone: '🥂', nome: 'Brinde do Império', diamantes: 30, trofeu: 'ev_anonovo2027_brinde' },
+      { pts: 500, icone: '🎆', nome: 'Virada de Ouro', diamantes: 50, trofeu: 'ev_anonovo2027_ouro' },
+    ],
+    podio: [
+      { ate: 1, diamantes: 500, trofeu: 'ev_anonovo2027_campeao', rotulo: '🥇 1º lugar' },
+      { ate: 2, diamantes: 300, trofeu: 'ev_anonovo2027_vice', rotulo: '🥈 2º lugar' },
+      { ate: 3, diamantes: 200, trofeu: 'ev_anonovo2027_terceiro', rotulo: '🥉 3º lugar' },
+      { ate: 10, diamantes: 100, rotulo: 'Top 10' },
+      { ate: 50, diamantes: 40, rotulo: 'Top 50' },
+    ],
+    maxPontos: 2000,
+  },
 ];
 // troféus de evento: contam para o nível de troféus, mas não para a platina (não dá para voltar no tempo)
 const TROFEUS_EVENTO = [
@@ -53,6 +87,11 @@ const TROFEUS_EVENTO = [
   { id: 'ev_natal2026_terceiro', tipo: 'ouro', icone: '🥉', nome: 'Pódio do Natal 2026', desc: 'Terminar em 3º no placar do Natal do Império 2026' },
   { id: 'ev_natal2026_vice', tipo: 'ouro', icone: '🥈', nome: 'Vice do Natal 2026', desc: 'Terminar em 2º no placar do Natal do Império 2026' },
   { id: 'ev_natal2026_campeao', tipo: 'ouro', icone: '🥇', nome: 'Campeão do Natal 2026', desc: 'Terminar em 1º no placar do Natal do Império 2026' },
+  { id: 'ev_anonovo2027_brinde', tipo: 'bronze', icone: '🥂', nome: 'Brinde do Império 2027', desc: 'Juntar 300 🥂 na Virada do Império 2027' },
+  { id: 'ev_anonovo2027_ouro', tipo: 'prata', icone: '🎆', nome: 'Virada de Ouro 2027', desc: 'Juntar 500 🥂 na Virada do Império 2027' },
+  { id: 'ev_anonovo2027_terceiro', tipo: 'ouro', icone: '🥉', nome: 'Pódio da Virada 2027', desc: 'Terminar em 3º no placar da Virada do Império 2027' },
+  { id: 'ev_anonovo2027_vice', tipo: 'ouro', icone: '🥈', nome: 'Vice da Virada 2027', desc: 'Terminar em 2º no placar da Virada do Império 2027' },
+  { id: 'ev_anonovo2027_campeao', tipo: 'ouro', icone: '🥇', nome: 'Campeão da Virada 2027', desc: 'Terminar em 1º no placar da Virada do Império 2027' },
 ];
 
 const agoraEvento = () => Date.now() + (window.__eventoOffset || 0);   // __eventoOffset: só para testes
@@ -61,7 +100,8 @@ const diaEvento = () => { const d = new Date(agoraEvento() - 3 * 3600e3); return
 const multEventoSazonal = () => { const e = eventoAtivo(); return e && emJogo() ? 1 + e.procura : 1; };
 const temItemConta = id => !!(estado && estado.conta && estado.conta.itens.includes(id));
 const temMovelNoEscritorio = tipo => (estado.moveis || []).some(m => m.tipo === tipo);
-const enfeitesNoEscritorio = () => new Set((estado.moveis || []).filter(m => { const d = defMovel(m.tipo); return d && d.evento === 'natal'; }).map(m => m.tipo)).size;
+const rotuloTemaEvento = tema => { const e = EVENTOS_SAZONAIS.find(x => x.tema === tema); return e ? `${e.icone} ${e.curto}` : '🎁 Evento'; };   // etiqueta no catálogo
+const enfeitesNoEscritorio = tema => new Set((estado.moveis || []).filter(m => { const d = defMovel(m.tipo); return d && d.evento === tema; }).map(m => m.tipo)).size;
 
 function estadoEvento(e) {
   const c = estado.conta;
@@ -100,7 +140,7 @@ function conferirTrilha(e, ev) {
     ev.trilha = (e.trilhaAntiga || []).filter(x => ev.premios[x]).length;   // versões antigas do jogo ainda leem este número
     if (p.item) darItemConta(p.item);
     if (p.diamantes) estado.conta.diamantes += p.diamantes;
-    toast(`${p.icone} Prêmio do ${e.nome}: ${p.nome}${p.diamantes ? ` · +${p.diamantes} 💎` : ''}`, e.icone);
+    toast(`${p.icone} Prêmio d${e.art} ${e.nome}: ${p.nome}${p.diamantes ? ` · +${p.diamantes} 💎` : ''}`, e.icone);
     registrar(`${e.icone} Prêmio do evento: ${p.nome}${p.item ? ' (já está no catálogo de móveis)' : ''}${p.diamantes ? `, +${p.diamantes} 💎` : ''}.`);
     if (p.trofeu) darTrofeuEvento(p.trofeu);
   }
@@ -137,7 +177,7 @@ function verificarEvento() {
       let ok = false; try { ok = !!m.ok(ev); } catch (er) {}
       if (!ok) return;
       ev.missoes[m.id] = Date.now();
-      toast(`${m.icone} Missão de Natal: ${m.nome} · +${m.pts} ${e.moeda}`, e.icone);
+      toast(`${m.icone} Missão ${e.missaoDe}: ${m.nome} · +${m.pts} ${e.moeda}`, e.icone);
       ganharPontosEvento(e, ev, m.pts, `missão "${m.nome}"`);
       som('moeda');
     });
@@ -160,19 +200,19 @@ function mostrarChegadaEvento(e, ev) {
   abrirOverlay(`
     <div class="card card-evento card-sazonal">
       <div class="card-emoji evento-emoji">${e.icone}</div>
-      <h2>Chegou o ${e.nome}!</h2>
-      <p>Até <b>${fim}</b>, junte ${e.moeda} ${e.moedaNome} atendendo clientes, voltando todo dia e cumprindo as missões de Natal.</p>
+      <h2>Chegou ${e.art} ${e.nome}!</h2>
+      <p>Até <b>${fim}</b>, junte ${e.moeda} ${e.moedaNome} atendendo clientes, voltando todo dia e cumprindo as missões ${e.missaoDe}.</p>
       <ul class="lista-sazonal">
-        <li>🎄 <b>Presente de boas-vindas:</b> uma Árvore de Natal no catálogo de móveis, que fica com você para sempre</li>
-        <li>⛄🎀🎁🛷🦌 Seis enfeites exclusivos e 💎 barras de ouro pelo caminho</li>
-        <li>🥇🥈🥉 Pódio no placar do evento: até 500 💎 e troféus que só existem neste Natal</li>
-        <li>🛍️ Clima de Natal: +${Math.round(e.procura * 100)}% de clientes durante o evento</li>
+        <li>${e.icone} <b>Presente de boas-vindas:</b> ${e.brindeTexto} no catálogo de móveis, que fica com você para sempre</li>
+        <li>${e.resumo} e 💎 barras de ouro pelo caminho</li>
+        <li>🥇🥈🥉 Pódio no placar do evento: até 500 💎 e ${e.podioTexto}</li>
+        <li>${e.clima}: +${Math.round(e.procura * 100)}% de clientes durante o evento</li>
       </ul>
       <p class="sub-card">Quem começou agora tem a mesma chance: os ${e.moedaNome} de cada dia têm limite e as missões valem para todo mundo.</p>
       <div class="acoes"><button class="btn" id="sz-depois">Depois</button><button class="btn btn-primario" id="sz-ver">Ver o evento</button></div>
     </div>`);
   som('festa'); if (typeof confete === 'function') confete(90, 2200);
-  registrar(`${e.icone} Começou o ${e.nome}! Ganhou uma Árvore de Natal.`);
+  registrar(`${e.icone} Começou ${e.art} ${e.nome}! Ganhou ${e.brindeTexto}.`);
   $('sz-depois').onclick = () => { fecharOverlay(); render(); };
   $('sz-ver').onclick = () => abrirEvento();
 }
@@ -228,13 +268,13 @@ function mostrarPremioPodio(e, pos, p) {
   abrirOverlay(`
     <div class="card card-evento card-sazonal ${pos <= 3 ? 'sz-podio-' + pos : ''}">
       <div class="card-emoji evento-emoji">${medalha}</div>
-      <h2>${pos <= 3 ? `${pos}º lugar no ${e.nome}!` : `${p.rotulo} no ${e.nome}!`}</h2>
+      <h2>${pos <= 3 ? `${pos}º lugar n${e.art} ${e.nome}!` : `${p.rotulo} n${e.art} ${e.nome}!`}</h2>
       <p>Você terminou o evento em <b>${pos}º</b> no placar.</p>
       <p class="bd-valor">+<strong class="ok">${p.diamantes} 💎</strong></p>
       <div class="acoes"><button class="btn btn-primario" id="sz-ok">Receber</button></div>
     </div>`);
   som('festa'); if (typeof confete === 'function') confete(pos <= 3 ? 160 : 80, 2500);
-  registrar(`${medalha} ${pos}º lugar no ${e.nome}: +${p.diamantes} 💎.`);
+  registrar(`${medalha} ${pos}º lugar n${e.art} ${e.nome}: +${p.diamantes} 💎.`);
   $('sz-ok').onclick = () => { fecharOverlay(); render(); };
 }
 
@@ -267,8 +307,8 @@ function abrirEvento() {
       <span class="szp-nome">${p.nome}</span>
       <span class="szp-extras">${p.item ? '<b class="szp-trofeu">móvel</b>' : ''}${p.diamantes ? `<b class="szp-ouro">+${p.diamantes} ${icE('💎')}</b>` : ''}${p.trofeu ? `<b class="szp-trofeu">${icE('🏆')} troféu</b>` : ''}</span>
       ${ev.premios[p.pts] ? `<span class="szp-ok">${icE('✅')} ganho</span>` : ''}</div>`).join('');
-    corpo = `<h4>🎯 Missões de Natal</h4><div class="sz-missoes">${missoes}</div>
-      <h4>🎁 Prêmios pelo caminho</h4><div class="sz-trilha">${trilha}</div>
+    corpo = `<h4>🎯 Missões ${e.missaoDe}</h4><div class="sz-missoes">${missoes}</div>
+      <h4>${e.moeda} Prêmios pelo caminho</h4><div class="sz-trilha">${trilha}</div>
       <p class="sub-card">Todo dia: +${e.diario} ${e.moeda} por entrar e +1 ${e.moeda} a cada ${e.porClientes} clientes (até ${e.tetoClientesDia} por dia; hoje ${ev.cliHoje}/${e.tetoClientesDia}).</p>`;
   } else {
     const podio = e.podio.map(p => `<span>${p.rotulo}: <b>${p.diamantes} 💎</b>${p.trofeu ? ' + troféu' : ''}</span>`).join('');

@@ -1207,6 +1207,12 @@ const Iso3D = (() => {
     for (let i = 0; i < n; i++) idx.push(4 * n + i, 4 * n + (i + 1) % n, 5 * n);
     const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(new Float32Array(pos.length / 3 * 2), 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
   }
+  // v2.27: toalha de mesa redonda que cai até perto do chão, com pregas
+  function toalhaGeo() {
+    const g = new T3.LatheGeometry([[0.385, 0.04], [0.36, 0.4], [0.345, 0.7], [0.34, 0.73], [0.32, 0.74], [0, 0.74]].map(([r, y]) => new T3.Vector2(r, y)), 60), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = 1 + 0.055 * Math.cos(Math.atan2(z, x) * 12) * Math.max(0, (0.7 - p.getY(i)) / 0.7); p.setX(i, x * k); p.setZ(i, z * k); }
+    g.computeVertexNormals(); return g;
+  }
   // almofada quadrada estufada: esfera "puxada" para os cantos
   function almofadaGeo() {
     const g = new T3.SphereGeometry(1, 28, 14), p = g.attributes.position;
@@ -2921,6 +2927,63 @@ const Iso3D = (() => {
         S(0.5, v + l * 0.066, z0 - 0.19, 0.028, '#f2b92e', { geo: GEO.esferaLow, rough: 0.5 });
       });
       acender(luzes, 0xffdf80, 1.3);
+    },
+    // ---------- v2.27 · Virada do Império (exclusivos do Ano-Novo) ----------
+    painel2027({ B, S }) {   // letreiro de festa: 2027 em dourado, com lâmpadas nos números
+      B(0.08, 0.26, 0, 1.84, 0.48, 0.1, '#1d2b4f', { rough: 0.6 }); B(0.08, 0.26, 0.1, 1.84, 0.48, 0.025, '#e6c36a', { metal: 0.8, rough: 0.3 });
+      const ouro = { metal: 0.75, rough: 0.28 }, luzes = [], z0 = 0.2, dois = [[0, 0.66], [0.05, 0.83], [0.17, 0.9], [0.29, 0.83], [0.33, 0.66], [0.25, 0.46], [0.1, 0.24], [0, 0.03]], arco = [];
+      for (let i = 0; i <= 14; i++) { const a = i / 14 * Math.PI * 2; arco.push([0.165 + Math.sin(a) * 0.165, 0.465 + Math.cos(a) * 0.435]); }
+      const num = { 2: [dois, [[0, 0.03], [0.17, 0.03], [0.34, 0.03]]], 0: [arco], 7: [[[0, 0.88], [0.17, 0.88], [0.34, 0.88]], [[0.34, 0.88], [0.25, 0.6], [0.16, 0.3], [0.1, 0.03]]] };
+      [2, 0, 2, 7].forEach((n, i) => num[n].forEach(tr => {
+        const u0 = 0.2 + i * 0.425, pts = tr.map(([u, z]) => [u0 + u, 0.5, z0 + z]);
+        tubo(S, pts, 0.052, '#e8b84a', ouro, 0.052, 3 * (pts.length - 1));
+        [pts[0], pts[pts.length - 1]].forEach(([u, v, z]) => S(u, v, z, 0.052, '#e8b84a', { ...ouro, geo: GEO.esferaLow }));
+        const curva = new T3.CatmullRomCurve3(pts.map(([u, v, z]) => new T3.Vector3(u, z, v))), q = Math.max(3, Math.round(curva.getLength() / 0.115));
+        for (let k = 0; k <= q; k++) { const p = curva.getPointAt(k / q); [0.05, -0.05].forEach(d => luzes.push(S(p.x, 0.5 + d, p.y, 0.021, '#fff6d8', { geo: GEO.tacha, sombra: false }))); }
+      }));
+      acender(luzes, 0xffe9a8, 1.4);
+      [[0.13, 0.62, 0.05], [1.87, 0.38, 0.05]].forEach(([u, v, r]) => S(u, v, 0.17, r, '#c77dff', { geo: GEO.esferaMed, rough: 0.3 })); S(1.83, 0.62, 0.165, 0.04, '#4cc9f0', { geo: GEO.esferaMed, rough: 0.3 }); S(0.2, 0.36, 0.16, 0.035, '#e63946', { geo: GEO.esferaMed, rough: 0.3 });
+    },
+    baldeEspumante({ C, S }) {   // mesinha com toalha, balde de gelo com espumante e taças servidas
+      S(0.5, 0.5, 0, 1, '#f7f3ea', { rough: 0.95, geo: toalhaGeo() });
+      S(0.5, 0.5, 0.735, 1, '#e6c36a', { geo: aroDeitado(0.335, 0.012, 5, 28), metal: 0.8, rough: 0.3 });
+      const prata = { metal: 0.85, rough: 0.22 }, u = 0.42, v = 0.42;
+      S(u, v, 0.74, 1, '#cfd6de', { ...prata, geo: new T3.LatheGeometry([[0, 0], [0.1, 0], [0.12, 0.03], [0.155, 0.24], [0.17, 0.25], [0.17, 0.265], [0.14, 0.255], [0.13, 0.2], [0, 0.19]].map(([r, y]) => new T3.Vector2(r, y)), 22) });
+      [-1, 1].forEach(s => { const a = S(u + s * 0.165, v, 0.92, 0.2, '#cfd6de', { ...prata, geo: GEO.anelLuz }); a.scale.set(0.16, 0.2, 0.3); });
+      for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.05 + (i % 3) * 0.028; S(u + Math.cos(a) * r, v + Math.sin(a) * r, 0.965 + (i % 2) * 0.012, 0.03, '#dff3fb', { geo: GEO.box, sx: 1.3, sy: 1.3, sz: 1.3, rough: 0.15 }).rotation.set(i, i * 2, i * 3); }
+      const g = S(u + 0.01, v, 0.86, 1, '#1f5138', { rough: 0.2, metal: 0.2, geo: new T3.LatheGeometry([[0, 0], [0.058, 0], [0.06, 0.2], [0.05, 0.27], [0.024, 0.34], [0.022, 0.4], [0, 0.4]].map(([r, y]) => new T3.Vector2(r, y)), 16) });
+      const f = S(u + 0.01, v, 0.86, 1, '#e6c36a', { metal: 0.8, rough: 0.35, geo: new T3.LatheGeometry([[0.03, 0.315], [0.029, 0.34], [0.028, 0.44], [0.036, 0.45], [0.034, 0.485], [0, 0.495]].map(([r, y]) => new T3.Vector2(r, y)), 14) });
+      const r = S(u + 0.01, v, 0.86, 1, '#f4ead0', { rough: 0.7, geo: new T3.CylinderGeometry(0.0615, 0.0605, 0.09, 16, 1, true).translate(0, 0.17, 0) });
+      [g, f, r].forEach(m => { m.rotation.z = -0.2; m.rotation.x = 0.12; });
+      const vinho = [];
+      [[0.68, 0.6], [0.55, 0.72]].forEach(([a, b]) => {
+        C(a, b, 0.74, 0.042, 0.008, '#e8eef2', { rough: 0.15 }); C(a, b, 0.745, 0.007, 0.11, '#e8eef2', { rough: 0.15 });
+        vinho.push(S(a, b, 0.85, 1, '#ffd768', { rough: 0.15, geo: new T3.LatheGeometry([[0, 0], [0.018, 0.01], [0.031, 0.06], [0.032, 0.11], [0, 0.112]].map(([x, y]) => new T3.Vector2(x, y)), 12) }));
+        S(a, b, 0.85, 1, '#f4f8fa', { rough: 0.15, geo: new T3.LatheGeometry([[0.0325, 0.1], [0.034, 0.15], [0.03, 0.15], [0.0315, 0.1]].map(([x, y]) => new T3.Vector2(x, y)), 12) });
+      });
+      acender(vinho, 0xffb52e, 0.35);
+    },
+    relogioVirada({ B, C, S }) {   // relógio de praça marcando os últimos instantes do ano, com estouro de fogos atrás
+      const ouro = { metal: 0.8, rough: 0.28 }, az = { rough: 0.45 }, z0 = 1.02;
+      B(0.24, 0.3, 0, 0.52, 0.4, 0.08, '#16213f', az); B(0.29, 0.34, 0.08, 0.42, 0.32, 0.07, '#e6c36a', ouro);
+      S(0.5, 0.5, 0.15, 1, '#1d2b4f', { ...az, geo: new T3.LatheGeometry([[0.13, 0], [0.1, 0.05], [0.055, 0.12], [0.048, 0.4], [0.075, 0.5], [0.1, 0.55], [0, 0.55]].map(([r, y]) => new T3.Vector2(r, y)), 18) });
+      S(0.5, 0.5, 0.42, 1, '#e6c36a', { geo: aroDeitado(0.056, 0.014, 6, 18), ...ouro });
+      C(0.5, 0.5, z0, 0.31, 0.14, '#1d2b4f', { ...az, deitadoV: true });
+      const cores = ['#ffd54a', '#ff6b8b', '#4cc9f0', '#c77dff'], pontas = [[], [], [], []];
+      [1, -1].forEach(l => {
+        S(0.5, 0.5 + l * 0.07, z0, 1, '#e6c36a', { geo: new T3.TorusGeometry(0.3, 0.026, 8, 36), ...ouro });
+        C(0.5, 0.5 + l * 0.068, z0, 0.285, 0.012, '#fbf6e8', { rough: 0.6, deitadoV: true });
+        for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2, g = i % 3 === 0; const m = B(0.5 + Math.sin(a) * 0.235 - 0.009, 0.5 + l * 0.078 - 0.004, z0 + Math.cos(a) * 0.235 - (g ? 0.03 : 0.016), 0.018, 0.008, g ? 0.06 : 0.032, g ? '#c9922a' : '#1d2b4f', az); m.rotation.z = -a; }
+        [[0, 0.13, 0.024], [-0.1, 0.19, 0.017]].forEach(([a, c, e]) => { const k = l * a, m = B(0.5 + Math.sin(k) * c / 2 - e / 2, 0.5 + l * 0.084 - 0.004, z0 + Math.cos(k) * c / 2 - c / 2, e, 0.008, c, '#1d2b4f', az); m.rotation.z = -k; });   // quase meia-noite, dos dois lados
+        S(0.5, 0.5 + l * 0.088, z0, 0.024, '#e6c36a', { geo: GEO.esferaLow, ...ouro });
+      });
+      for (let i = 0; i < 16; i++) {   // fogos em volta do mostrador
+        const a = i / 16 * Math.PI * 2 + 0.2; if (Math.cos(a) < -0.55) continue;
+        const d = i % 2 ? 0.45 : 0.4, p = r => [0.5 + Math.sin(a) * r, 0.5, z0 + Math.cos(a) * r];
+        tubo(S, [p(0.335), p((d + 0.335) / 2), p(d)], 0.009, '#e6c36a', ouro, 0.004, 2);
+        const [u, v, z] = p(d + 0.015); pontas[i % 4].push(C(u, v, z, i % 2 ? 0.052 : 0.04, 0.025, cores[i % 4], { geo: geoFigura('estrela'), deitadoV: true, sombra: false }));
+      }
+      pontas.forEach((l, i) => acender(l, new T3.Color(cores[i]).getHex(), 0.55));
     },
     trenoNoel({ B, C, S }) {   // v2.26: trenó vermelho com lâminas douradas e saco de presentes
       const ouro = { metal: 0.8, rough: 0.3 }, verm = { rough: 0.45 };

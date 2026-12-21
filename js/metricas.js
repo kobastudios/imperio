@@ -18,7 +18,12 @@ let plataforma = sessionStorage.getItem('mt_plat') || '';
 let dados = null;
 
 // v2.17: evento sazonal acompanhado no painel (troque a cada evento novo)
-const EVENTO_ATUAL = { id: 'natal2026', nome: 'Natal do Império', fim: '26/12', moeda: '🎁', marcos: [[300, '🦌 Rena de luz'], [500, '🎅 Noel dos Negócios']] };
+// v2.27: o painel troca de evento sozinho na data de início
+const EVENTOS_PAINEL = [
+  { id: 'natal2026', icone: '🎄', inicio: 0, nome: 'Natal do Império', fim: '26/12', moeda: '🎁', marcos: [[300, '🦌 Rena de luz'], [500, '🎅 Noel dos Negócios']] },
+  { id: 'anonovo2027', icone: '🎆', inicio: Date.UTC(2026, 11, 27, 3), nome: 'Virada do Império', fim: '06/01', moeda: '🥂', marcos: [[60, '🍾 Mesa do brinde'], [200, '🕛 Relógio da virada'], [500, '🎆 Virada de Ouro']] },
+];
+const EVENTO_ATUAL = EVENTOS_PAINEL.filter(e => Date.now() >= e.inicio).pop();
 const PASSOS = ['notebook', 'celular', 'reforma', 'movel', 'empresa', 'abertura', 'tempo', 'camera', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
 const NOMES_PASSO = { camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', movel: '🛋️ Equipamento', empresa: '📝 Nome e CNPJ', abertura: '🚀 Inauguração', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
 // metas do lançamento em degraus (a última de cada lista é a meta final)
@@ -513,7 +518,7 @@ function desenharContas(D) {
 }
 function desenharEvento(D) {
   const el = $m('mt-evento'), E = EVENTO_ATUAL;
-  $m('mt-evento-titulo').textContent = `🎄 ${E.nome}`;
+  $m('mt-evento-titulo').textContent = `${E.icone} ${E.nome}`;
   if (!D.natal) { el.innerHTML = vazio('Não deu para ler o placar do evento agora.'); return; }
   const n = D.natal.length;
   if (!n) { el.innerHTML = vazio('Ninguém no placar ainda.'); return; }

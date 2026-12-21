@@ -250,7 +250,10 @@ service cloud.firestore {
     // ---------- v1.74: eventos sazonais (Natal, Páscoa...) ----------
     // cada evento só aceita pontos enquanto está no ar (pelo relógio do servidor). Para um evento novo, acrescente uma linha aqui.
     function eventoNoAr(evento) {
-      return (evento == 'natal2026' && request.time < timestamp.date(2026, 12, 27) + duration.value(3, 'h'));
+      return (evento == 'natal2026' && request.time < timestamp.date(2026, 12, 27) + duration.value(3, 'h'))
+        // v2.27: Virada (27/12 a 06/01) e Lançamento (15/01 a 31/01), já deixados prontos
+        || (evento == 'anonovo2027' && request.time >= timestamp.date(2026, 12, 27) + duration.value(3, 'h') && request.time < timestamp.date(2027, 1, 7) + duration.value(3, 'h'))
+        || (evento == 'lancamento2027' && request.time >= timestamp.date(2027, 1, 15) + duration.value(3, 'h') && request.time < timestamp.date(2027, 2, 1) + duration.value(3, 'h'));
     }
     // v2.16: o "atualizado" do ranking e do placar tem que ser a hora do servidor (o jogo pede assim desde a v2.16);
     // aceita 5 minutos de folga para versões antigas do jogo, que ainda mandam a hora do aparelho

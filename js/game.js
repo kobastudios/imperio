@@ -205,7 +205,7 @@ function renderBarra() {
     <button class="ferramenta ${destaqueMkt ? 'destaque' : ''}" id="b-marketing" ${eqOk ? '' : 'disabled title="Abra o CNPJ primeiro"'}><span>📣</span>Marketing${nMkt ? `<em>${nMkt} no ar</em>` : ''}</button>
     <button class="ferramenta ${destaqueExp ? 'destaque' : ''}" id="b-expansao" ${n.aberto ? '' : 'disabled title="Inaugure o negócio primeiro"'}><span>🏙️</span>Expansão${estado.filiais.length ? `<em>${estado.filiais.length} filial(is)</em>` : ''}</button>
     ${temVantagem(8) || franquiasLiberadas() ? `<button class="ferramenta" id="b-imperio"><span>🌎</span>Império${unidadesRegionais() ? `<em>${unidadesRegionais()} un.</em>` : ''}</button>` : ''}
-    ${typeof eventoAtivo === 'function' && eventoAtivo() && estado.negocio.aberto ? `<button class="ferramenta ferramenta-evento" id="b-evento"><span>${eventoAtivo().icone}</span>Natal<em>${eventoAtivo().moeda} ${estado.conta && estado.conta.eventos && estado.conta.eventos[eventoAtivo().id] ? estado.conta.eventos[eventoAtivo().id].pts : 0}</em></button>` : ''}
+    ${typeof eventoAtivo === 'function' && eventoAtivo() && estado.negocio.aberto ? `<button class="ferramenta ferramenta-evento" id="b-evento"><span>${eventoAtivo().icone}</span>${eventoAtivo().curto}<em>${eventoAtivo().moeda} ${estado.conta && estado.conta.eventos && estado.conta.eventos[eventoAtivo().id] ? estado.conta.eventos[eventoAtivo().id].pts : 0}</em></button>` : ''}
     ${estado.rivais && estado.rivais.lista.length ? `<button class="ferramenta" id="b-rivais"><span>🥊</span>Rivais${rivaisAtivos().length ? `<em>${rivaisAtivos().length} na briga</em>` : ''}</button>` : ''}
     ${n.aberto && typeof turboDisponivel === 'function' && turboDisponivel() ? `<button class="ferramenta ${turboAtivo() ? 'ativa ferramenta-turbo' : ''}" id="b-turbo"><span>🚀</span>2x vendas<em>${turboAtivo() ? relogioTurbo() : '📺'}</em></button>` : ''}
     <button class="ferramenta ${!ativo && !estado.metas.zerou ? 'destaque' : ''}" id="b-metas"><span>🏆</span>Metas<em>nível ${estado.metas.nivel}</em></button>`;
@@ -373,7 +373,7 @@ function abrirOverlay(html, classe = '') {
   const chaveAntes = chaveJanela(antes), rol = rolagensDe(antes);
   ui.overlay.className = 'overlay ' + classe;
   ui.overlay.innerHTML = html;
-  ui.tooltip.classList.add('oculto');
+  ui.tooltip.classList.add('oculto'); ui.menuMovel.classList.add('oculto');   // v2.27: menu de móvel ou da porta não fica por cima da janela
   const janela = ui.overlay.firstElementChild, chave = chaveJanela(janela);
   const mesma = !!antes && chave === chaveAntes;
   if (mesma) ui.overlay.classList.add('sem-anim');
