@@ -3503,10 +3503,33 @@ const Iso3D = (() => {
   const perfil = pts => pts.map(([r, y]) => new T3.Vector2(r, y));
   // tronco: cintura, peito e ombros arredondados (gira em volta do eixo vertical)
   const PERFIL_TRONCO = perfil([[0, -0.25], [0.148, -0.25], [0.158, -0.2], [0.162, -0.1], [0.17, 0.02], [0.182, 0.13], [0.18, 0.2], [0.162, 0.26], [0.12, 0.305], [0.06, 0.322], [0, 0.325]]);
+  // v2.19: tira de roupa que acompanha a curva do tronco (alça, cordão, lapela, gravata, toalha). Peças retas ficavam
+  // descoladas do corpo quando vistas de lado. pts: [altura, ângulo inicial, ângulo final] de cima para baixo ou ao contrário.
+  const raioTronco = y => {
+    for (let i = 1; i < PERFIL_TRONCO.length; i++) { const a = PERFIL_TRONCO[i - 1], b = PERFIL_TRONCO[i]; if (y <= b.y && b.y > a.y) return a.x + (b.x - a.x) * Math.max(0, (y - a.y) / (b.y - a.y)); }
+    return 0;
+  };
+  const GEO_TIRA = new Map();
+  function tiraCorpo(pts, folga = 0.008, cols = 4) {
+    const chave = JSON.stringify([pts, folga, cols]);
+    if (GEO_TIRA.has(chave)) return GEO_TIRA.get(chave);
+    const ord = [...pts].sort((a, b) => a[0] - b[0]), linhas = [], pos = [], uv = [], idx = [];
+    ord.forEach((p, i) => {
+      if (i) { const q = ord[i - 1], n = Math.max(1, Math.ceil((p[0] - q[0]) / 0.04)); for (let k = 1; k < n; k++) linhas.push(p.map((v, j) => q[j] + (v - q[j]) * k / n)); }
+      linhas.push(p);
+    });
+    linhas.forEach(([y, f0, f1], l) => { for (let c = 0; c <= cols; c++) { const f = f0 + (f1 - f0) * c / cols, r = raioTronco(y) + folga; pos.push(Math.sin(f) * r, y, Math.cos(f) * r); uv.push(c / cols, l / (linhas.length - 1)); } });
+    for (let l = 0; l < linhas.length - 1; l++) for (let c = 0; c < cols; c++) { const a = l * (cols + 1) + c, b = a + cols + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); }
+    const geo = new T3.BufferGeometry();
+    geo.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    GEO_TIRA.set(chave, compartilhar(geo));
+    return geo;
+  }
   const GEO_P = {
     tronco: compartilhar(new T3.LatheGeometry(PERFIL_TRONCO, 28)),
-    // avental: a mesma forma, só a parte da frente, um pouco maior e descendo até as coxas
-    avental: compartilhar(new T3.LatheGeometry(perfil([[0.168, -0.46], [0.175, -0.3], [0.17, -0.2], [0.174, -0.1], [0.181, 0.02], [0.192, 0.13], [0.19, 0.19]]), 14, -0.95, 1.9)),
+    // v2.19: avental em duas partes: a de baixo gira na cintura para acompanhar a perna e deitar no colo de quem senta
+    aventalPeito: compartilhar(new T3.LatheGeometry(perfil([[0.172, -0.24], [0.17, -0.2], [0.174, -0.1], [0.181, 0.02], [0.192, 0.13], [0.19, 0.19]]), 14, -0.95, 1.9)),
+    aventalSaia: compartilhar(new T3.LatheGeometry(perfil([[0.17, -0.46], [0.177, -0.3], [0.172, -0.2], [0.175, -0.125]]), 14, -0.95, 1.9)),
     // perfil de baixo para cima (como o tronco): de cima para baixo as faces ficavam do avesso e a saia "sumia" de um lado
     saia: compartilhar(new T3.LatheGeometry(perfil([[0, -0.37], [0.25, -0.37], [0.245, -0.34], [0.205, -0.2], [0.17, -0.06], [0.15, 0.02], [0, 0.02]]), 24)),
     camiseta: compartilhar(new T3.LatheGeometry(perfil([[0.16, -0.22], [0.165, -0.1], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.26, 0.52)),
@@ -3519,8 +3542,6 @@ const Iso3D = (() => {
     manga: compartilhar(new T3.LatheGeometry(perfil([[0.058, -0.085], [0.064, -0.075], [0.066, -0.04], [0.066, 0.01], [0.063, 0.05], [0.052, 0.085], [0.03, 0.105], [0, 0.112]]), 16)),
     // aba de trás do paletó: contorna o quadril e fica aberta na frente
     paleto: compartilhar(new T3.LatheGeometry(perfil([[0.182, -0.37], [0.184, -0.33], [0.18, -0.27], [0.172, -0.21], [0.166, -0.15]]), 22, 0.42, Math.PI * 2 - 0.84)),
-    // camisa do terno: só o "V" de cima aparece entre as lapelas (antes a faixa branca ia até a cintura e parecia colete)
-    camisaV: compartilhar(new T3.LatheGeometry(perfil([[0.17, -0.02], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.34, 0.68)),
     gola: compartilhar(new T3.TorusGeometry(0.066, 0.02, 8, 20)),
     cabelo: compartilhar(new T3.SphereGeometry(0.226, 26, 16, 0, Math.PI * 2, 0, Math.PI * 0.62)),
     esf: compartilhar(new T3.SphereGeometry(1, 14, 10)),
@@ -3547,9 +3568,10 @@ const Iso3D = (() => {
       return piv;
     });
     const quadril = malha(GEO_P.quadril, calca, g); quadril.scale.set(corpo, 1, prof); quadril.position.y = QUADRIL;
+    let saia = null;
     if (vestido) {   // saia rodada na cor da roupa, do quadril até o joelho
       quadril.visible = false;
-      const saia = malha(GEO_P.saia, roupa, g); saia.scale.set(corpo, 1, prof / 0.74 * 0.9); saia.position.y = 0.78;
+      saia = malha(GEO_P.saia, roupa, g); saia.scale.set(corpo, 1, prof / 0.74 * 0.9); saia.position.y = 0.78;
     }
     const tronco = malha(GEO_P.tronco, roupa, g); tronco.scale.set(corpo, 1, prof); tronco.position.y = TRONCO_Y;
     const cinto = vestido ? null : malha(GEO.cil, material('#2b2522', { rough: 0.5 }), g); if (cinto) { cinto.scale.set(0.16 * corpo, 0.035, 0.16 * prof); cinto.position.y = 0.72; }
@@ -3566,21 +3588,23 @@ const Iso3D = (() => {
     }
     // v1.77: peças de cada tipo de roupa do personagem
     const corDe = (c, k) => '#' + new T3.Color(c).multiplyScalar(k).getHexString();
+    const tira = (pts, mat, folga, cols) => { const m = malha(tiraCorpo(pts, folga, cols), mat, g, false); m.scale.set(corpo, 1, prof); m.position.y = TRONCO_Y; return m; };
+    const lado = (s, pts) => pts.map(([y, a, b]) => s > 0 ? [y, a, b] : [y, -b, -a]);   // espelha a tira para o outro lado
+    const peito = (y, folga = 0) => (raioTronco(y - TRONCO_Y) + folga) * prof;   // onde fica a frente do corpo nessa altura
     if (tipoRoupa === 'social' || tipoRoupa === 'terno') {   // colarinho em V e botões
       const corGola = tipoRoupa === 'terno' ? '#f7f4ee' : (estampa ? '#f7f4ee' : corDe(o.camisa, 0.85));
       if (tipoRoupa === 'terno') {   // camisa branca por baixo do paletó aberto + gravata
         // v2.18: paletó de verdade: camisa só no V, lapelas, dois botões e a aba do paletó cobrindo o quadril
-        const cam = malha(GEO_P.camisaV, material('#f7f4ee', fosco), g); cam.scale.set(corpo * 0.99, 1, prof * 1.01); cam.position.y = TRONCO_Y;
+        tira([[0.3, -0.42, 0.42], [0.15, -0.28, 0.28], [0, -0.08, 0.08], [-0.03, -0.01, 0.01]], material('#f7f4ee', fosco), 0.005, 8);
         const grav = material(o.gravata || '#b8323f', { rough: 0.5 });
-        const n = malha(GEO_P.esf, grav, g); n.scale.set(0.028, 0.026, 0.02); n.position.set(0, 1.215, frente + 0.03);
-        const t = malha(geoArredondada(0.05, 0.22, 0.018), grav, g); t.position.set(0, 1.085, frente + 0.024); t.rotation.x = -0.1;
+        const n = malha(GEO_P.esf, grav, g); n.scale.set(0.026, 0.024, 0.018); n.position.set(0, 1.205, peito(1.205, 0.014));
+        tira([[0.26, -0.08, 0.08], [0.05, -0.16, 0.16], [0, -0.01, 0.01]], grav, 0.012);
         const lapela = material(corDe(o.camisa, 0.82), fosco);
         [-1, 1].forEach(s => {
-          const l = malha(geoArredondada(0.05, 0.31, 0.016, 0.012), lapela, g);
-          l.position.set(s * 0.046 * corpo, 1.085, frente + 0.016); l.rotation.set(-0.13, 0, -s * 0.23);
+          tira(lado(s, [[0.295, 0.36, 0.75], [0.15, 0.22, 0.58], [0.02, 0.07, 0.3], [-0.05, 0, 0.03]]), lapela, 0.014);
         });
-        [0.885, 0.815].forEach(y => { const b = malha(GEO_P.esf, material('#1c1a1f', { rough: 0.35 }), g, false); b.scale.setScalar(0.013); b.position.set(0, y, frente * 0.93 + 0.008); });
-        const aba = malha(GEO_P.paleto, roupa, g); aba.scale.set(corpo, 1, prof / 0.74 * 0.96); aba.position.y = TRONCO_Y;
+        [0.885, 0.815].forEach(y => { const b = malha(GEO_P.esf, material('#1c1a1f', { rough: 0.35 }), g, false); b.scale.setScalar(0.013); b.position.set(0, y, peito(y, 0.004)); });
+        const aba = malha(GEO_P.paleto, roupa, g); aba.scale.set(corpo * 0.97, 1, prof * 1.02); aba.position.y = TRONCO_Y;
       }
       [-1, 1].forEach(s => {
         const c = malha(geoArredondada(0.075, 0.05, 0.016), material(corGola, fosco), g);
@@ -3591,15 +3615,25 @@ const Iso3D = (() => {
       }
     }
     if (tipoRoupa === 'moletom') {   // capuz caído nas costas, bolso canguru e cordões
-      const capuz = malha(GEO_P.cabelo, roupa, g); capuz.scale.set(0.78 * corpo, 0.55, 0.62); capuz.rotation.x = 2.2; capuz.position.set(0, 1.26, -0.1 * prof - 0.03);
+      const capuz = malha(GEO_P.esf, roupa, g); capuz.scale.set(0.135 * corpo, 0.075, 0.085); capuz.rotation.x = -0.35; capuz.position.set(0, 1.225, -0.1 * prof - 0.02);   // v2.19: volume cheio (antes sobrava um vão atrás do pescoço)
       const bolso = malha(geoArredondada(0.2, 0.1, 0.02), estampa ? material(corDe(o.camisa, 1), fosco) : material(corDe(o.camisa, 0.88), fosco), g); bolso.scale.x = corpo; bolso.position.set(0, 0.8, frente - 0.004);
       [-1, 1].forEach(s => { const c = malha(GEO.cil, material('#f2efe9', fosco), g, false); c.scale.set(0.007, 0.07, 0.007); c.position.set(s * 0.03, 1.17, frente + 0.012); });
     }
+    let saiaAv = null;
     if (o.avental) {
+      saiaAv = new T3.Group(); saiaAv.position.set(0, 0.77, 0.1); g.add(saiaAv);
       const corAv = typeof o.avental === 'string' ? o.avental : '#fbfbf7';   // v1.49: avental na cor do uniforme do ramo
       const branco = material(corAv, fosco);
-      const av = malha(GEO_P.avental, branco, g); av.scale.set(corpo, 1, prof); av.position.y = TRONCO_Y;
-      const bolso = malha(GEO.box, material('#' + new T3.Color(corAv).multiplyScalar(0.9).getHexString(), fosco), g); bolso.scale.set(0.16 * corpo, 0.07, 0.01); bolso.position.set(0, 0.62, 0.172 * prof + 0.008);
+      const avS = malha(GEO_P.aventalSaia, branco, saiaAv); avS.scale.set(corpo * 1.01, 1, prof * 1.01); avS.position.set(0, TRONCO_Y - 0.77, -0.1);
+      const corLaco = material('#' + new T3.Color(corAv).multiplyScalar(0.82).getHexString(), fosco);
+      if (!o.avCintura) {   // o de cintura (cozinha) só tem a parte de baixo
+        const av = malha(GEO_P.aventalPeito, branco, g); av.scale.set(corpo, 1, prof); av.position.y = TRONCO_Y;
+        // v2.19: alça que sai do peito, passa pelos ombros e fecha atrás do pescoço
+        [-1, 1].forEach(s => tira(lado(s, [[0.17, 0.36, 0.5], [0.26, 0.48, 0.66], [0.3, 0.72, 1.0]]), corLaco, 0.012));
+        tira([[0.284, 0.72, Math.PI * 2 - 0.72], [0.302, 0.72, Math.PI * 2 - 0.72]], corLaco, 0.012, 20);
+      }
+      tira([[-0.135, 0.85, Math.PI * 2 - 0.85], [-0.11, 0.85, Math.PI * 2 - 0.85]], corLaco, 0.006, 20);   // faixa da cintura, presa nos dois lados do avental
+      const bolso = malha(GEO.box, material('#' + new T3.Color(corAv).multiplyScalar(0.9).getHexString(), fosco), saiaAv); bolso.scale.set(0.16 * corpo, 0.07, 0.01); bolso.position.set(0, -0.15, 0.172 * prof + 0.01 - 0.1);
       if (o.crachaCor) { const c = malha(GEO.box, material(o.crachaCor), g); c.scale.set(0.05, 0.034, 0.01); c.position.set(0.075 * corpo, 1.09, frente + 0.012); c.rotation.x = -0.12; }
     }
     const bracos = [-1, 1].map(s => {
@@ -3660,8 +3694,9 @@ const Iso3D = (() => {
     // cabelo: volume principal + franja + o que cada estilo pede
     const corCabelo = material(o.cabelo, { rough: 0.55 }), estilo = o.estilo || 'curto';
     const tufo = (x, y, z, sx, sy, sz, rx = 0, rz = 0) => { const t = malha(GEO_P.esf, corCabelo, cabeca); t.scale.set(sx, sy, sz); t.position.set(x, y, z); t.rotation.set(rx, 0, rz); return t; };
+    const nAntesCabelo = cabeca.children.length; let capCabelo = null;
     if (estilo !== 'careca') {
-      const cap = malha(GEO_P.cabelo, corCabelo, cabeca); cap.rotation.x = -0.85; cap.position.set(0, 0.015, -0.012);
+      const cap = malha(GEO_P.cabelo, corCabelo, cabeca); cap.rotation.x = -0.85; cap.position.set(0, 0.015, -0.012); capCabelo = cap;
       if (estilo !== 'moicano' && estilo !== 'afro' && estilo !== 'raspado') { const fr = malha(GEO_P.franja, corCabelo, cabeca); fr.scale.setScalar(1.04); fr.position.set(0, 0.016, 0.004); }
       if (estilo === 'curto') {
         tufo(0.05, 0.17, 0.12, 0.12, 0.05, 0.08, -0.5, -0.35);          // topete de lado
@@ -3734,6 +3769,19 @@ const Iso3D = (() => {
         [-1, 1].forEach(s => tufo(s * 0.17, -0.08, 0.04, 0.045, 0.14, 0.06, 0, s * 0.06));
       }
       if (estilo === 'raspado') cap.scale.set(0.97, 0.93, 0.97);   // máquina rente, sem franja
+    }
+    // v2.18: com touca, boné, capacete ou chapéu, o volume de cima do cabelo sai (antes os cachos, o coque e as
+    // pontas atravessavam a peça); fica o cabelo rente e o que desce abaixo da aba (rabo, tranças, cabelo comprido)
+    const chapeuBaixo = o.touca || o.bone || o.acess === 'bone' || o.kit === 'solar' || o.acessorio === 'celular';
+    if (chapeuBaixo || o.extra === 'chapeu') {
+      const limite = chapeuBaixo ? -0.05 : 0.1;
+      cabeca.children.slice(nAntesCabelo).forEach(m => {
+        if (m === capCabelo) { m.visible = true; m.scale.set(0.97, 0.93, 0.97); }
+        else if (m.position.y > limite || (chapeuBaixo && (estilo === 'rabo' || estilo === 'chanel'))) cabeca.remove(m);
+      });
+      // estes dois ganham uma versão que sai de baixo da peça (rabo baixo na nuca; chanel inteiro, sem recorte)
+      if (chapeuBaixo && estilo === 'rabo') { tufo(0, -0.12, -0.19, 0.052, 0.1, 0.052, 0.3); tufo(0, -0.24, -0.215, 0.04, 0.07, 0.04, 0.1); }
+      if (chapeuBaixo && estilo === 'chanel') { [-1, 1].forEach(s => tufo(s * 0.17, -0.1, -0.02, 0.055, 0.11, 0.12)); tufo(0, -0.11, -0.09, 0.19, 0.11, 0.12); }
     }
     // v1.94: barba e bigode (o.barba: 'cheia' | 'bigode' | 'cavanhaque'), na cor do cabelo
     if (o.barba) {
@@ -3810,8 +3858,8 @@ const Iso3D = (() => {
     // v1.49: peças de uniforme de cada ramo
     if (o.toalha) {   // toalha no ombro (academia)
       const tw = material(o.toalha, fosco);
-      const t1 = malha(geoArredondada(0.11, 0.03, 0.34), tw, g); t1.position.set(-0.13 * corpo, 1.255, 0); t1.rotation.z = 0.35;
-      const t2 = malha(geoArredondada(0.1, 0.2, 0.025), tw, g); t2.position.set(-0.11 * corpo, 1.12, frente + 0.01);
+      tira([[0.03, -0.95, -0.4], [0.25, -1.0, -0.42], [0.3, -1.45, -0.5]], tw, 0.013);   // v2.19: cai na frente, dobra no ombro e desce nas costas
+      tira([[0.08, -Math.PI + 0.4, -Math.PI + 0.95], [0.25, -Math.PI + 0.42, -Math.PI + 1.0], [0.3, -Math.PI + 0.5, -Math.PI + 1.75]].map(([y, a, b]) => [y, a, b]), tw, 0.013);
     }
     if (o.touca) {   // touca de cozinha (marmitas)
       const tc = malha(GEO_P.cabelo, material(o.touca, fosco), cabeca); tc.rotation.x = -0.8; tc.position.set(0, 0.03, -0.01); tc.scale.set(1.12, 1.08, 1.12);
@@ -3825,6 +3873,45 @@ const Iso3D = (() => {
       const lente = material('#ffd166', { opac: 0.55, depthWrite: false, rough: 0.2 });
       const ol = malha(geoArredondada(0.21, 0.06, 0.03), lente, cabeca, false); ol.position.set(0, 0.008, 0.2);
       const el = malha(GEO.box, material('#2b2f36', fosco), cabeca, false); el.scale.set(0.215, 0.012, 0.012); el.position.set(0, 0.04, 0.205);
+    }
+    // v2.18: peça de cada função, para reconhecer o ramo de longe
+    const kit = o.kit, fk = (c, x = {}) => material(c, { ...fosco, ...x });
+    if (kit === 'chef') {   // dólmã: duas fileiras de botões
+      [-1, 1].forEach(s => [1.12, 1.04, 0.96].forEach(y => { const b = malha(GEO_P.esf, fk('#d8d2c6'), g, false); b.scale.setScalar(0.013); b.position.set(s * 0.05 * corpo, y, frente * (y > 1 ? 1 : 0.95) + 0.006); }));
+    }
+    if (kit === 'treino') {   // apito no cordão e munhequeira
+      const cord = fk('#ff6b35');
+      [-1, 1].forEach(s => tira(lado(s, [[0.3, 0.6, 0.72], [0.1, 0, 0.07]]), cord, 0.008, 2));
+      const ap = malha(geoArredondada(0.05, 0.03, 0.03, 0.01), material('#c9ced6', { metal: 0.6, rough: 0.3 }), g, false); ap.position.set(0, 1.03, peito(1.03, 0.018));
+      [0, 1].forEach(i => { const m = malha(GEO.cil, fk(i ? '#ff6b35' : '#1f2937'), bracos[i]); m.scale.set(0.047, 0.04, 0.047); m.position.y = -0.4; });
+    }
+    if (kit === 'solar') {   // capacete e colete refletivo
+      const amarelo = fk('#ffc83d', { rough: 0.45 });
+      const cp = malha(GEO_P.cabelo, amarelo, cabeca); cp.rotation.x = -0.3; cp.position.set(0, 0.085, -0.015); cp.scale.set(1.1, 0.95, 1.1);
+      const ab = malha(GEO.cil, amarelo, cabeca); ab.scale.set(0.25, 0.012, 0.25); ab.rotation.x = -0.3; ab.position.set(0, 0.125, 0.02);
+      const crista = malha(geoArredondada(0.04, 0.05, 0.28, 0.015), amarelo, cabeca); crista.rotation.x = -0.3; crista.position.set(0, 0.26, -0.03);
+      const colete = malha(GEO_P.tronco, fk('#ff8c1a'), g); colete.scale.set(corpo * 1.05, 1, prof * 1.05); colete.position.y = TRONCO_Y;
+      const faixa = material('#e9eef2', { rough: 0.25, metal: 0.3 });
+      [-0.12, 0].forEach(y => tira([[y - 0.013, 0, Math.PI * 2], [y + 0.013, 0, Math.PI * 2]], faixa, 0.013, 24));
+      [0.45, Math.PI - 0.62].forEach(f => [-1, 1].forEach(s => tira(lado(s, [[0.01, f, f + 0.17], [0.27, f, f + 0.17]]), faixa, 0.013, 2)));   // suspensórios refletivos, frente e costas
+    }
+    if (kit === 'tecnico') {   // cinto de ferramentas com chave de fenda
+      const bolsa = malha(geoArredondada(0.1, 0.11, 0.06, 0.015), fk('#5a4632'), g); bolsa.position.set(0.12 * corpo, 0.7, 0.12 * prof); bolsa.rotation.y = 0.6;
+      const cabo = malha(GEO.cil, fk('#e63946'), g, false); cabo.scale.set(0.012, 0.045, 0.012); cabo.position.set(0.13 * corpo, 0.78, 0.13 * prof);
+    }
+    if (kit === 'barbeiro') {   // pente no bolso do peito
+      const pe = malha(geoArredondada(0.026, 0.075, 0.01, 0.004), fk('#1f1d22', { rough: 0.3 }), g, false); pe.position.set(-0.07 * corpo, 1.115, peito(1.115, -0.002)); pe.rotation.y = -0.35;
+    }
+    if (kit === 'barista') {   // pano listrado pendurado na cintura
+      const pp = saiaAv || g, dy = saiaAv ? 0.77 : 0, dz = saiaAv ? 0.1 : 0;
+      const pano = malha(geoArredondada(0.07, 0.16, 0.012, 0.006), fk('#f7f4ee'), pp); pano.position.set(-0.13 * corpo, 0.66 - dy, 0.135 * prof - dz); pano.rotation.y = -0.6;
+      const lista = malha(GEO.box, fk('#c0392b'), pp, false); lista.scale.set(0.072, 0.014, 0.014); lista.position.set(-0.13 * corpo, 0.7 - dy, 0.137 * prof - dz); lista.rotation.y = -0.6;
+    }
+    if (kit === 'cracha') {   // crachá no cordão
+      const cord = fk(o.corCordao || '#2b6cb0');
+      [-1, 1].forEach(s => tira(lado(s, [[0.3, 0.6, 0.74], [0.1, 0, 0.09]]), cord, 0.008, 2));
+      const cartao = malha(geoArredondada(0.075, 0.1, 0.012, 0.008), fk('#ffffff'), g, false); cartao.position.set(0, 1.0, frente + 0.008);
+      const faixa = malha(GEO.box, cord, g, false); faixa.scale.set(0.076, 0.03, 0.013); faixa.position.set(0, 1.035, frente + 0.01);
     }
     // v1.50: o que o cliente traz, de acordo com o ramo
     if (o.item) {
@@ -3914,6 +4001,15 @@ const Iso3D = (() => {
     // junta as peças fixas: cada perna, cada braço e a cabeça viram poucas malhas
     pernas.forEach(p => fundir(p)); bracos.forEach(b => fundir(b));
     fundir(cabeca, new Set([bocaFeliz, bocaTriste, bocaReta, bocaO, ...sobrancelhas, ...olheiras, ...bochechas]));
+    // v2.19: o que se veste no tronco acompanha o balanço dele (antes o tronco subia a cada passo e entrava na roupa)
+    const pecas = new T3.Group();
+    g.children.filter(c => c.isMesh && !c.userData.anima && c.position.y > 0.6 && ![tronco, pescoco, gola, quadril, cinto, saia].includes(c))
+      .forEach(c => { c.position.y -= TRONCO_Y; pecas.add(c); });
+    if (pecas.children.length) {
+      pecas.updateMatrix = function () { this.position.copy(tronco.position); this.quaternion.copy(tronco.quaternion); T3.Object3D.prototype.updateMatrix.call(this); };
+      g.add(pecas); fundir(pecas);
+    }
+    if (saiaAv) fundir(saiaAv);
     fundir(g, new Set([tronco, pescoco, gola]));
     contornar(g);
     // tudo num subgrupo, para poder "abaixar" o corpo ao sentar
@@ -3931,7 +4027,7 @@ const Iso3D = (() => {
     g.traverse(c => { if (c.isMesh && c.castShadow) { c.castShadow = false; if (c === tronco || c.parent === cabeca) projetam.push(c); } });
     projetam.forEach(c => { c.castShadow = !multidao; });
     g.userData.projetam = projetam;
-    const emPe = () => { ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; };
+    const emPe = () => { if (saiaAv) saiaAv.rotation.x = 0; ajuste.position.set(0, 0, 0); sombraPes.visible = true; bracos.forEach((b, i) => { b.rotation.z = (i ? 1 : -1) * 0.08; }); tronco.rotation.x = 0; };
     const subir = d => { tronco.position.y = TRONCO_Y + d; cabeca.position.y = CABECA_Y + d; pescoco.position.y = PESCOCO_Y + d; gola.position.y = 1.25 + d; };
 
     const m = {
@@ -3959,6 +4055,7 @@ const Iso3D = (() => {
         emPe();
         const a = Math.sin(fase) * 0.42, pulo = Math.abs(Math.cos(fase));
         pernas[0].rotation.x = a; pernas[1].rotation.x = -a;
+        if (saiaAv) saiaAv.rotation.x = -Math.abs(a) * 0.65;
         bracos[0].rotation.x = -a * 0.7; bracos[1].rotation.x = m.acessorio === 'celular' ? -1.25 : a * 0.7;
         subir(pulo * 0.045);                                     // v1.92: pulinho a cada passo
         ajuste.scale.set(1 + (1 - pulo) * 0.025, 1 - (1 - pulo) * 0.03, 1);   // achata um tiquinho ao pisar
@@ -3993,6 +4090,7 @@ const Iso3D = (() => {
         ajuste.position.set(0, alturaAssento - QUADRIL + 0.06, -0.06);
         sombraPes.visible = false;
         pernas[0].rotation.x = pernas[1].rotation.x = -1.45;
+        if (saiaAv) saiaAv.rotation.x = -1.42;   // o avental deita no colo
         bracos.forEach((b, i) => { b.rotation.x = -0.75; b.rotation.z = (i ? -1 : 1) * 0.12; });
         if (m.acessorio === 'celular') bracos[1].rotation.x = -1.3;
       },
@@ -4437,11 +4535,12 @@ const Iso3D = (() => {
       // v1.94: sem uniforme do ramo, a equipe veste a cor da marca (cada empresa tem a sua); freela mantém o colete
       // v2.09: cor escolhida pelo jogador vale também nos ramos com uniforme próprio (o formato da roupa do ramo continua)
       const escolhida = !f.freela && CLARO && st.uniformeEscolhido && st.corMarca;
-      const marca = escolhida || (!f.freela && !uni.camisa && CLARO && st.corMarca);
-      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: escolhida || (!f.freela && uni.camisa) || marca || f.camisa, calca: uni.calca || CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[(h >> 2) % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06,
-        altura: 0.94 + ((h >> 5) % 5) * 0.03, barba: BARBAS_EQ[(h >> 7) % BARBAS_EQ.length], roupa: marca && !uni.camisa ? ['camiseta', 'social', 'camiseta', 'moletom'][(h >> 9) % 4] : undefined, logo: !!marca,
+      const marca = escolhida || (!f.freela && !uni.camisa && !uni.camisas && CLARO && st.corMarca);
+      const m = criarPessoa({ pele: f.pele, cabelo: f.cabelo, camisa: escolhida || (!f.freela && (uni.camisa || (uni.camisas && uni.camisas[(h >> 3) % uni.camisas.length]))) || marca || f.camisa, calca: uni.calca || CALCAS_EQ[h % CALCAS_EQ.length], estilo: ESTILOS_EQ[(h >> 2) % ESTILOS_EQ.length], corpo: 0.95 + (h % 4) * 0.06,
+        altura: 0.94 + ((h >> 5) % 5) * 0.03, barba: BARBAS_EQ[(h >> 7) % BARBAS_EQ.length], roupa: f.freela ? undefined : uni.roupas ? uni.roupas[(h >> 9) % uni.roupas.length] : marca && !uni.camisa ? ['camiseta', 'social', 'camiseta', 'moletom'][(h >> 9) % 4] : undefined, logo: !!marca && !uni.kit,
+        kit: f.freela ? null : uni.kit, avCintura: uni.avCintura, corCordao: st.corMarca,
         avental: uni.avental !== undefined ? uni.avental : !esc, crachaCor: '#ff9f1c', regata: uni.regata, toalha: uni.toalha, touca: uni.touca, bone: uni.bone, oculosProtecao: uni.oculosProtecao,
-        extra: (uni.fones || (esc && h % 3 !== 0)) ? 'fones' : null, corExtra: '#2b2f36' });
+        extra: (uni.fones || (esc && h % 3 !== 0 && uni.fones !== false)) ? 'fones' : null, corExtra: '#2b2f36' });
       m.g.position.set(f.x + 0.5, 0, f.y + 0.5);
       m.g.rotation.y = f.olha != null ? f.olha : Math.PI / 4 + ((h % 5) - 2) * 0.15;   // de frente para o móvel que opera
       m.rotBase = m.g.rotation.y; m.posto = [f.x + 0.5, f.y + 0.5];
@@ -4454,14 +4553,20 @@ const Iso3D = (() => {
   const CALCAS_EQ = ['#2f3b52', '#3d3d46', '#2b4c7e'];
   // v1.49: uniforme de cada ramo (ramos de escritório sem entrada usam roupa própria, sem avental)
   const UNIFORMES = {
-    cafeteria:   { camisa: '#2f2a28', avental: '#b07a4f' },
-    marmitas:    { camisa: '#f7f4ee', avental: '#2fb36d', touca: '#ffffff' },
+    // v2.18: cada função ganhou uma peça própria (kit), para reconhecer o ramo de longe
+    cafeteria:   { camisa: '#2f2a28', avental: '#b07a4f', kit: 'barista' },
+    marmitas:    { camisa: '#f7f4ee', avental: '#2fb36d', touca: '#ffffff', kit: 'chef', avCintura: true },
     petshop:     { camisa: '#2ea8e6', avental: '#ffd166', bone: '#2ea8e6' },
-    estetica:    { camisa: '#f28dba', avental: '#fbd3e3' },
-    academia:    { regata: true, toalha: '#ffffff', calca: '#1f2937', avental: false },
-    assistencia: { camisa: '#2b4c7e', calca: '#2b4c7e', oculosProtecao: true, avental: false },
+    estetica:    { camisa: '#f28dba', avental: '#fbd3e3', kit: 'barbeiro' },
+    academia:    { regata: true, toalha: '#ffffff', calca: '#1f2937', avental: false, kit: 'treino' },
+    assistencia: { camisa: '#2b4c7e', calca: '#2b4c7e', oculosProtecao: true, avental: false, kit: 'tecnico' },
     lavanderia:  { camisa: '#bfe3f5', avental: '#2ea8e6' },
     estudio:     { fones: true },
+    solar:       { camisa: '#2b4c7e', calca: '#3d4a5c', avental: false, kit: 'solar', fones: false },
+    consultoria: { camisas: ['#2f3b52', '#3d3d46', '#4a5568', '#5b3a4a'], roupas: ['terno', 'social', 'terno', 'social'], fones: false },
+    software:    { kit: 'cracha' },
+    ecommerce:   { kit: 'cracha' },
+    educacao:    { kit: 'cracha', roupas: ['social', 'camiseta', 'social', 'moletom'] },
   };
   const ESTILOS_EQ = ['curto', 'coque', 'longo', 'cacheado', 'careca', 'cachosLongos', 'rabo', 'trancas', 'afro', 'chanel', 'espetado', 'topete', 'meioPreso', 'raspado'];   // v1.94: todos os estilos
   const BARBAS_EQ = [null, null, null, 'cheia', null, 'bigode', null, 'cavanhaque'];
