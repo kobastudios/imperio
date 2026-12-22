@@ -608,17 +608,38 @@ const Iso3D = (() => {
   const NOITE_VIDRO = new T3.Color(0x2c3a66), DIA_VIDRO = new T3.Color(0xf4f8ff);
   function atualizarVidro(ciclo) { if (matVidroCache) matVidroCache.color.copy(DIA_VIDRO).lerp(NOITE_VIDRO, ciclo.noite * 0.85); }
   // peça(b0, b1, z0, z1, cor, p0, p1, o): caixa presa na parede, de b0 a b1 ao longo dela, de p0 a p1 de profundidade
-  function cortinas(peca, b0, b1, z0, z1, cor = '#eadcc2') {
-    const tx = texTecido(), escuro = '#' + new T3.Color(cor).multiplyScalar(0.86).getHexString();
-    peca(b0 - 0.24, b1 + 0.24, z1 + 0.16, z1 + 0.2, '#6b5542', 0.12, 0.16, { rough: 0.5 });                 // varão
-    [b0 - 0.27, b1 + 0.24].forEach(b => peca(b, b + 0.03, z1 + 0.13, z1 + 0.23, '#6b5542', 0.11, 0.17));  // ponteiras
-    [[b0 - 0.12, 1], [b1 + 0.12, -1]].forEach(([fora, dir]) => {   // dois panos franzidos, presos com uma faixa (cobrem um pouco a moldura)
-      for (let k = 0; k < 4; k++) {
-        const a = fora + dir * k * 0.09, a0 = Math.min(a, a + dir * 0.1), a1 = Math.max(a, a + dir * 0.1);
-        peca(a0, a1, z0 - 0.3, z1 + 0.16, k % 2 ? escuro : cor, 0.03, k % 2 ? 0.09 : 0.12, { map: tx, rough: 0.95 });
+  // v2.40: pano de cortina com dobras sombreadas (tons de cinza; a cor vem do material)
+  function texCortina() {
+    if (TX.cortina) return TX.cortina;
+    const c = novaTela(256, 32), g = c.getContext('2d');
+    for (let x = 0; x < 256; x++) { const k = Math.sin(x / 256 * Math.PI * 2 * 5), luz = Math.round(205 + 50 * (0.5 + 0.5 * k) * (0.7 + 0.3 * Math.abs(k))); g.fillStyle = `rgb(${luz},${luz},${luz})`; g.fillRect(x, 0, 1, 32); }
+    ruido(g, 256, 32, 500, 'rgba(0,0,0,.035)', 1);
+    TX.cortina = compartilhar(new T3.CanvasTexture(c)); TX.cortina.encoding = T3.sRGBEncoding;
+    return TX.cortina;
+  }
+  // v2.40: cortina pendurada à frente do peitoril, presa por uma faixa que franze o pano, com varão em suportes
+  function cortinas(peca, b0, b1, z0, z1, cor = '#efe4cf') {
+    const tc = texCortina(), pano = { map: tc, rough: 0.95, arred: false }, madeira = '#6b5542', p0 = 0.15, p1 = 0.205;
+    const barra = '#' + new T3.Color(cor).multiplyScalar(0.88).getHexString();
+    peca(b0 - 0.32, b1 + 0.32, z1 + 0.17, z1 + 0.21, madeira, 0.165, 0.205, { rough: 0.45 });                       // varão
+    [b0 - 0.2, b1 + 0.17].forEach(b => peca(b, b + 0.03, z1 + 0.14, z1 + 0.19, madeira, 0, 0.19));                   // suportes
+    [b0 - 0.36, b1 + 0.32].forEach(b => peca(b, b + 0.04, z1 + 0.16, z1 + 0.22, '#55432f', 0.162, 0.208));            // ponteiras
+    [[b0 - 0.22, 1], [b1 + 0.22, -1]].forEach(([fora, dir]) => {
+      const faixa = (w, z0f, z1f, cor2, op, d0 = p0, d1 = p1) => peca(Math.min(fora, fora + dir * w), Math.max(fora, fora + dir * w), z0f, z1f, cor2, d0, d1, op);
+      // o pano afina em curva até a faixa e abre de novo embaixo (fatias finas: o degrau some)
+      const zt = z0 + 0.48, zTopo = z1 + 0.17, zPe = z0 - 0.28, larg = z => z >= zt
+        ? 0.24 + 0.18 * Math.pow((z - zt) / (zTopo - zt), 0.6)
+        : 0.24 + 0.13 * Math.pow((zt - z) / (zt - zPe), 0.75);
+      // um pano só: caixa com 24 faixas na altura, cada uma estreitada em direção à borda de fora
+      const W0 = 0.42, m = faixa(W0, zPe, zTopo, cor, pano), eixo = m.scale.x >= m.scale.z ? 'x' : 'z', borda = dir > 0 ? -0.5 : 0.5;
+      const geo = new T3.BoxGeometry(1, 1, 1, 1, 24, 1), pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const f = larg(zPe + (pos.getY(i) + 0.5) * (zTopo - zPe)) / W0, a = eixo === 'x' ? pos.getX(i) : pos.getZ(i), na = borda + (a - borda) * f;
+        if (eixo === 'x') pos.setX(i, na); else pos.setZ(i, na);
       }
-      const a0 = Math.min(fora, fora + dir * 0.38), a1 = Math.max(fora, fora + dir * 0.38);
-      peca(a0 + 0.02, a1 - 0.02, z0 + 0.44, z0 + 0.48, '#a5794b', 0.05, 0.128, { rough: 0.7 });   // cordão que prende o pano
+      m.geometry = geo;
+      faixa(0.37, zPe - 0.05, zPe, barra, pano, p0 - 0.002, p1 + 0.002);   // bainha
+      faixa(0.27, zt - 0.04, zt + 0.04, '#b08a5e', { rough: 0.7 }, p0 - 0.012, p1 + 0.012);   // faixa que abraça o pano
     });
   }
   function texQuadro() {
@@ -809,7 +830,7 @@ const Iso3D = (() => {
     const pecaEsq = (b0, b1, z0, z1, cor, p0, p1, o) => caixa(gE, p0, b0, z0, p1 - p0, b1 - b0, z1 - z0, cor, o);
     const janela = (x0, x1, z0, z1, limpa) => {
       naDir(gD, x0, x1, z0, z1, (CLARO && limpa ? '#c98450' : '#6d5236'), 0.06, { map: texMadeira() });
-      if (limpa) { pecaDir(x0 + 0.1, x1 - 0.1, z0 + 0.1, z1 - 0.1, '#fff', 0.02, 0.065, { mat: matVidro(), arred: false }); cortinas(pecaDir, x0, x1, z0, z1); ocupa('dir', x0 - 0.28, x1 + 0.28, z0 - 0.35, z1 + 0.25); }
+      if (limpa) { pecaDir(x0 + 0.1, x1 - 0.1, z0 + 0.1, z1 - 0.1, '#fff', 0.02, 0.065, { mat: matVidro(), arred: false }); cortinas(pecaDir, x0, x1, z0, z1); ocupa('dir', x0 - 0.24, x1 + 0.24, z0 - 0.36, z1 + 0.15); ocupa('dir', x0 - 0.38, x1 + 0.38, z1 + 0.14, z1 + 0.25); }
       else { naDir(gD, x0 + 0.1, x1 - 0.1, z0 + 0.1, z1 - 0.1, '#8a8a70', 0.07, { emis: 0x202015, emisI: 0.4, rough: 0.15, metal: 0.1 }); ocupa('dir', x0 - 0.1, x1 + 0.1, z0 - 0.1, z1 + 0.1); }
       const xm = (x0 + x1) / 2, zm = (z0 + z1) / 2;
       naDir(gD, xm - 0.03, xm + 0.03, z0 + 0.1, z1 - 0.1, (CLARO && limpa ? '#c98450' : '#6d5236'), 0.09);
@@ -837,7 +858,7 @@ const Iso3D = (() => {
       naEsq(gE, ym - 0.03, ym + 0.03, z0 + 0.1, z1 - 0.1, madeira, 0.09); naEsq(gE, y0 + 0.1, y1 - 0.1, zm - 0.03, zm + 0.03, madeira, 0.09);
       naEsq(gE, y0 - 0.08, y1 + 0.08, z0 - 0.08, z0, CLARO ? '#f7efe0' : '#efe6d3', 0.14);
       const pp = Number.isInteger(st.porta) ? st.porta : 5;
-      if (y0 - 0.35 > pp + 0.95 || y1 + 0.35 < pp - 0.55) { cortinas(pecaEsq, y0, y1, z0, z1); ocupa('esq', y0 - 0.3, y1 + 0.3, z0 - 0.35, z1 + 0.25); }
+      if (y0 - 0.42 > pp + 0.95 || y1 + 0.42 < pp - 0.55) { cortinas(pecaEsq, y0, y1, z0, z1); ocupa('esq', y0 - 0.24, y1 + 0.24, z0 - 0.36, z1 + 0.15); ocupa('esq', y0 - 0.38, y1 + 0.38, z1 + 0.14, z1 + 0.25); }
       else ocupa('esq', y0 - 0.1, y1 + 0.1, z0 - 0.1, z1 + 0.1);
     };
     if (D >= 9) janelaEsq(7.2, 8.6);
@@ -887,18 +908,26 @@ const Iso3D = (() => {
     // porta (abre quando um cliente chega perto). Na reforma dá para clicar nela e mudar de lugar.
     const gPorta = new T3.Group(); gPorta.userData.id = 'porta'; gE.add(gPorta);
     // batente em volta do vão, com soleira; quem chega aparece do lado de fora e atravessa
-    const corBat = '#5b3f27', profB = ESP + 0.05;
+    const corBat = '#5b3f27', profB = ESP + 0.075;   // v2.40: batente até a folha (não sobra fresta para ver o lado de fora)
     caixa(gPorta, -ESP, p0, 0, profB, 0.1, 2.45, corBat, { arred: false }); caixa(gPorta, -ESP, p1 - 0.1, 0, profB, 0.1, 2.45, corBat, { arred: false });
     caixa(gPorta, -ESP, p0, 2.35, profB, p1 - p0, 0.1, corBat, { arred: false }); caixa(gPorta, -ESP, p0 + 0.1, 0, profB, p1 - p0 - 0.2, 0.012, '#8a6440', { sombra: false });
+    // v2.40: guarnição em volta do vão, por cima do rodapé
+    const corGu = rep('pintura') ? '#f1ebe0' : '#6b4a2e';
+    caixa(gPorta, 0, p0 - 0.1, 0, 0.04, 0.1, 2.55, corGu, { rough: 0.5 }); caixa(gPorta, 0, p1, 0, 0.04, 0.1, 2.55, corGu, { rough: 0.5 });
+    caixa(gPorta, 0, p0 - 0.1, 2.45, 0.04, p1 - p0 + 0.2, 0.1, corGu, { rough: 0.5 });
     porta = new T3.Group(); porta.position.set(0.06, 0, py - 0.4); gPorta.add(porta);
     const corPorta = rep('pintura') ? '#a0714a' : '#83603f';
-    caixa(porta, 0, 0, 0, 0.05, 1.2, 2.35, corPorta, { map: texMadeira() });
+    caixa(porta, 0, 0, 0, 0.05, 1.2, 2.35, corPorta, { map: texMadeira(), arred: false });   // v2.40: sem a malha arredondada (as emendas da textura apareciam)
     // v2.38: visor de vidro em cima (dá para ver o movimento), almofada embaixo, maçaneta de alavanca, chapa e mola aérea
     const metalP = { metal: 0.8, rough: 0.28 }, bat2 = '#6b4a2e';
     caixa(porta, -0.012, 0.3, 1.35, 0.074, 0.6, 0.78, '#fff', { mat: matVidro(), arred: false });
     caixa(porta, -0.02, 0.25, 1.3, 0.09, 0.7, 0.05, bat2); caixa(porta, -0.02, 0.25, 2.13, 0.09, 0.7, 0.05, bat2);
     caixa(porta, -0.02, 0.25, 1.35, 0.09, 0.05, 0.78, bat2); caixa(porta, -0.02, 0.9, 1.35, 0.09, 0.05, 0.78, bat2);
-    caixa(porta, 0.04, 0.15, 0.25, 0.02, 0.9, 0.8, '#000', { opac: 0.12 });
+    [[0.05, 0.012], [-0.012, -0.012]].forEach(([x]) => {   // almofada de baixo com moldura (antes era uma mancha escura)
+      const corM = '#' + new T3.Color(corPorta).multiplyScalar(0.82).getHexString();
+      caixa(porta, x, 0.25, 0.3, 0.014, 0.7, 0.04, corM); caixa(porta, x, 0.25, 1.02, 0.014, 0.7, 0.04, corM);
+      caixa(porta, x, 0.25, 0.3, 0.014, 0.04, 0.76, corM); caixa(porta, x, 0.91, 0.3, 0.014, 0.04, 0.76, corM);
+    });
     [0.05, -0.02].forEach(x => {   // dos dois lados da folha
       caixa(porta, x, 1.0, 0.98, 0.02, 0.07, 0.24, '#c9ced6', metalP);
       caixa(porta, x + (x > 0 ? 0.02 : -0.02), 0.84, 1.1, 0.025, 0.22, 0.035, '#d7dce3', metalP);
@@ -919,9 +948,9 @@ const Iso3D = (() => {
     }
     if (st.cartaz) {
       const grupo = new T3.Group(); gD.add(grupo);
-      naDir(grupo, 3.55, 4.85, 0.95, 2.2, '#ff9f1c', 0.03);
-      planoParede(grupo, 'dir', 3.6, 4.8, 1.0, 2.15, new T3.MeshBasicMaterial({ map: texTexto(st.cartaz, 1.2, 0.8, '#fff', '#ff9f1c', 0.75) }), 0.036);
-      planoParede(grupo, 'dir', 3.6, 4.8, 1.0, 1.35, new T3.MeshBasicMaterial({ map: texTexto('OFERTA!', 1.2, 0.35, '#fff', '#e8890c', 0.7) }), 0.037);
+      naDir(grupo, 3.6, 4.5, 0.9, 2.06, '#ff9f1c', 0.03);   // v2.40: mais estreito, cabe entre as cortinas
+      planoParede(grupo, 'dir', 3.65, 4.45, 0.95, 2.01, new T3.MeshBasicMaterial({ map: texTexto(st.cartaz, 0.8, 0.8, '#fff', '#ff9f1c', 0.75) }), 0.036);
+      planoParede(grupo, 'dir', 3.65, 4.45, 0.95, 1.28, new T3.MeshBasicMaterial({ map: texTexto('OFERTA!', 0.8, 0.33, '#fff', '#e8890c', 0.7) }), 0.037);
       animar.push(() => { grupo.rotation.z = Math.sin(t * 2.5) * 0.006; });
     }
 
@@ -947,7 +976,7 @@ const Iso3D = (() => {
     function detalhesParede() {
       [4.2, ...(W >= 12 ? [8.3] : []), ...(W >= 16 ? [15.1] : [])].forEach(a => ocupa('dir', a - 0.14, a + 0.14, 2.4, 2.85));
       if (rep('eletrica')) ocupa('esq', yArandela - 0.14, yArandela + 0.14, 2.4, 2.85);
-      if (st.cartaz) ocupa('dir', 3.5, 4.9, 0.9, 2.25);
+      if (st.cartaz) ocupa('dir', 3.55, 4.55, 0.85, 2.1);
       ocupa('esq', p0 - 0.15, p1 + 0.15, 0, st.letreiro ? 3.25 : 2.6);                         // porta (e letreiro em cima)
       const dz = gDeco.position.z; ocupa('esq', 1.0 + dz, 3.0 + dz, 1.2, 2.6);                  // quadro, pôster ou mapa
       if (st.medalhas) ocupa('esq', 0.7, Math.min(D, 0.75 + st.medalhas * 0.42) + 0.1, 2.58, 3.1);   // placas de carreira
@@ -998,8 +1027,8 @@ const Iso3D = (() => {
         ocupa('dir', 0.3, 0.8, 2.85, 3.3);
       }
       // relógio de parede: os ponteiros mostram a hora do expediente (8h às 18h)
-      let ladoR = 'esq', aR = acha('esq', 0.5, 2.28, 2.82, [...faixaCentros(D - 1.2, 3.2, -0.1), ...faixaCentros(1.0, 3.2)]);
-      if (aR == null) { ladoR = 'dir'; aR = acha('dir', 0.5, 2.28, 2.82, faixaCentros(W - 1.2, 0.8, -0.1)); }
+      let ladoR = 'esq', aR = acha('esq', 0.62, 2.28, 3.02, [...faixaCentros(D - 1.2, 3.2, -0.1), ...faixaCentros(1.0, 3.2)]);
+      if (aR == null) { ladoR = 'dir'; aR = acha('dir', 0.62, 2.28, 3.02, faixaCentros(W - 1.2, 0.8, -0.1)); }
       if (aR != null) {
         ocupa(ladoR, aR - 0.27, aR + 0.27, 2.28, 2.82);
         const ponteiros = [];
@@ -4304,29 +4333,48 @@ const Iso3D = (() => {
       cores.forEach((k, i) => { if (k !== '#efe2c8') B(0.12, 0.16 + i * fx, 0.004, L - 0.24, fx, 0.02, k, t); });
       for (let u = 0.15; u < L - 0.14; u += 0.055) { B(u, 0.07, 0, 0.016, 0.1, 0.008, '#f4ead6', { sombra: false }); B(u, P - 0.17, 0, 0.016, 0.1, 0.008, '#f4ead6', { sombra: false }); }
     },
-    tapeteGrande({ B, L, D: P }) {   // tapete grande cinza de pelo baixo com borda debruada e desenho geométrico claro
-      const t = { map: texTecido(), rough: 1, sombra: false };
-      B(0.08, 0.08, 0, L - 0.16, P - 0.16, 0.022, '#5b6270', t);
-      B(0.16, 0.16, 0.004, L - 0.32, P - 0.32, 0.022, '#8a909c', t);
-      B(0.24, 0.24, 0.008, L - 0.48, P - 0.48, 0.022, '#6c7380', t);
-      for (let i = 0; i < 5; i++) { const u = 0.5 + i * (L - 1) / 4; B(u - 0.1, P / 2 - 0.1, 0.012, 0.2, 0.2, 0.022, '#d9dce2', t); }   // quadrado reto vira losango na vista da câmera
+    tapeteGrande({ B, L, D: P }) {   // v2.40: tapete de pelo baixo cinza-azulado com moldura dupla, treliça suave e medalhão no meio
+      const tex = quadroVivo('tapeteGrandeTex', 512, 320, c => {
+        c.fillStyle = '#6f7685'; c.fillRect(0, 0, 512, 320);
+        c.fillStyle = '#d8d3c7'; c.fillRect(14, 14, 484, 292); c.fillStyle = '#6f7685'; c.fillRect(24, 24, 464, 272);
+        c.strokeStyle = '#c9c2b2'; c.lineWidth = 3; c.strokeRect(40, 40, 432, 240);
+        c.save(); c.beginPath(); c.rect(44, 44, 424, 232); c.clip();
+        c.strokeStyle = 'rgba(216,211,199,.35)'; c.lineWidth = 2;
+        for (let k = -320; k < 512; k += 34) { c.beginPath(); c.moveTo(k, 44); c.lineTo(k + 232, 276); c.stroke(); c.beginPath(); c.moveTo(k + 232, 44); c.lineTo(k, 276); c.stroke(); }
+        c.restore();
+        c.fillStyle = '#d8d3c7'; c.beginPath(); c.moveTo(256, 110); c.lineTo(316, 160); c.lineTo(256, 210); c.lineTo(196, 160); c.closePath(); c.fill();
+        c.fillStyle = '#c98a4a'; c.beginPath(); c.moveTo(256, 128); c.lineTo(294, 160); c.lineTo(256, 192); c.lineTo(218, 160); c.closePath(); c.fill();
+        c.fillStyle = '#6f7685'; c.beginPath(); c.arc(256, 160, 9, 0, 7); c.fill();
+        [[60, 60], [452, 60], [60, 260], [452, 260]].forEach(([x, y]) => { c.fillStyle = '#c98a4a'; c.fillRect(x - 7, y - 7, 14, 14); });
+        ruido(c, 512, 320, 7000, 'rgba(0,0,0,.05)', 1);
+      });
+      B(0.08, 0.08, 0, L - 0.16, P - 0.16, 0.02, '#4f5562', { rough: 1, sombra: false });   // debrum
+      tex(B(0.1, 0.1, 0.004, L - 0.2, P - 0.2, 0.022, '#ffffff', { rough: 1, sombra: false, arred: false }));
     },
-    passadeira({ B, L, D: P }) {   // passadeira estreita para corredor, com faixas nas bordas
-      const t = { map: texTecido(), rough: 1, sombra: false };
-      B(0.06, 0.2, 0, L - 0.12, P - 0.4, 0.02, '#7b2e3a', t);
-      [0.26, P - 0.3].forEach(v => B(0.1, v, 0.004, L - 0.2, 0.04, 0.02, '#e0b84a', t));
-      for (let u = 0.25; u < L - 0.2; u += 0.5) B(u, P / 2 - 0.07, 0.006, 0.14, 0.14, 0.02, '#e0b84a', t);
+    passadeira({ B, L, D: P }) {   // v2.40: passadeira estilo kilim, com barras e losangos tecidos e franja nas pontas
+      const tex = quadroVivo('passadeiraTex', 512, 128, c => {
+        c.fillStyle = '#8a2f3c'; c.fillRect(0, 0, 512, 128);
+        c.fillStyle = '#e8c66a'; c.fillRect(0, 10, 512, 8); c.fillRect(0, 110, 512, 8);
+        c.fillStyle = '#2f4f5e'; c.fillRect(0, 22, 512, 10); c.fillRect(0, 96, 512, 10);
+        for (let x = 0; x < 512; x += 16) { c.fillStyle = '#e8c66a'; c.beginPath(); c.moveTo(x, 32); c.lineTo(x + 8, 40); c.lineTo(x + 16, 32); c.fill(); c.beginPath(); c.moveTo(x, 96); c.lineTo(x + 8, 88); c.lineTo(x + 16, 96); c.fill(); }
+        for (let x = 48; x < 512; x += 104) {
+          [[30, '#e8c66a'], [20, '#2f4f5e'], [10, '#f3e7c9']].forEach(([r, k]) => { c.fillStyle = k; c.beginPath(); c.moveTo(x, 64 - r); c.lineTo(x + r * 1.3, 64); c.lineTo(x, 64 + r); c.lineTo(x - r * 1.3, 64); c.closePath(); c.fill(); });
+        }
+        ruido(c, 512, 128, 3000, 'rgba(0,0,0,.06)', 1);
+      });
+      tex(B(0.1, 0.2, 0, L - 0.2, P - 0.4, 0.022, '#ffffff', { rough: 1, sombra: false, arred: false }));
+      for (let v = 0.23; v < P - 0.22; v += 0.05) { B(0.03, v, 0, 0.08, 0.014, 0.008, '#f4ead6', { sombra: false }); B(L - 0.11, v, 0, 0.08, 0.014, 0.008, '#f4ead6', { sombra: false }); }
     },
     // ---------- v2.39: balcão de recepção para escritório ----------
     recepcao({ B, C, S, L }) {   // balcão curvo de recepção com tampo alto, painel com a marca, monitor e campainha
       const mad = { map: texMadeira(), rough: 0.5 };
       B(0.1, 0.35, 0, L - 0.2, 0.55, 1.0, '#f4f1ea', { rough: 0.4 });                              // corpo branco
-      B(0.06, 0.82, 0.02, L - 0.12, 0.1, 0.96, '#b98a5a', mad);                                    // frente em madeira
-      for (let u = 0.14; u < L - 0.14; u += 0.12) B(u, 0.915, 0.06, 0.05, 0.015, 0.88, '#9c7248', mad);   // ripas
+      B(0.06, 0.82, 0.02, L - 0.12, 0.1, 0.96, '#8a6038', { rough: 0.6 });                          // fundo escuro entre as ripas
+      for (let u = 0.14; u < L - 0.14; u += 0.12) B(u, 0.915, 0.06, 0.05, 0.016, 0.88, '#a77a4c', { rough: 0.55 });   // ripas lisas (a textura nas ripas finas virava ruído)
       B(0.04, 0.3, 1.0, L - 0.08, 0.66, 0.05, '#f7f4ee', { rough: 0.3 });                           // tampo alto
       B(0.1, 0.12, 0.72, L - 0.2, 0.3, 0.04, '#e8e2d6', { rough: 0.4 });                            // mesa de trabalho por trás
-      B(L / 2 - 0.35, 0.93, 0.5, 0.7, 0.02, 0.22, '#2b2d42', { rough: 0.4 });                       // placa
-      B(L / 2 - 0.28, 0.945, 0.58, 0.56, 0.004, 0.06, '#ff9f1c', { emis: 0xff9f1c, emisI: 0.7, sombra: false });
+      B(L / 2 - 0.36, 0.931, 0.5, 0.72, 0.02, 0.22, '#2b2d42', { rough: 0.4 });                      // placa
+      quadroVivo('recepcaoTex', 256, 80, c => { c.fillStyle = '#2b2d42'; c.fillRect(0, 0, 256, 80); c.fillStyle = '#ffd27a'; c.font = 'bold 34px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('RECEPÇÃO', 128, 42); c.fillStyle = '#ff9f1c'; c.fillRect(70, 66, 116, 4); })(B(L / 2 - 0.33, 0.952, 0.52, 0.66, 0.004, 0.18, '#ffffff', { emis: 0xffffff, emisI: 0.25, sombra: false }));
       B(0.4, 0.2, 0.76, 0.06, 0.06, 0.24, '#2b2d31', { metal: 0.4 });                               // monitor
       B(0.2, 0.18, 0.98, 0.46, 0.03, 0.3, '#1d1f24', { rough: 0.3 });
       B(0.22, 0.212, 1.0, 0.42, 0.004, 0.26, '#3a86ff', { emis: 0x3a86ff, emisI: 0.5, sombra: false });
