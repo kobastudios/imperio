@@ -342,7 +342,7 @@ function tilesAtendimentoBase() {
       if (!borda || tx < 0 || ty < 0 || tx >= TW() || ty >= TD()) continue;
       const vizinho = [Math.min(Math.max(tx, m.x), m.x + w - 1), Math.min(Math.max(ty, m.y), m.y + d - 1)];
       if (typeof temParedeEntre === 'function' && temParedeEntre([tx, ty], vizinho)) continue;   // atendimento não atravessa divisória
-      if (!ocupados.has(`${tx},${ty}`)) alvos.push({ tile: [tx, ty], centro, movel: m });
+      if (!ocupados.has(`${tx},${ty}`)) alvos.push({ tile: [tx, ty], centro, movel: m, vizinho });
     }
   });
   return alvos;
@@ -417,30 +417,60 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
 
 function falarAndante(a, texto, dur = 2.2) { a.fala = texto; a.falaVida = dur; }
 
-// ---------- sofá, cadeira e mesinha: depois de comprar, alguns clientes ficam um pouco ----------
-// Cada lugar: ponto onde a pessoa fica, para onde olha, altura do assento e o quadrado de acesso
+// ---------- assentos: onde clientes e equipe sentam (v2.36: todos os sofás, poltronas, bancos, pufes e mesas de refeitório) ----------
+// Cada móvel: altura do assento (h) e lugares [u, v, a] no desenho de frente (0–L × 0–D); a = para onde a pessoa olha
+// (0 = para a frente do móvel). mesa: true = lugar à mesa (a equipe almoça ali)
+const ASSENTOS = {
+  sofa: { h: 0.46, pts: [[0.5, 0.62], [1.5, 0.62]] },
+  cadeira: { h: 0.5, pts: [[0.5, 0.42, Math.PI]] },
+  poltrona: { h: 0.42, pts: [[0.5, 0.56]] },
+  poltronaChefe: { h: 0.46, pts: [[0.5, 0.56]] },
+  poltronaNoel: { h: 0.47, pts: [[0.5, 0.56]] },
+  massagem: { h: 0.5, pts: [[0.5, 0.56]] },
+  puff: { h: 0.41, pts: [[0.5, 0.5]] },
+  chesterfield: { h: 0.48, pts: [[0.68, 0.62], [1.5, 0.62], [2.32, 0.62]] },
+  sofaL: { h: 0.42, pts: [[1.45, 0.62], [0.62, 0.62, Math.PI / 4], [0.62, 1.45, Math.PI / 2]] },
+  bancoJardim: { h: 0.46, pts: [[0.6, 0.5], [1.4, 0.5]] },
+  loungeEspera: { h: 0.38, pts: [[0.38, 0.56], [1.62, 0.56]] },
+  mesaAlmoco: { h: 0.48, mesa: true, pts: [[0.7, 0.32], [1.5, 0.32], [2.3, 0.32], [0.7, 1.72, Math.PI], [1.5, 1.72, Math.PI], [2.3, 1.72, Math.PI]] },
+  mesaRefeitorio: { h: 0.47, mesa: true, pts: [[0.7, 0.32], [1.5, 0.32], [2.3, 0.32], [0.7, 1.68, Math.PI], [1.5, 1.68, Math.PI], [2.3, 1.68, Math.PI]] },
+};
+// lugares de um móvel, já na sala: ponto, ângulo, altura e quadrados de onde se chega (o da frente primeiro)
+function assentosDoMovel(m, idx, livres) {
+  const a = ASSENTOS[m.tipo], def = a && defMovel(m.tipo);
+  if (!def) return [];
+  const L = def.w || 1, D = def.d || 1, ang0 = angFrente(m.rot);
+  return a.pts.map(([u, v, al = 0], k) => {
+    const [x, y] = localParaMundo(m.x, m.y, m.rot, L, D, u, v), ang = ang0 + al, tx = Math.floor(x), ty = Math.floor(y);
+    const fx = Math.sin(ang), fy = Math.cos(ang);
+    const acesso = [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]]
+      .filter(([p, q]) => p >= 0 && q >= 0 && p < TW() && q < TD() && !livres.has(`${p},${q}`)
+        && !(typeof temParedeEntre === 'function' && temParedeEntre([p, q], [tx, ty])))
+      .sort((p, q) => ((q[0] - tx) * fx + (q[1] - ty) * fy) - ((p[0] - tx) * fx + (p[1] - ty) * fy));
+    return { id: `${idx}-${k}`, tipo: 'sentar', altura: a.h, mesa: !!a.mesa, x, y, ang, acesso };
+  });
+}
+// lugares já tomados por clientes ou pela equipe em pausa
+function assentosOcupados() {
+  const ids = new Set(andantes.filter(a => a.lugar).map(a => a.lugar.id));
+  if (typeof rotinas !== 'undefined') rotinas.forEach(r => { if (r.assento) ids.add(r.assento.id); });
+  return ids;
+}
+// depois de comprar, alguns clientes ficam um pouco: sentados ou tomando um café na mesinha
 function lugaresParaFicar() {
   const livres = tilesLivres(), lugares = [];
   const vizinhos = (x, y) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]]
     .filter(([a, b]) => a >= 0 && b >= 0 && a < TW() && b < TD() && !livres.has(`${a},${b}`));
   estado.moveis.forEach((m, idx) => {
-    if (m.tipo === 'sofa') {
-      const def = defMovel('sofa');
-      for (let i = 0; i < def.w; i++) {   // um lugar por quadrado, olhando para a frente do sofá
-        const [x, y] = localParaMundo(m.x, m.y, m.rot, def.w, def.d, i + 0.5, 0.62), tx = Math.floor(x), ty = Math.floor(y);
-        lugares.push({ id: `${idx}-${i}`, tipo: 'sentar', altura: 0.46, x, y, ang: angFrente(m.rot), acesso: vizinhos(tx, ty) });
-      }
-    } else if (m.tipo === 'cadeira') {
-      const [x, y] = localParaMundo(m.x, m.y, m.rot, 1, 1, 0.5, 0.42);
-      lugares.push({ id: `${idx}`, tipo: 'sentar', altura: 0.5, x, y, ang: angFrente(m.rot) + Math.PI, acesso: vizinhos(m.x, m.y) });
-    } else if (m.tipo === 'mesinha') {
+    if (ASSENTOS[m.tipo]) lugares.push(...assentosDoMovel(m, idx, livres));
+    else if (m.tipo === 'mesinha') {
       vizinhos(m.x, m.y).forEach(([vx, vy], k) => {
         const ox = (m.x - vx) * 0.22, oy = (m.y - vy) * 0.22;
         lugares.push({ id: `${idx}-c${k}`, tipo: 'cafe', x: vx + 0.5 + ox, y: vy + 0.5 + oy, ang: Math.atan2(m.x - vx, m.y - vy), acesso: [[vx, vy]] });
       });
     }
   });
-  const ocupados = new Set(andantes.filter(a => a.lugar).map(a => a.lugar.id));
+  const ocupados = assentosOcupados();
   return lugares.filter(l => l.acesso.length && !ocupados.has(l.id));
 }
 

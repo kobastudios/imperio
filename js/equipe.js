@@ -73,13 +73,13 @@ function calcularPostos(total) {
   for (const m of moveisEmOperacao().operados) {
     if (postos.length >= total) break;
     // v2.09: em mesa com computador, senta do lado do teclado (antes podia ficar de costas para a tela)
-    const op = base.filter(a => a.movel === m).map(a => ({ tile: tileUnico(a), centro: a.centro, movel: m.tipo }))
+    const op = base.filter(a => a.movel === m).map(a => ({ tile: tileUnico(a), centro: a.centro, movel: m.tipo, vizinho: a.vizinho }))
       .sort((a, b) => ladoDaTela(m, b.tile) - ladoDaTela(m, a.tile)).find(a => cabe(a.tile));
     if (op) postos.push(op);
   }
   for (const t of unicos) {
     if (postos.length >= total) break;
-    if (cabe(t)) { const a = base.find(a => a.tile[0] === t[0] && a.tile[1] === t[1]) || {}; postos.push({ tile: t, centro: a.centro, movel: a.movel && a.movel.tipo }); }
+    if (cabe(t)) { const a = base.find(a => a.tile[0] === t[0] && a.tile[1] === t[1]) || {}; postos.push({ tile: t, centro: a.centro, movel: a.movel && a.movel.tipo, vizinho: a.vizinho }); }
   }
   return postos;
 }
@@ -89,13 +89,24 @@ const vagasNaSala = () => {
   return Math.max(0, tiles.size - 1);   // sempre sobra um lugar para o cliente
 };
 
+// v2.36: nestas mesas a pessoa trabalha sentada, numa cadeira de frente para o tampo
+const MESAS_SENTADO = ['estacao', 'estacaoDev', 'mesa', 'mesaCriacao', 'mesaSom', 'mesaCompartilhada'];
 const RAMOS_ESCRITORIO = ['marketing', 'ecommerce', 'software', 'educacao', 'consultoria', 'solar', 'coworking', 'estudio'];   // v1.48: equipe sem avental
 function visuaisEquipe() {
   if (!estado.segmento || !estado.equipe) return [];
-  return postosDetalhados().map(({ tile: t, centro, movel }, i) => {
+  return postosDetalhados().map(({ tile: t, centro, movel, vizinho }, i) => {
     const f = equipe()[i] || FREELA_VISUAIS[(i - equipe().length) % FREELA_VISUAIS.length];   // freela: colete laranja
-    const olha = centro ? Math.atan2(centro[0] - t[0] - 0.5, centro[1] - t[1] - 0.5) : null;   // de frente para o móvel
-    return { x: t[0], y: t[1], olha, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento), ramo: estado.segmento, movel, freela: i >= equipe().length };
+    const sentado = MESAS_SENTADO.includes(movel) && !!vizinho;
+    // de frente para o móvel; sentado, olha reto para a borda da mesa (e não para o meio dela, na diagonal)
+    const olha = sentado ? Math.atan2(vizinho[0] - t[0], vizinho[1] - t[1]) : centro ? Math.atan2(centro[0] - t[0] - 0.5, centro[1] - t[1] - 0.5) : null;
+    // sentado: escorrega pela borda até ficar na frente do teclado (o meio da mesa), sem sair do quadrado
+    let desloc = null;
+    if (sentado && centro) {
+      const fx = vizinho[0] - t[0], fy = vizinho[1] - t[1], cx = centro[0] - t[0] - 0.5, cy = centro[1] - t[1] - 0.5;
+      const lat = fx ? cy : cx, lim = v => Math.max(-0.4, Math.min(0.4, v));
+      desloc = fx ? [0, lim(lat)] : [lim(lat), 0];
+    }
+    return { x: t[0], y: t[1], olha, sentado, desloc, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento), ramo: estado.segmento, movel, freela: i >= equipe().length };
   });
 }
 

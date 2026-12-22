@@ -5220,6 +5220,8 @@ const Iso3D = (() => {
         tronco.rotation.x = 0.05;
         if ((tt * 0.23 + seed) % 6 < 0.35) cabeca.rotation.y += 0.35;   // de vez em quando olha para o lado
       },
+      // v2.36: sentado à mesa, os braços sobem até o tampo (em pé o teclado fica na altura da cintura)
+      alcancarMesa(k = 0.42) { bracos.forEach(b => { b.rotation.x -= k; }); cotovelos.forEach(c => { c.x += k * 0.55; }); },
       // v2.22: gesto de cada função no posto (antes todo mundo "digitava")
       trabalhar(tt, seed, oficio) {
         if (oficio === 'digitar') return m.digitar(tt, seed);
@@ -5290,7 +5292,11 @@ const Iso3D = (() => {
       // em pé na mesinha, levando a xícara à boca de vez em quando
       cafe(tt, seed) {
         m.parado(tt, seed);
-        const gole = Math.max(0, Math.sin(tt * 0.9 + seed)) ** 6;
+        m.gole(tt, seed);
+      },
+      // v2.36: só o braço levando a xícara (ou o garfo) à boca; serve em pé e sentado
+      gole(tt, seed, rapido = 0.9) {
+        const gole = Math.max(0, Math.sin(tt * rapido + seed)) ** 6;
         braco(1, -0.45 - gole * 0.9, 0.12 + gole * 0.3, -1.2 - gole * 0.3);   // v2.22: o cotovelo leva a xícara à boca
         cabeca.rotation.x = -gole * 0.15;
       },
@@ -5838,7 +5844,7 @@ const Iso3D = (() => {
     return poeira;
   }
   function reconstruirEquipe() {
-    modelosEquipe.forEach(m => { grupoEquipe.remove(m.g); descartar(m.g); });
+    modelosEquipe.forEach(m => { grupoEquipe.remove(m.g); descartar(m.g); if (m.cadeira) { grupoEquipe.remove(m.cadeira); descartar(m.cadeira); } });
     modelosEquipe = st.funcionarios.map((f, i) => {
       const h = hashStr(f.cabelo + f.camisa + i);
       const esc = CLARO && f.escritorio;   // escritório: roupa colorida e, em parte do time, fone de ouvido
@@ -5855,6 +5861,16 @@ const Iso3D = (() => {
       m.g.position.set(f.x + 0.5, 0, f.y + 0.5);
       m.g.rotation.y = f.olha != null ? f.olha : Math.PI / 4 + ((h % 5) - 2) * 0.15;   // de frente para o móvel que opera
       m.rotBase = m.g.rotation.y; m.posto = [f.x + 0.5, f.y + 0.5];
+      if (f.sentado && f.olha != null) {   // v2.36: trabalha sentado numa cadeira de escritório, perto do tampo
+        const fx = Math.sin(f.olha), fy = Math.cos(f.olha);
+        const [dx, dy] = f.desloc || [0, 0];
+        m.sentado = true; m.posto = [f.x + 0.5 + dx + fx * SENTADO_MESA.chega, f.y + 0.5 + dy + fy * SENTADO_MESA.chega];
+        m.g.position.set(m.posto[0], 0, m.posto[1]);
+        const rot = (((Math.round((f.olha - Math.PI) / (Math.PI / 2))) % 4) + 4) % 4;
+        m.cadeira = construirMovel('cadeira', rot);
+        m.cadeira.position.set(f.x + dx + fx * SENTADO_MESA.cadeira, 0, f.y + dy + fy * SENTADO_MESA.cadeira);
+        grupoEquipe.add(m.cadeira);
+      }
       m.g.userData.id = 'f' + i; m.fase = f.fase; m.oficio = OFICIO_MOVEL[f.movel] || OFICIOS[f.ramo] || (f.movel === 'bancada' ? 'dobrar' : 'digitar'); m.triste = f.triste;
       m.humor(f.triste ? 'cansado' : 'feliz');
       grupoEquipe.add(m.g);
@@ -5869,6 +5885,7 @@ const Iso3D = (() => {
     cadeira_salao: 'cabelo', lavatorio: 'escovar', maca: 'escovar', manicure: 'ferramenta', banheira: 'escovar', mesaTosa: 'escovar',
     estacaoSolda: 'ferramenta', bancadaInversor: 'ferramenta', lousaDigital: 'treinar',
   };
+  const SENTADO_MESA = { chega: 0.2, cadeira: 0.12, altura: 0.5 };   // v2.36: quanto a pessoa e a cadeira chegam perto da mesa
   const CALCAS_EQ = ['#2f3b52', '#3d3d46', '#2b4c7e'];
   // v1.49: uniforme de cada ramo (ramos de escritório sem entrada usam roupa própria, sem avental)
   const UNIFORMES = {
@@ -6010,6 +6027,12 @@ const Iso3D = (() => {
         const dx = r.x - p.x, dy = r.y - p.z;
         p.set(r.x, 0, r.y);
         if (r.estado === 'indo' || r.estado === 'voltando') { m.andar(r.fase); alvo = Math.hypot(dx, dy) > 0.0005 ? Math.atan2(dx, dy) : m.g.rotation.y; }
+        else if (r.estado === 'pausa' && r.assento) {   // v2.36: sentado no sofá, no banco ou à mesa do refeitório
+          m.sentar(t, m.fase || i, r.assento.altura);
+          if (r.tipo === 'cafe') m.gole(t, m.fase || i);
+          else if (r.assento.mesa) m.gole(t, m.fase || i, 1.7);   // comendo
+          else { const ciclo = (t * 0.12 + i * 0.37) % 1; if (ciclo < 0.25) m.gole(t, m.fase || i, 0.6); }
+        }
         else if (r.estado === 'pausa' && r.tipo === 'cafe') m.cafe(t, m.fase || i);
         else {
           m.parado(t, m.fase || i);
@@ -6024,10 +6047,10 @@ const Iso3D = (() => {
         return;
       }
       if (m.posto) p.set(m.posto[0], 0, m.posto[1]);
-      m.parado(t, m.fase || i);
+      if (m.sentado) m.sentar(t, m.fase || i, SENTADO_MESA.altura); else m.parado(t, m.fase || i);
       // v1.92: no posto trabalhando = digitando e com cara de concentrado; triste = cansado
       const f = st.funcionarios[i], trabalhando = !!(r && r.trabalhando && !(r.papo > 0));
-      if (trabalhando) m.trabalhar(t, m.fase || i, m.oficio);
+      if (trabalhando) { m.trabalhar(t, m.fase || i, m.oficio); if (m.sentado) m.alcancarMesa(); }
       const e = m.entrega, festa = m.festa && t < m.festa.ate;
       m.humor(f && f.triste ? 'cansado' : festa ? 'comemorando' : trabalhando ? 'focado' : 'feliz');
       m.piscar(t, i * 1.3);
