@@ -5310,78 +5310,201 @@ const Iso3D = (() => {
   // ---------- cena estática (reconstruída quando o estado muda) ----------
   // ---------- v1.89: a sala fica num lote de verdade (maquete): calçada colada no prédio, caminho até a porta,
   // sebes e árvores marcando o terreno, rua na frente com vagas pintadas ----------
+  // v2.34: entorno refeito — postes de verdade que acendem à noite, árvores e cerca viva de copa cheia, grama com
+  // tufos e flores, calçada em ladrilho com banco, lixeira, hidrante e placa, carros novos e um carro passando na rua
+  const GEO_TUFO = compartilhar(new T3.ConeGeometry(1, 1, 5));
   function construirEntorno(pai) {
     const g = new T3.Group();
     const x0 = Math.min(0, ...lotesR.map(l => l[0])), z0 = Math.min(0, ...lotesR.map(l => l[1]));
     const x1 = Math.max(W, ...lotesR.map(l => l[0] + 4)), z1 = Math.max(D, ...lotesR.map(l => l[1] + 4));
     const ix0 = x0 - 2.6, iz0 = z0 - 1.8, ix1 = x1 + 1.8, iz1 = z1 + 4.6;   // borda da maquete
     const sem = { sombra: false, rough: 0.95 }, CAL = '#dcd6c8', JUNTA = '#c4bdad';
+    let semente = 7 + Math.round(x1 * 13 + z1 * 7);
+    const acaso = () => (semente = (semente * 16807) % 2147483647) / 2147483647;   // sempre o mesmo desenho para o mesmo terreno
+    // folhagem (árvores, sebes, arbustos) num grupo próprio: facetada e juntada à parte
+    // (o que faz sombra fica num grupo e o resto em outro: a malha juntada só projeta sombra se alguma peça projetar)
+    const verde = new T3.Group(), verdeSem = new T3.Group(); g.add(verde); g.add(verdeSem);
+    const folhagem = (x, y, z, r, cor, achata = 0.9, sombra = true) => {
+      const m = malha(GEO.esferaLow, material(cor, { rough: 0.85, flat: true }), sombra ? verde : verdeSem, sombra);
+      m.scale.set(r, r * achata, r); m.position.set(x, y, z); m.rotation.set(acaso() * 3, acaso() * 3, 0);
+      return m;
+    };
     caixa(g, ix0, iz0, -0.8, ix1 - ix0, iz1 - iz0, 0.74, '#8a6646', sem);                     // terra (lateral)
     caixa(g, ix0, iz0, -0.1, ix1 - ix0, iz1 - iz0, 0.06, '#8fc46a', sem);                     // grama
     caixa(g, ix0, iz0, -0.82, ix1 - ix0, iz1 - iz0, 0.04, '#6e5038', sem);                    // fundo da terra
     // calçada colada no prédio (o prédio "senta" no chão)
     caixa(g, x0 - ESP - 0.55, z0 - ESP - 0.55, -0.065, x1 - x0 + ESP + 1.1, z1 - z0 + ESP + 1.1, 0.065, CAL, sem);
-    // calçada da rua (frente) e o caminho da porta até ela (a porta fica na parede esquerda, y 4,5 a 5,9)
-    const zc = z1 + 0.55;
+    // calçada da rua (frente) em ladrilhos: juntas nos dois sentidos e algumas placas de tom um pouco diferente
+    const zc = z1 + 0.55, LAD = 0.65;
     caixa(g, ix0, zc, -0.065, ix1 - ix0, 1.3, 0.065, CAL, sem);
-    for (let x = ix0 + 1; x < ix1; x += 1) caixa(g, x, zc, -0.001, 0.025, 1.3, 0.002, JUNTA, sem);
+    for (let x = ix0 + LAD; x < ix1 - 0.05; x += LAD) caixa(g, x, zc, -0.001, 0.022, 1.3, 0.002, JUNTA, sem);
+    caixa(g, ix0, zc + LAD, -0.001, ix1 - ix0, 0.022, 0.002, JUNTA, sem);
+    for (let x = ix0; x < ix1 - LAD + 0.01; x += LAD) for (let k = 0; k < 2; k++) {
+      const r = acaso();
+      if (r < 0.32) caixa(g, x + 0.03, zc + k * LAD + 0.03, -0.0005, LAD - 0.05, LAD - 0.05, 0.002, r < 0.16 ? '#d2cbbb' : '#e5e0d4', sem);
+    }
     const pz0 = Math.max(z0, Math.min((Number.isInteger(st.porta) ? st.porta : 5) - 0.5, z1 - 1.6)), pz1 = pz0 + 1.4;   // v2.23: acompanha a porta quando ela muda de lugar
     caixa(g, x0 - 1.9, pz0, -0.06, 1.35, zc - pz0, 0.06, '#cfc6b2', sem);                     // caminho lateral até a calçada
     caixa(g, x0 - ESP - 0.6, pz0, -0.058, 0.6, pz1 - pz0, 0.058, '#cfc6b2', sem);            // ligação com a porta
     for (let z = pz0 + 0.7; z < zc; z += 0.7) caixa(g, x0 - 1.9, z, -0.001, 1.35, 0.025, 0.002, JUNTA, sem);
+    caixa(g, x0 - 1.25, pz0, -0.001, 0.025, zc - pz0, 0.002, JUNTA, sem);
     caixa(g, x0 - ESP - 0.55, pz0 + 0.3, -0.002, 0.5, pz1 - pz0 - 0.6, 0.008, '#7a4b33', sem);   // capacho de fora
-    // meio-fio, rua e vagas
+    // meio-fio, rua, faixa central, vagas, faixa de pedestres e bueiros
     const zr = zc + 1.3;
     caixa(g, ix0, zr, -0.065, ix1 - ix0, 0.12, 0.09, '#b9b2a2', sem);
     caixa(g, ix0, zr + 0.12, -0.07, ix1 - ix0, iz1 - zr - 0.12, 0.045, '#5b626e', sem);   // topo em -0,025 (acima da grama)
     const meioRua = zr + 0.12 + (iz1 - zr - 0.12) * 0.62;
-    for (let x = ix0 + 0.5; x < ix1 - 0.5; x += 1.5) caixa(g, x, meioRua, -0.025, 0.75, 0.08, 0.004, '#f4f1e6', sem);
+    const faixaX = ix1 - 1.55;   // faixa de pedestres perto da esquina da direita
+    for (let x = ix0 + 0.5; x < faixaX - 0.9; x += 1.5) caixa(g, x, meioRua, -0.025, 0.75, 0.08, 0.004, '#f4f1e6', sem);
+    for (let z = zr + 0.22; z < iz1 - 0.2; z += 0.3) caixa(g, faixaX, z, -0.025, 0.85, 0.16, 0.004, '#f4f1e6', sem);
     const vagas = [];
-    for (let x = ix0 + 1.2; x + 2.2 < ix1 - 0.6; x += 2.4) vagas.push(x);
+    for (let x = ix0 + 1.2; x + 2.4 <= faixaX - 0.35; x += 2.4) vagas.push(x);
     vagas.forEach(x => { caixa(g, x, zr + 0.12, -0.025, 0.07, 1.3, 0.004, '#f4f1e6', sem); caixa(g, x + 2.4, zr + 0.12, -0.025, 0.07, 1.3, 0.004, '#f4f1e6', sem); });
-    // sebes (cercam o terreno nos fundos e na lateral direita)
-    const sebe = (x, z, w, d) => { caixa(g, x, z, -0.05, w, d, 0.38, '#5d9a46', { rough: 0.9 }); caixa(g, x + 0.04, z + 0.04, 0.33, w - 0.08, d - 0.08, 0.06, '#6cad52', { rough: 0.9, sombra: false }); };
+    [ix0 + 0.45, faixaX - 0.55].forEach(x => {   // bueiros no meio-fio
+      caixa(g, x, zr + 0.13, -0.024, 0.4, 0.16, 0.004, '#3a3f47', sem);
+      for (let i = 1; i < 6; i++) caixa(g, x + i * 0.066, zr + 0.15, -0.0195, 0.02, 0.12, 0.002, '#6c727c', sem);
+    });
+    // sebes: base baixa e uma fileira de "moitas" por cima (folhagem cheia em vez de um bloco liso)
+    const sebe = (x, z, w, d) => {
+      caixa(g, x, z, -0.05, w, d, 0.24, '#4f8a3c', { rough: 0.9 });
+      const n = Math.max(1, Math.round(Math.max(w, d) / 0.36)), passo = Math.max(w, d) / n;
+      for (let i = 0; i < n; i++) {
+        const px = w > d ? x + passo * (i + 0.5) : x + w / 2, pz = w > d ? z + d / 2 : z + passo * (i + 0.5);
+        folhagem(px, 0.28 + acaso() * 0.04, pz, 0.27 + acaso() * 0.04, ['#5d9a46', '#6cad52', '#54903f'][i % 3], 0.85, false);
+      }
+    };
     sebe(ix0 + 0.25, iz0 + 0.25, ix1 - ix0 - 0.5, 0.45);
     sebe(ix1 - 0.7, iz0 + 0.7, 0.45, zc - iz0 - 0.95);
     sebe(ix0 + 0.25, iz0 + 0.7, 0.45, pz0 - iz0 - 1.0);
-    // árvores e arbustos
+    // árvore: tronco afinando, dois galhos e copa de várias bolas facetadas, escura embaixo e clara em cima
     const arvore = (x, z, s = 1) => {
-      const tr = malha(GEO.cil, material('#7a5236', { rough: 0.9 }), g, false); tr.scale.set(0.08 * s, 0.75 * s, 0.08 * s); tr.position.set(x, 0.32 * s - 0.05, z);
-      [[0, 1.0, 0, 0.44, '#5f9e48'], [0.22, 0.86, 0.12, 0.32, '#6fb253'], [-0.2, 0.9, -0.1, 0.34, '#579442'], [0.02, 1.3, 0.02, 0.3, '#7cc05e']].forEach(([dx, dy, dz, r, cor]) => {
-        const c = malha(GEO.esfera, material(cor, { rough: 0.85 }), g, true); c.scale.setScalar(r * s); c.position.set(x + dx * s, dy * s, z + dz * s);
+      const mt = material('#7a5236', { rough: 0.6 });
+      const tr = malha(GEO.cone, mt, verde, true); tr.scale.set(0.085 * s, 0.95 * s, 0.085 * s); tr.position.set(x, 0.42 * s - 0.05, z);
+      [[0.11, -0.75], [-0.1, 0.7]].forEach(([dx, ang]) => {
+        const b = malha(GEO.cil, mt, verde, false); b.scale.set(0.032 * s, 0.34 * s, 0.032 * s); b.position.set(x + dx * s, 0.86 * s, z); b.rotation.z = ang;
       });
+      [[0, 1.12, 0, 0.5, '#5a9845'], [0.3, 0.98, 0.1, 0.36, '#4e8a3c'], [-0.28, 1.0, -0.08, 0.38, '#4e8a3c'], [-0.08, 1.02, 0.3, 0.32, '#4e8a3c'],
+        [0.12, 1.0, -0.3, 0.32, '#5a9845'], [0.05, 1.42, 0.04, 0.38, '#6aab50'], [0.22, 1.3, -0.12, 0.27, '#76b85a'], [-0.18, 1.32, 0.14, 0.26, '#7cc05e'], [0.02, 1.68, 0, 0.22, '#86c866']]
+        .forEach(([dx, dy, dz, r, cor], i) => folhagem(x + dx * s, dy * s, z + dz * s, r * s * (0.92 + acaso() * 0.16), cor, 0.88, i < 6));
     };
-    const arbusto = (x, z, s = 1) => [[0, 0, 0.26], [0.2, 0.08, 0.2], [-0.16, 0.1, 0.19]].forEach(([dx, dz, r]) => {
-      const c = malha(GEO.esfera, material('#62a24c', { rough: 0.9 }), g, false); c.scale.set(r * s, r * s * 0.8, r * s); c.position.set(x + dx * s, r * s * 0.55 - 0.05, z + dz * s);
-    });
+    const arbusto = (x, z, s = 1) => [[0, 0, 0.26, '#5a9845'], [0.2, 0.08, 0.2, '#62a24c'], [-0.16, 0.1, 0.19, '#6cad52'], [0.04, -0.14, 0.17, '#76b85a']]
+      .forEach(([dx, dz, r, cor]) => folhagem(x + dx * s, r * s * 0.55 - 0.05, z + dz * s, r * s, cor, 0.8, false));
     arvore(ix0 + 1.0, iz0 + 1.2, 1.15); arvore(ix1 - 1.3, iz0 + 1.3, 1.05); arvore(ix0 + 1.0, (pz0 + iz0) / 2 + 0.6, 0.9);
-    arbusto(x1 + 0.9, z0 + 1.2); arbusto(x1 + 0.9, (z0 + z1) / 2 + 0.6, 0.9); arbusto((x0 + x1) / 2, z0 - 1.0, 0.9); arbusto(x0 - 2.25, pz1 + 0.9, 0.8);   // v2.23: na grama, fora do caminho de quem chega
-    // canteiros com árvore na calçada da frente + postes (tronco grosso, braço e luminária)
-    const canteiro = (x) => { caixa(g, x - 0.38, zc + 0.27, -0.06, 0.76, 0.76, 0.1, '#9c8f7a', sem); caixa(g, x - 0.32, zc + 0.33, -0.06, 0.64, 0.64, 0.115, '#6b4a33', sem); arvore(x, zc + 0.65, 0.8); };
+    arbusto(x1 + 0.9, z0 + 1.2); arbusto(x1 + 0.9, (z0 + z1) / 2 + 0.6, 0.9); arbusto((x0 + x1) / 2, z0 - 1.0, 0.9); arbusto(x0 - 2.25, pz1 + 0.9, 0.8);   // v2.23: na grama, fora do caminho de quem c
+    // grama com tufos e florzinhas (só nas faixas de grama, longe dos caminhos)
+    const flores = ['#ffffff', '#ffd84a', '#f28ab2', '#b48cf0', '#ff9a52'];
+    const espalhar = (xa, za, xb, zb, n) => {
+      if (xb - xa < 0.3 || zb - za < 0.3) return;
+      for (let i = 0; i < n; i++) {
+        const x = xa + acaso() * (xb - xa), z = za + acaso() * (zb - za);
+        if (acaso() < 0.72) for (let k = 0; k < 3; k++) {
+          const f = malha(GEO_TUFO, material(['#7cb85a', '#6aa94e', '#88c364'][k], { rough: 0.9 }), verdeSem, false);
+          const h = 0.09 + acaso() * 0.07; f.scale.set(0.035, h, 0.035); f.position.set(x + (k - 1) * 0.04, -0.04 + h / 2, z + (acaso() - 0.5) * 0.05); f.rotation.set((acaso() - 0.5) * 0.5, 0, (k - 1) * 0.35);
+        }
+        else { const f = malha(GEO.tacha, material(flores[Math.floor(acaso() * flores.length)], { rough: 0.7 }), verdeSem, false); f.scale.setScalar(0.035); f.position.set(x, 0.0, z); }
+      }
+    };
+    espalhar(x1 + ESP + 0.65, iz0 + 0.9, ix1 - 0.8, zc - 0.15, 26);       // lateral direita
+    espalhar(x0 - ESP + 0.2, iz0 + 0.8, x1 + ESP - 0.2, z0 - ESP - 0.65, 22);   // fundos
+    espalhar(ix0 + 0.8, pz1 + 0.1, x0 - 2.0, zc - 0.15, 10);               // canto do caminho
+    // canteiros com árvore e flores na calçada da frente
+    const canteiro = (x) => {
+      caixa(g, x - 0.38, zc + 0.27, -0.06, 0.76, 0.76, 0.1, '#9c8f7a', sem); caixa(g, x - 0.32, zc + 0.33, -0.06, 0.64, 0.64, 0.115, '#6b4a33', sem);
+      for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 + acaso(); folhagem(x + Math.cos(a) * 0.22, 0.08, zc + 0.65 + Math.sin(a) * 0.22, 0.07, ['#f28ab2', '#ffd84a', '#ffffff', '#6aab50'][i % 4], 0.8, false); }
+      arvore(x, zc + 0.65, 0.8);
+    };
+    // poste: base, coluna, braço até a rua e luminária que acende à noite (com mancha de luz no chão)
+    const matPoste = material('#34403f', { rough: 0.45, metal: 0.45 });
+    const matLuz = material('#fff2cf', { emis: 0xffd98a, emisI: 0.5 });
     const poste = (x) => {
-      const cor = material('#2f3a3a', { rough: 0.5, metal: 0.4 });
-      const p = malha(GEO.cil, cor, g, true); p.scale.set(0.05, 2.1, 0.05); p.position.set(x, 1.0, zc + 1.05);
-      const b = malha(GEO.box, cor, g, false); b.scale.set(0.05, 0.05, 0.42); b.position.set(x, 2.05, zc + 1.22);
-      const l = malha(GEO.box, material('#fff2cf', { emis: 0xffd98a, emisI: 0.55 }), g, false); l.scale.set(0.16, 0.07, 0.24); l.position.set(x, 2.0, zc + 1.42);
+      caixa(g, x - 0.1, zc + 0.95, -0.065, 0.2, 0.2, 0.14, '#34403f', { rough: 0.45, metal: 0.45 });
+      const p = malha(GEO.cil, matPoste, g, true); p.scale.set(0.045, 2.2, 0.045); p.position.set(x, 1.05, zc + 1.05);
+      const anel = malha(GEO.cil, matPoste, g, false); anel.scale.set(0.065, 0.06, 0.065); anel.position.set(x, 0.3, zc + 1.05);
+      const topo = malha(GEO.esferaLow, matPoste, g, false); topo.scale.setScalar(0.06); topo.position.set(x, 2.2, zc + 1.05);
+      caixa(g, x - 0.025, zc + 1.05, 2.07, 0.05, 0.42, 0.05, '#34403f', { rough: 0.45, metal: 0.45, sombra: false });
+      const mao = malha(GEO.box, matPoste, g, false); mao.scale.set(0.035, 0.035, 0.3); mao.position.set(x, 1.96, zc + 1.16); mao.rotation.x = -0.75;
+      caixa(g, x - 0.17, zc + 1.36, 1.98, 0.34, 0.32, 0.1, '#2a3332', { rough: 0.45, metal: 0.45 });
+      const vidro = malha(GEO.box, matLuz, g, false); vidro.scale.set(0.28, 0.035, 0.26); vidro.position.set(x, 1.965, zc + 1.52);
+      const brilho = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0xffc77a, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending }));
+      brilho.rotation.x = -Math.PI / 2; brilho.scale.set(2.6, 2.6, 1); brilho.position.set(x, 0.012, zc + 1.45); brilho.renderOrder = 1; brilho.raycast = () => {};
+      g.add(brilho); luminarias.push({ brilho, cone: vidro });
+      // halo em volta da lâmpada: de cima a lente fica escondida, então o brilho mostra que o poste está aceso
+      const halo = new T3.Sprite(new T3.SpriteMaterial({ color: 0xffd98a, map: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending }));
+      halo.scale.set(0.9, 0.9, 1); halo.position.set(x, 1.95, zc + 1.52); halo.renderOrder = 2; halo.raycast = () => {};
+      g.add(halo); luminarias.push({ brilho: halo });
+    };
+    // mobiliário da calçada
+    const banco = (x) => {   // de costas para a loja, olhando a rua
+      const z = zc + 0.16, mad = { rough: 0.7 };
+      [0, 0.12, 0.24].forEach(dz => caixa(g, x, z + 0.1 + dz, 0.36, 1.1, 0.1, 0.045, '#b07a45', mad));
+      [0.48, 0.62].forEach(h => caixa(g, x, z + 0.06, h, 1.1, 0.04, 0.09, '#b07a45', mad));
+      [0.08, 0.96].forEach(dx => { caixa(g, x + dx, z + 0.1, -0.065, 0.06, 0.34, 0.43, '#2f3638', { rough: 0.5, metal: 0.4 }); caixa(g, x + dx, z + 0.04, 0.3, 0.06, 0.06, 0.45, '#2f3638', { rough: 0.5, metal: 0.4 }); });
+    };
+    const lixeira = (x) => {
+      const z = zc + 0.3;
+      cilindro(g, x, z, -0.065, 0.15, 0.5, '#3f7656', { rough: 0.55 });
+      cilindro(g, x, z, 0.08, 0.152, 0.03, '#2f5a42', { rough: 0.55, sombra: false }); cilindro(g, x, z, 0.32, 0.152, 0.03, '#2f5a42', { rough: 0.55, sombra: false });
+      cilindro(g, x, z, 0.43, 0.165, 0.05, '#2b3436', { rough: 0.5, metal: 0.3 });
+      esfera(g, x, z, 0.48, 0.14, '#2b3436', { rough: 0.5, metal: 0.3, sz: 0.35 });
+    };
+    const hidrante = (x) => {
+      const z = zc + 1.1, cor = '#d8432f', o = { rough: 0.45 };
+      cilindro(g, x, z, -0.065, 0.11, 0.08, cor, o); cilindro(g, x, z, 0.0, 0.075, 0.34, cor, o);
+      cilindro(g, x, z, 0.3, 0.095, 0.05, cor, o); esfera(g, x, z, 0.36, 0.08, cor, o);
+      cilindro(g, x, z, 0.43, 0.025, 0.04, '#b8b8b0', { rough: 0.4, metal: 0.5, sombra: false });
+      [-1, 1].forEach(s => { const b = cilindro(g, x + s * 0.1, z, 0.22, 0.035, 0.06, '#b8b8b0', { rough: 0.4, metal: 0.5, sombra: false }); b.rotation.z = Math.PI / 2; b.position.y = 0.22; });
+    };
+    const placaRua = (x) => {
+      const z = zc + 1.12;
+      cilindro(g, x, z, -0.065, 0.028, 1.9, '#3c4a48', { rough: 0.45, metal: 0.4 });
+      const pl = caixa(g, x - 0.04, z - 0.47, 1.62, 0.04, 0.94, 0.2, '#2f7d57', { sombra: false, rough: 0.5 });
+      quadroVivo('placaRuaImperio', 512, 112, c => {
+        c.fillStyle = '#2f7d57'; c.fillRect(0, 0, 512, 112); c.strokeStyle = '#ffffff'; c.lineWidth = 6; c.strokeRect(9, 9, 494, 94);
+        c.fillStyle = '#ffffff'; c.font = '700 52px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Av. do Império', 256, 58);
+      })(pl);
     };
     const span = ix1 - ix0;
     canteiro(ix0 + span * 0.2); canteiro(ix0 + span * 0.78); poste(ix0 + span * 0.42); poste(ix1 - 0.6);
-    // carros nas vagas
-    const carro = (x, z, cor, luxo) => {
-      const c = new T3.Group(), lat = { rough: luxo ? 0.25 : 0.5, metal: luxo ? 0.5 : 0.1 };
-      caixa(c, -0.36, -0.8, 0.12, 0.72, 1.6, 0.3, cor, lat);
-      caixa(c, -0.33, -0.42, 0.42, 0.66, 0.82, 0.25, cor, lat);
-      caixa(c, -0.34, -0.38, 0.45, 0.68, 0.74, 0.17, '#9fc4dd', { rough: 0.1, sombra: false });
-      [[-0.35, -0.5], [0.35, -0.5], [-0.35, 0.5], [0.35, 0.5]].forEach(([dx, dz]) => {
-        const r = malha(GEO.cil, material('#22252d', { rough: 0.8 }), c, false); r.scale.set(0.14, 0.08, 0.14); r.rotation.z = Math.PI / 2; r.position.set(dx, 0.14, dz);
+    banco(ix0 + span * 0.55); lixeira(ix0 + span * 0.27); lixeira(ix0 + span * 0.55 + 1.45); hidrante(ix0 + span * 0.66); placaRua(ix0 + 0.35);
+    // carros: carroceria, cabine com vidros, rodas com calota, faróis, lanternas e para-choques
+    const matFarol = material('#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false });
+    const matLanterna = material('#e0453a', { emis: 0xff3020, emisI: 0.35 });
+    const carro = (cor, luxo) => {
+      const c = new T3.Group(), lat = { rough: luxo ? 0.25 : 0.45, metal: luxo ? 0.5 : 0.15 };
+      caixa(c, -0.36, -0.82, 0.11, 0.72, 1.64, 0.25, cor, lat);                              // carroceria
+      caixa(c, -0.33, -0.43, 0.34, 0.66, 0.86, 0.2, '#3d5a73', { rough: 0.15, metal: 0.35 });  // faixa de vidros
+      [-0.43, -0.05, 0.38].forEach(dz => caixa(c, -0.335, dz, 0.34, 0.67, 0.05, 0.2, cor, lat));   // colunas
+      caixa(c, -0.32, -0.44, 0.53, 0.64, 0.88, 0.05, cor, lat);                                // teto
+      caixa(c, -0.37, 0.76, 0.08, 0.74, 0.08, 0.1, '#30343b', { rough: 0.6 });                // para-choques
+      caixa(c, -0.37, -0.84, 0.08, 0.74, 0.08, 0.1, '#30343b', { rough: 0.6 });
+      [-1, 1].forEach(s => caixa(c, s * 0.37 - 0.03, 0.3, 0.32, 0.06, 0.06, 0.04, cor, lat));   // retrovisores
+      [[-0.36, -0.52], [0.36, -0.52], [-0.36, 0.52], [0.36, 0.52]].forEach(([dx, dz]) => {
+        const r = malha(GEO.cil, material('#1d2026', { rough: 0.8 }), c, false); r.scale.set(0.15, 0.1, 0.15); r.rotation.z = Math.PI / 2; r.position.set(dx, 0.15, dz);
+        const cal = malha(GEO.cil, material('#c9ced6', { rough: 0.3, metal: 0.6 }), c, false); cal.scale.set(0.075, 0.02, 0.075); cal.rotation.z = Math.PI / 2; cal.position.set(dx + Math.sign(dx) * 0.05, 0.15, dz);
       });
-      fundir(c);   // v1.89: o carro vira poucas malhas
-      [-0.22, 0.22].forEach(dx => caixa(c, dx - 0.07, 0.79, 0.24, 0.14, 0.02, 0.06, '#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false }));
-      c.position.set(x, -0.025, z); g.add(c);
+      fundir(c);
+      [-0.24, 0.24].forEach(dx => { const f = malha(GEO.box, matFarol, c, false); f.scale.set(0.14, 0.06, 0.02); f.position.set(dx, 0.29, 0.825); });
+      [-0.25, 0.25].forEach(dx => { const f = malha(GEO.box, matLanterna, c, false); f.scale.set(0.13, 0.05, 0.02); f.position.set(dx, 0.29, -0.825); });
+      g.add(c);
+      return c;
     };
     const zVaga = zr + 0.12 + 0.68;
-    if (vagas[0] !== undefined) carro(vagas[0] + 1.2, zVaga, '#d9604f');
-    if (st.carro && vagas.length > 1) carro(vagas[vagas.length - 1] + 1.2, zVaga, '#1f2230', true);
+    const estacionar = (c, x) => c.position.set(x, -0.025, zVaga);
+    if (vagas[0] !== undefined) estacionar(carro('#d9604f'), vagas[0] + 1.2);
+    // o carro de luxo fica na segunda vaga; o azul só aparece se sobrar uma vaga depois dela
+    if (st.carro && vagas.length > 1) estacionar(carro('#1f2230', true), vagas[1] + 1.2);
+    if (vagas.length > 2) { const c = carro('#3c9aa5'); estacionar(c, vagas[vagas.length - 1] + 1.2); c.rotation.y = Math.PI; }
+    // um carro passa pela pista de lá de tempos em tempos (aparece e some nas bordas da maquete)
+    const passa = carro('#f2c230'), zPista = (meioRua + 0.08 + iz1) / 2, ida = ix1 - ix0 - 1.2, CICLO = 17, ANDA = 0.5;
+    passa.rotation.y = Math.PI / 2; passa.position.set(ix0, -0.025, zPista);
+    const fase0 = acaso() * CICLO;
+    animar.push(() => {
+      const f = ((t + fase0) % CICLO) / CICLO;
+      if (f > ANDA) { passa.visible = false; return; }
+      const k = f / ANDA, s = Math.max(0.001, Math.min(1, k / 0.05, (1 - k) / 0.05));
+      passa.visible = true; passa.position.x = ix0 + 0.6 + ida * k; passa.scale.setScalar(s);
+    });
+    fundir(verde); fundir(verdeSem);
     fundir(g);
     pai.add(g);
   }
