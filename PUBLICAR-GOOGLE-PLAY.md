@@ -9,7 +9,7 @@ mandar versão nova para o Google a cada mudança.
 Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
 
 - os textos estão em [`loja/TEXTOS-DA-LOJA.md`](loja/TEXTOS-DA-LOJA.md);
-- o ícone, a arte de destaque e as 7 capturas de tela estão na mesma pasta;
+- o ícone, a arte de destaque e as 6 capturas de tela estão na mesma pasta;
 - a política de privacidade está publicada em `https://kobastudios.github.io/imperio/politica-privacidade.html`.
 
 ---

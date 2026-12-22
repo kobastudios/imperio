@@ -92,4 +92,4 @@ Comece do zero hoje. Seu império está esperando!
 |---|---|
 | Ícone 512 × 512 | `loja/icone-512.png` |
 | Recurso gráfico 1024 × 500 | `loja/arte-destaque-1024x500.png` |
-| Capturas de tela do celular (2 a 8) | `loja/capturas/01` a `08` (1080 × 1920), refeitas na v1.9 |
+| Capturas de tela do celular (2 a 8) | `loja/capturas/01` a `06` (1080 × 1920), refeitas em 22/12 com o visual da v2.42 |
