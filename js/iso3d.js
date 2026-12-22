@@ -5857,15 +5857,15 @@ const Iso3D = (() => {
     const g = new T3.Group();
     const x0 = Math.min(0, ...lotesR.map(l => l[0])), z0 = Math.min(0, ...lotesR.map(l => l[1]));
     const x1 = Math.max(W, ...lotesR.map(l => l[0] + 4)), z1 = Math.max(D, ...lotesR.map(l => l[1] + 4));
-    const ix0 = x0 - 2.6, iz0 = z0 - 1.8, ix1 = x1 + 1.8, iz1 = z1 + 8.0;   // borda da maquete (v2.41: rua em escala de gente: vaga + duas pistas)
+    const ix0 = x0 - 2.6, iz0 = z0 - 2.8, ix1 = x1 + 2.8, iz1 = z1 + 8.0;   // borda da maquete (v2.41: rua em escala de gente: vaga + duas pistas)
     const sem = { sombra: false, rough: 0.95 }, CAL = '#dcd6c8', JUNTA = '#c4bdad';
     let semente = 7 + Math.round(x1 * 13 + z1 * 7);
     const acaso = () => (semente = (semente * 16807) % 2147483647) / 2147483647;   // sempre o mesmo desenho para o mesmo terreno
     // folhagem (árvores, sebes, arbustos) num grupo próprio: facetada e juntada à parte
     // (o que faz sombra fica num grupo e o resto em outro: a malha juntada só projeta sombra se alguma peça projetar)
     const verde = new T3.Group(), verdeSem = new T3.Group(); g.add(verde); g.add(verdeSem);
-    const folhagem = (x, y, z, r, cor, achata = 0.9, sombra = true) => {
-      const m = malha(GEO.esferaLow, material(cor, { rough: 0.85, flat: true }), sombra ? verde : verdeSem, sombra);
+    const folhagem = (x, y, z, r, cor, achata = 0.9, sombra = true, alvo = null) => {
+      const m = malha(GEO.esferaLow, material(cor, { rough: 0.85, flat: true }), alvo ? alvo[sombra ? 0 : 1] : sombra ? verde : verdeSem, sombra);
       m.scale.set(r, r * achata, r); m.position.set(x, y, z); m.rotation.set(acaso() * 3, acaso() * 3, 0);
       return m;
     };
@@ -5920,6 +5920,9 @@ const Iso3D = (() => {
     sebe(ix0 + 0.25, iz0 + 0.7, 0.45, pz0 - iz0 - 1.0);
     // árvore: tronco afinando, dois galhos e copa de várias bolas facetadas, escura embaixo e clara em cima
     const arvore = (x, z, s = 1) => {
+      // v2.42: cada árvore no seu grupo; some quando fica entre a câmera e a sala (como as paredes da frente)
+      const tg = new T3.Group(), tgSem = new T3.Group(), alvo = [tg, tgSem], verde = tg; tg.add(tgSem); g.add(tg);
+      arvoresCena.push({ g: tg, x, z, r: 0.66 * s, h: 1.25 * s });
       const mt = material('#7a5236', { rough: 0.6 });
       const tr = malha(GEO.cone, mt, verde, true); tr.scale.set(0.085 * s, 0.95 * s, 0.085 * s); tr.position.set(x, 0.42 * s - 0.05, z);
       [[0.11, -0.75], [-0.1, 0.7]].forEach(([dx, ang]) => {
@@ -5927,11 +5930,12 @@ const Iso3D = (() => {
       });
       [[0, 1.12, 0, 0.5, '#5a9845'], [0.3, 0.98, 0.1, 0.36, '#4e8a3c'], [-0.28, 1.0, -0.08, 0.38, '#4e8a3c'], [-0.08, 1.02, 0.3, 0.32, '#4e8a3c'],
         [0.12, 1.0, -0.3, 0.32, '#5a9845'], [0.05, 1.42, 0.04, 0.38, '#6aab50'], [0.22, 1.3, -0.12, 0.27, '#76b85a'], [-0.18, 1.32, 0.14, 0.26, '#7cc05e'], [0.02, 1.68, 0, 0.22, '#86c866']]
-        .forEach(([dx, dy, dz, r, cor], i) => folhagem(x + dx * s, dy * s, z + dz * s, r * s * (0.92 + acaso() * 0.16), cor, 0.88, i < 6));
+        .forEach(([dx, dy, dz, r, cor], i) => folhagem(x + dx * s, dy * s, z + dz * s, r * s * (0.92 + acaso() * 0.16), cor, 0.88, i < 6, alvo));
+      fundir(tgSem); fundir(tg);
     };
     const arbusto = (x, z, s = 1) => [[0, 0, 0.26, '#5a9845'], [0.2, 0.08, 0.2, '#62a24c'], [-0.16, 0.1, 0.19, '#6cad52'], [0.04, -0.14, 0.17, '#76b85a']]
       .forEach(([dx, dz, r, cor]) => folhagem(x + dx * s, r * s * 0.55 - 0.05, z + dz * s, r * s, cor, 0.8, false));
-    arvore(ix0 + 1.0, iz0 + 1.2, 2.3); arvore(ix1 - 1.3, iz0 + 1.3, 2.1); arvore(ix0 + 1.0, (pz0 + iz0) / 2 + 0.6, 1.9);   // v2.41: 3,5 a 4 m (antes da altura de uma pessoa)
+    arvore(ix0 + 0.9, iz0 + 1.1, 1.9); arvore(ix1 - 1.1, iz0 + 1.1, 1.8); arvore(ix0 + 0.9, (pz0 + iz0) / 2 + 0.6, 1.7);   // longe o bastante das paredes   // v2.41: 3,5 a 4 m (antes da altura de uma pessoa)
     arbusto(x1 + 0.9, z0 + 1.2); arbusto(x1 + 0.9, (z0 + z1) / 2 + 0.6, 0.9); arbusto((x0 + x1) / 2, z0 - 1.0, 0.9); arbusto(x0 - 2.25, pz1 + 0.9, 0.8);   // v2.23: na grama, fora do caminho de quem c
     // grama com tufos e florzinhas (só nas faixas de grama, longe dos caminhos)
     const flores = ['#ffffff', '#ffd84a', '#f28ab2', '#b48cf0', '#ff9a52'];
@@ -5968,13 +5972,13 @@ const Iso3D = (() => {
       const mao = malha(GEO.box, matPoste, g, false); mao.scale.set(0.04, 0.04, 0.38); mao.position.set(x, HP - 0.42, zc + 1.2); mao.rotation.x = -0.75;
       caixa(g, x - 0.2, zc + 1.42, HP - 0.26, 0.4, 0.4, 0.12, '#2a3332', { rough: 0.45, metal: 0.45 });
       const vidro = malha(GEO.box, matLuz, g, false); vidro.scale.set(0.34, 0.035, 0.32); vidro.position.set(x, HP - 0.275, zc + 1.62);
-      const brilho = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0xffc77a, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending }));
+      const brilho = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0xffc77a, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneFactor, blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor }));   // v2.42: não escreve alfa (fora da maquete virava mancha branca)
       brilho.rotation.x = -Math.PI / 2; brilho.scale.set(3.6, 3.6, 1); brilho.position.set(x, 0.012, zc + 1.6); brilho.renderOrder = 1; brilho.raycast = () => {};
       g.add(brilho); luminarias.push({ brilho, cone: vidro });
       // halo em volta da lâmpada: de cima a lente fica escondida, então o brilho mostra que o poste está aceso
-      const halo = new T3.Sprite(new T3.SpriteMaterial({ color: 0xffd98a, map: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending }));
+      const halo = new T3.Sprite(new T3.SpriteMaterial({ color: 0xffd98a, map: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneFactor, blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor }));
       halo.scale.set(1.1, 1.1, 1); halo.position.set(x, HP - 0.29, zc + 1.62); halo.renderOrder = 2; halo.raycast = () => {};
-      g.add(halo); luminarias.push({ brilho: halo });
+      g.add(halo); luminarias.push({ brilho: halo, halo: true });
     };
     // mobiliário da calçada
     const banco = (x) => {   // de costas para a loja, olhando a rua
@@ -6007,7 +6011,7 @@ const Iso3D = (() => {
       })(pl);
     };
     const span = ix1 - ix0;
-    canteiro(ix0 + span * 0.2); canteiro(ix0 + span * 0.86); poste(ix0 + span * 0.42); poste(ix1 - 0.6);
+    canteiro(ix0 + span * 0.2); canteiro(ix0 + span * 0.86); poste(ix0 + span * 0.42); poste(ix1 - 1.5);   // v2.42: a luz no chão fica dentro da maquete
     banco(ix0 + span * 0.55); lixeira(ix0 + span * 0.27); lixeira(ix0 + span * 0.55 + 1.8); hidrante(ix0 + span * 0.66); placaRua(ix0 + 0.35);
     // carros: carroceria, cabine com vidros, rodas com calota, faróis, lanternas e para-choques
     const matFarol = material('#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false });
@@ -6033,11 +6037,11 @@ const Iso3D = (() => {
       return c;
     };
     const zVaga = zr + 0.12 + VAGA / 2;
-    const estacionar = (c, x) => c.position.set(x, -0.025, zVaga);
+    const estacionar = (c, x) => { c.position.set(x, -0.025, zVaga); c.rotation.y = Math.PI / 2; };   // v2.42: paralelo à calçada, dentro da vaga (antes ficava atravessado e invadia a pista)
     if (vagas[0] !== undefined) estacionar(carro('#d9604f'), vagas[0] + VG / 2);
     // o carro de luxo fica na segunda vaga; o azul só aparece se sobrar uma vaga depois dela
     if (st.carro && vagas.length > 1) estacionar(carro('#1f2230', true), vagas[1] + VG / 2);
-    if (vagas.length > 2) { const c = carro('#3c9aa5'); estacionar(c, vagas[vagas.length - 1] + VG / 2); c.rotation.y = Math.PI; }
+    if (vagas.length > 2) { const c = carro('#3c9aa5'); estacionar(c, vagas[vagas.length - 1] + VG / 2); c.rotation.y = -Math.PI / 2; }
     // um carro passa pela pista de lá de tempos em tempos (aparece e some nas bordas da maquete)
     const passa = carro('#f2c230'), zPista = (meioRua + iz1) / 2, ida = ix1 - ix0 - 3.2, CICLO = 17, ANDA = 0.5;
     passa.rotation.y = Math.PI / 2; passa.position.set(ix0, -0.025, zPista);
@@ -6054,7 +6058,7 @@ const Iso3D = (() => {
   }
   function reconstruir() {
     limparGrupo(grupoSala);
-    pickaveis = []; animar = []; voce = null; luminarias = [];
+    pickaveis = []; animar = []; voce = null; luminarias = []; arvoresCena = [];
     construirSala(grupoSala);
     if (CLARO) try { construirEntorno(grupoSala); } catch (e) { console.warn("[iso3d] entorno:", e); }   // v1.87
     fundir(grupoSala);   // paredes, janelas e acabamentos viram poucas malhas
@@ -6556,6 +6560,19 @@ const Iso3D = (() => {
   const VOLTA = Math.PI * 2, ZOOM_MAX = 2.6, ZOOM_MIN = 0.55,   // v1.84: dá para afastar e ver o escritório de longe
   EIXO_Y = new T3.Vector3(0, 1, 0);
   const dirCamera = new T3.Vector3();
+  // v2.42: árvore do lado da câmera que cobre o piso da sala some (igual às paredes da frente)
+  let arvoresCena = [];
+  function esconderArvores() {
+    if (!arvoresCena.length) return;
+    camera.updateMatrixWorld();
+    const cx = tw() / 2, cz = td() / 2, proj = (x, y, z) => new T3.Vector3(x, y, z).project(camera);
+    const piso = [proj(-ESP, 0, -ESP), proj(tw() + ESP, 0, -ESP), proj(tw() + ESP, 0, td() + ESP), proj(-ESP, 0, td() + ESP)];
+    const dentro = p => { let c = false; for (let i = 0, j = 3; i < 4; j = i++) { const a = piso[i], b = piso[j]; if ((a.y > p.y) !== (b.y > p.y) && p.x < (b.x - a.x) * (p.y - a.y) / (b.y - a.y) + a.x) c = !c; } return c; };
+    arvoresCena.forEach(a => {
+      const perto = (a.x - cx) * dirCamera.x + (a.z - cz) * dirCamera.z > 0;
+      a.g.visible = !(perto && dentro(proj(a.x, a.h, a.z)));   // só quando o meio da copa cai em cima do piso
+    });
+  }
   function ajustarCamera() {
     const alvo = V(tw() / 2 - 0.4, td() / 2 - 0.4, 1.1);
     dirCamera.copy(DIR_CAMERA).applyAxisAngle(EIXO_Y, cam.ang);
@@ -6580,6 +6597,7 @@ const Iso3D = (() => {
     camera.left = cx - meiaL; camera.right = cx + meiaL; camera.top = cy + meiaA; camera.bottom = cy - meiaA;
     camera.near = 1; camera.far = 200;
     camera.updateProjectionMatrix();
+    esconderArvores();
     // sombra do sol cobrindo a sala inteira
     ultimaHoraSol = -1;   // o sol é reposicionado no próximo quadro (depende da hora)
     const s = Math.max(tw(), td()) * 0.9;
@@ -6866,7 +6884,7 @@ const Iso3D = (() => {
     const n = Math.sin(t * 13) * Math.sin(t * 3.7) + Math.sin(t * 1.3), f = rep('eletrica') || n > -1.25 ? 1 : 0.12;
     const c = st.conservacao / 100, ciclo = cicloDoDia();
     luzesParede.forEach(({ luz, bulbo }) => { luz.intensity = 0.9 * f * ciclo.lampadas; bulbo.material.emissiveIntensity = 1.6 * f * (0.5 + ciclo.lampadas * 0.5); });
-    luminarias.forEach(({ brilho, cone }) => { brilho.material.opacity = 0.04 + 0.42 * ciclo.noite; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
+    luminarias.forEach(({ brilho, cone, halo }) => { brilho.material.opacity = halo ? 0.46 * ciclo.noite : 0.04 + 0.42 * ciclo.noite; if (halo) brilho.visible = ciclo.noite > 0.02; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
     atualizarVidro(ciclo); salaViva.forEach(f => f(ciclo));   // v2.38
     RIM.forca.value = Math.max(0.35, Math.min(1, ciclo.ambiente)) * (CLARO ? 1 : 0.7);   // v1.95: contorno mais fraco à noite
     hemi.intensity = (CLARO ? 0.5 + c * 0.1 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
