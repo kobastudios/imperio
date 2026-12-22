@@ -90,6 +90,7 @@ const vagasNaSala = () => {
 };
 
 // v2.36: nestas mesas a pessoa trabalha sentada, numa cadeira de frente para o tampo
+const CHEGA_MESA = 0.2;   // quanto a pessoa sentada fica à frente do meio do quadrado, perto da mesa
 const MESAS_SENTADO = ['estacao', 'estacaoDev', 'mesa', 'mesaCriacao', 'mesaSom', 'mesaCompartilhada'];
 const RAMOS_ESCRITORIO = ['marketing', 'ecommerce', 'software', 'educacao', 'consultoria', 'solar', 'coworking', 'estudio'];   // v1.48: equipe sem avental
 function visuaisEquipe() {
@@ -104,7 +105,7 @@ function visuaisEquipe() {
     if (sentado && centro) {
       const fx = vizinho[0] - t[0], fy = vizinho[1] - t[1], cx = centro[0] - t[0] - 0.5, cy = centro[1] - t[1] - 0.5;
       const lat = fx ? cy : cx, lim = v => Math.max(-0.4, Math.min(0.4, v));
-      desloc = fx ? [0, lim(lat)] : [lim(lat), 0];
+      desloc = fx ? [fx * CHEGA_MESA, lim(lat)] : [lim(lat), fy * CHEGA_MESA];   // v2.37: já chegando perto do tampo
     }
     return { x: t[0], y: t[1], olha, sentado, desloc, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento), ramo: estado.segmento, movel, freela: i >= equipe().length };
   });

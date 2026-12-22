@@ -370,6 +370,42 @@ function caminhoBFS(inicio, fim, bloqueados) {
   return null;
 }
 
+// v2.37: corta os degraus do caminho (que só anda em 4 direções): de cada ponto, segue reto até o mais longe que
+// dá para ver sem raspar em móvel nem atravessar divisória. Assim a pessoa atravessa a sala na diagonal, como gente.
+const FOLGA_CAMINHO = 0.27;   // meia largura do corpo: o trecho reto não pode passar mais perto que isso de um móvel
+function temVista(a, b, bloq, paredes) {
+  const ax = a[0] + 0.5, ay = a[1] + 0.5, dx = b[0] - a[0], dy = b[1] - a[1], dist = Math.hypot(dx, dy);
+  if (!dist) return true;
+  const px = -dy / dist * FOLGA_CAMINHO, py = dx / dist * FOLGA_CAMINHO, n = Math.ceil(dist / 0.1);
+  const ant = [[a[0], a[1]], [a[0], a[1]], [a[0], a[1]]];
+  for (let i = 1; i <= n; i++) {
+    const t = i / n, cx = ax + dx * t, cy = ay + dy * t;
+    const amostras = [[cx, cy], [cx + px, cy + py], [cx - px, cy - py]];
+    for (let k = 0; k < 3; k++) {
+      const tx = Math.floor(amostras[k][0]), ty = Math.floor(amostras[k][1]);
+      if (tx < 0 || ty < 0 || tx >= TW() || ty >= TD() || bloq.has(tx + ',' + ty)) return false;
+      const [qx, qy] = ant[k];
+      if (paredes.size && (tx !== qx || ty !== qy)) {
+        if (tx !== qx && ty !== qy) return false;   // quina de divisória: não arrisca
+        if (paredes.has(bordaEntre([qx, qy], [tx, ty]))) return false;
+      }
+      ant[k] = [tx, ty];
+    }
+  }
+  return true;
+}
+function suavizarCaminho(cam, bloq) {
+  if (!cam || cam.length < 3) return cam;
+  const b = bloq || tilesLivres(), paredes = typeof bordasParede === 'function' ? bordasParede() : new Set(), saida = [cam[0]];
+  let i = 0;
+  while (i < cam.length - 1) {
+    let j = i + 1;
+    while (j + 1 < cam.length && temVista(cam[i], cam[j + 1], b, paredes)) j++;
+    saida.push(cam[j]); i = j;
+  }
+  return saida;
+}
+
 // v2.32: todos os quadrados que dá para alcançar a partir de um ponto (uma busca só, em vez de uma por destino)
 function alcancaveis(inicio, bloqueados, paredes = typeof bordasParede === 'function' ? bordasParede() : new Set()) {
   const visto = new Set([inicio.join(',')]), fila = [inicio];
@@ -385,6 +421,7 @@ function alcancaveis(inicio, bloqueados, paredes = typeof bordasParede === 'func
   return visto;
 }
 
+const TEMPO_SENTAR = 0.45;   // v2.37: segundos para sentar ou levantar (antes a pose trocava de uma vez)
 const VELOCIDADE_TIPO = { apressado: 3.3, indeciso: 1.6, influencer: 1.9 };
 
 // v2.23: pontos do lado de fora, de quem chega até a porta. No 3D a porta é um vão de verdade: a pessoa vem pela
@@ -395,10 +432,10 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
   const alvos = tilesAtendimento();
   if (!alvos.length) return false;
   const alvo = sorteia(alvos);
-  const caminho = caminhoBFS(PORTA(), alvo.tile);
+  const caminho = suavizarCaminho(caminhoBFS(PORTA(), alvo.tile));
   if (!caminho) return false;
   // cada pessoa anda um pouco deslocada do centro do quadrado, para a fila não virar uma pilha
-  const jx = (Math.random() - 0.5) * 0.4, jy = (Math.random() - 0.5) * 0.4;
+  const jx = (Math.random() - 0.5) * 0.3, jy = (Math.random() - 0.5) * 0.3;
   const fora = pontosDeFora();
   const pts = [...fora, ...caminho.map(([x, y], i) => i === 0 ? [x + 0.5, y + 0.5] : [x + 0.5 + jx, y + 0.5 + jy])];
   andantes.push({
@@ -481,7 +518,7 @@ function tentarFicar(a) {
   bloq.delete(inicio.join(','));
   for (const l of lugares.sort(() => Math.random() - 0.5)) {
     for (const ac of l.acesso) {
-      const cam = caminhoBFS(inicio, ac, bloq);
+      const cam = suavizarCaminho(caminhoBFS(inicio, ac, bloq), bloq);
       if (!cam) continue;
       a.pts = [[a.x, a.y], ...cam.slice(1).map(([x, y]) => [x + 0.5, y + 0.5]), [l.x, l.y]];
       a.i = 0; a.estado = 'indoSentar'; a.lugar = l; a.acesso = ac; a.assento = null;
@@ -492,7 +529,8 @@ function tentarFicar(a) {
 }
 
 function sairDoLugar(a) {
-  const cam = caminhoBFS(a.acesso, PORTA(), tilesLivresBase());
+  const base = tilesLivresBase(), cam = suavizarCaminho(caminhoBFS(a.acesso, PORTA(), base), base);
+  if (a.assento && a.assento.tipo === 'sentar') { a.levantando = TEMPO_SENTAR; a.alturaSaida = a.assento.altura; }
   a.assento = null; a.lugar = null;
   if (!cam) { a.remover = true; return; }
   a.pts = [[a.x, a.y], ...cam.map(([x, y]) => [x + 0.5, y + 0.5]), ...pontosDeFora().reverse()];
@@ -503,6 +541,8 @@ function atualizarAndantes(dtJogo) {
   const o = estado.segmento ? op() : null;
   for (const a of andantes) {
     if (a.falaVida > 0) { a.falaVida -= dtJogo; if (a.falaVida <= 0) a.fala = null; }
+    if (a.levantando > 0) { a.levantando -= dtJogo; continue; }   // v2.37: primeiro levanta, depois anda
+    if (a.sentando > 0) a.sentando -= dtJogo;
     if (a.estado === 'atendido' || a.estado === 'pensando' || a.estado === 'sentado') {
       a.espera -= dtJogo;
       if (a.espera > 0) continue;
@@ -538,7 +578,7 @@ function atualizarAndantes(dtJogo) {
         // loja cheia: no máximo 5 balões de venda ao mesmo tempo, para não poluir a tela
         if (o && bolhas.filter(b => b.moedas).length < 5) bolhas.push({ x: a.x, y: a.y, z: 1.9, texto: `${o.venda} +${fmt(a.total || ticketAtual())}`, vida: 0, moedas: true });
       } else if (a.estado === 'indoSentar') {
-        a.estado = 'sentado'; a.assento = a.lugar; a.espera = 4 + Math.random() * 4;
+        a.estado = 'sentado'; a.assento = a.lugar; a.espera = 4 + Math.random() * 4; if (a.lugar.tipo === 'sentar') a.sentando = TEMPO_SENTAR;
         if (Math.random() < 0.4) falarAndante(a, sorteia(a.lugar.tipo === 'cafe'
           ? ['Que café bom ☕', 'Vou ficar mais um pouquinho', 'Delícia!']
           : ['Que confortável!', 'Ahh, sentar é bom demais', 'Só um minutinho...']), 2.2);

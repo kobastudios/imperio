@@ -21,7 +21,8 @@ function sincronizarRotinas(vis) {
     const r = rotinas[i];
     if (!r || r.px !== v.x || r.py !== v.y) rotinas[i] = { px: v.x, py: v.y, estado: 'posto', x: v.x + 0.5, y: v.y + 0.5,
       pts: null, k: 0, fase: 0, espera: 0, papo: 0, tipo: null, destino: null, alvo: null, olha: null, assento: null, fala: null, falaVida: 0, ...planoDia(i) };
-    const d = v.desloc || [0, 0], nr = rotinas[i];   // v2.36: sentado à mesa fica um pouco fora do meio do quadrado
+    const d = v.desloc || [0, 0], nr = rotinas[i];
+    nr.sentadoPosto = !!v.sentado; nr.fx = v.olha != null ? Math.sin(v.olha) : 0; nr.fy = v.olha != null ? Math.cos(v.olha) : 0;   // v2.36: sentado à mesa fica um pouco fora do meio do quadrado
     if (nr.dx !== d[0] || nr.dy !== d[1]) { nr.dx = d[0]; nr.dy = d[1]; if (nr.estado === 'posto') { nr.x = nr.px + 0.5 + d[0]; nr.y = nr.py + 0.5 + d[1]; } }
   });
 }
@@ -60,7 +61,23 @@ function assentosPausa(tipo) {
   }));
   return lista;
 }
+// v2.37: quem trabalha sentado entra e sai da cadeira pelo lado (antes atravessava o encosto)
+function ladoDaCadeira(r) {
+  if (!r.sentadoPosto) return null;
+  const bloq = tilesLivresBase(), sx = r.px + 0.5 + (r.dx || 0), sy = r.py + 0.5 + (r.dy || 0);
+  for (const s of [1, -1]) {
+    const x = sx + r.fy * 0.5 * s - r.fx * 0.12, y = sy - r.fx * 0.5 * s - r.fy * 0.12, tx = Math.floor(x), ty = Math.floor(y);
+    if (tx >= 0 && ty >= 0 && tx < TW() && ty < TD() && (tx === r.px && ty === r.py || !bloq.has(tx + ',' + ty))) return [x, y];
+  }
+  return null;
+}
+// começo de uma saída: quem estava sentado levanta antes de andar
+function partir(r, saiuDaMesa) {
+  r.daMesa = !!saiuDaMesa;
+  if (saiuDaMesa) { r.levantando = TEMPO_SENTAR; r.alturaSaida = 0.5; const l = ladoDaCadeira(r); if (l) r.pts.splice(1, 0, l); }
+}
 function sairParaPausa(r, tipo) {
+  const daMesa = r.estado === 'posto' && r.sentadoPosto;
   const bloq = tilesLivresBase();   // entre colegas dá para passar
   bloq.delete(`${r.px},${r.py}`);
   // v2.36: no almoço quase sempre senta (à mesa, se houver); no café, metade das vezes fica em pé perto da cafeteira
@@ -69,9 +86,10 @@ function sairParaPausa(r, tipo) {
       .map(l => ({ ...l, dist: l.peso * 4 + Math.abs(l.x - r.px) + Math.abs(l.y - r.py) + Math.random() * 3 })).sort((a, b) => a.dist - b.dist);
     for (const l of assentos.slice(0, 6)) {
       for (const ac of l.acesso) {
-        const cam = caminhoBFS([r.px, r.py], ac, bloq);
+        const cam = suavizarCaminho(caminhoBFS([r.px, r.py], ac, bloq), bloq);   // v2.37: reto quando dá
         if (!cam) continue;
         Object.assign(r, { estado: 'indo', tipo, pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), [l.x, l.y]], k: 0, destino: ac, alvo: null, olha: null, papo: 0, assento: l });
+        partir(r, daMesa);
         falarRotina(r, sorteia(tipo === 'cafe' ? FALAS_CAFE : FALAS_ALMOCO), 1.8);
         return;
       }
@@ -80,17 +98,19 @@ function sairParaPausa(r, tipo) {
   const lugares = lugaresPausa(tipo === 'cafe' ? COPA_TIPOS : [...COPA_TIPOS, ...DESCANSO_TIPOS])
     .map(l => ({ ...l, dist: Math.abs(l.tile[0] - r.px) + Math.abs(l.tile[1] - r.py) + Math.random() * 3 })).sort((a, b) => a.dist - b.dist);   // o canto mais perto, com um pouco de variação
   for (const l of lugares) {
-    const cam = caminhoBFS([r.px, r.py], l.tile, bloq);
+    const cam = suavizarCaminho(caminhoBFS([r.px, r.py], l.tile, bloq), bloq);   // v2.37: reto quando dá
     if (!cam) continue;
     Object.assign(r, { estado: 'indo', tipo, pts: [[r.x, r.y], ...centrosRota(cam.slice(1))], k: 0, destino: l.tile, alvo: l.centro, olha: null, papo: 0, assento: null });
+    partir(r, daMesa);
     falarRotina(r, sorteia(tipo === 'cafe' ? FALAS_CAFE : FALAS_ALMOCO), 1.8);
     return;
   }
   if (tipo !== 'almoco') return;
   // sem copa na sala: almoça fora e volta depois
-  const cam = caminhoBFS([r.px, r.py], PORTA(), bloq);
+  const cam = suavizarCaminho(caminhoBFS([r.px, r.py], PORTA(), bloq), bloq);   // v2.37: reto quando dá
   if (!cam) return;
   Object.assign(r, { estado: 'indo', tipo: 'fora', assento: null, pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), ...pontosDeFora().reverse()], k: 0, destino: null, alvo: null, olha: null, papo: 0 });
+  partir(r, daMesa);
   falarRotina(r, sorteia(FALAS_ALMOCO_FORA), 1.8);
 }
 
@@ -99,18 +119,23 @@ function voltarAoPosto(r) {
   const inicio = deFora ? PORTA() : sentado ? r.destino : [Math.floor(r.x), Math.floor(r.y)];   // sentado: levanta pelo lado de onde chegou
   const bloq = tilesLivresBase();   // entre colegas dá para passar
   bloq.delete(inicio.join(',')); bloq.delete(`${r.px},${r.py}`);
-  const cam = caminhoBFS(inicio, [r.px, r.py], bloq);
+  const cam = suavizarCaminho(caminhoBFS(inicio, [r.px, r.py], bloq), bloq);   // v2.37: reto quando dá
+  if (sentado) { r.levantando = TEMPO_SENTAR; r.alturaSaida = r.assento.altura; }
+  r.daMesa = false;   // v2.37: levanta do sofá antes de andar
   r.destino = null; r.alvo = null; r.olha = null; r.assento = null;
   if (!cam) return voltarJa(r);
   const chegada = deFora ? pontosDeFora() : [[r.x, r.y]];
   [r.x, r.y] = chegada[0];
   r.pts = [...chegada, ...centrosRota(deFora || sentado ? cam : cam.slice(1))];
-  if (r.dx || r.dy) r.pts.push([r.px + 0.5 + (r.dx || 0), r.py + 0.5 + (r.dy || 0)]);   // até a frente do teclado
+  const lado = ladoDaCadeira(r);
+  if (lado) { if (r.pts.length > 2) r.pts.pop(); r.pts.push(lado); }   // chega pelo lado da cadeira (sem passar pelo meio do quadrado, onde ela está)
+  if (r.dx || r.dy || lado) r.pts.push([r.px + 0.5 + (r.dx || 0), r.py + 0.5 + (r.dy || 0)]);   // até a frente do teclado
   r.k = 0; r.estado = 'voltando';
 }
-function voltarJa(r) { Object.assign(r, { estado: 'posto', x: r.px + 0.5 + (r.dx || 0), y: r.py + 0.5 + (r.dy || 0), pts: null, destino: null, alvo: null, olha: null, papo: 0, assento: null }); }
+function voltarJa(r) { Object.assign(r, { estado: 'posto', x: r.px + 0.5 + (r.dx || 0), y: r.py + 0.5 + (r.dy || 0), pts: null, destino: null, alvo: null, olha: null, papo: 0, assento: null, levantando: 0, sentando: 0 }); }
 
 function andarRotina(r, dt) {
+  if (r.levantando > 0) { r.levantando -= dt; return; }
   let passo = ROTINA.vel * dt;
   while (passo > 0 && r.k < r.pts.length - 1) {
     const [tx, ty] = r.pts[r.k + 1], dx = tx - r.x, dy = ty - r.y, dist = Math.hypot(dx, dy);
@@ -119,9 +144,10 @@ function andarRotina(r, dt) {
   }
   r.fase += dt * ROTINA.vel * 4;
   if (r.k < r.pts.length - 1) return;
-  if (r.estado === 'voltando') return voltarJa(r);
+  if (r.estado === 'voltando') { voltarJa(r); if (r.sentadoPosto) r.sentando = TEMPO_SENTAR; return; }
   if (r.tipo === 'fora') { r.estado = 'fora'; r.espera = ROTINA.almoco; return; }
   r.estado = 'pausa'; r.espera = r.tipo === 'cafe' ? ROTINA.cafe : ROTINA.almoco;
+  if (r.assento) r.sentando = TEMPO_SENTAR;
   if (r.assento) r.olha = r.assento.ang;
   else if (r.alvo) r.olha = Math.atan2(r.alvo[0] - r.x, r.alvo[1] - r.y);
 }
@@ -149,6 +175,7 @@ function atualizarRotinas(dt) {
     r.trabalhando = aberto && n.velocidade > 0 && r.estado === 'posto' && r.papo <= 0;   // v1.48: barrinha de progresso
     if (!aberto) { if (r.estado !== 'posto' || r.papo > 0) voltarJa(r); r.fala = null; return; }   // loja fechada: todo mundo no lugar
     if (dt <= 0) return;
+    if (r.sentando > 0) r.sentando -= dt;
     if (r.falaVida > 0) { r.falaVida -= dt; if (r.falaVida <= 0) { r.fala = null; r.falaVida = 0; } }
     else if (r.falaVida < 0) { r.falaVida += dt; if (r.falaVida >= 0) falarRotina(r, sorteia(FALAS_PAPO), 1.6); }
     if (r.papo > 0) {

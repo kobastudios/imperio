@@ -5272,15 +5272,18 @@ const Iso3D = (() => {
         subir(s * 0.02);
       },
       // sentado: quadril desce até o assento, pernas para frente, mãos no colo
-      sentar(tt, seed, alturaAssento = 0.46) {
+      // v2.37: k vai de 0 (em pé) a 1 (sentado): sentar e levantar viram movimento, com o tronco indo à frente no meio
+      sentar(tt, seed, alturaAssento = 0.46, k = 1) {
         m.parado(tt, seed);
-        ajuste.position.set(0, alturaAssento - QUADRIL + 0.06, -0.06);
-        sombraPes.visible = false;
-        pernas[0].rotation.x = pernas[1].rotation.x = -1.36; joelhos.forEach((j, i) => { j.x = 1.3 + Math.sin(tt * 0.8 + seed + i * 2) * 0.04; });   // v2.22: joelho dobrado, pés para baixo
-        if (saiaAv) saiaAv.rotation.x = -1.42;   // o avental deita no colo
-        if (bengala) bengala.visible = false;
-        if (saia) saia.scale.y = 0.42; if (barraCasaco) barraCasaco.scale.y = 0.4;   // saia e casaco se acomodam no assento
-        [0, 1].forEach(i => braco(i, -0.3, 0.1, pesada[i] ? -0.75 : -1.0));
+        const e = k >= 1 ? 1 : k <= 0 ? 0 : k * k * (3 - 2 * k);
+        ajuste.position.set(0, (alturaAssento - QUADRIL + 0.06) * e, -0.06 * e);
+        sombraPes.visible = e < 0.5;
+        pernas[0].rotation.x = pernas[1].rotation.x = -1.36 * e; joelhos.forEach((j, i) => { j.x = (1.3 + Math.sin(tt * 0.8 + seed + i * 2) * 0.04) * e; });   // v2.22: joelho dobrado, pés para baixo
+        if (saiaAv) saiaAv.rotation.x = -1.42 * e;   // o avental deita no colo
+        if (bengala) bengala.visible = e < 0.5;
+        if (saia) saia.scale.y = 1 - 0.58 * e; if (barraCasaco) barraCasaco.scale.y = 1 - 0.6 * e;   // saia e casaco se acomodam no assento
+        if (e < 1) tronco.rotation.x = Math.sin(e * Math.PI) * 0.34;
+        [0, 1].forEach(i => braco(i, -0.3 * e - Math.sin(e * Math.PI) * 0.25, 0.1 * e, (pesada[i] ? -0.75 : -1.0) * e - 0.16 * (1 - e)));
         maos();
       },
       // estende o braço entregando algo (k de 0 a 1)
@@ -5864,11 +5867,12 @@ const Iso3D = (() => {
       if (f.sentado && f.olha != null) {   // v2.36: trabalha sentado numa cadeira de escritório, perto do tampo
         const fx = Math.sin(f.olha), fy = Math.cos(f.olha);
         const [dx, dy] = f.desloc || [0, 0];
-        m.sentado = true; m.posto = [f.x + 0.5 + dx + fx * SENTADO_MESA.chega, f.y + 0.5 + dy + fy * SENTADO_MESA.chega];
+        m.sentado = true; m.posto = [f.x + 0.5 + dx, f.y + 0.5 + dy];   // v2.37: o deslocamento já inclui a chegada perto da mesa
         m.g.position.set(m.posto[0], 0, m.posto[1]);
         const rot = (((Math.round((f.olha - Math.PI) / (Math.PI / 2))) % 4) + 4) % 4;
         m.cadeira = construirMovel('cadeira', rot);
-        m.cadeira.position.set(f.x + dx + fx * SENTADO_MESA.cadeira, 0, f.y + dy + fy * SENTADO_MESA.cadeira);
+        m.cadeiraBase = [f.x + dx - fx * SENTADO_MESA.recuo, f.y + dy - fy * SENTADO_MESA.recuo]; m.cadeiraF = [fx, fy];
+        m.cadeira.position.set(m.cadeiraBase[0], 0, m.cadeiraBase[1]);
         grupoEquipe.add(m.cadeira);
       }
       m.g.userData.id = 'f' + i; m.fase = f.fase; m.oficio = OFICIO_MOVEL[f.movel] || OFICIOS[f.ramo] || (f.movel === 'bancada' ? 'dobrar' : 'digitar'); m.triste = f.triste;
@@ -5885,7 +5889,7 @@ const Iso3D = (() => {
     cadeira_salao: 'cabelo', lavatorio: 'escovar', maca: 'escovar', manicure: 'ferramenta', banheira: 'escovar', mesaTosa: 'escovar',
     estacaoSolda: 'ferramenta', bancadaInversor: 'ferramenta', lousaDigital: 'treinar',
   };
-  const SENTADO_MESA = { chega: 0.2, cadeira: 0.12, altura: 0.5 };   // v2.36: quanto a pessoa e a cadeira chegam perto da mesa
+  const SENTADO_MESA = { recuo: 0.08, altura: 0.5, afasta: 0.3 };   // afasta: a cadeira rola para trás quando a pessoa levanta   // v2.36: a cadeira fica um pouco atrás de quem senta   // v2.36: quanto a pessoa e a cadeira chegam perto da mesa
   const CALCAS_EQ = ['#2f3b52', '#3d3d46', '#2b4c7e'];
   // v1.49: uniforme de cada ramo (ramos de escritório sem entrada usam roupa própria, sem avental)
   const UNIFORMES = {
@@ -5953,11 +5957,12 @@ const Iso3D = (() => {
       if (a.estado === 'atendido' && m.ultimoEstado !== 'atendido') entregarPedido(a);
       m.ultimoEstado = a.estado;
       const andando = a.estado === 'entrando' || a.estado === 'saindo' || a.estado === 'indoSentar';
-      if (a.estado === 'saindo' && m.saiuEm === undefined) m.saiuEm = t;
-      if (andando) { m.andar(a.fase); if (a.estado === 'saindo' && t - m.saiuEm < 1.8) m.despedir((t - m.saiuEm) / 1.8, a.humor); }
+      if (a.estado === 'saindo' && m.saiuEm === undefined && !(a.levantando > 0)) m.saiuEm = t;
+      if (a.levantando > 0) m.sentar(t, m.seed, a.alturaSaida || 0.46, a.levantando / TEMPO_SENTAR);   // v2.37: levanta antes de ir embora
+      else if (andando) { m.andar(a.fase); if (a.estado === 'saindo' && t - m.saiuEm < 1.8) m.despedir((t - m.saiuEm) / 1.8, a.humor); }
       else if (a.estado === 'atendido') m.esperar(t, m.seed);
       else if (parado && a.assento && a.assento.tipo === 'cafe') m.cafe(t, m.seed);
-      else if (parado && a.assento) m.sentar(t, m.seed, a.assento.altura);
+      else if (parado && a.assento) m.sentar(t, m.seed, a.assento.altura, a.sentando > 0 ? 1 - a.sentando / TEMPO_SENTAR : 1);
       else m.parado(t, m.seed);
       m.piscar(t, m.seed);
       if (a.x < 1.3 && Math.abs(a.y - ((Number.isInteger(st.porta) ? st.porta : 5) + 0.2)) < 1.3) pertoDaPorta = true;
@@ -6017,19 +6022,32 @@ const Iso3D = (() => {
     });
     if (melhor) melhor.entrega = { ini: t, ate: t + 1.4, x: a.x, y: a.y };
   }
+  // v2.37: a cadeira de quem trabalha sentado rola para trás ao levantar e volta ao sentar (vazia, fica afastada da mesa)
+  function rolarCadeira(m, r) {
+    if (!m.cadeira || !m.cadeiraBase) return;
+    let k = 1;
+    if (r && r.estado !== 'posto') k = r.levantando > 0 && r.daMesa ? r.levantando / TEMPO_SENTAR : 0;
+    else if (r && r.sentando > 0) k = 1 - r.sentando / TEMPO_SENTAR;
+    const e = k * k * (3 - 2 * k), d = (1 - e) * SENTADO_MESA.afasta;
+    m.cadeira.position.set(m.cadeiraBase[0] - m.cadeiraF[0] * d, 0, m.cadeiraBase[1] - m.cadeiraF[1] * d);
+  }
   function animarEquipe() {
     modelosEquipe.forEach((m, i) => {
       const r = st.rotinas[i], fora = !!r && r.estado === 'fora';
+      rolarCadeira(m, r);
       m.g.visible = !fora;   // almoçando fora da loja
       const p = m.g.position, base = m.rotBase ?? (m.rotBase = m.g.rotation.y);
       let alvo = base;
       if (r && r.estado !== 'posto') {
         const dx = r.x - p.x, dy = r.y - p.z;
         p.set(r.x, 0, r.y);
-        if (r.estado === 'indo' || r.estado === 'voltando') { m.andar(r.fase); alvo = Math.hypot(dx, dy) > 0.0005 ? Math.atan2(dx, dy) : m.g.rotation.y; }
+        if ((r.estado === 'indo' || r.estado === 'voltando') && r.levantando > 0) { m.sentar(t, m.fase || i, r.alturaSaida || 0.5, r.levantando / TEMPO_SENTAR); alvo = m.g.rotation.y; }   // v2.37: levantando
+        else if (r.estado === 'indo' || r.estado === 'voltando') { m.andar(r.fase); alvo = Math.hypot(dx, dy) > 0.0005 ? Math.atan2(dx, dy) : m.g.rotation.y; }
         else if (r.estado === 'pausa' && r.assento) {   // v2.36: sentado no sofá, no banco ou à mesa do refeitório
-          m.sentar(t, m.fase || i, r.assento.altura);
-          if (r.tipo === 'cafe') m.gole(t, m.fase || i);
+          const ks = r.sentando > 0 ? 1 - r.sentando / TEMPO_SENTAR : 1;
+          m.sentar(t, m.fase || i, r.assento.altura, ks);
+          if (ks < 1) { /* ainda sentando: sem gesto */ }
+          else if (r.tipo === 'cafe') m.gole(t, m.fase || i);
           else if (r.assento.mesa) m.gole(t, m.fase || i, 1.7);   // comendo
           else { const ciclo = (t * 0.12 + i * 0.37) % 1; if (ciclo < 0.25) m.gole(t, m.fase || i, 0.6); }
         }
@@ -6047,10 +6065,11 @@ const Iso3D = (() => {
         return;
       }
       if (m.posto) p.set(m.posto[0], 0, m.posto[1]);
-      if (m.sentado) m.sentar(t, m.fase || i, SENTADO_MESA.altura); else m.parado(t, m.fase || i);
+      const ks = r && r.sentando > 0 ? 1 - r.sentando / TEMPO_SENTAR : 1;   // v2.37: acabou de voltar: ainda está sentando
+      if (m.sentado) m.sentar(t, m.fase || i, SENTADO_MESA.altura, ks); else m.parado(t, m.fase || i);
       // v1.92: no posto trabalhando = digitando e com cara de concentrado; triste = cansado
       const f = st.funcionarios[i], trabalhando = !!(r && r.trabalhando && !(r.papo > 0));
-      if (trabalhando) { m.trabalhar(t, m.fase || i, m.oficio); if (m.sentado) m.alcancarMesa(); }
+      if (trabalhando && ks >= 1) { m.trabalhar(t, m.fase || i, m.oficio); if (m.sentado) m.alcancarMesa(); }
       const e = m.entrega, festa = m.festa && t < m.festa.ate;
       m.humor(f && f.triste ? 'cansado' : festa ? 'comemorando' : trabalhando ? 'focado' : 'feliz');
       m.piscar(t, i * 1.3);
