@@ -1773,16 +1773,18 @@ const Iso3D = (() => {
       [1.12, 1.24, 1.36].forEach(z => C(0.5, 0.5, z, 0.205, 0.015, '#6fc3ea', { opac: 0.6, rough: 0.05 }));
       C(0.5, 0.5, 1.45, 0.12, 0.06, '#8fd3f4', { opac: 0.55, rough: 0.05 });
     },
-    tapete({ B, L, D: P }) {
-      B(0.1, 0.1, 0, L - 0.2, P - 0.2, 0.025, '#ffffff', { map: texTapete(), sombra: false, rough: 1 });
+    tapete({ B, L, D: P }) {   // v2.35: tapete com franjas nas pontas
+      B(0.1, 0.18, 0, L - 0.2, P - 0.36, 0.025, '#ffffff', { map: texTapete(), sombra: false, rough: 1 });
+      for (let u = 0.13; u < L - 0.12; u += 0.055) { B(u, 0.08, 0, 0.016, 0.1, 0.008, '#f4ead6', { sombra: false }); B(u, P - 0.18, 0, 0.016, 0.1, 0.008, '#f4ead6', { sombra: false }); }
     },
     // ---- bem-estar da equipe ----
-    puff({ C, S }) {   // v2.21: almofadado em gomos, com botão no meio e pés de madeira
-      const tx = texTecido();
-      [[0.31, 0.31], [0.69, 0.31], [0.31, 0.69], [0.69, 0.69]].forEach(([u, v]) => C(u, v, 0, 0.032, 0.1, '#6b4226'));
-      S(0.5, 0.5, 0.06, 1, '#f08a3c', { geo: GEO.puffGomos, map: tx, rough: 0.95 });
-      const debrum = S(0.5, 0.5, 0.075, 1.4, '#c9622a', { geo: GEO.anelLuz, rough: 0.9 }); debrum.rotation.x = Math.PI / 2; debrum.scale.set(1.4, 1.4, 0.7);
-      S(0.5, 0.5, 0.385, 0.03, '#d9702a', { geo: GEO.esferaMed, sz: 0.5, sombra: false });
+    puff({ S }) {   // v2.35: pufe cilíndrico de tricô, abaulado, com vivo em cima e embaixo e botão no meio (antes parecia abóbora)
+      const tx = texTecido(), cor = '#5f8f8a', vivo = '#3f6763';   // verde-acinzentado de tecido: o laranja lembrava abóbora
+      const perfil = [[0, 0.015], [0.27, 0.015], [0.3, 0.05], [0.323, 0.14], [0.33, 0.22], [0.323, 0.3], [0.3, 0.375], [0.25, 0.4], [0.13, 0.412], [0, 0.408]];
+      S(0.5, 0.5, 0, 1, cor, { geo: new T3.LatheGeometry(perfil.map(([r, y]) => new T3.Vector2(r, y)), 30), map: tx, rough: 0.95 });
+      S(0.5, 0.5, 0.38, 1, vivo, { geo: aroDeitado(0.296, 0.015, 6, 40), rough: 0.9 });
+      S(0.5, 0.5, 0.05, 1, vivo, { geo: aroDeitado(0.298, 0.015, 6, 40), rough: 0.9 });
+      S(0.5, 0.5, 0.412, 0.03, vivo, { geo: GEO.esferaMed, sz: 0.45, sombra: false });
     },
     frigobar({ B }) {
       const inox = { rough: 0.3, metal: 0.3 };
@@ -1794,15 +1796,27 @@ const Iso3D = (() => {
       [[0.3, '#2fb36d'], [0.42, '#ff9f1c'], [0.54, '#2ea8e6']].forEach(([u, c]) => B(u, 0.4, 0.86, 0.07, 0.07, 0.2, c, { rough: 0.3 }));
       B(0.64, 0.38, 0.86, 0.1, 0.1, 0.1, '#ffffff');
     },
-    armario({ B }) {
-      const azul = '#4f6d8a', claro = '#5f7fa0';
-      B(0.1, 0.12, 0, 0.8, 0.5, 1.85, azul, { metal: 0.35, rough: 0.5 });
-      [0.12, 0.38, 0.64].forEach((u, i) => {                                // três portinhas com ventilação
-        B(u, 0.625, 0.06, 0.24, 0.015, 1.73, claro, { metal: 0.35, rough: 0.45 });
-        [1.55, 1.6, 1.65].forEach(z => B(u + 0.05, 0.64, z, 0.14, 0.005, 0.02, '#2f4255'));
-        B(u + 0.19, 0.64, 0.95, 0.025, 0.02, 0.1, '#c9ced6', { metal: 0.8, rough: 0.25 });
-        B(u + 0.06, 0.641, 1.3, 0.1, 0.004, 0.06, ['#ffd166', '#ef476f', '#06d6a0'][i]);   // plaquinha do nome
+    armario({ B, C, S }) {   // v2.35: armário de três portas com respiros, fechaduras, plaquinhas, rodapé e mochila em cima
+      const azul = '#4f6d8a', claro = '#5f7fa0', m = { metal: 0.35, rough: 0.5 };
+      B(0.13, 0.15, 0, 0.74, 0.44, 0.08, '#2f3a46', m);                                         // rodapé recuado
+      B(0.1, 0.12, 0.08, 0.8, 0.5, 1.78, azul, m);                                               // corpo
+      B(0.09, 0.11, 1.86, 0.82, 0.52, 0.03, '#46617c', m);                                       // tampo
+      [0.12, 0.38, 0.64].forEach((u, i) => {
+        B(u, 0.62, 0.11, 0.24, 0.015, 1.72, claro, { metal: 0.35, rough: 0.45 });
+        for (let k = 0; k < 5; k++) B(u + 0.05, 0.634, 1.48 + k * 0.05, 0.14, 0.005, 0.018, '#2f4255', { sombra: false });
+        for (let k = 0; k < 3; k++) B(u + 0.05, 0.634, 0.2 + k * 0.05, 0.14, 0.005, 0.018, '#2f4255', { sombra: false });
+        C(u + 0.195, 0.64, 0.95, 0.022, 0.02, '#c9ced6', { metal: 0.8, rough: 0.25, deitadoV: true });   // fechadura
+        S(u + 0.195, 0.652, 0.95, 0.006, '#2f3a46', { sombra: false });
+        B(u + 0.07, 0.636, 1.3, 0.1, 0.004, 0.07, '#f7f4ee', { sombra: false });                 // plaquinha do nome
+        B(u + 0.08, 0.641, 1.315, 0.03, 0.003, 0.04, ['#ffd166', '#ef476f', '#06d6a0'][i], { sombra: false });
+        [0.3, 1.5].forEach(z => B(u + 0.005, 0.635, z, 0.012, 0.01, 0.08, '#3a4a5c', { sombra: false }));   // dobradiças
       });
+      // mochila de academia deitada em cima, com alça
+      const tx = texTecido();
+      C(0.42, 0.37, 1.99, 0.1, 0.42, '#e8572f', { map: tx, rough: 0.9, deitadoU: true });
+      [0.21, 0.63].forEach(u => C(u, 0.37, 1.99, 0.095, 0.012, '#c2461f', { map: tx, rough: 0.9, deitadoU: true }));
+      tubo(S, [[0.3, 0.37, 2.07], [0.42, 0.4, 2.18], [0.54, 0.37, 2.07]], 0.01, '#2b2f36', { rough: 0.7 });
+      B(0.3, 0.465, 1.95, 0.24, 0.006, 0.02, '#2b2f36', { sombra: false });                     // zíper
     },
     videogame({ B, S }) {   // TV com console (v2.24: cena de jogo na tela, nichos e dois controles)
       const m = texMadeira();
@@ -1984,20 +1998,31 @@ const Iso3D = (() => {
       }
     },
     // ---- v1.33: copa, verde e escritório ----
-    mesaAlmoco({ B, C, S }) {   // mesa comprida de refeitório com dois bancos, pratos e uma jarra
-      const mad = { map: texMadeira() }, metal = { metal: 0.6, rough: 0.35 };
-      [[0.35, 0.65], [2.6, 0.65], [0.35, 1.3], [2.6, 1.3]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.72, '#3d4047', metal));
-      B(0.25, 0.55, 0.72, 2.5, 0.9, 0.06, '#e3c79c', mad);                       // tampo
-      [[0.08, 0.2], [0.08, 1.6]].forEach(([u, v]) => {                            // bancos dos dois lados
-        B(u + 0.25, v + 0.05, 0, 0.05, 0.05, 0.42, '#3d4047', metal); B(u + 2.45, v + 0.05, 0, 0.05, 0.05, 0.42, '#3d4047', metal);
-        B(u + 0.1, v, 0.42, 2.7, 0.22, 0.05, '#c99c64', mad);
+    mesaAlmoco({ B, C, S }) {   // v2.35: mesa de refeitório com cavaletes, tampo com borda, bancos, bandejas, porta-guardanapo e jarra
+      const mad = { map: texMadeira() }, metal = { metal: 0.6, rough: 0.35 }, ferro = '#3d4047';
+      [0.45, 2.55].forEach(u => {
+        tubo(S, [[u, 0.64, 0.02], [u, 0.95, 0.7]], 0.03, ferro, metal); tubo(S, [[u, 1.36, 0.02], [u, 1.05, 0.7]], 0.03, ferro, metal);   // cavalete em A
+        B(u - 0.03, 0.7, 0.67, 0.06, 0.6, 0.05, ferro, metal);
+        B(u - 0.03, 0.2, 0.2, 0.06, 1.64, 0.05, ferro, metal);                                 // travessa baixa que segura os bancos
+        [0.2, 1.78].forEach(v => B(u - 0.03, v, 0, 0.06, 0.06, 0.42, ferro, metal));
       });
-      [[0.7, 0.75], [1.5, 0.75], [2.3, 0.75], [0.7, 1.2], [1.5, 1.2], [2.3, 1.2]].forEach(([u, v], k) => {
-        C(u, v, 0.78, 0.13, 0.015, '#f6f3ee', { rough: 0.3 });                   // prato
-        S(u, v, 0.8, 0.06, ['#e8a23a', '#7cb85a', '#d9573b'][k % 3], { rough: 0.6 }).scale.y *= 0.4;   // comida
+      B(0.45, 0.97, 0.3, 2.1, 0.06, 0.05, ferro, metal);                                         // travessa do meio
+      B(0.24, 0.54, 0.69, 2.52, 0.92, 0.035, '#b8935f', mad);                                    // borda
+      B(0.25, 0.55, 0.72, 2.5, 0.9, 0.05, '#e8cfa6', mad);                                       // tampo
+      [0.2, 1.6].forEach(v => B(0.18, v, 0.42, 2.64, 0.24, 0.06, '#c99c64', mad));              // bancos
+      [[0.75, 0.78, '#e8902f'], [1.75, 0.78, '#2e9ba8'], [1.2, 1.22, '#2e9ba8'], [2.25, 1.22, '#e8902f']].forEach(([u, v, cor], k) => {
+        B(u - 0.2, v - 0.14, 0.77, 0.4, 0.28, 0.02, cor, { rough: 0.5 });                       // bandeja
+        C(u - 0.05, v, 0.79, 0.1, 0.012, '#f6f3ee', { rough: 0.3 });                             // prato
+        S(u - 0.05, v, 0.81, 0.055, ['#e8a23a', '#7cb85a', '#d9573b'][k % 3], { rough: 0.6, sz: 0.4 });
+        C(u + 0.12, v - 0.06, 0.79, 0.035, 0.08, '#f7f4ee', { rough: 0.4 });                    // copo
+        B(u + 0.08, v + 0.05, 0.79, 0.08, 0.06, 0.012, '#c9ced6', { metal: 0.7, rough: 0.3 });   // talher
       });
-      C(1.1, 0.97, 0.78, 0.06, 0.18, '#bfe3f2', { opac: 0.55, rough: 0.05 });     // jarra de suco
-      C(1.9, 0.97, 0.78, 0.04, 0.1, '#ffffff', { rough: 0.4 });                    // copo
+      B(1.45, 0.95, 0.77, 0.12, 0.07, 0.11, '#c9ced6', metal);                                   // porta-guardanapo
+      B(1.47, 0.96, 0.86, 0.08, 0.05, 0.05, '#ffffff', { rough: 0.8 });
+      C(1.66, 0.99, 0.77, 0.02, 0.07, '#f7f4ee'); C(1.72, 0.99, 0.77, 0.02, 0.07, '#3a3f47');   // sal e pimenta
+      C(0.95, 1.0, 0.77, 0.055, 0.12, '#f2a33a', { rough: 0.3 });                                // suco
+      C(0.95, 1.0, 0.77, 0.06, 0.2, '#bfe3f2', { opac: 0.45, rough: 0.05, depthWrite: false });  // jarra
+      tubo(S, [[1.01, 1.0, 0.93], [1.06, 1.0, 0.89], [1.01, 1.0, 0.82]], 0.01, '#bfe3f2', { opac: 0.6, rough: 0.05 });
     },
     microondas({ B, C, L }) {   // bancada com armário, micro-ondas e chaleira
       const mad = { map: texMadeira() }, inox = { metal: 0.7, rough: 0.25 };
@@ -2087,20 +2112,32 @@ const Iso3D = (() => {
       }
       B(0.28, 0.3, 1.32, 0.34, 0.26, 0.12, '#c9a46a', { rough: 1 });                    // caixa de pastas
     },
-    cabineFoco({ B, C }) {   // cabine acústica para ligações e trabalho focado
-      const fel = { map: texTecido(), rough: 0.95 }, esc = '#2b2d31';
-      B(0.04, 0.04, 0, 0.92, 0.92, 0.06, esc);                                          // base
-      B(0.04, 0.04, 0.06, 0.92, 0.06, 2.1, '#3a7d6b', fel);                             // fundo
-      [0.04, 0.9].forEach(u => B(u, 0.1, 0.06, 0.06, 0.82, 2.1, '#3a7d6b', fel));       // laterais
-      B(0.02, 0.02, 2.16, 0.96, 0.96, 0.08, esc);                                       // teto
-      B(0.12, 0.1, 0.95, 0.76, 0.32, 0.04, '#c99c64', { map: texMadeira() });           // bancada
-      B(0.3, 0.14, 0.99, 0.36, 0.24, 0.02, '#9aa1ad', { metal: 0.6 });                 // notebook
+    cabineFoco({ B, C }) {   // v2.35: cabine acústica com moldura de madeira, feltro canelado, luz de ocupado e porta de vidro
+      const fel = { map: texTecido(), rough: 0.95 }, mad = { map: texMadeira(), rough: 0.55 }, verde = '#3a7d6b', verde2 = '#326c5d', ma = '#c99c64', esc = '#2b2d31';
+      [[0.08, 0.08], [0.92, 0.08], [0.08, 0.92], [0.92, 0.92]].forEach(([u, v]) => C(u, v, 0, 0.03, 0.05, esc));   // pés niveladores
+      B(0.03, 0.03, 0.05, 0.94, 0.94, 0.07, esc);                                                 // base
+      B(0.04, 0.04, 0.12, 0.92, 0.06, 2.02, verde, fel);                                         // fundo
+      [0.04, 0.9].forEach(u => B(u, 0.1, 0.12, 0.06, 0.8, 2.02, verde, fel));                   // laterais
+      for (let k = 0; k < 7; k++) {                                                               // caneluras de feltro por fora
+        const p = 0.13 + k * 0.105, c = k % 2 ? verde : verde2;
+        B(0.025, p, 0.22, 0.025, 0.07, 1.82, c, fel); B(0.95, p, 0.22, 0.025, 0.07, 1.82, c, fel); B(p, 0.025, 0.22, 0.07, 0.025, 1.82, c, fel);
+      }
+      [[0.02, 0.02], [0.92, 0.02], [0.02, 0.92], [0.92, 0.92]].forEach(([u, v]) => B(u, v, 0.12, 0.06, 0.06, 2.04, ma, mad));   // montantes
+      B(0.0, 0.0, 2.14, 1.0, 1.0, 0.1, ma, mad);                                                  // aro do teto
+      B(0.05, 0.05, 2.24, 0.9, 0.9, 0.035, esc);                                                  // teto
+      for (let k = 0; k < 4; k++) B(0.3, 0.012, 1.9 + k * 0.05, 0.4, 0.015, 0.02, '#1d1f22', { sombra: false });   // respiro atrás
+      B(0.38, 0.995, 2.16, 0.24, 0.012, 0.06, '#1d1f22', { sombra: false });                     // luz de ocupado
+      B(0.44, 1.0, 2.175, 0.12, 0.006, 0.03, '#ff5a4a', { emis: 0xff4030, emisI: 1.1, sombra: false });
+      B(0.12, 0.1, 0.95, 0.76, 0.32, 0.04, ma, mad);                                              // bancada
+      B(0.3, 0.14, 0.99, 0.36, 0.24, 0.02, '#9aa1ad', { metal: 0.6 });                           // notebook
       B(0.3, 0.13, 1.01, 0.36, 0.02, 0.24, '#1d2127');
       B(0.32, 0.155, 1.03, 0.32, 0.005, 0.2, '#3a6ea8', { emis: 0x3a6ea8, emisI: 0.5, sombra: false });
-      C(0.5, 0.58, 0, 0.13, 0.6, '#e8b85a', { map: texTecido() });                      // banqueta
-      B(0.1, 0.12, 1.9, 0.8, 0.02, 0.12, '#fff6d8', { emis: 0xffe8a0, emisI: 0.9, sombra: false });   // luz
-      B(0.1, 0.92, 0.06, 0.8, 0.02, 2.1, '#cfe8f0', { opac: 0.22, rough: 0.05, depthWrite: false, sombra: false });   // porta de vidro
-      B(0.8, 0.95, 0.9, 0.03, 0.04, 0.4, '#9aa1ad', { metal: 0.8 });                   // puxador
+      C(0.5, 0.58, 0.5, 0.14, 0.08, '#e8b85a', fel);                                              // banqueta
+      C(0.5, 0.58, 0.12, 0.025, 0.38, '#9aa1ad', { metal: 0.7 }); C(0.5, 0.58, 0.12, 0.12, 0.02, '#9aa1ad', { metal: 0.7 });
+      B(0.1, 0.12, 1.98, 0.8, 0.02, 0.1, '#fff6d8', { emis: 0xffe8a0, emisI: 0.9, sombra: false });   // luz
+      B(0.1, 0.93, 0.12, 0.8, 0.02, 2.02, '#cfe8f0', { opac: 0.22, rough: 0.05, depthWrite: false, sombra: false });   // porta de vidro
+      B(0.08, 0.925, 0.12, 0.84, 0.03, 0.05, esc); B(0.08, 0.925, 2.09, 0.84, 0.03, 0.05, esc);
+      B(0.8, 0.955, 0.75, 0.03, 0.04, 0.6, '#c9ced6', { metal: 0.8, rough: 0.25 });               // puxador
     },
     mesaEmPe({ B, C, S, L }) {   // v2.30: mesa em pé com painel de altura, monitor com painel, planta, caneca e tapete antifadiga
       const metal = { metal: 0.6, rough: 0.35 };
@@ -2126,19 +2163,33 @@ const Iso3D = (() => {
       vasoTorno(S, [[0, 0], [0.05, 0], [0.065, 0.1], [0, 0.1]], '#f2ead8', { rough: 0.5 }).position.set(L - 0.25, 1.08, 0.25);
       copaFolhas(S, [[L - 0.25, 0.25, 1.24, 0.07]], { miolo: '#3f7a3a', cores: ['#4f9d55', '#5fae5f', '#3f8a46'], n: 16, comp: 0.05, larg: 0.02, seed: 5 });
     },
-    rack({ B }) {   // rack de servidores com luzinhas piscando
-      B(0.14, 0.1, 0, 0.72, 0.78, 1.96, '#1d2127', { rough: 0.5 });
-      const leds = [];
+    rack({ B, C, S }) {   // v2.35: rack com porta de vidro emoldurada, laterais ventiladas, rodízios e cabos coloridos atrás
+      const aco = { metal: 0.45, rough: 0.4 }, esc = '#11141a', leds = [];
+      [[0.2, 0.18], [0.8, 0.18], [0.2, 0.8], [0.8, 0.8]].forEach(([u, v]) => { C(u, v, 0.03, 0.03, 0.03, '#3a3f47', aco); S(u, v, 0.03, 0.03, '#15171b', { sz: 0.9 }); });   // rodízios
+      B(0.14, 0.1, 0.06, 0.72, 0.76, 1.88, '#1d2127', { rough: 0.5 });
+      B(0.12, 0.08, 1.92, 0.76, 0.82, 0.05, '#2b2f37', aco);                                     // tampo
+      for (let k = 0; k < 5; k++) B(0.27 + k * 0.1, 0.24, 1.97, 0.05, 0.5, 0.006, esc, { sombra: false });   // ventilação do tampo
+      [0.134, 0.86].forEach(u => { for (let g = 0; g < 2; g++) for (let k = 0; k < 6; k++) B(u, 0.24 + k * 0.08, 0.45 + g * 0.8, 0.006, 0.04, 0.42, esc, { sombra: false }); });   // laterais ventiladas
       for (let i = 0; i < 9; i++) {
-        const z = 0.12 + i * 0.19;
+        const z = 0.16 + i * 0.19;
         B(0.18, 0.86, z, 0.64, 0.02, 0.15, '#2b2f37', { metal: 0.4 });
-        B(0.5, 0.875, z + 0.04, 0.28, 0.008, 0.07, '#11141a', { sombra: false });       // baias
+        B(0.5, 0.875, z + 0.04, 0.28, 0.008, 0.07, esc, { sombra: false });                     // baias
         for (let k = 0; k < 3; k++) {
           const azul = k === 2, cor = azul ? 0x2ea8e6 : 0x2fb36d;
           leds.push(B(0.24 + k * 0.06, 0.875, z + 0.06, 0.03, 0.01, 0.03, azul ? '#2ea8e6' : '#2fb36d', { emis: cor, emisI: 1, sombra: false }));
         }
       }
-      B(0.14, 0.885, 0, 0.72, 0.01, 1.96, '#9fc4d8', { opac: 0.16, rough: 0.05, depthWrite: false, sombra: false });   // porta de vidro
+      // porta: moldura, vidro, puxador e faixa de luz da marca
+      [0.14, 0.82].forEach(u => B(u, 0.88, 0.06, 0.04, 0.025, 1.86, '#2b2f37', aco));
+      [0.06, 1.88].forEach(z => B(0.14, 0.88, z, 0.72, 0.025, 0.04, '#2b2f37', aco));
+      B(0.18, 0.885, 0.1, 0.64, 0.01, 1.78, '#9fc4d8', { opac: 0.16, rough: 0.05, depthWrite: false, sombra: false });
+      B(0.79, 0.905, 0.8, 0.025, 0.03, 0.34, '#c9ced6', { metal: 0.8, rough: 0.25 });
+      B(0.32, 0.906, 1.895, 0.36, 0.004, 0.022, '#2ea8e6', { emis: 0x2ea8e6, emisI: 0.8, sombra: false });
+      // costas: porta traseira com respiros e feixe de cabos descendo até o chão
+      B(0.18, 0.09, 0.12, 0.64, 0.012, 1.76, '#262a31', { rough: 0.45 });
+      for (let k = 0; k < 8; k++) B(0.24, 0.084, 1.3 + k * 0.06, 0.52, 0.006, 0.02, esc, { sombra: false });
+      [['#2e6fd8', 0.3], ['#ffd166', 0.34], ['#e84a5f', 0.38], ['#2fb36d', 0.42]].forEach(([c, u], i) =>
+        tubo(S, [[u, 0.085, 1.6 - i * 0.1], [u - 0.02, 0.06, 1.0], [u + 0.01, 0.06, 0.35], [u + 0.06 + i * 0.03, 0.03, 0.02]], 0.014, c, { rough: 0.6 }));
       const seed = Math.random() * 10;
       animar.push(() => leds.forEach((m, i) => { m.material.emissiveIntensity = Math.sin(t * (2 + (i % 5)) + i * 1.7 + seed) > 0.1 ? 1.2 : 0.12; }));
     },
@@ -2189,15 +2240,32 @@ const Iso3D = (() => {
       C(0.14, 0.62, 0.79, 0.04, 0.1, '#ff9f1c'); tubo(S, [[0.1, 0.62, 0.87], [0.065, 0.62, 0.84], [0.1, 0.62, 0.81]], 0.009, '#ff9f1c');   // caneca com alça
       S(0.9, 0.5, 0.82, 0.036, '#ffd166'); S(0.9, 0.52, 0.866, 0.024, '#ffd166'); S(0.9, 0.545, 0.863, 0.01, '#ff9f1c');   // patinho de borracha
     },
-    servidorRack({ B, S }) {   // rack de servidores com luzinhas
-      B(0.16, 0.2, 0, 0.68, 0.6, 1.8, '#26282c', { rough: 0.4 });
+    servidorRack({ B, C, S }) {   // v2.35: rack pro grafite, porta de vidro fumê com filetes de luz, plaquinha nas laterais e ventoinhas atrás
+      const gr = '#26282c', aco = { metal: 0.5, rough: 0.35 }, azul = '#2ea8e6';
+      B(0.14, 0.16, 0, 0.72, 0.68, 0.07, '#15171b');                                             // rodapé
+      B(0.16, 0.18, 0.07, 0.68, 0.64, 1.8, gr, { rough: 0.4 });
+      B(0.14, 0.16, 1.87, 0.72, 0.68, 0.06, '#1a1c20', aco);                                   // tampo
       for (let i = 0; i < 9; i++) {
-        const z = 0.12 + i * 0.18;
-        B(0.2, 0.795, z, 0.6, 0.01, 0.14, '#3a3f47', { rough: 0.35 });
-        for (let k = 0; k < 4; k++) S(0.26 + k * 0.05, 0.805, z + 0.07, 0.012, ['#2fd37a', '#2fd37a', '#ffd166', '#2ea8e6'][(i + k) % 4], { emis: [0x2fd37a, 0x2fd37a, 0xffb000, 0x2ea8e6][(i + k) % 4], emisI: 1.2 });
-        B(0.56, 0.805, z + 0.04, 0.2, 0.005, 0.06, '#1d1f24', { sombra: false });
+        const z = 0.16 + i * 0.18;
+        B(0.2, 0.81, z, 0.6, 0.01, 0.14, '#3a3f47', { rough: 0.35 });
+        for (let k = 0; k < 4; k++) S(0.26 + k * 0.05, 0.822, z + 0.07, 0.012, ['#2fd37a', '#2fd37a', '#ffd166', azul][(i + k) % 4], { emis: [0x2fd37a, 0x2fd37a, 0xffb000, 0x2ea8e6][(i + k) % 4], emisI: 1.2 });
+        B(0.56, 0.82, z + 0.04, 0.2, 0.005, 0.06, '#1d1f24', { sombra: false });
       }
-      B(0.18, 0.8, 1.68, 0.64, 0.01, 0.08, '#2ea8e6', { emis: 0x2ea8e6, emisI: 0.5, sombra: false });
+      // porta: moldura, vidro fumê, filetes de luz nas bordas e puxador
+      [0.16, 0.8].forEach(u => B(u, 0.83, 0.07, 0.04, 0.02, 1.8, gr, aco));
+      [0.07, 1.83].forEach(z => B(0.16, 0.83, z, 0.68, 0.02, 0.04, gr, aco));
+      B(0.2, 0.835, 0.11, 0.6, 0.008, 1.72, '#3b5f80', { opac: 0.28, rough: 0.05, depthWrite: false, sombra: false });
+      [0.168, 0.82].forEach(u => B(u, 0.851, 0.12, 0.012, 0.004, 1.7, azul, { emis: 0x2ea8e6, emisI: 0.8, sombra: false }));
+      B(0.77, 0.85, 0.82, 0.02, 0.03, 0.3, '#c9ced6', { metal: 0.8, rough: 0.25 });
+      B(0.4, 0.851, 1.85, 0.2, 0.004, 0.03, '#c9ced6', { metal: 0.7, rough: 0.3, sombra: false });   // marca
+      [0.154, 0.84].forEach(u => B(u, 0.3, 1.5, 0.006, 0.4, 0.05, azul, { emis: 0x2ea8e6, emisI: 0.45, sombra: false }));   // faixas nas laterais
+      // costas: três ventoinhas e cabos
+      [0.55, 1.0, 1.45].forEach(z => {
+        B(0.38, 0.165, z - 0.12, 0.24, 0.015, 0.24, '#1a1c20');
+        C(0.5, 0.16, z, 0.1, 0.01, '#3a3f47', { deitadoV: true }); S(0.5, 0.152, z, 0.03, '#5a6070', { sy: 0.4 });
+      });
+      [['#2e6fd8', 0.26], ['#e8890c', 0.3], ['#2fb36d', 0.72]].forEach(([c, u], i) =>
+        tubo(S, [[u, 0.17, 1.7 - i * 0.15], [u + 0.01, 0.14, 1.0], [u, 0.14, 0.3], [u + (u > 0.5 ? 0.06 : -0.06), 0.1, 0.02]], 0.013, c, { rough: 0.6 }));
     },
     quadroKanban({ B, C, S, L }) {   // v2.31: quadro branco com moldura de alumínio, colunas, post-its, bandeja de canetas e pés com rodinhas
       const alu = { metal: 0.6, rough: 0.3 };
@@ -2258,17 +2326,36 @@ const Iso3D = (() => {
         if (i % 2 === 0) B(u + 0.04, v + d - 0.002, z + 0.04, 0.12, 0.004, 0.08, '#f7f4ee', { sombra: false });
       });
     },
-    lousaDigital({ B, C, S, L }) {   // lousa digital de aula com câmera e mesa de apoio
-      [0.2, L - 0.26].forEach(u => B(u, 0.2, 0, 0.06, 0.06, 0.95, '#2b2f36'));
-      B(0.06, 0.16, 0.95, L - 0.12, 0.06, 0.85, '#1d1f24', { rough: 0.3 });
-      B(0.1, 0.221, 0.99, L - 0.2, 0.004, 0.77, '#f7fbff', { emis: 0xeaf4ff, emisI: 0.25, sombra: false });
-      B(0.25, 0.226, 1.55, 0.7, 0.004, 0.06, '#2e6fd8', { sombra: false });                    // título da aula
-      [[0.25, 1.4, 0.5], [0.25, 1.3, 0.38], [0.25, 1.2, 0.44]].forEach(([u, z, w]) => B(u, 0.226, z, w, 0.004, 0.03, '#3a3f47', { sombra: false }));
-      [0.3, 0.45, 0.6].forEach((h, i) => B(L - 0.8 + i * 0.16, 0.226, 1.08, 0.1, 0.004, h, ['#2fb36d', '#ffd166', '#e84a5f'][i], { sombra: false }));
-      S(L / 2, 0.2, 1.86, 0.04, '#26282c'); S(L / 2, 0.24, 1.86, 0.018, '#3a6ea5');           // câmera em cima
-      B(0.3, 0.5, 0, 0.5, 0.4, 0.7, '#f7f4ee');                                                // mesinha com notebook
-      B(0.38, 0.56, 0.7, 0.34, 0.24, 0.015, '#c9ced6', { metal: 0.5 });
-      C(L - 0.4, 0.6, 0, 0.1, 0.03, '#2b2f36'); C(L - 0.4, 0.6, 0.03, 0.012, 1.1, '#2b2f36'); C(L - 0.4, 0.6, 1.13, 0.04, 0.12, '#8a8f99', { metal: 0.6 });   // microfone
+    lousaDigital({ B, C, S, L }) {   // v2.35: tela de aula em pedestal com rodinhas, moldura com bandeja de canetas, púlpito com notebook, câmera e microfone
+      const esc = '#2b2f36', met = { metal: 0.6, rough: 0.35 };
+      [0.35, L - 0.35].forEach(u => {
+        B(u - 0.03, 0.05, 0.04, 0.06, 0.48, 0.04, esc, met);
+        [0.08, 0.5].forEach(v => C(u, v, 0, 0.03, 0.04, '#15171b'));
+        B(u - 0.025, 0.2, 0.08, 0.05, 0.05, 0.9, esc, met);
+      });
+      B(0.35, 0.2, 0.5, L - 0.7, 0.05, 0.05, esc, met);                                          // travessa
+      B(0.08, 0.16, 0.95, L - 0.16, 0.06, 0.86, '#c9ced6', met);                                 // moldura prateada
+      B(0.12, 0.215, 0.99, L - 0.24, 0.01, 0.78, '#1d1f24');
+      quadroVivo('aulaLousa', 512, 256, g => {
+        g.fillStyle = '#f7fbff'; g.fillRect(0, 0, 512, 256); g.fillStyle = '#2e6fd8'; g.fillRect(0, 0, 512, 40);
+        g.fillStyle = '#ffffff'; g.font = '800 26px Nunito, sans-serif'; g.textBaseline = 'middle'; g.fillText('Aula 1', 18, 21);
+        g.fillStyle = '#3a3f47'; [70, 104, 138, 172].forEach((y, i) => { g.beginPath(); g.arc(28, y, 5, 0, 7); g.fill(); g.fillRect(44, y - 5, [180, 140, 200, 120][i], 10); });
+        [['#2fb36d', 90], ['#ffd166', 130], ['#e84a5f', 60], ['#2ea8e6', 160]].forEach(([c, h], i) => { g.fillStyle = c; g.fillRect(320 + i * 42, 220 - h, 30, h); });
+        g.fillStyle = '#c9ced6'; g.fillRect(308, 220, 180, 3);
+      })(B(0.14, 0.224, 1.01, L - 0.28, 0.004, 0.74, '#ffffff', { emis: 0xffffff, emisI: 0.3, sombra: false }));
+      B(0.3, 0.21, 0.92, L - 0.6, 0.1, 0.03, '#c9ced6', met);                                    // bandeja de canetas
+      ['#e84a5f', '#2e6fd8', '#2fb36d'].forEach((c, i) => C(0.55 + i * 0.12, 0.27, 0.96, 0.012, 0.1, c, { deitadoU: true }));
+      B(0.5, 0.13, 1.1, L - 1.0, 0.03, 0.55, '#3a3f47');                                         // costas da tela
+      for (let k = 0; k < 5; k++) B(0.6, 0.125, 1.2 + k * 0.08, L - 1.2, 0.006, 0.02, '#1d1f24', { sombra: false });
+      B(L / 2 - 0.08, 0.17, 1.81, 0.16, 0.06, 0.05, '#26282c'); S(L / 2, 0.235, 1.835, 0.02, '#3a6ea5', { sy: 0.5 });   // câmera
+      B(0.32, 0.5, 0, 0.44, 0.34, 0.08, esc);                                                     // púlpito
+      B(0.36, 0.54, 0.08, 0.36, 0.26, 0.86, '#c99c64', { map: texMadeira() });
+      B(0.4, 0.8, 0.6, 0.28, 0.006, 0.06, '#2e6fd8', { sombra: false });
+      B(0.32, 0.5, 0.94, 0.44, 0.34, 0.03, '#f7f4ee');
+      B(0.4, 0.56, 0.97, 0.28, 0.2, 0.012, '#c9ced6', met);                                      // notebook
+      B(0.4, 0.75, 0.97, 0.28, 0.012, 0.18, '#2b2f36');
+      B(0.42, 0.744, 0.99, 0.24, 0.004, 0.14, '#3a6ea8', { emis: 0x3a6ea8, emisI: 0.5, sombra: false });
+      C(L - 0.4, 0.6, 0, 0.1, 0.03, esc); C(L - 0.4, 0.6, 0.03, 0.012, 1.1, esc); C(L - 0.4, 0.6, 1.13, 0.04, 0.12, '#8a8f99', { metal: 0.6 });   // microfone
     },
     lousaVerde({ B, L }) {   // lousa verde clássica com fórmulas e giz
       B(0.04, 0.04, 0.6, L - 0.08, 0.06, 1.1, '#b5814f', { map: texMadeira() });
@@ -2411,15 +2498,34 @@ const Iso3D = (() => {
       B(L - 0.75, 0.446, 1.2, 0.4, 0.004, 0.08, '#ffd166', { emis: 0xffb000, emisI: 0.8, sombra: false });
       B(L - 0.75, 0.446, 1.02, 0.5, 0.004, 0.08, '#f472b6', { emis: 0xf472b6, emisI: 0.8, sombra: false });
     },
-    mesaCriacao({ B, C, S }) {   // mesa de criação: monitor grande, mesa digitalizadora e paleta
-      [0.1, 0.84].forEach(u => B(u, 0.2, 0, 0.06, 0.6, 0.74, '#f7f4ee'));
-      B(0.06, 0.16, 0.74, 0.88, 0.68, 0.05, '#f7f4ee', { rough: 0.3 });
-      B(0.44, 0.24, 0.79, 0.12, 0.1, 0.2, '#c9ced6', { metal: 0.6 });
-      B(0.16, 0.22, 0.98, 0.68, 0.04, 0.42, '#1d1f24');                                      // monitor
-      [['#f472b6', 0.2], ['#ffd166', 0.4], ['#2ea8e6', 0.6]].forEach(([c, u]) => B(u, 0.262, 1.04, 0.18, 0.004, 0.3, c, { emis: new T3.Color(c).getHex(), emisI: 0.35, sombra: false }));
-      B(0.2, 0.46, 0.79, 0.4, 0.28, 0.015, '#26282c', { rough: 0.3 });                       // mesa digitalizadora
-      C(0.66, 0.58, 0.8, 0.008, 0.18, '#f7f4ee', { deitadoU: true });                        // caneta
-      ['#e84a5f', '#ffd166', '#2fb36d', '#2ea8e6', '#7b61ff'].forEach((c, i) => S(0.7 + (i % 3) * 0.05, 0.36 + Math.floor(i / 3) * 0.05, 0.8, 0.02, c, { sy: 0.5 }));   // amostras de cor
+    mesaCriacao({ B, C, S }) {   // v2.35: mesa com gaveteiro, monitor no pé com tela desenhada, mesa digitalizadora, luminária, caneca e pote de lápis
+      const branco = '#f7f4ee', mad = { map: texMadeira(), rough: 0.5 }, met = { metal: 0.6, rough: 0.3 };
+      B(0.08, 0.2, 0, 0.3, 0.6, 0.72, branco);                                                    // gaveteiro
+      [0.14, 0.36, 0.58].forEach(z => { B(0.1, 0.795, z - 0.09, 0.26, 0.012, 0.18, '#ece7dd'); B(0.19, 0.81, z + 0.02, 0.08, 0.015, 0.02, '#8a8f99', met); });
+      B(0.86, 0.2, 0, 0.05, 0.6, 0.72, branco);                                                   // perna
+      B(0.06, 0.16, 0.72, 0.88, 0.68, 0.04, '#d8b48a', mad);                                      // tampo de madeira
+      B(0.42, 0.22, 0.76, 0.16, 0.12, 0.015, '#c9ced6', met); B(0.48, 0.24, 0.76, 0.04, 0.04, 0.28, '#c9ced6', met);   // pé do monitor
+      B(0.16, 0.27, 0.98, 0.68, 0.035, 0.42, '#1d1f24');                                          // monitor
+      B(0.3, 0.245, 1.04, 0.4, 0.03, 0.3, '#e6e8ec');                                             // costas do monitor
+      quadroVivo('telaCriacao', 256, 160, g => {
+        g.fillStyle = '#1f2330'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#2b3042'; g.fillRect(0, 0, 22, 160); g.fillRect(0, 0, 256, 14);
+        ['#f472b6', '#ffd166', '#2ea8e6', '#2fb36d', '#7b61ff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(6, 22 + i * 18, 10, 10); });
+        g.fillStyle = '#f7f4ee'; g.fillRect(34, 24, 150, 122);
+        g.fillStyle = '#ffd166'; g.beginPath(); g.arc(90, 70, 26, 0, 7); g.fill(); g.fillStyle = '#f472b6'; g.fillRect(104, 76, 60, 44); g.fillStyle = '#2ea8e6'; g.beginPath(); g.moveTo(48, 136); g.lineTo(84, 96); g.lineTo(120, 136); g.fill();
+        g.fillStyle = '#3a4058'; [24, 46, 68, 90].forEach(y => g.fillRect(194, y, 52, 14));
+      })(B(0.19, 0.306, 1.01, 0.62, 0.004, 0.36, '#ffffff', { emis: 0xffffff, emisI: 0.35, sombra: false }));
+      B(0.76, 0.307, 1.3, 0.06, 0.004, 0.06, '#ffd166', { sombra: false }); B(0.2, 0.307, 1.06, 0.05, 0.004, 0.05, '#f472b6', { sombra: false });   // post-its
+      B(0.16, 0.46, 0.76, 0.4, 0.27, 0.015, '#26282c', { rough: 0.3 });                           // mesa digitalizadora
+      B(0.19, 0.49, 0.775, 0.32, 0.21, 0.003, '#3a3f47', { sombra: false });
+      C(0.6, 0.62, 0.785, 0.008, 0.18, '#f7f4ee', { deitadoU: true });                             // caneta
+      C(0.74, 0.42, 0.76, 0.035, 0.1, '#e84a5f');                                                  // pote de lápis
+      [['#ffd166', -0.012, 0.01], ['#2ea8e6', 0.012, -0.008], ['#2fb36d', 0, 0.012]].forEach(([c, du, dv]) => C(0.74 + du, 0.42 + dv, 0.86, 0.006, 0.09, c));
+      C(0.8, 0.66, 0.76, 0.04, 0.08, '#2ea8e6', { rough: 0.35 });                                  // caneca
+      S(0.845, 0.66, 0.8, 0.6, '#2ea8e6', { geo: GEO.aro, rough: 0.35 });
+      C(0.9, 0.3, 0.76, 0.05, 0.02, '#2b2f36');                                                    // luminária
+      tubo(S, [[0.9, 0.3, 0.78], [0.92, 0.36, 1.05], [0.82, 0.5, 1.13]], 0.01, '#2b2f36', met);
+      S(0.8, 0.52, 1.1, 0.055, '#2b2f36', { sz: 0.6, geo: GEO.esferaMed });
+      S(0.8, 0.52, 1.075, 0.025, '#fff3c4', { emis: 0xffe8a0, emisI: 0.9 });
     },
     cantinhoFoto({ B, C, S, L }) {   // v2.31: estúdio de fotos: fundo infinito, neon de coração, arco de balões, ring light, softbox e banqueta
       const preto = '#2b2f36', metal = { metal: 0.6, rough: 0.35 };
@@ -2618,16 +2724,34 @@ const Iso3D = (() => {
       B(0.16, 0.26, 1.28, 0.16, 0.03, 0.03, '#c9ced6', { metal: 0.8 });
       B(0.62, 0.62, 0.79, 0.1, 0.2, 0.012, '#1d1f24');                                       // celular aberto
     },
-    armarioPecas({ B, S }) {   // gaveteiro de peças com etiquetas coloridas
-      B(0.1, 0.3, 0, 0.8, 0.5, 1.4, '#2e6fd8', { rough: 0.45 });
-      const cores = ['#e84a5f', '#ffd166', '#2fb36d', '#f7f4ee'];
-      for (let l = 0; l < 6; l++) for (let c = 0; c < 4; c++) {
-        const u = 0.15 + c * 0.185, z = 0.08 + l * 0.22;
-        B(u, 0.8, z, 0.16, 0.02, 0.18, '#dce6f2', { rough: 0.3 });
-        B(u + 0.04, 0.82, z + 0.12, 0.08, 0.005, 0.03, cores[(l + c) % 4], { sombra: false });
-        S(u + 0.08, 0.83, z + 0.05, 0.012, '#2b2f36');
+    armarioPecas({ B, C, S }) {   // v2.35: estante de aço com caixinhas coloridas de bico, pecinhas, painel de ferramentas e maleta em cima
+      const aco = '#5d6673', m = { metal: 0.45, rough: 0.45 }, cores = ['#2e6fd8', '#e84a5f', '#ffd166', '#2fb36d'], pecas = ['#c9ced6', '#d9b24a', '#8a8f99'];
+      [0.12, 0.84].forEach(u => [0.3, 0.76].forEach(v => B(u, v, 0, 0.04, 0.04, 0.06, '#2b2f36')));   // pés
+      [0.1, 0.86].forEach(u => B(u, 0.28, 0.06, 0.04, 0.52, 1.38, aco, m));                    // laterais
+      B(0.1, 0.28, 0.06, 0.8, 0.04, 1.38, aco, m);                                               // fundo
+      B(0.08, 0.26, 1.44, 0.84, 0.56, 0.04, '#4a525e', m);                                       // tampo
+      for (let l = 0; l < 5; l++) {
+        const z = 0.1 + l * 0.27;
+        B(0.14, 0.32, z - 0.025, 0.72, 0.48, 0.025, aco, m);                                     // prateleira
+        for (let c = 0; c < 4; c++) {
+          const u = 0.15 + c * 0.18, cor = cores[(l + c) % 4];
+          B(u, 0.34, z, 0.16, 0.4, 0.13, cor, { rough: 0.5 });                                   // caixinha
+          B(u + 0.005, 0.73, z, 0.15, 0.06, 0.2, cor, { rough: 0.5 });                          // bico da frente, mais alto
+          B(u + 0.035, 0.79, z + 0.12, 0.09, 0.005, 0.045, '#f7f4ee', { sombra: false });       // etiqueta
+          for (let k = 0; k < 3; k++) S(u + 0.04 + k * 0.04, 0.6, z + 0.14, 0.02, pecas[(k + l + c) % 3], { metal: 0.7, rough: 0.3, geo: GEO.tacha });
+        }
       }
-      B(0.25, 0.4, 1.4, 0.3, 0.25, 0.1, '#e84a5f', { rough: 0.4 });                         // caixa de ferramentas em cima
+      // painel perfurado na lateral direita com martelo e chave
+      B(0.9, 0.32, 0.3, 0.012, 0.44, 0.92, '#c9a57a', { rough: 0.8 });
+      for (let a = 0; a < 7; a++) for (let b = 0; b < 4; b++) S(0.913, 0.36 + b * 0.11, 0.36 + a * 0.13, 0.008, '#6b5233', { geo: GEO.tacha, sombra: false });
+      B(0.912, 0.42, 0.62, 0.016, 0.035, 0.3, '#7a5236'); B(0.91, 0.37, 0.9, 0.024, 0.13, 0.05, '#8a8f99', { metal: 0.7, rough: 0.3 });
+      B(0.912, 0.6, 0.55, 0.014, 0.035, 0.3, '#c9ced6', { metal: 0.8, rough: 0.25 }); S(0.918, 0.6175, 0.87, 1, '#c9ced6', { metal: 0.8, rough: 0.25, geo: GEO.aro }).rotation.y = Math.PI / 2;
+      // maleta vermelha em cima
+      B(0.24, 0.36, 1.48, 0.52, 0.3, 0.18, '#e84a5f', { rough: 0.4 });
+      B(0.235, 0.355, 1.6, 0.53, 0.31, 0.02, '#c23a4d', { rough: 0.4 });
+      [0.36, 0.64].forEach(u => B(u - 0.015, 0.495, 1.66, 0.03, 0.03, 0.07, '#2b2f36'));
+      C(0.5, 0.51, 1.74, 0.015, 0.32, '#2b2f36', { deitadoU: true });
+      B(0.47, 0.66, 1.56, 0.06, 0.012, 0.05, '#c9ced6', { metal: 0.8, rough: 0.25 });
     },
     painelFerramentas({ B, C, S, L }) {   // painel perfurado com ferramentas na parede
       B(0.06, 0.06, 0.5, L - 0.12, 0.04, 1.2, '#e2b77a', { map: texMadeira() });
@@ -2897,17 +3021,26 @@ const Iso3D = (() => {
       vaporXicara(S, 0.26, 0.62, 0.98);
     },
     // ---- v1.87 · exclusivos com cara de negócio ----
-    cofreAntigo({ B, C, S }) {   // cofre de ferro verde-escuro com puxador dourado e disco de segredo
-      const ferro = { rough: 0.45, metal: 0.35 }, ouro = { metal: 0.9, rough: 0.22 };
-      B(0.18, 0.2, 0, 0.64, 0.6, 0.06, '#2a2d33', ferro);                                    // pés/base
-      B(0.16, 0.18, 0.06, 0.68, 0.62, 0.78, '#2f5a48', ferro);                               // corpo
-      B(0.14, 0.16, 0.84, 0.72, 0.66, 0.05, '#264a3b', ferro);                               // tampo
-      B(0.22, 0.79, 0.14, 0.56, 0.02, 0.62, '#36685a', ferro);                               // porta
-      B(0.24, 0.805, 0.16, 0.52, 0.006, 0.02, '#d9b24a', ouro); B(0.24, 0.805, 0.72, 0.52, 0.006, 0.02, '#d9b24a', ouro);   // filetes
-      const disco = C(0.42, 0.81, 0.48, 0.09, 0.03, '#d9b24a', ouro); disco.rotation.x = Math.PI / 2;
-      const miolo = C(0.42, 0.83, 0.48, 0.04, 0.02, '#3a3d44', ferro); miolo.rotation.x = Math.PI / 2;
-      B(0.6, 0.81, 0.36, 0.03, 0.04, 0.24, '#d9b24a', ouro);                                 // puxador
-      B(0.53, 0.81, 0.47, 0.1, 0.04, 0.03, '#d9b24a', ouro);
+    cofreAntigo({ B, C, S }) {   // v2.35: cofre de ferro com pés de garra, almofada emoldurada, rebites, dobradiças, disco com marcas e volante
+      const ferro = { rough: 0.45, metal: 0.35 }, ouro = { metal: 0.9, rough: 0.22 }, dourado = '#d9b24a', rebite = { metal: 0.6, rough: 0.35, geo: GEO.tacha, sombra: false };
+      [[0.22, 0.24], [0.78, 0.24], [0.22, 0.76], [0.78, 0.76]].forEach(([u, v]) => { C(u, v, 0, 0.05, 0.03, '#a9832f', ouro); S(u, v, 0.06, 0.05, dourado, { ...ouro, sz: 0.8 }); });   // pés de garra
+      B(0.15, 0.17, 0.06, 0.7, 0.64, 0.05, '#264a3b', ferro);                                   // rodapé
+      B(0.16, 0.18, 0.1, 0.68, 0.62, 0.72, '#2f5a48', ferro);                                   // corpo
+      B(0.14, 0.16, 0.82, 0.72, 0.66, 0.06, '#264a3b', ferro);                                  // tampo
+      B(0.22, 0.79, 0.15, 0.56, 0.02, 0.6, '#36685a', ferro);                                   // porta
+      B(0.27, 0.806, 0.2, 0.46, 0.012, 0.5, '#2f5a48', ferro);                                  // almofada
+      [[0.27, 0.2, 0.46, 0.014], [0.27, 0.686, 0.46, 0.014]].forEach(([u, z, w, h]) => B(u, 0.815, z, w, 0.006, h, dourado, ouro));
+      [0.27, 0.716].forEach(u => B(u, 0.815, 0.2, 0.014, 0.006, 0.5, dourado, ouro));
+      for (let k = 0; k < 7; k++) { S(0.25 + k * 0.083, 0.81, 0.17, 0.011, '#c9a24a', rebite); S(0.25 + k * 0.083, 0.81, 0.73, 0.011, '#c9a24a', rebite); }   // rebites
+      [0.3, 0.62].forEach(z => C(0.205, 0.8, z, 0.022, 0.12, dourado, ouro));                  // dobradiças
+      const disco = C(0.42, 0.825, 0.47, 0.085, 0.02, dourado, { ...ouro, deitadoV: true });
+      C(0.42, 0.84, 0.47, 0.04, 0.02, '#3a3d44', { ...ferro, deitadoV: true });
+      for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; S(0.42 + Math.cos(a) * 0.068, 0.837, 0.47 + Math.sin(a) * 0.068, 0.006, '#3a3d44', { geo: GEO.tacha, sombra: false }); }
+      S(0.62, 0.83, 0.38, 0.028, dourado, ouro);                                                  // volante de três raios
+      [0, 2.09, 4.19].forEach(a => { const e = [0.62 + Math.cos(a) * 0.09, 0.83, 0.38 + Math.sin(a) * 0.09]; tubo(S, [[0.62, 0.83, 0.38], e], 0.009, dourado, ouro); S(e[0], e[1], e[2], 0.018, dourado, ouro); });
+      B(0.43, 0.82, 0.62, 0.14, 0.006, 0.04, dourado, ouro);                                     // plaquinha
+      for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) S(0.25 + b * 0.165, 0.175, 0.25 + a * 0.25, 0.012, '#1f3d31', rebite);   // rebites atrás
+      [0.2, 0.67].forEach(z => B(0.16, 0.172, z, 0.68, 0.01, 0.03, '#264a3b', ferro));          // cintas de trás
     },
     trofeuEmpresa({ B, S }) {   // estrela dourada numa coluna, com a placa "Empresa do Ano"
       const ouro = { metal: 0.45, rough: 0.2 }, vivo = { emis: 0x6b4a00, emisI: 0.35 }, mad = { rough: 0.35 };
@@ -3361,14 +3494,29 @@ const Iso3D = (() => {
       B(0.36, 0.781, 0.2, 0.28, 0.02, 0.36, '#241a54'); [0.43, 0.54].forEach(u => B(u, 0.803, 0.42, 0.03, 0.008, 0.07, '#ffd23f', { emis: 0xffd23f, emisI: 0.5, sombra: false }));   // moedeiro
       [[0.24, '#1fd6c3'], [0.36, '#ffd23f'], [0.48, '#ff5da8']].forEach(([z, cor]) => B(0.846, 0.24, z, 0.01, 0.48, 0.07, cor, { sombra: false }));   // faixas laterais
     },
-    robo({ B, C, S }) {   // robô branco com tela no peito e olhos de LED
-      C(0.5, 0.5, 0, 0.26, 0.1, '#d9dde3', { metal: 0.3, rough: 0.3 });
-      C(0.5, 0.5, 0.1, 0.2, 0.75, '#f4f6f8', { rough: 0.3 });
-      B(0.38, 0.69, 0.45, 0.24, 0.02, 0.2, '#1fa3d6', { emis: 0x1fa3d6, emisI: 0.7 });
-      S(0.5, 0.5, 1.02, 0.2, '#f4f6f8', { rough: 0.3 });
-      B(0.36, 0.66, 0.98, 0.28, 0.04, 0.1, '#16181d');
-      [0.44, 0.56].forEach(u => S(u, 0.7, 1.03, 0.025, '#5ff0ff', { emis: 0x5ff0ff, emisI: 1 }));
-      [0.27, 0.73].forEach(u => C(u, 0.5, 0.45, 0.04, 0.35, '#d9dde3'));
+    robo({ B, C, S }) {   // v2.35: robô de saia redonda com faixa de luz, tronco torneado, tela no peito, braços com mãos, visor, orelhas e antena
+      const branco = '#f4f6f8', cinza = '#c9ced6', esc = '#1d2026', lisa = { rough: 0.28 };
+      const torno = (z, pts, cor, op = {}) => S(0.5, 0.5, z, 1, cor, { ...op, geo: new T3.LatheGeometry(pts.map(([r, y]) => new T3.Vector2(r, y)), 28) });
+      torno(0, [[0, 0], [0.28, 0], [0.29, 0.03], [0.27, 0.14], [0.2, 0.24], [0, 0.24]], branco, lisa);   // saia
+      S(0.5, 0.5, 0.06, 1, '#3fd8f0', { geo: aroDeitado(0.287, 0.012, 6, 36), emis: 0x3fd8f0, emisI: 0.9, sombra: false });   // faixa de luz
+      torno(0.22, [[0, 0], [0.19, 0], [0.21, 0.12], [0.22, 0.3], [0.2, 0.44], [0.13, 0.5], [0, 0.5]], branco, lisa);   // tronco
+      B(0.37, 0.7, 0.4, 0.26, 0.04, 0.2, esc);                                                    // moldura da tela, à frente da barriga
+      quadroVivo('roboPeito', 128, 96, g => {
+        g.fillStyle = '#0f3550'; g.fillRect(0, 0, 128, 96); g.fillStyle = '#5ff0ff'; g.font = '800 30px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('Olá!', 64, 40);
+        g.strokeStyle = '#5ff0ff'; g.lineWidth = 5; g.beginPath(); g.arc(64, 62, 14, 0.3, Math.PI - 0.3); g.stroke();
+      })(B(0.385, 0.741, 0.415, 0.23, 0.004, 0.17, '#ffffff', { emis: 0xffffff, emisI: 0.6, sombra: false }));
+      B(0.4, 0.27, 0.48, 0.2, 0.02, 0.16, cinza);                                                 // tampinha nas costas
+      for (let k = 0; k < 4; k++) B(0.43, 0.265, 0.51 + k * 0.03, 0.14, 0.005, 0.012, '#8a8f99', { sombra: false });
+      C(0.5, 0.5, 0.71, 0.06, 0.1, esc);                                                          // pescoço
+      S(0.5, 0.5, 0.97, 0.2, branco, { ...lisa, sx: 1.1, sz: 0.9, geo: GEO.esferaMed });           // cabeça
+      S(0.5, 0.55, 0.96, 0.18, esc, { rough: 0.15, sx: 1.05, sz: 0.55, sy: 1.0, geo: GEO.esferaMed });   // visor que acompanha a curva do rosto
+      [0.44, 0.56].forEach(u => S(u, 0.716, 0.975, 0.028, '#5ff0ff', { emis: 0x5ff0ff, emisI: 1, sy: 0.4 }));
+      B(0.47, 0.71, 0.928, 0.06, 0.004, 0.012, '#5ff0ff', { emis: 0x5ff0ff, emisI: 1, sombra: false });   // sorriso
+      [0.28, 0.72].forEach(u => { C(u, 0.5, 0.97, 0.055, 0.05, cinza, { deitadoU: true }); C(u + (u < 0.5 ? -0.02 : 0.02), 0.5, 0.97, 0.03, 0.02, '#3fd8f0', { emis: 0x3fd8f0, emisI: 0.8, deitadoU: true }); });   // orelhas
+      C(0.5, 0.5, 1.14, 0.008, 0.12, cinza); S(0.5, 0.5, 1.28, 0.025, '#ff6b5a', { emis: 0xff4a3a, emisI: 0.8 });   // antena
+      [0.28, 0.72].forEach(u => S(u, 0.5, 0.64, 0.055, cinza, lisa));                               // ombros
+      tubo(S, [[0.27, 0.5, 0.62], [0.24, 0.53, 0.5], [0.25, 0.58, 0.38]], 0.035, branco, lisa); S(0.25, 0.6, 0.35, 0.045, cinza, lisa);   // braço parado
+      tubo(S, [[0.73, 0.5, 0.62], [0.81, 0.53, 0.72], [0.83, 0.56, 0.86]], 0.035, branco, lisa); S(0.83, 0.57, 0.9, 0.045, cinza, lisa);   // braço acenando
     },
     adega({ B, C }) {   // adega climatizada (v2.23: prateleiras iluminadas com o fundo das garrafas à mostra)
       B(0.12, 0.15, 0, 0.76, 0.66, 1.75, '#1d1a18', { rough: 0.4 });
@@ -3467,17 +3615,29 @@ const Iso3D = (() => {
         .forEach(([r, c], i) => C(0.5, 0.49 + i * 0.004, 1.37, r, 0.02, c, { deitadoV: true, rough: 0.8, sombra: i === 0 }));
       [[0.44, 1.42], [0.56, 1.33], [0.52, 1.47]].forEach(([u, z], i) => B(u, 0.5, z, 0.014, 0.12, 0.014, ['#2ea8e6', '#f2c14e', '#e84a5f'][i], { sombra: false }));   // dardos
     },
-    esteira({ B, L }) {   // esteira ergométrica com painel aceso
-      const esc = '#2b2d31', met = { metal: 0.6, rough: 0.3 };
-      B(0.1, 0.25, 0, L - 0.2, 0.5, 0.16, esc, { rough: 0.5 });                          // base
-      B(0.16, 0.3, 0.16, L - 0.55, 0.4, 0.02, '#15171b', { rough: 0.95 });                // lona
-      [0.25, 0.69].forEach(v => B(0.1, v, 0.16, L - 0.2, 0.06, 0.03, '#9aa1ad', met));   // bordas
-      [0.27, 0.68].forEach(v => {
-        B(L - 0.3, v, 0.16, 0.05, 0.05, 1.12, '#9aa1ad', met);                           // hastes
-        B(L - 0.72, v, 1.0, 0.45, 0.05, 0.04, '#3d4047', { rough: 0.5 });                 // corrimão
+    esteira({ B, C, S, L }) {   // v2.35: esteira com capô do motor, lona com roletes, apoios, colunas inclinadas, painel aceso e corrimãos curvos
+      const esc = '#2b2d31', cinza = '#4a4f57', met = { metal: 0.6, rough: 0.3 }, cor = '#e8572f', borr = '#15171b';
+      B(0.08, 0.24, 0.04, L - 0.5, 0.52, 0.12, esc, { rough: 0.5 });                             // chassi
+      [0.28, 0.66].forEach(v => B(0.12, v, 0, 0.08, 0.06, 0.05, borr));                          // pés de borracha
+      B(0.12, 0.3, 0.16, L - 0.62, 0.4, 0.02, borr, { rough: 0.95 });                             // lona
+      for (let u = 0.2; u < L - 0.55; u += 0.09) B(u, 0.3, 0.181, 0.012, 0.4, 0.002, '#24272c', { sombra: false });
+      C(0.12, 0.5, 0.17, 0.035, 0.4, '#9aa1ad', { ...met, deitadoV: true });                     // rolete de trás
+      [0.24, 0.7].forEach(v => B(0.08, v, 0.16, L - 0.56, 0.06, 0.025, '#9aa1ad', met));        // apoios dos pés
+      B(L - 0.5, 0.24, 0.04, 0.34, 0.52, 0.2, cinza, { rough: 0.4 });                             // capô do motor
+      C(L - 0.5, 0.5, 0.14, 0.1, 0.52, cinza, { rough: 0.4, deitadoV: true });
+      [0.234, 0.757].forEach(v => B(L - 0.5, v, 0.15, 0.32, 0.009, 0.03, cor, { sombra: false }));
+      [0.3, 0.7].forEach(v => C(L - 0.13, v, 0.04, 0.04, 0.03, borr, { deitadoV: true }));     // rodinhas para arrastar
+      [0.27, 0.73].forEach(v => {
+        tubo(S, [[L - 0.3, v, 0.2], [L - 0.27, v, 0.7], [L - 0.24, v, 1.16]], 0.03, '#9aa1ad', met);   // colunas
+        tubo(S, [[L - 0.3, v, 1.12], [L - 0.55, v + (v < 0.5 ? -0.07 : 0.07), 1.06], [L - 0.85, v + (v < 0.5 ? -0.07 : 0.07), 0.98]], 0.022, '#9aa1ad', met);   // corrimão
+        tubo(S, [[L - 0.62, v + (v < 0.5 ? -0.07 : 0.07), 1.045], [L - 0.84, v + (v < 0.5 ? -0.07 : 0.07), 0.985]], 0.03, borr, { rough: 0.8 });   // pega de borracha
       });
-      B(L - 0.38, 0.25, 1.25, 0.16, 0.5, 0.26, esc, { rough: 0.4 });                      // painel
-      B(L - 0.385, 0.32, 1.3, 0.005, 0.36, 0.16, '#2ea8e6', { emis: 0x2ea8e6, emisI: 0.7, sombra: false });
+      B(L - 0.42, 0.2, 1.12, 0.26, 0.6, 0.16, esc, { rough: 0.4 });                               // painel
+      B(L - 0.425, 0.32, 1.15, 0.005, 0.36, 0.1, '#2ea8e6', { emis: 0x2ea8e6, emisI: 0.7, sombra: false });
+      ['#e8572f', '#ffd166', '#2fb36d'].forEach((c, i) => B(L - 0.38, 0.3 + i * 0.07, 1.28, 0.05, 0.04, 0.012, c, { sombra: false }));
+      C(L - 0.3, 0.74, 1.24, 0.04, 0.05, cinza);                                                   // porta-garrafa
+      C(L - 0.3, 0.74, 1.27, 0.03, 0.16, '#2ea8e6', { opac: 0.7, rough: 0.2 });
+      B(L - 0.44, 0.19, 1.28, 0.3, 0.62, 0.02, cor, { sombra: false });                          // tampo colorido do painel
     },
     bicicleta({ B, C, S }) {   // bicicleta ergométrica (v2.24: quadro tubular, volante, pedais e guidão)
       const esc = '#2b2d31', cz = '#c3cad1', met = { metal: 0.6, rough: 0.3 }, vm = '#e0362f', pin = { rough: 0.35, metal: 0.2 };
@@ -3910,12 +4070,10 @@ const Iso3D = (() => {
       vidroEspelho(peca(arco(0.302, 0.048, 1.58), 0.006, 0.022, '#ffffff', { rough: 0.12, sombra: false }));
       [0.3, 0.7].forEach(u => tubo(S, [[u, 0.2, 0.012], [u, 0.5, 1.25]], 0.016, '#a9832f', ouro, 0.016, 1)); tubo(S, [[0.3, 0.3, 0.42], [0.7, 0.3, 0.42]], 0.012, '#a9832f', ouro, 0.012, 1);
     },
-    tapeteRedondo({ C, L, D }) {   // tapete redondo de anéis coloridos
-      const t = { map: texTecido(), rough: 1, sombra: false };
-      C(L / 2, D / 2, 0, 0.95, 0.02, '#e8d6b4', t);
-      C(L / 2, D / 2, 0.005, 0.78, 0.02, '#c9744a', t);
-      C(L / 2, D / 2, 0.01, 0.6, 0.02, '#f3e7c9', t);
-      C(L / 2, D / 2, 0.015, 0.36, 0.02, '#2b7a78', t);
+    tapeteRedondo({ C, S, L, D }) {   // v2.35: tapete redondo trançado: anéis coloridos com cordões
+      const t = { map: texTecido(), rough: 1, sombra: false }, cx = L / 2, cy = D / 2;
+      [[0.95, '#e8d6b4'], [0.8, '#c9744a'], [0.66, '#f3e7c9'], [0.5, '#e0a54a'], [0.36, '#2b7a78'], [0.16, '#f3e7c9']].forEach(([r, c], i) => C(cx, cy, i * 0.004, r, 0.02, c, t));
+      [[0.95, 0.012, '#d4bf98'], [0.8, 0.024, '#b0603a'], [0.5, 0.032, '#c98a36'], [0.36, 0.036, '#22625f']].forEach(([r, z, c]) => S(cx, cy, z, 1, c, { geo: aroDeitado(r, 0.013, 5, 64), rough: 1, sombra: false }));
     },
     estanteEscada({ B, C, S }) {   // estante escada encostada na parede (v2.24: prateleiras dentro da estrutura)
       const mad = { map: texMadeira(), rough: 0.55 }, cor = '#b98a5a', frente = z => 0.68 - z * 0.27;
