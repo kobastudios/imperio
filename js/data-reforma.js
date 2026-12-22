@@ -303,6 +303,23 @@ const MOVEIS = [
   { id: 'lousaDigital', nome: 'Estúdio de aula com lousa digital', icone: '🧑‍🏫', preco: 2600, w: 2, d: 1, segs: ['educacao'], exclusivo: 'educacao' },
   { id: 'lousaVerde', nome: 'Lousa verde clássica', icone: '🟩', preco: 700, w: 2, d: 1, segs: ['educacao'], exclusivo: 'educacao' },
   { id: 'cantinhoLeitura', nome: 'Cantinho de leitura', icone: '📚', preco: 1300, w: 2, d: 1, segs: ['educacao'], exclusivo: 'educacao' },
+  // v2.39 · sortimento: exclusivos para os ramos com menos opções
+  { id: 'cabineVocal', nome: 'Cabine de gravação vocal', icone: '🎤', preco: 2200, w: 1, d: 1, segs: ['estudio'], exclusivo: 'estudio' },
+  { id: 'tecladoSintetizador', nome: 'Teclado sintetizador', icone: '🎹', preco: 1300, w: 1, d: 1, segs: ['estudio'], exclusivo: 'estudio' },
+  { id: 'vitrineCelulares', nome: 'Vitrine de celulares', icone: '📱', preco: 1500, w: 2, d: 1, segs: ['assistencia'], exclusivo: 'assistencia' },
+  { id: 'lavaSeca', nome: 'Lava e seca empilhada', icone: '🫧', preco: 2600, w: 1, d: 1, segs: ['lavanderia'], exclusivo: 'lavanderia' },
+  { id: 'bancoSupino', nome: 'Banco de supino', icone: '🏋️', preco: 1400, w: 2, d: 1, segs: ['academia'], exclusivo: 'academia' },
+  { id: 'cadeiraPedicure', nome: 'Poltrona de pedicure', icone: '🦶', preco: 1300, w: 1, d: 1, segs: ['estetica'], exclusivo: 'estetica' },
+  // v2.39 · recepção de escritório e tapetes
+  { id: 'recepcao', nome: 'Balcão de recepção', icone: '🛎️', preco: 1400, w: 2, d: 1, segs: ['software', 'consultoria', 'marketing', 'coworking', 'educacao', 'solar'] },
+  { id: 'tapeteListrado', nome: 'Tapete listrado', icone: '🟫', preco: 220, w: 2, d: 2, piso: true, segs: [] },
+  { id: 'tapeteGrande', nome: 'Tapete grande', icone: '⬛', preco: 420, w: 3, d: 2, piso: true, segs: [] },
+  { id: 'passadeira', nome: 'Passadeira de corredor', icone: '🟥', preco: 180, w: 3, d: 1, piso: true, segs: [] },
+  // v2.39 · itens de parede: ficam na parede do fundo ou na da porta e não ocupam o chão
+  { id: 'quadroAbstrato', nome: 'Quadro abstrato', icone: '🖼️', preco: 320, w: 1, d: 1, piso: true, naParede: true, segs: [] },
+  { id: 'prateleiraParede', nome: 'Prateleira suspensa', icone: '📚', preco: 260, w: 1, d: 1, piso: true, naParede: true, segs: [] },
+  { id: 'tvParede', nome: 'TV de parede', icone: '📺', preco: 1100, w: 2, d: 1, piso: true, naParede: true, segs: ['consultoria', 'marketing', 'software', 'coworking'] },
+  { id: 'diplomaParede', nome: 'Quadro de diplomas', icone: '🎓', preco: 220, w: 1, d: 1, piso: true, naParede: true, segs: ['consultoria', 'educacao'] },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },

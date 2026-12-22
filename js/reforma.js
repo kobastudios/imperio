@@ -147,9 +147,30 @@ function podeColocarParede(tx, ty) {
   });
 }
 
+// ---------- v2.39: itens de parede ----------
+// Ficam na parede do fundo (y = 0, de frente para +y) ou na da porta (x = 0, de frente para +x) da sala original.
+// Não ocupam o chão (dá para pôr móvel embaixo); só não podem ficar em cima de janela, porta, quadro ou outro item de parede.
+const rotParede = (tx, ty) => (tx === 0 && ty > 0 ? 1 : 0);
+function trechoParede(def, x, y, rot) {
+  const [w, d] = tamanhoMovel(def, rot);
+  return rot === 1 ? ['esq', y, y + d] : ['dir', x, x + w];
+}
+function podeColocarNaParede(def, tx, ty) {
+  const [sw, sd] = salaBase(), rot = rotParede(tx, ty), [w, d] = tamanhoMovel(def, rot);
+  if (rot === 0 ? ty !== 0 || tx + w > sw : tx !== 0 || ty + d > sd) return false;
+  const [lado, a0, a1] = trechoParede(def, tx, ty, rot);
+  if (typeof Iso3D !== 'undefined' && Iso3D.paredeLivre && !Iso3D.paredeLivre(lado, a0 + 0.08, a1 - 0.08)) return false;
+  return ![...estado.moveis, ...(estado.entregas || [])].some(m => {   // conta também o que ainda está a caminho
+    const dm = defMovel(m.tipo); if (!dm || !dm.naParede) return false;
+    const [l2, b0, b1] = trechoParede(dm, m.x, m.y, m.rot || 0);
+    return l2 === lado && a0 < b1 && a1 > b0;
+  });
+}
+
 function podeColocar(tx, ty, w, d) {
   if (tx < 0 || ty < 0 || tx + w > TW() || ty + d > TD()) return false;
   for (let i = 0; i < w; i++) for (let j = 0; j < d; j++) if (tilesForaTerreno().has(`${tx + i},${ty + j}`)) return false;   // v1.37: fora do terreno
+  if (colocando && defMovel(colocando.tipo).naParede) return podeColocarNaParede(defMovel(colocando.tipo), tx, ty);
   if (colocando && defMovel(colocando.tipo).piso) return true;
   if (colocando && defMovel(colocando.tipo).divisoria) return podeColocarParede(tx, ty);
   const ocupados = tilesOcupados(true);   // v1.35: o seu lugar ao lado da mesa não trava mais a reforma (você muda de quadrado)
@@ -312,10 +333,10 @@ const CATS_MOVEIS = [
   { id: 'paredes', icone: '🧱', nome: 'Paredes e divisórias' },
   { id: 'especiais', icone: '🏆', nome: 'Especiais' },
 ];
-const MOVEIS_TRABALHO = new Set(['mesa', 'cadeira', 'estacao', 'reuniao', 'estante', 'quadroBranco', 'arquivo', 'cabineFoco', 'mesaEmPe', 'rack', 'telao', 'impressora', 'kitLive', 'podcast']);
+const MOVEIS_TRABALHO = new Set(['mesa', 'cadeira', 'estacao', 'reuniao', 'estante', 'quadroBranco', 'arquivo', 'cabineFoco', 'mesaEmPe', 'rack', 'telao', 'impressora', 'kitLive', 'podcast', 'recepcao']);
 let catObra = 'tudo', buscaObra = '';
 function catMovel(m) {
-  if (m.divisoria) return 'paredes';
+  if (m.divisoria || m.naParede) return 'paredes';   // v2.39: itens de parede junto das paredes
   if (m.fundador || m.nivel || m.evento) return 'especiais';
   if (MOVEIS_TRABALHO.has(m.id)) return 'trabalho';
   const o = estado.segmento && op();
@@ -448,7 +469,7 @@ function iniciarColocacao(tipo, original = null) {
   ui.menuMovel.classList.add('oculto');
   Iso.set({ fantasma: { tipo, rot: colocando.rot, estilo: original && original.estilo } });
   ui.dicaObra.innerHTML = `${def.icone} <b>${def.nome}</b>${original ? '' : ' · ' + fmt(precoMovel(def))}
-    <span id="dica-col">${toqueNaTela ? 'Arraste ou toque no chão para escolher o lugar' : 'Clique no chão para posicionar'}</span>
+    <span id="dica-col">${def.naParede ? (toqueNaTela ? 'Arraste até a parede do fundo ou a da porta' : 'Clique junto à parede do fundo ou à da porta') : toqueNaTela ? 'Arraste ou toque no chão para escolher o lugar' : 'Clique no chão para posicionar'}</span>
     ${toqueNaTela ? `<button class="btn-mini btn-confirmar-col oculto" id="confirmar-col">✓ ${original ? 'Colocar aqui' : 'Comprar aqui'}</button>` : ''}
     <button class="btn-mini" id="girar">↻ Girar${toqueNaTela ? '' : ' (R)'}</button>
     <button class="btn-mini" id="cancelar-col">Cancelar${toqueNaTela ? '' : ' (Esc)'}</button>`;
@@ -540,8 +561,9 @@ function cancelarColocacao() {
 function colocarMovel(tx, ty) {
   if (!colocando) return;
   const def = defMovel(colocando.tipo);
+  if (def.naParede) colocando.rot = rotParede(tx, ty);   // v2.39: vira de frente para a sala sozinho
   const [w, d] = tamanhoMovel(def, colocando.rot);
-  if (!podeColocar(tx, ty, w, d)) { som('erro'); toast('Não cabe aí!', '🚫'); return; }
+  if (!podeColocar(tx, ty, w, d)) { som('erro'); toast(def.naParede ? 'Itens de parede vão na parede do fundo ou na da porta, num trecho livre.' : 'Não cabe aí!', '🚫'); return; }
   if (!colocando.original) {
     if (precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
     if (semGenteParaMovel(def.id)) { avisoSemGente(def); return; }
