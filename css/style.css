@@ -1337,7 +1337,31 @@ body.modo-foto #cena { opacity: 0; }   /* nomes e "!" somem, mas o arrasto para 
 @keyframes foto-flash { from { opacity: .85; } to { opacity: 0; } }
 .foto-previa { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(10, 16, 32, .78); padding: 16px; }
 .foto-quadro { display: flex; flex-direction: column; align-items: center; gap: 12px; max-height: 100%; }
-.foto-quadro img { max-width: min(92vw, 520px); max-height: calc(100vh - 140px); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.foto-quadro img { max-width: min(92vw, 520px); max-height: calc(100vh - 210px); max-height: calc(100dvh - 210px); min-height: 0; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.4); transition: opacity .15s; }
+.foto-quadro img.revelando { opacity: .35; }
+.foto-opcoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.foto-chips { display: flex; padding: 3px; border-radius: 14px; background: rgba(255,255,255,.16); }
+.foto-chips button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 11px; background: none; color: #fff; font: 600 .9rem var(--fonte); white-space: nowrap; cursor: pointer; }
+.foto-chips button[aria-pressed="true"] { background: #fff; color: #14213d; }
+@media (max-height: 500px) and (orientation: landscape) {
+  .foto-quadro { display: grid; grid-template-columns: auto auto; grid-template-rows: auto auto; column-gap: 18px; align-content: center; }
+  .foto-quadro img { grid-column: 1; grid-row: 1 / 3; max-width: 46vw; max-height: calc(100vh - 32px); }
+  .foto-opcoes, .foto-acoes { grid-column: 2; flex-direction: column; align-items: center; }
+  .foto-opcoes { align-self: end; } .foto-acoes { align-self: start; flex-direction: row; max-width: 300px; }
+}
+
+/* v2.51: o mistério de 1998 */
+.card-misterio { text-align: center; }
+.card-misterio h3 { margin: .9rem 0 .4rem; text-align: left; font-size: 1rem; }
+.pista-texto { font-size: 1.05rem; line-height: 1.5; margin: .4rem 0 .6rem; }
+.pistas { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; text-align: left; }
+.pista { display: flex; gap: .7rem; align-items: flex-start; padding: .6rem .7rem; border-radius: 12px; background: rgba(20,33,61,.06); }
+.pista.achada { background: rgba(255,159,28,.16); }
+.pista-icone { flex: none; width: 1.8rem; text-align: center; font-size: 1.3rem; }
+.pista strong { display: block; } .pista small { display: block; font-size: var(--fs-peq, .85rem); line-height: 1.4; }
+#rl-hora.hora98 { color: #e84a5f; cursor: pointer; animation: hora98 .5s steps(2) infinite; }
+@keyframes hora98 { 50% { opacity: .45; transform: translateX(1px); } }
+@media (prefers-reduced-motion: reduce) { #rl-hora.hora98 { animation: none; } }
 .foto-acoes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .foto-acoes .btn { text-decoration: none; }
 @media (max-width: 420px) { .foto-barra [data-f="zoom"] { display: none; } .foto-barra { gap: 5px; padding: 6px; } .foto-grupo { gap: 4px; } .foto-barra button { min-width: 40px; height: 42px; } .foto-barra .foto-hora { padding: 0 8px; font-size: .8rem; } }

@@ -115,7 +115,7 @@ function tickNegocio(dt) {
   verificarNivel(dt);
   if (typeof betaTick === 'function') betaTick(dt);
   const n = estado.negocio;
-  const pausado = !emJogo() || !n.aberto || n.velocidade === 0 || ocupado() || (typeof modoFoto !== 'undefined' && modoFoto);   // v2.44: o tempo para no modo foto
+  const pausado = !emJogo() || !n.aberto || n.velocidade === 0 || ocupado() || (typeof modoFoto !== 'undefined' && modoFoto) || (typeof tempoParado === 'function' && tempoParado());   // v2.44: o tempo para no modo foto (v2.51: e quando a nave passa)
   if (typeof tickTurbo === "function") tickTurbo(dt, pausado);   // v1.76: turbo 2x e aviso de energia
   const mult = pausado ? 0 : VELOCIDADES[n.velocidade];
   atualizarAndantes(dt * mult);
@@ -131,6 +131,7 @@ function tickNegocio(dt) {
   n.progressoDia += dt * mult / dur;
   while (agenda.length && agenda[0] <= n.progressoDia) { agenda.shift(); chegadaCliente(); }
   liveTick();
+  if (typeof segredosTick === 'function') segredosTick();   // v2.51
   if (n.progressoDia >= 1) encerrarDia();
 
   tUI += dt;
@@ -653,7 +654,9 @@ function atualizarRelogio() {
   const minutos = Math.floor(8 * 60 + n.progressoDia * 10 * 60);
   const hh = String(Math.floor(minutos / 60)).padStart(2, '0'), mm = String(Math.floor(minutos % 60 / 10) * 10).padStart(2, '0');
   $('rl-dia').innerHTML = `${DIAS_SEMANA[(estado.dia - 1) % 7]} ${diaDoMes()}/${MESES_CURTOS[mesDoAno()]}<span class="rl-num-dia"> · Dia ${estado.dia}</span>`;
-  $('rl-hora').textContent = `${hh}:${mm}`;
+  const falha98 = typeof hora98Ativa === 'function' && hora98Ativa();
+  $('rl-hora').textContent = falha98 ? '19:98' : `${hh}:${mm}`;   // v2.51
+  $('rl-hora').classList.toggle('hora98', falha98);
   $('rl-prog').style.width = Math.min(100, n.progressoDia * 100) + '%';
   const status = diaAtual ? (diaAtual.fechado ? `🔒 ${diaAtual.motivo}` : `🟢 Aberto · ${pl(diaAtual.atendidos, 'atendido')}`) : (n.velocidade ? '🟢 Aberto' : '⏸ Pausado');
   const camp = estado.marketing && estado.marketing.ativas.length;

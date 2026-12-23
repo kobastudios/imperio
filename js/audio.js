@@ -85,6 +85,12 @@ const Som = (() => {
     },
     // "tchan!" de imprevisto: duas notas em tensão que resolvem
     evento: t => { tom(587, t, 0.16, { tipo: 'triangle', vol: 0.11 }); tom(831, t + 0.12, 0.35, { tipo: 'triangle', vol: 0.1 }); tom(880, t + 0.3, 0.45, { vol: 0.07 }); },
+    // v2.51: gato, xícara, nave e relógio falhando
+    miau: t => { tom(620, t, 0.16, { tipo: 'sawtooth', vol: 0.05, desliza: 1.5, filtro: 1900, ataque: 0.03 }); tom(920, t + 0.14, 0.34, { tipo: 'sawtooth', vol: 0.055, desliza: 0.55, filtro: 1700, ataque: 0.03 }); },
+    ronrom: t => { for (let i = 0; i < 22; i++) chiado(t + i * 0.05, 0.035, { vol: 0.1 * Math.sin((i + 1) / 23 * Math.PI), freq: 120, q: 1, tipo: 'lowpass' }); },
+    xicara: t => { chiado(t, 0.05, { vol: 0.2, freq: 4200, q: 1 }); [2300, 3100, 2700].forEach((f, i) => tom(f, t + i * 0.05, 0.16, { tipo: 'triangle', vol: 0.06 })); },
+    nave: t => { for (let i = 0; i < 9; i++) tom(300 + (i % 2) * 90 + i * 8, t + i * 0.42, 0.5, { vol: 0.055, ataque: 0.15, desliza: i % 2 ? 0.8 : 1.25 }); },
+    tique: t => { for (let i = 0; i < 6; i++) tom(i % 2 ? 1500 : 1900, t + i * 0.16, 0.03, { tipo: 'square', vol: 0.045, filtro: 3000 }); tom(196, t + 0.9, 0.7, { tipo: 'triangle', vol: 0.09, desliza: 0.7 }); },
     // vassoura: três "vush" e um brilho de limpo
     faxina: t => { for (let i = 0; i < 3; i++) chiado(t + i * 0.16, 0.13, { vol: 0.16, freq: 3000 + i * 600, q: 0.6 }); tom(1760, t + 0.5, 0.35, { vol: 0.06 }); tom(2637, t + 0.58, 0.45, { vol: 0.05 }); },
     // estalo do confete

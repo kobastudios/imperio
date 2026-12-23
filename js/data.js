@@ -44,6 +44,9 @@ const FALAS_OBJETOS = {
 
 const ROTULOS_OBJETOS = {
   notebook: 'Notebook',
+  relogio: 'Relógio de parede',
+  recado98: 'Tem algo escrito aqui',
+  gato: 'Boleto, o gato',
   celular: 'Celular',
   caixas: 'Caixas velhas',
   estante: 'Estante',

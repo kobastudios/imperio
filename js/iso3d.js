@@ -764,6 +764,18 @@ const Iso3D = (() => {
     toco('esq', [[-ESP, 0, ESP, py - 0.5], ...(D > py + 0.9 ? [[-ESP, py + 0.9, ESP, D - py - 0.9]] : [])]);
   }
 
+  // v2.51: recado escrito a lápis na parede, escondido atrás do papel velho
+  function texRecado98() {
+    if (TX.recado98) return TX.recado98;
+    const c = novaTela(512, 340), g = c.getContext('2d');
+    g.translate(256, 170); g.rotate(-0.05); g.fillStyle = '#3b3f4e'; g.strokeStyle = '#3b3f4e'; g.textAlign = 'center';
+    g.font = '700 62px "Segoe Print", "Comic Sans MS", cursive'; g.fillText('Não vendam', 0, -62); g.fillText('a sala.', 0, 12);
+    g.font = '700 50px "Segoe Print", "Comic Sans MS", cursive'; g.fillText('Eu volto. 1998', 0, 98);
+    g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(-170, 120); g.quadraticCurveTo(0, 134, 175, 114); g.stroke();
+    TX.recado98 = compartilhar(new T3.CanvasTexture(c)); TX.recado98.encoding = T3.sRGBEncoding; TX.recado98.anisotropy = 4;
+    return TX.recado98;
+  }
+
   // ---------- estrutura da sala ----------
   function construirSala(g) {
     salaViva = [];
@@ -1046,7 +1058,7 @@ const Iso3D = (() => {
       if (aR != null) {
         ocupa(ladoR, aR - 0.27, aR + 0.27, 2.28, 2.82);
         const ponteiros = [];
-        montar(ladoR, aR, gq => {
+        const gRel = montar(ladoR, aR, gq => {
           const aro = cilindro(gq, 0, 0, 0, 0.23, 0.05, '#2f3238', { rough: 0.4, metal: 0.3 }); aro.rotation.x = Math.PI / 2; aro.position.set(0, 2.55, 0.03);
           const fundo = cilindro(gq, 0, 0, 0, 0.205, 0.01, '#fbf8f1', { rough: 0.6, sombra: false }); fundo.rotation.x = Math.PI / 2; fundo.position.set(0, 2.55, 0.056);
           for (let k = 0; k < 12; k++) {
@@ -1060,12 +1072,33 @@ const Iso3D = (() => {
           });
           const miolo = cilindro(gq, 0, 0, 0, 0.014, 0.01, '#2b2d33'); miolo.rotation.x = Math.PI / 2; miolo.position.set(0, 2.55, 0.08);
         }, true);
+        gRel.userData.id = 'relogio'; pickaveis.push(gRel);   // v2.51
         salaViva.push(ciclo => {
+          if (st.hora98) { ponteiros.forEach((p, i) => { p.rotation.z = t * (i + 1) * 2.6; }); return; }   // v2.51: os ponteiros andam para trás
           const horas = 8 + ciclo.h * 10, min = horas * 60;
           ponteiros[0].rotation.z = -(horas % 12) / 12 * Math.PI * 2;
           ponteiros[1].rotation.z = -(min % 60) / 60 * Math.PI * 2;
           ponteiros[2].rotation.z = -((min * 60) % 60) / 60 * Math.PI * 2;
         });
+      }
+      if (rep('paredes')) {   // v2.51
+        // procura um trecho livre: tamanho normal na altura dos olhos, depois mais baixo, depois menor
+        let ladoN = 'dir', aN = null, L98 = 1.3, z98 = 1.12;
+        for ([L98, z98] of [[1.3, 1.12], [1.3, 0.35], [0.95, 1.2], [0.95, 0.35], [0.7, 0.35]]) {
+          for (const [l, centros] of [['dir', faixaCentros(5.2, W - 0.8)], ['dir', faixaCentros(0.8, 5.2)], ['esq', faixaCentros(0.8, D - 0.8)]]) {
+            aN = acha(l, L98, z98, z98 + L98 * 0.66, centros); if (aN != null) { ladoN = l; break; }
+          }
+          if (aN != null) break;
+        }
+        if (aN != null) {
+          const m98 = L98 / 2, t98 = z98 + L98 * 0.66;
+          ocupa(ladoN, aN - m98, aN + m98, z98, t98);
+          const fresco = !rep('pintura'), mat = new T3.MeshBasicMaterial({ map: texRecado98(), transparent: true, opacity: fresco ? 0.9 : 0, depthWrite: false });
+          const pn = planoParede(ladoN === 'dir' ? gD : gE, ladoN, aN - m98, aN + m98, z98, t98, mat, 0.008);
+          pn.receiveShadow = false; pn.userData.id = 'recado98'; pickaveis.push(pn); pn.visible = fresco;
+          const gp = ladoN === 'dir' ? gD : gE;
+          salaViva.push(ciclo => { const o = fresco ? 0.9 : Math.max(0, ciclo.noite - 0.45) * 1.1; mat.opacity = o; pn.visible = o > 0.04 && gp.visible; });
+        }
       }
       // tomadas perto do chão e interruptor ao lado da porta
       const tomada = (lado, a) => montar(lado, a, gq => {
@@ -1189,6 +1222,9 @@ const Iso3D = (() => {
       const c2 = caixa(g, 1.0, 0.4, 0.75, 0.8, 0.7, 0.55, '#b8894f'); c2.rotation.y = 0.15;
       caixa(g, 2.0, 0.35, 0, 0.75, 0.75, 0.5, '#cfa569');
       caixa(g, 2.0, 0.7, 0.5, 0.75, 0.08, 0.005, '#ead7aa');
+      const ouro = { rough: 0.35 };   // v2.51: o troféu de boliche de 1998
+      caixa(g, 2.27, 0.42, 0.5, 0.2, 0.2, 0.09, '#5a3a26'); cilindro(g, 2.37, 0.52, 0.59, 0.05, 0.05, '#d9a62e', ouro);
+      esfera(g, 2.37, 0.52, 0.71, 0.075, '#f0c04a', { ...ouro, sz: 1.25 }); cilindro(g, 2.37, 0.52, 0.78, 0.03, 0.08, '#f0c04a', ouro); esfera(g, 2.37, 0.52, 0.88, 0.042, '#f0c04a', ouro);
     } },
     // notebook e celular ficam em cima da mesa do tio (desenhados na posição original, x 3–6 · y 2–4)
     { id: 'notebook', naMesa: true, d(g) {
@@ -6768,6 +6804,208 @@ const Iso3D = (() => {
     voce.g.position.set(v.x, 0, v.y);
   }
 
+  // ---------- v2.51: visitas raras (o gato Boleto e o disco voador) ----------
+  // Ficam num grupo à parte da sala: remontar paredes ou móveis não interrompe a cena.
+  let visita = null;
+  const suaviza = k => k * k * (3 - 2 * k), mistura = (a, b, k) => a + (b - a) * k, lim01 = k => Math.max(0, Math.min(1, k));
+  const giroAte = (de, para, k) => { let d = para - de; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2; return de + d * k; };
+  function criarGato() {
+    const g = new T3.Group(), corpo = new T3.Group(), cabeca = new T3.Group();
+    const pelo = '#e8903a', risca = '#c46a1f', claro = '#fff1dc', escuro = '#3a2a20', f = { rough: 0.9 };
+    g.add(corpo); corpo.add(cabeca);
+    // corpo comprido (frente em +y do jogo), peito claro e riscas nas costas
+    esfera(corpo, 0, 0, 0.23, 0.115, pelo, { ...f, sy: 1.85, sz: 0.95 });
+    esfera(corpo, 0, 0.13, 0.215, 0.085, claro, { ...f, sz: 1.05 });
+    [-0.11, -0.03, 0.05].forEach(y => esfera(corpo, 0, y, 0.262, 0.088, risca, { ...f, sy: 0.22, sz: 0.92 }));
+    cabeca.position.copy(V(0, 0.23, 0.335));
+    esfera(cabeca, 0, 0, 0, 0.105, pelo, { ...f, sx: 1.08, sz: 0.94 });
+    esfera(cabeca, 0, 0.075, -0.03, 0.05, claro, { ...f, sx: 1.25, sz: 0.8 });
+    esfera(cabeca, 0, 0.124, -0.012, 0.013, '#e07a86', { ...f, geo: GEO.esferaLow });
+    [-1, 1].forEach(l => {
+      const o = malha(GEO.espinho, material(pelo, f), cabeca); o.scale.set(0.044, 0.085, 0.03); o.position.set(l * 0.063, 0.115, -0.01); o.rotation.set(0, Math.PI / 4, -l * 0.2);
+      const d = malha(GEO.espinho, material('#f0a9a0', f), cabeca, false); d.scale.set(0.024, 0.052, 0.012); d.position.set(l * 0.063, 0.108, 0.012); d.rotation.set(0, Math.PI / 4, -l * 0.2);
+      esfera(cabeca, l * 0.043, 0.02, 0.083, 0.03, risca, { ...f, sy: 0.9, sz: 0.4 });
+    });
+    fundir(cabeca); fundir(corpo);
+    const olhos = [], fechados = [];
+    [-1, 1].forEach(l => {
+      olhos.push(esfera(cabeca, l * 0.045, 0.09, 0.018, 0.019, escuro, { ...f, sombra: false }));
+      const p = caixa(cabeca, l * 0.045 - 0.02, 0.098, 0.012, 0.04, 0.008, 0.008, escuro, { sombra: false }); fechados.push(p);
+    });
+    const pernas = [[-1, 1], [1, 1], [-1, -1], [1, -1]].map(([l, fr]) => {
+      const p = new T3.Group(); p.position.copy(V(l * 0.06, fr * 0.13, 0.2)); g.add(p);
+      cilindro(p, 0, 0, -0.18, 0.03, 0.2, pelo, f); esfera(p, 0, 0.012, -0.175, 0.036, claro, { ...f, sy: 1.25, sz: 0.7 });
+      fundir(p); return p;
+    });
+    const rabo = []; let pai = corpo, base = V(0, -0.19, 0.25);
+    for (let i = 0; i < 4; i++) {
+      const p = new T3.Group(); p.position.copy(base); pai.add(p); rabo.push(p);
+      const c = cilindro(p, 0, 0, 0, 0.026 - i * 0.002, 0.12, i % 2 ? risca : pelo, f); c.castShadow = false;
+      esfera(p, 0, 0, 0.115, 0.026 - i * 0.002, i === 3 ? claro : pelo, { ...f, geo: GEO.esferaLow, sombra: false });
+      pai = p; base = V(0, 0, 0.112);
+    }
+    if (TOON) contornar(g);
+    const dorme = v => { olhos.forEach(o => { o.visible = !v; }); fechados.forEach(o => { o.visible = v; }); };
+    dorme(false);
+    const pernasPe = sentado => pernas.forEach((p, i) => {   // sentado: as da frente acompanham o peito e as de trás dobram
+      const l = i % 2 ? 1 : -1, fr = i < 2;
+      p.visible = true; p.scale.y = sentado && fr ? 1.32 : 1;
+      p.position.copy(sentado ? (fr ? V(l * 0.055, 0.1, 0.262) : V(l * 0.095, -0.12, 0.05)) : V(l * 0.06, fr ? 0.13 : -0.13, 0.2));
+    });
+    g.scale.setScalar(1.25);
+    const curva = (a, ...r) => rabo.forEach((p, i) => { p.rotation.set(i ? r[0] : a, 0, r[1] || 0); });
+    return {
+      g, corpo, dorme,
+      andar(fase) {
+        corpo.position.set(0, Math.abs(Math.sin(fase)) * 0.012, 0); corpo.rotation.x = 0; corpo.scale.set(1, 1, 1);
+        cabeca.position.copy(V(0, 0.23, 0.335)); cabeca.rotation.set(0, 0, 0);
+        pernasPe(false); pernas.forEach((p, i) => { p.rotation.x = Math.sin(fase + (i === 0 || i === 3 ? 0 : Math.PI)) * 0.55; });
+        curva(-0.5, 0.18, Math.sin(fase * 0.5) * 0.12);
+      },
+      sentar(tt) {   // sentado: costas em pé, olhando em volta
+        corpo.rotation.x = -0.55; corpo.position.set(0, 0.03, 0.1); corpo.scale.set(1, 1, 1);
+        cabeca.position.copy(V(0, 0.16, 0.36)); cabeca.rotation.set(0.5, Math.sin(tt * 0.9) * 0.5, 0);
+        pernasPe(true); pernas.forEach((p, i) => { p.rotation.x = i < 2 ? 0 : -1.45; });
+        curva(-1.3, 0.35, Math.sin(tt * 2) * 0.15);
+      },
+      pata(k) { pernas[1].rotation.x = -1.35 * k; cabeca.rotation.set(0.75, 0.15, 0); },
+      deitar(tt) {   // enrolado: patas escondidas, cabeça baixa e respiração lenta
+        const r = 1 + Math.sin(tt * 1.7) * 0.035;
+        corpo.rotation.x = 0; corpo.position.set(0, -0.125, 0); corpo.scale.set(1.12, r, 1);
+        cabeca.position.copy(V(0.05, 0.21, 0.235)); cabeca.rotation.set(0.15, 0.5, 0.12);
+        pernas.forEach(p => { p.visible = false; });
+        rabo.forEach((p, i) => p.rotation.set(i ? 0.05 : -1.5, 0, i ? 0.62 : 0.5 + Math.sin(tt * 1.1) * 0.05));
+      },
+    };
+  }
+  function criarOvni() {
+    const g = new T3.Group(), nave = new T3.Group(), luzes = []; g.add(nave);
+    const metal = '#c3ccd8';
+    esfera(nave, 0, 0, 0, 0.85, metal, { sz: 0.2, rough: 0.35 });
+    cilindro(nave, 0, 0, -0.03, 0.88, 0.05, '#8d99ab', { rough: 0.4 });
+    esfera(nave, 0, 0, -0.1, 0.42, '#8d99ab', { sz: 0.28, rough: 0.4 });
+    fundir(nave);
+    esfera(nave, 0, 0, 0.13, 0.36, '#a9f0e4', { sz: 0.86, opac: 0.55, sombra: false, rough: 0.1 });
+    // quem dirige: dois olhos grandes na penumbra da cabine
+    esfera(nave, 0, 0, 0.22, 0.13, '#6fbf73', { sz: 1.15, sombra: false });
+    [-1, 1].forEach(l => esfera(nave, l * 0.055 + 0.075, 0.075 - l * 0.055, 0.26, 0.035, '#14213d', { sz: 1.3, sombra: false }));
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      luzes.push(esfera(nave, Math.cos(a) * 0.68, Math.sin(a) * 0.68, 0.075, 0.05, '#ffd166', { geo: GEO.esferaLow, sombra: false, emis: 0xffb52e, emisI: 1 }));
+    }
+    const raio = new T3.Mesh(new T3.CylinderGeometry(0.28, 0.85, 1, 28, 1, true), new T3.MeshBasicMaterial({ color: 0x9dfbe0, transparent: true, opacity: 0, depthWrite: false, side: T3.DoubleSide }));
+    raio.raycast = () => {}; g.add(raio);
+    return { g, nave, luzes, raio };
+  }
+  function plantaSeca() {
+    const g = new T3.Group();
+    cilindro(g, 0, 0, 0, 0.2, 0.34, '#b5653a', { geo: GEO.cone }); cilindro(g, 0, 0, 0.33, 0.15, 0.02, '#4b3826');
+    [[-0.1, 0.4], [0.1, -0.35], [0.02, 0.05]].forEach(([dx, a], i) => { const h = cilindro(g, dx, i * 0.05 - 0.05, 0.34, 0.014, 0.42, '#7d6b3c'); h.rotation.z = a; esfera(g, dx * 2.1, i * 0.05 - 0.05, 0.74, 0.06, '#8b7340', { geo: GEO.esferaLow }); });
+    fundir(g); return g;
+  }
+  function comecarVisita(tipo) {
+    if (visita || !renderer || st.construcao) return false;
+    const grupo = new T3.Group(), v = { tipo, grupo, k: 0, fase: 'ini', avisos: {} };
+    if (tipo === 'gato') {
+      const mt = mesaTioAtual(); if (!mt || !cb.caminho) return false;
+      const m = criarGato(), py = Number.isInteger(st.porta) ? st.porta : 5, porta = [0, py];
+      // onde pular para a mesa: o lado livre mais perto do notebook
+      const lado = [[1.3, 2.5], [0.5, 2.5], [2.5, 2.5], [-0.5, 1.5], [3.5, 1.5], [1.5, -0.5]].map(([a, b]) => localParaMundo(mt.x, mt.y, mt.rot, 3, 2, a, b).map(Math.floor))
+        .map(p => ({ p, rota: p[0] === porta[0] && p[1] === porta[1] ? [porta] : cb.caminho(porta, p) })).find(x => x.rota && x.rota.length);
+      if (!lado) return false;
+      v.m = m; m.g.userData.id = 'gato'; grupo.add(m.g);
+      v.sombra = sombraContato(0, 0, 0.55, 0.55, 0.4); grupo.add(v.sombra);
+      v.pts = [[-1.7, py + 0.2], [-0.4, py + 0.2], ...lado.rota.map(([x, y]) => [x + 0.5, y + 0.5])];
+      v.i = 0; v.x = v.pts[0][0]; v.y = v.pts[0][1]; v.rot = Math.PI / 2; v.passo = 0; v.fase = 'entra';
+      v.mesa = JSON.stringify([mt.x, mt.y, mt.rot]);
+      v.xic = new T3.Group();
+      cilindro(v.xic, 0, 0, 0, 0.055, 0.11, '#f7f3ea', { rough: 0.4 }); cilindro(v.xic, 0, 0, 0.1, 0.045, 0.012, '#5a3a22', { sombra: false });
+      const asa = malha(GEO.aro, material('#f7f3ea', { rough: 0.4 }), v.xic, false); asa.position.set(0.062, 0.055, 0); asa.scale.setScalar(0.75);
+      fundir(v.xic); grupo.add(v.xic);
+      v.xic.scale.setScalar(1.2);
+      v.poca = new T3.Group(); [[0, 0, 0.2], [0.17, 0.06, 0.1], [-0.13, 0.12, 0.12], [0.06, -0.15, 0.09]].forEach(([x, y, r]) => cilindro(v.poca, x, y, 0, r, 0.004, '#6f4526', { sombra: false, rough: 0.25 })); fundir(v.poca); grupo.add(v.poca);
+    } else {
+      const o = criarOvni(); v.o = o; o.g.userData.id = 'ovni'; grupo.add(o.g);
+      v.planta = plantaSeca(); grupo.add(v.planta);
+      // atrás do canto da sala: aparece por cima da parede, sem cobrir o piso nem ficar embaixo dos painéis
+      v.cx = -1.3; v.cy = -1.7;
+    }
+    scene.add(grupo); visita = v;
+    if (cb.visita) cb.visita(tipo, 'chegou');
+    return true;
+  }
+  function acabarVisita() { if (!visita) return; const v = visita; visita = null; scene.remove(v.grupo); descartar(v.grupo); if (destacado && destacado.userData.id === v.tipo) destacado = null; if (cb.visita) cb.visita(v.tipo, 'saiu'); }
+  const avisaVisita = (v, que) => { if (!v.avisos[que]) { v.avisos[que] = true; if (cb.visita) cb.visita(v.tipo, que); } };
+  function animarVisita(dt) {
+    const v = visita; if (!v) return;
+    v.grupo.visible = !st.construcao;
+    if (v.tipo === 'gato') animarGato(v, dt); else animarOvni(v, dt);
+  }
+  function animarGato(v, dt) {
+    const mt = mesaTioAtual(), m = v.m, g = m.g;
+    if (!mt || JSON.stringify([mt.x, mt.y, mt.rot]) !== v.mesa) return acabarVisita();   // mudaram a mesa: ele vai embora
+    const naMesa = (a, b) => localParaMundo(mt.x, mt.y, mt.rot, 3, 2, a, b), [cx, cy] = naMesa(1.28, 1.08), [xx, xy] = naMesa(1.12, 1.34), [qx, qy] = naMesa(1.02, 1.95), TAMPO = 1.03;
+    const rumoMesa = Math.atan2(naMesa(0, 1)[0] - naMesa(0, 0)[0], naMesa(0, 1)[1] - naMesa(0, 0)[1]);   // atravessado no teclado, de frente para a beirada
+    v.k += dt;
+    let z = 0;
+    const segue = cb.segurar && cb.segurar();
+    if (v.fase === 'entra' || v.fase === 'sai') {
+      let passo = 1.05 * dt;
+      while (passo > 0 && v.i < v.pts.length - 1) {
+        const [tx, ty] = v.pts[v.i + 1], dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
+        if (d < 1e-4) { v.i++; continue; }
+        v.alvoRot = Math.atan2(dx, dy);
+        if (d <= passo) { v.x = tx; v.y = ty; v.i++; passo -= d; } else { v.x += dx / d * passo; v.y += dy / d * passo; passo = 0; }
+      }
+      v.passo += dt * 11; m.andar(v.passo);
+      if (v.i >= v.pts.length - 1) { if (v.fase === 'sai') return acabarVisita(); v.fase = 'mira'; v.k = 0; }
+    } else if (v.fase === 'mira') {
+      m.sentar(t); v.alvoRot = Math.atan2(cx - v.x, cy - v.y);
+      if (v.k > 0.9) { v.fase = 'sobe'; v.k = 0; v.de = [v.x, v.y]; }
+    } else if (v.fase === 'sobe' || v.fase === 'desce') {
+      const k = lim01(v.k / 0.55), sobe = v.fase === 'sobe', a = sobe ? v.de : [cx, cy], b = sobe ? [cx, cy] : v.de;
+      v.x = mistura(a[0], b[0], k); v.y = mistura(a[1], b[1], k); z = mistura(sobe ? 0 : TAMPO, sobe ? TAMPO : 0, k) + Math.sin(k * Math.PI) * 0.35;
+      m.andar(0.9); v.alvoRot = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      if (k >= 1) { v.k = 0; if (sobe) v.fase = 'pata'; else { v.fase = 'sai'; v.pts = v.pts.slice().reverse(); v.i = 0; } }
+    } else if (v.fase === 'pata') {   // olha para você, empurra a xícara devagar... e derruba
+      z = TAMPO; v.alvoRot = rumoMesa; m.sentar(v.k * 0.4);
+      const k = v.k; if (k > 1.1) m.pata(k < 2.9 ? suaviza(lim01((k - 1.1) % 0.6 / 0.3 > 1 ? 2 - (k - 1.1) % 0.6 / 0.3 : (k - 1.1) % 0.6 / 0.3)) : lim01((3.4 - k) * 2));
+      v.x = cx; v.y = cy;
+      if (k > 3.6) { v.fase = 'dorme'; v.k = 0; }
+    } else if (v.fase === 'dorme') {
+      z = TAMPO + 0.02; v.x = cx; v.y = cy; v.alvoRot = rumoMesa; m.deitar(t); m.dorme(true);
+      if (segue) v.k -= dt;   // com uma janela aberta ou no modo foto, continua dormindo
+      if (v.k > 26) { m.dorme(false); v.fase = 'desce'; v.k = 0; }
+    }
+    // a xícara anda até a beirada e cai
+    const kp = v.fase === 'pata' ? lim01((v.k - 1.1) / 1.8) : ['dorme', 'desce'].includes(v.fase) || v.fase === 'sai' ? 1 : 0;
+    const kq = v.fase === 'pata' ? lim01((v.k - 2.9) / 0.38) : kp;
+    v.xic.position.set(mistura(xx, qx, kp * 0.42 + kq * 0.58), kq > 0 ? mistura(TAMPO, 0.055, kq * kq) : TAMPO, mistura(xy, qy, kp * 0.42 + kq * 0.58));
+    v.xic.rotation.set(0, 0.6, kq * Math.PI / 2);
+    if (kq >= 1) avisaVisita(v, 'xicara');
+    const kPoca = kq >= 1 ? Math.min(1, (v.pocaK = (v.pocaK || 0) + dt) / 0.8) : 0;
+    v.poca.position.set(qx, 0.006, qy); v.poca.scale.set(kPoca + 0.01, 1, kPoca + 0.01); v.poca.visible = kPoca > 0;
+    g.position.set(v.x, z, v.y); v.rot = giroAte(v.rot, v.alvoRot ?? v.rot, 0.2); g.rotation.y = v.rot;
+    v.sombra.position.set(v.x, z > 0.9 ? TAMPO + 0.004 : 0.008, v.y);
+  }
+  function animarOvni(v, dt) {
+    const { g, nave, luzes, raio } = v.o; v.k += dt;
+    const segura = cb.segurar && cb.segurar();
+    if (segura && v.k > 6.2 && v.k < 6.4) v.k = 5.6;   // no modo foto fica parado com a planta no raio
+    const k = v.k, ALT = 4.1, chega = suaviza(lim01(k / 2.2)), some = lim01((k - 7.6) / 0.9);
+    const x = mistura(v.cx - 7, v.cx, chega) + some * some * 9, y = mistura(v.cy + 5, v.cy, chega) - some * some * 12, z = mistura(8, ALT, chega) + Math.sin(t * 2.2) * 0.07 + some * some * 9;
+    g.position.set(x, z, y);
+    nave.rotation.set(Math.sin(t * 1.7) * 0.06 + (1 - chega) * 0.25, 0, Math.cos(t * 1.4) * 0.06 - (1 - chega) * 0.25);
+    g.scale.setScalar((1 - some * 0.75) * 1.3);
+    luzes.forEach((l, i) => { l.material.emissiveIntensity = (Math.floor(t * 7) + i) % 4 === 0 ? 2.6 : 0.6; });
+    const kr = lim01((k - 2.3) / 0.5) * (1 - lim01((k - 7.1) / 0.35)), alt = ALT - 0.1;
+    raio.material.opacity = (0.42 + Math.sin(t * 16) * 0.05) * kr; raio.visible = kr > 0; raio.scale.set(1, alt / 1.3, 1); raio.position.y = -alt / 2.6 - 0.1;
+    const kp = suaviza(lim01((k - 2.9) / 4)), foi = k > 7.2;
+    v.planta.visible = !foi; v.planta.position.set(v.cx, kp * (ALT - 0.55), v.cy); v.planta.rotation.set(Math.sin(k * 2.2) * 0.35 * kp, k * 2.4 * (kp > 0 ? 1 : 0), 0); v.planta.scale.setScalar(1 - Math.max(0, kp - 0.8) * 3);
+    if (k > 2.4) avisaVisita(v, 'raio');
+    if (k > 8.6) acabarVisita();
+  }
+
   // ---------- câmera ----------
   const DIR_CAMERA = new T3.Vector3(1, 0.92, 1).normalize();
   // giro (yaw, limitado para não mostrar as paredes "cortadas"), zoom e arrasto da câmera
@@ -6955,6 +7193,7 @@ const Iso3D = (() => {
       ctx.font = `${r * 1.15}px "Segoe UI Emoji", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(a.icone, x, y + 1);
     });
+    if (visita && visita.fase === 'dorme') { const [x, y] = tela(visita.x, visita.y, 1.5 + Math.sin(t * 2) * 0.03); pensamento(x + 6, y, visita.carinho > t ? '❤️' : '💤'); }   // v2.51
     if (st.escuro > 0.01) { ctx.fillStyle = `rgba(14,16,32,${st.escuro})`; ctx.fillRect(0, 0, cw, ch); }
     if (st.interativo && !st.construcao) desenharMarcador(); else marcadorTela = null;
   }
@@ -6978,7 +7217,7 @@ const Iso3D = (() => {
   // ---------- destaque ao passar o mouse ----------
   let destacado = null;
   function destacar(id) {
-    const g = id ? [...pickaveis, ...modelosEquipe.map(m => m.g)].find(p => p.userData.id === id) : null;
+    const g = id ? [...pickaveis, ...modelosEquipe.map(m => m.g), ...(visita && visita.m ? [visita.m.g] : [])].find(p => p.userData.id === id) : null;
     if (g === destacado) return;
     const pintar = (obj, cor) => obj && obj.traverse(o => { if (o.material && o.material.emissive && !o.userData.brilhoProprio) {
       if (cor) { o.userData.emisAntes = o.userData.emisAntes ?? o.material.emissive.getHex(); o.material.emissive.setHex(cor); }
@@ -7069,6 +7308,19 @@ const Iso3D = (() => {
     [grupoEquipe, grupoClientes].forEach(gr => gr.traverse(o => { if (o.userData.projetam) o.userData.projetam.forEach(c => { c.castShadow = !multidao; }); }));
     if (voce && voce.g.userData.projetam) voce.g.userData.projetam.forEach(c => { c.castShadow = !multidao; });
   }
+  function iluminar() {   // luz: arandelas piscando até a elétrica ser feita; sala mais viva quando conservada
+    const n = Math.sin(t * 13) * Math.sin(t * 3.7) + Math.sin(t * 1.3), f = rep('eletrica') || n > -1.25 ? 1 : 0.12;
+    const c = st.conservacao / 100, ciclo = cicloDoDia();
+    luzesParede.forEach(({ luz, bulbo }) => { luz.intensity = 0.9 * f * ciclo.lampadas; bulbo.material.emissiveIntensity = 1.6 * f * (0.5 + ciclo.lampadas * 0.5); });
+    luminarias.forEach(({ brilho, cone, halo }) => { brilho.material.opacity = halo ? 0.46 * ciclo.noite : 0.04 + 0.42 * ciclo.noite; if (halo) brilho.visible = ciclo.noite > 0.02; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
+    atualizarVidro(ciclo); salaViva.forEach(f => f(ciclo));   // v2.38
+    RIM.forca.value = Math.max(0.35, Math.min(1, ciclo.ambiente)) * (CLARO ? 1 : 0.7);   // v1.95: contorno mais fraco à noite
+    hemi.intensity = (CLARO ? 0.5 + c * 0.1 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
+    sol.intensity = (CLARO ? 0.95 + c * 0.3 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? solTmp.copy(ciclo.corSol).lerp(BRANCO_SOL, 0.5 - ciclo.dourado * 0.3) : ciclo.corSol);   // v2.44: no fim da tarde o branco dilui menos o dourado
+    janelaLuz.intensity = (rep('janelas') ? 0.55 : 0.18) * ciclo.janela; janelaLuz.color.copy(ciclo.corJanela);
+    posicionarSol(ciclo.h);
+    animarPoeira(ciclo);
+  }
   function quadro(ts) {
     t = ts / 1000;
     ajustarSombrasMultidao();
@@ -7111,22 +7363,12 @@ const Iso3D = (() => {
     animarEquipe();
     moverVoce(dt);
     desviarPessoas(dt);
+    try { animarVisita(dt); } catch (e) { console.error(e); acabarVisita(); }   // v2.51
     caixasEntrega.forEach(c => { const k = Math.abs(Math.sin(t * 2.6 + c.fase)); c.g.position.y = k * k * 0.05; c.g.scale.set(1 + 0.03 * (1 - k), 1 - 0.04 * (1 - k), 1 + 0.03 * (1 - k)); });
     if (voce) voce.piscar(t, 0.5);
     animar.forEach(f => f());
 
-    // luz: arandelas piscando até a elétrica ser feita; sala mais viva quando conservada
-    const n = Math.sin(t * 13) * Math.sin(t * 3.7) + Math.sin(t * 1.3), f = rep('eletrica') || n > -1.25 ? 1 : 0.12;
-    const c = st.conservacao / 100, ciclo = cicloDoDia();
-    luzesParede.forEach(({ luz, bulbo }) => { luz.intensity = 0.9 * f * ciclo.lampadas; bulbo.material.emissiveIntensity = 1.6 * f * (0.5 + ciclo.lampadas * 0.5); });
-    luminarias.forEach(({ brilho, cone, halo }) => { brilho.material.opacity = halo ? 0.46 * ciclo.noite : 0.04 + 0.42 * ciclo.noite; if (halo) brilho.visible = ciclo.noite > 0.02; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
-    atualizarVidro(ciclo); salaViva.forEach(f => f(ciclo));   // v2.38
-    RIM.forca.value = Math.max(0.35, Math.min(1, ciclo.ambiente)) * (CLARO ? 1 : 0.7);   // v1.95: contorno mais fraco à noite
-    hemi.intensity = (CLARO ? 0.5 + c * 0.1 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
-    sol.intensity = (CLARO ? 0.95 + c * 0.3 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? solTmp.copy(ciclo.corSol).lerp(BRANCO_SOL, 0.5 - ciclo.dourado * 0.3) : ciclo.corSol);   // v2.44: no fim da tarde o branco dilui menos o dourado
-    janelaLuz.intensity = (rep('janelas') ? 0.55 : 0.18) * ciclo.janela; janelaLuz.color.copy(ciclo.corJanela);
-    posicionarSol(ciclo.h);
-    animarPoeira(ciclo);
+    iluminar();
     animarFesta();
 
     renderer.render(scene, camera);
@@ -7152,7 +7394,7 @@ const Iso3D = (() => {
       if (Math.hypot(px - x - dx * k, py - y - dy * k) < (ultimoPonteiro === 'mouse' ? 30 : 42)) return marcadorTela.id;
     }
     apontar(e);
-    const alvos = [...pickaveis.filter(p => !st.construcao || p.userData.id.startsWith('m') || p.userData.id === 'porta'), ...(st.construcao ? [] : modelosEquipe.map(m => m.g))];
+    const alvos = [...pickaveis.filter(p => !st.construcao || p.userData.id.startsWith('m') || p.userData.id === 'porta'), ...(st.construcao ? [] : modelosEquipe.map(m => m.g)), ...(visita && !st.construcao ? [visita.m ? visita.m.g : visita.o.g] : [])];
     const hit = ray.intersectObjects(alvos, true).find(h => h.object.visible);
     if (!hit) return null;
     for (let o = hit.object; o; o = o.parent) if (o.userData.id) return o.userData.id;
@@ -7647,12 +7889,44 @@ const Iso3D = (() => {
   // v2.39: trecho livre de parede na faixa dos itens de parede (1,15 a 2,2 de altura)
   const paredeLivre = (lado, a0, a1) => !(paredesFixas[lado] || []).some(([b0, b1, z0, z1]) => a0 < b1 && a1 > b0 && z0 < 2.2 && z1 > 1.15);
   // v2.44: modo foto — desenha um quadro limpo agora (sem nomes e balões de ícone) e devolve o canvas do 3D
-  function foto() {
+  // v2.51: com largura e altura, desenha nesse tamanho (nítido e enquadrado) sem mudar a tela
+  function foto(larg, alt) {
+    const muda = larg && alt;
+    if (muda) {
+      cw = larg / 2; ch = alt / 2;
+      renderer.setPixelRatio(2); renderer.setSize(cw, ch, false); ajustarCamera(); posicionarSol(Math.max(0, Math.min(1, horaSuave)));
+    }
     renderer.render(scene, camera);
     if (QUALIDADES[qualidade].penumbra && !penumbraOff) try { desenharPenumbra(); } catch (e) {}
-    return renderer.domElement;
+    if (!muda) return renderer.domElement;
+    const c = document.createElement('canvas'); c.width = larg; c.height = alt; c.getContext('2d').drawImage(renderer.domElement, 0, 0, larg, alt);
+    ajustar(); posicionarSol(Math.max(0, Math.min(1, horaSuave)));
+    renderer.render(scene, camera);   // a troca de tamanho apaga a tela: redesenha já, sem piscar
+    return c;
   }
-  return { init, set, festejar, foto, retrato, paredeLivre, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, encostos: () => contagemEncostos, voceLevantar: () => { vocePos.espera = 0; vocePos.forcaVolta = true; }, voceSentar: () => { vocePos.espera = 0; }, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  // de frente e sem zoom, para o "antes" e o "depois" ficarem iguais; com "valores", monta a sala desse jeito só para a foto
+  function fotoFrente(larg, alt, valores, ponto) {
+    const camAntes = { ...cam }, horaAntes = horaSuave, guarda = {}, vis = [grupoClientes.visible, grupoEquipe.visible];
+    Object.assign(cam, { ang: 0, alvoAng: 0, zoom: 1, alvoZoom: 1, panX: 0, panY: 0 });
+    let c, xy = null;
+    try {
+      if (valores) {
+        for (const k in valores) guarda[k] = k === 'tamanho' ? [W, D] : st[k];
+        set(valores); grupoClientes.visible = grupoEquipe.visible = false; if (visita) visita.grupo.visible = false;
+        horaSuave = st.hora = valores.hora ?? 0.35; reconstruir(); animar.forEach(f => f()); iluminar();   // animar: coloca quem passa na rua no lugar
+        if (voce) voce.g.position.set(CASA_VOCE[0], 0, CASA_VOCE[1]);
+      }
+      else if (sujo) reconstruir();
+      if (ponto) { cw = larg / 2; ch = alt / 2; ajustarCamera(); const p = V(...ponto).project(camera); xy = [(p.x + 1) / 2, (1 - p.y) / 2]; }
+      c = foto(larg, alt);
+    } finally {
+      Object.assign(cam, camAntes); horaSuave = horaAntes; camSuja = true;
+      if (valores) { set(guarda); sujo = true; [grupoClientes.visible, grupoEquipe.visible] = vis; if (visita) visita.grupo.visible = true; }
+      ajustar();
+    }
+    return { c, xy };
+  }
+  return { init, set, festejar, foto, fotoFrente, visita: comecarVisita, visitaAtual: () => visita && visita.tipo, carinho: () => { if (visita) visita.carinho = t + 3; }, retrato, paredeLivre, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, encostos: () => contagemEncostos, voceLevantar: () => { vocePos.espera = 0; vocePos.forcaVolta = true; }, voceSentar: () => { vocePos.espera = 0; }, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D

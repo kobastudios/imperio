@@ -608,6 +608,8 @@ function pedirNome() {
 function aoClicar(id, x, y) {
   if (!emJogo() || ocupado()) return;
   ui.tooltip.classList.add('oculto');
+  if (!obraAberta && tocarSegredo(id)) return;   // v2.51
+  if (typeof modoFoto !== 'undefined' && modoFoto) return;   // no modo foto, tocar na sala não abre janelas
   if (id[0] === 'm' && /^m\d+$/.test(id)) {
     if (obraAberta) abrirMenuMovel(+id.slice(1), x, y);
     else toast('Abra 🔨 Reforma para mover ou vender móveis', '💡');
@@ -938,6 +940,7 @@ function abrirMenu() {
         <button class="btn btn-primario" id="m-voltar">Voltar ao jogo</button>
         <button class="btn" id="m-ranking">🏆 Ranking${rankingLiberado() ? "" : ` <small>🔒 nível ${RANKING_NIVEL}</small>`}</button>
         <button class="btn" id="m-foto">📷 Modo foto</button>
+        ${misterioLiberado() ? `<button class="btn" id="m-misterio">🕵️ O mistério de 1998 <small>${pistasAchadas()} de ${TOTAL_PISTAS}</small></button>` : ''}
         <button class="btn" id="m-personagem">✏️ Editar personagem</button>
         <button class="btn" id="m-som">${cfg.mudo ? '🔊 Ligar o som' : '🔇 Desligar o som'}</button>
         <button class="btn" id="m-config">⚙️ Configurações</button>
@@ -951,6 +954,7 @@ function abrirMenu() {
   $('m-ranking').onclick = () => abrirRanking(abrirMenu);
   $('m-config').onclick = () => abrirConfiguracoes();
   $('m-foto').onclick = () => { if (typeof abrirModoFoto === 'function') abrirModoFoto(); };
+  if ($('m-misterio')) $('m-misterio').onclick = () => abrirMisterio();
   $('m-som').onclick = () => {   // v2.09: testadores não achavam como tirar a música (ficava só em Configurações)
     cfg.mudo = !cfg.mudo; salvarCfg(); aplicarVolumes();
     $('m-som').textContent = cfg.mudo ? '🔊 Ligar o som' : '🔇 Desligar o som';
@@ -1009,6 +1013,8 @@ Iso.init($('cena'), {
   colocar: colocarMovel, cancelar: cancelarColocacao, podeColocar, previa: previaColocacao, limitar: limitarPrevia,
   tick: tickNegocio,
   caminho: (de, para) => { try { return caminhoBFS(de, para, tilesLivres()); } catch (e) { return null; } },
+  visita: (tipo, que) => aoVisitar(tipo, que),   // v2.51: gato e nave
+  segurar: () => ocupado() || (typeof modoFoto !== 'undefined' && modoFoto),
   abrirCaixa: id => abrirEntrega(id),   // v1.86: você chegou na caixa do móvel
 });
 Iso.set({ andantes, bolhas });
