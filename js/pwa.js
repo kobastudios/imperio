@@ -30,7 +30,7 @@ const Pwa = (() => {
       const recarregar = () => { if (!recarregando) { recarregando = true; location.reload(); } };
       navigator.serviceWorker.addEventListener('controllerchange', () => {
         if (!jaTinhaVersao && !pediuAtualizar) return;   // primeira instalação: nada mudou na tela
-        if (pediuAtualizar || !emJogo()) return recarregar();
+        if (pediuAtualizar || naTitulo) return recarregar();   // v2.50: na história e na criação do personagem não recarrega (voltava ao começo)
         salvar();
         if (document.querySelector('.toast-fixo')) return;
         const t = toast('Versão nova instalada! Toque aqui para recarregar (seu progresso está salvo).', '⬆️', true);

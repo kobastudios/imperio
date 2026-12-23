@@ -86,7 +86,7 @@ function abrirCriacao(aoConcluir, editando = false) {
         <div class="cri-paginas"><div class="cri-trilho" id="cri-trilho">
           <section class="cri-pagina">
             <label class="cri-rotulo" for="cri-nome">Nome</label>
-            <input id="cri-nome" maxlength="20" placeholder="Seu nome" autocomplete="off" value="${esc(nome)}" aria-describedby="cri-erro">
+            <input id="cri-nome" maxlength="20" placeholder="${editando ? 'Seu nome' : 'Seu nome (ou Alex)'}" autocomplete="off" value="${esc(nome)}" aria-describedby="cri-erro">
             <p class="cri-erro" id="cri-erro" role="alert" hidden>Escreva seu nome para começar.</p>
             <label class="cri-rotulo">Como o jogo fala de você</label>
             <div class="cri-opcoes" id="cri-pronome">${PRONOMES.map(o => `
@@ -169,7 +169,7 @@ function abrirCriacao(aoConcluir, editando = false) {
   };
   function fechar() { if (previa) previa.parar(); }
   const input = $('cri-nome');
-  if (!editando) input.focus();
+  if (!editando && !matchMedia('(pointer: coarse)').matches) input.focus();   // v2.50: no celular o teclado cobria o botão de começar
   input.oninput = () => { $('cri-erro').hidden = true; input.classList.remove('falta'); };
   // v2.25: o aviso aparece logo abaixo do campo e a ficha rola até ele (antes ficava escondido no fim)
   const faltaNome = () => {
@@ -181,7 +181,7 @@ function abrirCriacao(aoConcluir, editando = false) {
   };
   $('form-criacao').onsubmit = e => {
     e.preventDefault();
-    const n = input.value.trim();
+    const n = input.value.trim() || (editando ? '' : 'Alex');   // v2.50: sem nome também começa (dá para mudar depois)
     // Enter no nome (ou em qualquer página antes da última) só avança
     // Enter no nome também começa (antes avançava página por página)
     if (!editando && pagina < PAGINAS.length - 1 && e.submitter && e.submitter !== $('cri-fim')) { if (n) irPara(pagina + 1); else faltaNome(); return; }

@@ -72,11 +72,13 @@ function mostrarAusencia() {
       <div class="ausencia-ganhos">
         ${ganho > 0 ? `<div><small>Vendas no período</small><strong class="ok">+${fmt(ganho)}</strong></div>` : ''}
         ${bonus ? `<div><small>☀️ Bônus diário · dia ${diaB}/7</small><strong class="ok">+${fmt(bonus)}</strong></div>` : ''}
+        ${bonus && ouroBonus(diaB) ? `<div><small>Barras de ouro</small><strong class="ok">+${ouroBonus(diaB)}</strong></div>` : ''}
         ${energia >= 5 ? `<div><small>Energia recuperada</small><strong class="roxo">+${energia}%</strong></div>` : ''}
         <div><small>Caixa agora</small><strong>${fmt(estado.dinheiro + total)}</strong></div>
       </div>
       ${bonus ? `<p class="sub-card">${seteDias ? '🎁 7 dias seguidos: energia cheia e ⭐ +3!' : diaB > 1 ? `${diaB} dias seguidos! Volte amanhã para o bônus crescer.` : 'Volte amanhã: o bônus cresce a cada dia seguido.'}</p>` : ''}
-      ${fora / 3600000 > AUSENCIA.maxHoras ? `<p class="sub-card">O acúmulo vai até ${AUSENCIA.maxHoras} horas. Volte antes para não deixar dinheiro na mesa!</p>` : ''}
+      ${typeof encomendaPronta === 'function' && encomendaPronta() ? '<p class="sub-card">📦 E a sua encomenda ficou pronta: entregue a seguir.</p>' : ''}
+      ${fora / 3600000 > AUSENCIA.maxHoras && !(typeof encomendaPronta === 'function' && encomendaPronta()) ? `<p class="sub-card">O acúmulo vai até ${AUSENCIA.maxHoras} horas. Volte antes para não deixar dinheiro na mesa!</p>` : ''}
       ${atalhos.length ? `<h4 class="volta-titulo">Para decidir agora</h4><div class="volta-atalhos">${atalhos.map((x, i) => `
         <div class="volta-atalho"><span>${x.icone}</span><small>${esc(x.texto)}</small><button class="btn-mini" data-atalho="${i}">${x.botao} ›</button></div>`).join('')}</div>` : ''}
       ${total > 0 ? '<div class="premio-caixa" id="aus-premio"></div>' : ''}
@@ -97,6 +99,8 @@ function mostrarAusencia() {
       const v = bonus * mult;
       estado.bonusDiario = { ultimo: hojeTexto(), seq: diaB };
       estado.dinheiro += v;
+      if (ouroBonus(diaB) && typeof ganharDiamantes === 'function') ganharDiamantes(ouroBonus(diaB), `bônus diário (dia ${diaB})`);   // v2.50: o ouro prometido não vinha por este cartão
+      if (typeof evento === 'function') evento(`bonus_dia_${diaB}`, mult > 1 ? { premio: 'dobro' } : {});
       if (seteDias) { estado.energia = 100; estado.reputacao = Math.min(100, estado.reputacao + 3); if (typeof confete === 'function') confete(90, 2600); }
       registrar(`🎁 Bônus diário (dia ${diaB} da sequência): ${fmt(v)}${mult > 1 ? ' (dobrado)' : ''}.`);
     }

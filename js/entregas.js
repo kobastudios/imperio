@@ -20,7 +20,7 @@ const agora = () => Date.now();
 
 function tempoEntrega(def) {
   const base = 6 + Math.sqrt(Math.max(0, def.preco || 0)) * 0.9;     // US$ 100 → ~15 s · US$ 1.000 → ~34 s
-  const mult = estado.negocio && estado.negocio.aberto ? 1 : 0.5;    // antes de abrir, tudo chega mais rápido
+  const mult = estado.negocio && estado.negocio.aberto ? 1 : 0.2;    // antes de abrir, tudo chega mais rápido (v2.50: eram ~20 s parado esperando)
   return Math.round(Math.min(ENTREGA_CFG.maxS, Math.max(ENTREGA_CFG.minS, base * mult)));
 }
 const custoAgilizar = msFalta => Math.max(1, Math.ceil(msFalta / 1000 / ENTREGA_CFG.segPorDiamante));
@@ -61,7 +61,7 @@ function abrirEntrega(id) {
 
 // ---------- reparos ----------
 function novaObra(reparo, iOpcao, dias, variante) {
-  const s = Math.max(4, Math.round(dias * ENTREGA_CFG.obraPorDiaS * (estado.negocio && estado.negocio.aberto ? 1 : 0.7)));
+  const s = Math.max(4, Math.round(dias * ENTREGA_CFG.obraPorDiaS * (estado.negocio && estado.negocio.aberto ? 1 : 0.4)));
   obras().push({ id: reparo, opcao: iOpcao, variante: variante || null, fim: agora() + s * 1000, total: s * 1000 });
   return s;
 }
@@ -92,7 +92,7 @@ function tickEntregas(forcar = false) {
   });
   // caixas que ficaram tempo demais sem ninguém abrir
   (estado.entregas || []).slice().forEach(e => {
-    if (agora() >= e.fim + ENTREGA_CFG.abreSozinhaS * 1000) abrirEntrega(e.id);
+    if (agora() >= e.fim + (estado.negocio.aberto ? ENTREGA_CFG.abreSozinhaS : 2) * 1000) abrirEntrega(e.id);
   });
   // quem acabou de chegar vira caixa (a cena precisa redesenhar)
   const sinal = (estado.entregas || []).map(e => e.id + (entregaChegou(e) ? '!' : '')).join('|');

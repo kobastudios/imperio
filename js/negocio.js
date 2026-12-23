@@ -767,9 +767,7 @@ function inaugurar() {
   salvar(); fecharOverlay(); render();
   som('festa'); confete(120);
   falar([
-    { quem: 'Narrador', retrato: '🎉', texto: `Fita cortada! A ${emp.nome} está oficialmente de portas abertas.` },
-    { quem: 'Narrador', retrato: '⏱️', texto: 'O tempo agora corre. Use os controles no topo: ⏸ pausa, ▶ normal, ▶▶ e ▶▶▶ aceleram. Domingo a loja fecha.' },
-    { quem: 'Narrador', retrato: '📊', texto: 'No fim de cada mês chegam as contas e o relatório. Fique de olho no caixa!' },
+    { quem: 'Narrador', retrato: '🎉', texto: `Fita cortada! A ${emp.nome} está de portas abertas. No fim do mês chegam as contas, então fique de olho no caixa!` },
   ]);
   if (typeof convidarLoginGoogle === 'function') setTimeout(convidarLoginGoogle, 1500);   // v1.69: convite para a conta depois de abrir as portas
 }

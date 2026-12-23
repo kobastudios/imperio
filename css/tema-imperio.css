@@ -842,3 +842,21 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 }
 .sem-barra { --fs-mini: .72rem; }   /* v2.33: a barrinha tem altura fixa; o número dentro dela não cresce */
 @media (max-width: 380px) { .card-largo .detalhe-numeros strong { font-size: .9375rem; } .card-largo .detalhe-numeros > div { padding-left: .5rem; padding-right: .5rem; } }   /* v2.33: valores longos cabem em 344-360 px */
+/* v2.50: cartões curtos do primeiro ramo e encomenda de amanhã */
+.grade-inicio { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
+.cartao.cartao-curto { display: flex; flex-direction: row; align-items: center; gap: .7rem; padding: .55rem .75rem; text-align: left; }
+.cartao-curto .cartao-icone { flex: none; width: 2.1rem; text-align: center; }
+.curto-txt { flex: 1 1 0; min-width: 0; display: grid; gap: .12rem; }
+.curto-txt strong { font-size: 1rem; line-height: 1.2; }
+.curto-txt small { color: var(--tinta-2); font-size: var(--fs-peq); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.curto-txt b { font-size: var(--fs-peq); color: #1a7f49; }
+.enc-lista { display: grid; gap: .55rem; margin-top: .8rem; }
+.enc-opcao { display: flex; align-items: center; gap: .75rem; width: 100%; padding: .65rem .8rem; text-align: left; font: inherit; color: inherit; background: #fff; border: 2px solid var(--borda); border-radius: 14px; cursor: pointer; }
+.enc-opcao:hover, .enc-opcao:focus-visible { border-color: var(--laranja); }
+.enc-icone { font-size: 1.75rem; line-height: 1; flex: none; }
+.enc-txt { flex: 1 1 0; min-width: 0; display: grid; gap: .1rem; }
+.enc-txt small { color: var(--tinta-2); font-size: var(--fs-peq); }
+.enc-txt b { font-size: .9rem; color: #1a7f49; }
+/* tocar em qualquer lugar da tela avança a fala */
+.dialogo::before { content: ''; position: absolute; left: -100vw; right: -100vw; top: -100vh; bottom: -100vh; z-index: -1; }
+.card-abertura .acoes { position: sticky; bottom: -1.25rem; z-index: 2; background: var(--papel); margin-bottom: -1.25rem; padding: .5rem 0 1.25rem; }

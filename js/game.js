@@ -351,6 +351,7 @@ function renderObjetivos() {
     (feitos.length ? `<li class="obj feito resumo"><span class="obj-icone">✅</span><div><strong>${feitos.length} de ${OBJETIVOS.length} concluídos</strong></div></li>` : '') +
     pendentes.slice(0, 3).map((o, i) => li(o, i === 0 ? 'ativo' : 'bloqueado')).join('') +
     (pendentes.length ? '' : objetivoCarreira()) +
+    (typeof htmlEncomenda === 'function' ? htmlEncomenda() : '') +
     (typeof htmlVolteAmanha === 'function' ? htmlVolteAmanha() : '') +
     htmlSemanais();
   const aberto = ui.objetivos.hasAttribute('open');
@@ -598,10 +599,8 @@ function pedirNome() {
     fecharOverlay();
     Iso.set({ escuro: 0 });
     render();
-    falar([
-      { quem: estado.nome, retrato: '😮‍💨', texto: 'Ok... por onde eu começo?' },
-      { quem: 'Narrador', retrato: '💻', texto: 'Primeiro passo: abra o notebook em cima da mesa e pesquise os segmentos de negócio mais promissores do mercado.' },
-    ]);
+    // v2.50: o notebook abre sozinho (antes era preciso achar o aparelho na sala, e muita gente parava aqui)
+    falar([{ quem: 'Narrador', retrato: '💻', texto: 'Primeiro passo: escolher o seu negócio. Separei três bons para começar.' }], () => { if (!estado.segmento) abrirNotebook(); });
   });
 }
 
@@ -677,18 +676,18 @@ function abrirNotebook() {
 
 // v1.69: na primeira vez, 3 ramos bons para começar (cabem no caixa, risco e dificuldade moderados); o resto fica em "ver todos"
 const RAMOS_INICIO = ['marketing', 'marmitas', 'assistencia'];
+const FRASE_INICIO = { marketing: 'Divulgar outras empresas na internet.', marmitas: 'Comida saudável entregue em casa.', assistencia: 'Consertar celulares e vender acessórios.' };
 function telaLista() {
   if (!filtros.todos) {
     const lc = $('lc');
     lc.innerHTML = `
       <div class="site-cabeca">
         <div>
-          <div class="site-marca">📈 PesquisaMercado</div>
           <h2>Bons negócios para começar</h2>
-          <p>Cabem no seu caixa de <strong>${fmt(estado.dinheiro)}</strong> e têm risco baixo. Toque num deles para ver os detalhes.</p>
+          <p>Os três cabem no seu caixa.</p>
         </div>
       </div>
-      <div class="grade">${RAMOS_INICIO.map(id => SEGMENTOS.find(s => s.id === id)).filter(Boolean).map(cartaoSegmento).join('')}</div>
+      <div class="grade grade-inicio">${RAMOS_INICIO.map(id => SEGMENTOS.find(s => s.id === id)).filter(Boolean).map(cartaoInicio).join('')}</div>
       <div class="acoes"><button class="btn" id="ver-todos">Ver todos os ${SEGMENTOS.length} ramos</button></div>`;
     lc.scrollTop = 0;
     lc.querySelectorAll('.cartao').forEach(el => el.onclick = () => telaDetalhe(el.dataset.id));
@@ -738,6 +737,13 @@ function telaLista() {
   cb.onchange = () => { filtros.cabeNoCaixa = cb.checked; telaLista(); };
   lc.querySelectorAll('.cartao').forEach(el => el.onclick = () => telaDetalhe(el.dataset.id));
 }
+
+// v2.50: cartão curto, para os três caberem na tela do celular sem rolar
+const cartaoInicio = s => `
+    <button class="cartao cartao-curto" data-id="${s.id}">
+      <span class="cartao-icone">${s.icone}</span>
+      <span class="curto-txt"><strong>${s.nome}</strong><small>${FRASE_INICIO[s.id] || s.descricao}</small><b>Para abrir: ${fmt(s.investimento)}</b></span>
+    </button>`;
 
 function cartaoSegmento(s) {
   const acima = s.investimento > estado.dinheiro;
@@ -792,6 +798,7 @@ function telaDetalhe(id) {
   lc.scrollTop = 0;
   $('voltar').onclick = telaLista;
   $('escolher').onclick = () => {
+    if (falta <= 0) return escolherSegmento(s);   // v2.50: só pergunta de novo quando o dinheiro não dá
     $('acoes-detalhe').innerHTML = `
       <p class="confirmar">Essa decisão vai definir toda a sua jornada. Tem certeza?</p>
       <button class="btn btn-primario" id="sim">Sim, vou com tudo!</button>
@@ -813,8 +820,7 @@ function escolherSegmento(s) {
   render();
   toast(`Segmento escolhido: ${s.nome}`, s.icone);
   falar([
-    { quem: 'Narrador', retrato: s.icone, texto: `Decisão tomada: ${s.nome}! Esse ramo é ${DIFICULDADES[estado.dificuldade].nome}: ${DIFICULDADES[estado.dificuldade].desc}` },
-    { quem: 'Narrador', retrato: '📳', texto: 'Bzzz... o celular vibra em cima da mesa. Mensagem nova.' },
+    { quem: 'Narrador', retrato: s.icone, texto: `Decisão tomada: ${s.nome}! Agora é deixar a sala pronta e abrir as portas.` },
   ]);
 }
 

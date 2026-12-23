@@ -8,20 +8,20 @@ const tut = () => (estado.tutorial = estado.tutorial || { vistos: [], off: false
 
 // em ordem; cada dica aparece uma vez, quando "quando" vale, e some sozinha quando "feito" vale
 const PASSOS_TUTORIAL = [
-  { id: 'notebook', icone: '💻', texto: () => `${toqueNaTela ? 'Toque' : 'Clique'} no notebook brilhando em cima da mesa para pesquisar os segmentos de negócio.`,
+  { id: 'notebook', guia: true, icone: '💻', botao: 'Escolher o negócio', ir: () => abrirNotebook(), texto: () => 'Qual vai ser o seu negócio? As opções estão no notebook em cima da mesa.',
     quando: () => !estado.segmento, feito: () => !!estado.segmento },
   { id: 'celular', icone: '📱', texto: () => `O celular vibrou! ${toqueNaTela ? 'Toque' : 'Clique'} nele, em cima da mesa, para ler a mensagem.`,
-    quando: () => estado.naoLidas > 0, feito: () => estado.naoLidas === 0 },
+    quando: () => estado.negocio.aberto && (estado.negocio.totalClientes || 0) >= 1 && estado.naoLidas > 0, feito: () => estado.naoLidas === 0 },
   // v2.05: passos até inaugurar (guia). Só contam como feitos quando a pessoa faz de verdade; "Entendi" só esconde por um tempo
-  { id: 'reforma', guia: true, icone: '🔨', texto: () => { const p = passoAbertura(), r = p && REPAROS.find(x => x.id === p.alvo);
+  { id: 'reforma', guia: true, botao: 'Abrir a Reforma', ir: () => { abaObra = 'reparos'; abrirObra(); }, icone: '🔨', texto: () => { const p = passoAbertura(), r = p && REPAROS.find(x => x.id === p.alvo);
       return estado.sala.conservacao > 5 || (estado.obras || []).length ? `Boa! Falta pouco para a sala chegar a ${CONSERVACAO_ABRIR}%. Na 🔨 Reforma, faça também: ${r ? r.nome.toLowerCase() : 'mais um reparo'}.`
         : 'A sala está um caos. Abra a 🔨 Reforma: uma faxina e jogar fora as tralhas já bastam para abrir.'; },
     quando: () => (passoAbertura() || {}).id === 'reforma', feito: () => !!estado.segmento && limpezaPrevista() >= CONSERVACAO_ABRIR, alvo: '#b-reforma' },
-  { id: 'movel', guia: true, icone: '🛋️', texto: () => { const p = passoAbertura(); return `Agora o equipamento: em 🚀 Abertura, toque em ${p && p.alvo ? defMovel(p.alvo).nome : 'comprar'} e escolha o lugar na sala.`; },
+  { id: 'movel', guia: true, botao: 'Comprar', ir: () => { const p = passoAbertura(); abaObra = 'moveis'; abrirObra(); if (p && p.alvo) iniciarColocacao(p.alvo); }, icone: '🛋️', texto: () => { const p = passoAbertura(); return `Agora o equipamento: em 🚀 Abertura, toque em ${p && p.alvo ? defMovel(p.alvo).nome : 'comprar'} e escolha o lugar na sala.`; },
     quando: () => (passoAbertura() || {}).id === 'movel', feito: () => !!estado.segmento && !kitQueFalta().length, alvo: '#b-abertura' },
-  { id: 'empresa', guia: true, icone: '📝', texto: () => 'Falta a papelada: em 🚀 Abertura, dê um nome à empresa e abra o CNPJ.',
+  { id: 'empresa', guia: true, botao: 'Ver a papelada', ir: () => abrirAbertura(), icone: '📝', texto: () => 'Falta a papelada: em 🚀 Abertura, dê um nome à empresa e abra o CNPJ.',
     quando: () => (passoAbertura() || {}).id === 'empresa', feito: () => !!estado.empresa.cnpj, alvo: '#b-abertura' },
-  { id: 'abertura', guia: true, icone: '🚀', texto: () => 'Tudo pronto! Abra 🚀 Abertura e toque em Inaugurar.',
+  { id: 'abertura', guia: true, botao: 'Ir para a inauguração', ir: () => abrirAbertura(), icone: '🚀', texto: () => 'Tudo pronto! Abra 🚀 Abertura e toque em Inaugurar.',
     quando: () => (passoAbertura() || {}).id === 'abertura', feito: () => estado.negocio.aberto, alvo: '#b-abertura' },
   { id: 'tempo', icone: '⏱️', texto: () => 'A loja abriu e o tempo está correndo! Use ⏸ ▶ ▶▶ no relógio para pausar ou acelerar os dias.',
     quando: () => estado.negocio.aberto, alvo: '.relogio-vel' },
@@ -86,10 +86,11 @@ function mostrarPasso(p) {
       <span class="tut-icone">${p.icone}</span>
       <div class="tut-corpo">
         <p>${p.texto()}</p>
-        <div class="tut-acoes"><button class="btn btn-mini btn-primario" id="tut-ok">Entendi</button><button class="btn-link" id="tut-pular">Pular dicas</button></div>
+        <div class="tut-acoes"><button class="btn btn-mini btn-primario" id="tut-ok">${p.ir ? p.botao : 'Entendi'}</button><button class="btn-link" id="tut-pular">${p.guia ? 'Agora não' : 'Pular dicas'}</button></div>
       </div>`;
-    $('tut-ok').onclick = () => { if (!p.guia) return concluirPasso(p.id); adiados[chave] = Date.now() + 45000; passoAtual = null; esconderTutorial(); };
-    $('tut-pular').onclick = () => { evento('tutorial_pular', { passo: p.id, ordem: PASSOS_TUTORIAL.indexOf(p) + 1 }); tut().off = true; passoAtual = null; esconderTutorial(); salvar(); };
+    const adiar = () => { adiados[chave] = Date.now() + 45000; passoAtual = null; esconderTutorial(); };
+    $('tut-ok').onclick = () => { if (p.ir) { esconderTutorial(); passoAtual = null; return p.ir(); } concluirPasso(p.id); };   // v2.50: o botão da dica já leva ao lugar
+    $('tut-pular').onclick = () => { if (p.guia) return adiar(); evento('tutorial_pular', { passo: p.id, ordem: PASSOS_TUTORIAL.indexOf(p) + 1 }); tut().off = true; passoAtual = null; esconderTutorial(); salvar(); };
     som('notificacao');
   }
   elTutorial.classList.remove('oculto');
