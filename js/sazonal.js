@@ -356,8 +356,8 @@ function abrirEvento() {
     else if (placarCache.erro) corpo = '<p class="sub-card">Não deu para carregar o placar agora. Tente de novo daqui a pouco.</p>';
     else {
       const l = placarCache.lista, eu = l.findIndex(x => x.uid === rk.uid);
-      const topo = [1, 0, 2].map(i => l[i] ? `<div class="sz-degrau sz-lugar-${i + 1} ${l[i].uid === rk.uid ? 'eu' : ''}"><span>${['🥇', '🥈', '🥉'][i]}</span><strong>${esc(l[i].apelido || '')}</strong><small>${l[i].pontos} ${e.moeda}</small><div class="sz-base">${i + 1}º</div></div>` : '<div class="sz-degrau vazio"></div>').join('');
-      const resto = l.slice(3).map((x, i) => `<div class="sz-linha ${x.uid === rk.uid ? 'eu' : ''}"><b>${i + 4}º</b><span>${x.icone || ''} ${esc(x.apelido || '')}</span><em>${x.pontos} ${e.moeda}</em></div>`).join('');
+      const topo = [1, 0, 2].map(i => l[i] ? `<div class="sz-degrau sz-lugar-${i + 1} ${l[i].uid === rk.uid ? 'eu' : ''}"><span>${['🥇', '🥈', '🥉'][i]}</span><strong>${esc(l[i].uid === rk.uid ? (l[i].apelido || '') : nomeSeguro(l[i].apelido))}</strong><small>${l[i].pontos} ${e.moeda}</small><div class="sz-base">${i + 1}º</div></div>` : '<div class="sz-degrau vazio"></div>').join('');
+      const resto = l.slice(3).map((x, i) => `<div class="sz-linha ${x.uid === rk.uid ? 'eu' : ''}"><b>${i + 4}º</b><span>${esc(x.icone || '')} ${esc(x.uid === rk.uid ? (x.apelido || '') : nomeSeguro(x.apelido))}</span><em>${x.pontos} ${e.moeda}</em></div>`).join('');
       corpo = `<div class="sz-podio">${topo}</div>${resto ? `<div class="sz-lista">${resto}</div>` : ''}
         <p class="sub-card">${eu >= 0 ? `Você está em <b>${eu + 1}º</b>.` : l.length ? 'Você ainda não aparece no top 50.' : 'Ninguém pontuou ainda. Seja o primeiro!'}</p>`;
     }
@@ -380,7 +380,7 @@ function abrirEvento() {
   if ($('sz-entrar')) $('sz-entrar').onclick = () => { fecharOverlay(); abrirRanking(); };
   if (abaEvento === 'placar' && rankingAtivo() && logado() && rk.apelido && !placarCache) {
     enviarPlacarEvento(e, true).catch(() => {}).finally(() => lerPlacarEvento(e)
-      .then(lista => { placarCache = { lista }; }).catch(() => { placarCache = { erro: true }; })
+      .then(lista => { placarCache = { lista: semBloqueados(lista) }; }).catch(() => { placarCache = { erro: true }; })
       .finally(() => { if (ui.overlay.querySelector('.card-sazonal') && abaEvento === 'placar') abrirEvento(); }));
   }
 }

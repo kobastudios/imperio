@@ -3,6 +3,24 @@ rules_version = '2';
 // Cole este arquivo inteiro em Firestore Database › Regras no console do Firebase.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // ---------- v2.46: anti-trapaça e moderação ----------
+    // apelido/empresa sem palavrões (o jogo filtra com uma lista maior; aqui fica o principal, para quem mandar direto)
+    function semPalavrao(s) {
+      return !s.lower().matches('.*(p[o0]rr[a4]|c[a4]r[a4]lh|b[uo]c[e3]t[a4]|x[o0]x[o0]t[a4]|p[i1]r[o0]c[a4]|punh[e3]t[a4]|f[o0]d[e3]r|f[uo]d[i1]d|m[e3]rd|arr[o0]mb[a4]d|put[a4]r[i1][a4]|put[i1]nh[a4]|v[a4]g[a4]bund|cr[i1][o0]ul[o0]|h[i1]tl[e3]r|[e3]stupr|p[e3]d[o0]f[i1]l|fuck|sh[i1]t|b[i1]tch|cunt|wh[o0]r[e3]|n[i1]gg|p[o0]rn).*');
+    }
+    // patrimônio possível para o nível (o jogo pede ~27% a mais por nível até o 50 e 18% depois);
+    // folga de 1000 vezes, porque quem não cumpre as outras metas pode juntar muito dinheiro parado
+    function pontosPossiveis(p, n) {
+      return p <= 5000000
+        || (n <= 50 && p <= 10000000.0 * math.pow(100000.0, float(n - 1) / 48.0))
+        || (n > 50 && p <= 1000000000000.0 * math.pow(1.18, float(n - 50)));
+    }
+    // o nível só sobe até 3 de uma vez, mais 10 por hora desde a última atualização (conta nova: até o 80)
+    function subidaPossivel(novo, antes) {
+      return (antes == null && novo.nivel <= 80)
+        || (antes != null && (!(antes.data.atualizado is timestamp)
+          || novo.nivel <= antes.data.nivel + 3 + (request.time.toMillis() - antes.data.atualizado.toMillis()) / 360000));
+    }
     match /ranking/{uid} {
       // qualquer um pode ver o ranking (só tem apelido, nível e patrimônio)
       allow read: if true;
@@ -13,9 +31,12 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['apelido', 'pontos', 'nivel', 'titulo', 'icone', 'dificuldade', 'dia', 'atualizado', 'temporada', 'crescimento'])
         && request.resource.data.apelido is string
         && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
+        && semPalavrao(request.resource.data.apelido)
         && request.resource.data.pontos is number
         && request.resource.data.pontos >= 0 && request.resource.data.pontos < 1000000000000000
         && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
+        && pontosPossiveis(request.resource.data.pontos, request.resource.data.nivel)
+        && subidaPossivel(request.resource.data, resource)
         && request.resource.data.titulo is string && request.resource.data.titulo.size() <= 40
         && request.resource.data.icone is string && request.resource.data.icone.size() <= 8
         && request.resource.data.dificuldade is string && request.resource.data.dificuldade.size() <= 12
@@ -56,6 +77,8 @@ service cloud.firestore {
         && request.resource.data.apelido.size() >= 3 && request.resource.data.apelido.size() <= 20
         && request.resource.data.nivel is int && request.resource.data.nivel >= 10 && request.resource.data.nivel < 1000
         && request.resource.data.caixa is number && request.resource.data.caixa >= 0 && request.resource.data.caixa < 1000000000000000
+        && pontosPossiveis(request.resource.data.caixa, request.resource.data.nivel)
+        && semPalavrao(request.resource.data.apelido)
         && request.resource.data.defesa is int && request.resource.data.defesa >= 0 && request.resource.data.defesa <= 100
         && request.resource.data.cofre is bool
         && request.resource.data.protegidoAte is timestamp
@@ -110,6 +133,7 @@ service cloud.firestore {
         && request.resource.data.nivel is int && request.resource.data.nivel >= 0 && request.resource.data.nivel < 1000
         && request.resource.data.seg is string && request.resource.data.seg.size() <= 20
         && request.resource.data.empresa is string && request.resource.data.empresa.size() <= 40
+        && semPalavrao(request.resource.data.apelido) && semPalavrao(request.resource.data.empresa)
         && request.resource.data.sala is string && request.resource.data.sala.size() <= 40000
         && request.resource.data.atualizado == request.time;
       // v1.75: curtida de outra pessoa: só soma 1, uma vez por dupla (junto com o documento da curtida)
@@ -179,6 +203,18 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['abriu', 'novo', 'termos', 'bloqueado', 'web', 'app', 'play'])
         && somaUm('abriu') && somaUm('novo') && somaUm('termos') && somaUm('bloqueado')
         && somaUm('web') && somaUm('app') && somaUm('play');
+    }
+    // v2.46: denúncia de jogador — quem denuncia só cria (uma por dupla); ninguém lê pelo jogo (a equipe vê no console)
+    match /denuncias/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['de', 'para', 'apelido', 'motivo', 'criado'])
+        && request.resource.data.de == request.auth.uid
+        && request.resource.data.para is string && request.resource.data.para != request.auth.uid
+        && request.resource.data.para.size() <= 128
+        && request.resource.data.apelido is string && request.resource.data.apelido.size() <= 20
+        && request.resource.data.motivo in ['apelido', 'empresa', 'escritorio', 'trapaca', 'assedio']
+        && request.resource.data.criado == request.time
+        && id == request.auth.uid + '_' + request.resource.data.para;
     }
     // todo o resto fica fechado
     match /{document=**} {

@@ -1362,3 +1362,11 @@ body.modo-foto #cena { opacity: 0; }   /* nomes e "!" somem, mas o arrasto para 
 .obj.amanha { background: rgba(255, 159, 28, .12); border-radius: 10px; }
 .bd-dia.com-ouro { box-shadow: 0 0 0 2px #f0c24a; }
 .bd-ouro { display: block; color: #a8780c; font-weight: 700; }
+
+/* v2.46: denúncia e bloqueio */
+.den-motivos { display: flex; flex-direction: column; gap: 6px; text-align: left; margin: 10px 0; }
+.den-motivo, .den-bloq { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 10px; border-radius: 10px; background: rgba(0,0,0,.04); font-size: var(--fs-peq, 14px); text-align: left; }
+.den-motivo input, .den-bloq input { width: 20px; height: 20px; flex: none; accent-color: #e8572f; }
+.den-erro { color: #c0392b; min-height: 1em; font-size: var(--fs-mini, 13px); }
+.rk-bloqueados { margin-top: 10px; font-size: var(--fs-mini, 13px); color: #6b6b6b; }
+.btn-link { background: none; border: 0; padding: 6px 2px; color: #c2551f; text-decoration: underline; font: inherit; cursor: pointer; min-height: 32px; }

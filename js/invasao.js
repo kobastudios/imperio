@@ -150,6 +150,7 @@ async function carregarPvp() {
   pvpCarregando = true;
   try {
     [pvpPerfil, pvpAlvos] = await Promise.all([lerPerfil(rk.uid), lerAlvos()]);
+    pvpAlvos = semBloqueados(pvpAlvos, 'id');
     if (pvp().ativo && !pvpPerfil) { await criarPerfil(); pvpPerfil = await lerPerfil(rk.uid); }
     pvpErro = '';
   } catch (e) { pvpErro = erroPvp(e); }
@@ -420,7 +421,7 @@ async function processarInvasoesSofridas() {
     const linhas = [];
     let protegerAte = 0;
     for (const inv of lista) {
-      const quem = inv.apelidoDe || 'Alguém';
+      const quem = nomeSeguro(inv.apelidoDe, 'Alguém');
       if (inv.resultado === 'roubou') {
         if (Date.now() - pvp().ultimoRoubo < PVP.protecaoH * 3600e3) { linhas.push(['🛡️', `${quem} tentou de novo, mas o seguro cobriu (você estava protegido)`]); continue; }
         const perda = Math.round(Math.min(inv.valor || 0, Math.max(0, estado.dinheiro) * (temDefesa('cofre') ? 0.1 : 0.2)));

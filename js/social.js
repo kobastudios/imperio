@@ -313,16 +313,16 @@ async function processarPegadinhas() {
       { headers: { Authorization: `Bearer ${await tokenValido()}` } });
     const docs = linhas.filter(l => l.document).map(l => ({ nome: l.document.name, ...docParaObj(l.document) }));
     if (!docs.length) return;
-    const itens = docs.map(d => { const p = PEGADINHAS.find(x => x.id === d.tipo); return p ? { d, p, txt: p.receber() } : null; }).filter(Boolean);
+    const itens = docs.filter(d => !estaBloqueado(d.de)).map(d => { const p = PEGADINHAS.find(x => x.id === d.tipo); return p ? { d, p, txt: p.receber() } : null; }).filter(Boolean);
     for (const d of docs) await fetch(`https://firestore.googleapis.com/v1/${d.nome}`, { method: 'DELETE', headers: { Authorization: `Bearer ${await tokenValido()}` } }).catch(() => {});
     if (!itens.length) return;
     salvar();
-    itens.forEach(i => registrar(`${i.p.icone} ${i.d.apelidoDe} ${i.txt}`));
+    itens.forEach(i => registrar(`${i.p.icone} ${nomeSeguro(i.d.apelidoDe, 'Um amigo')} ${i.txt}`));
     abrirOverlay(`
       <div class="card card-evento">
         <div class="card-emoji evento-emoji">🤡</div>
         <h2>${itens.length === 1 ? 'Pregaram uma peça em você!' : `${itens.length} peças pregadas em você!`}</h2>
-        ${itens.map(i => `<p>${i.p.icone} <b>${esc(i.d.apelidoDe || 'Um amigo')}</b> ${i.txt}</p>`).join('')}
+        ${itens.map(i => `<p>${i.p.icone} <b>${esc(nomeSeguro(i.d.apelidoDe, 'Um amigo'))}</b> ${i.txt}</p>`).join('')}
         <div class="acoes"><button class="btn" id="peca-ok">Haha, beleza</button>
           <button class="btn btn-primario" id="peca-revidar">😈 Revidar</button></div>
       </div>`);
@@ -372,7 +372,7 @@ const consultarMeuEscritorio = () => lerVarios([`escritorios/${rk.uid}`]);
 function linhaRk(l, i, eu, valor, sub) {
   return `<li class="${l.uid === eu ? 'eu' : ''} ${i < 3 ? 'rk-top rk-top-' + (i + 1) : ''}">
     <span class="rk-pos">${i < 3 ? ['🥇', '🥈', '🥉'][i] : i + 1}</span>
-    <span class="rk-nome"><strong>${esc(l.apelido || '?')}</strong><small>${sub}</small></span>
+    <span class="rk-nome"><strong>${esc(l.uid === eu ? (l.apelido || '?') : (l.apelido ? nomeSeguro(l.apelido) : '?'))}</strong><small>${sub}</small></span>
     <span class="rk-pontos">${valor}</span>
     ${l.uid !== eu ? `<button class="btn-mini rk-visitar" data-visitar="${esc(l.uid)}" data-apelido="${esc(l.apelido || '')}" title="Visitar o escritório">👀</button>` : '<span class="rk-visitar"></span>'}
   </li>`;

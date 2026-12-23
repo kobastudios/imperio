@@ -88,7 +88,7 @@ async function publicarEscritorio() {
   await commitar([{
     update: { name: nomeDoc(`escritorios/${rk.uid}`), fields: {
       apelido: { stringValue: rk.apelido }, nivel: { integerValue: String(estado.metas.nivel) },
-      seg: { stringValue: estado.segmento }, empresa: { stringValue: String(estado.empresa.nome || '').slice(0, 40) },
+      seg: { stringValue: estado.segmento }, empresa: { stringValue: temPalavrao(estado.empresa.nome) ? '' : String(estado.empresa.nome || '').slice(0, 40) },
       sala: { stringValue: planta }, pegadinhas: { booleanValue: !!(estado.conta && estado.conta.aceitaPecas) } } },
     updateMask: { fieldPaths: ['apelido', 'nivel', 'seg', 'empresa', 'sala', 'pegadinhas'] },   // v1.75: não mexe nas curtidas
     updateTransforms: agoraServidor(['atualizado']),
@@ -173,18 +173,20 @@ function desenharBarraVisita() {
   const semPeca = typeof motivoSemPeca === 'function' ? motivoSemPeca(v) : 'indisponível';
   barraVisita.innerHTML = `
     <div class="visita-info">
-      <strong>🏢 Escritório de ${esc(v.apelido)}</strong>
-      <small>${v.seg ? `${v.seg.icone} ${esc(v.seg.nome)} · ` : ''}Nível ${v.nivel}${v.empresa ? ` · ${esc(v.empresa)}` : ''} · ❤️ ${v.curtidas || 0}</small>
+      <strong>🏢 Escritório de ${esc(nomeSeguro(v.apelido))}</strong>
+      <small>${v.seg ? `${v.seg.icone} ${esc(v.seg.nome)} · ` : ''}Nível ${v.nivel}${v.empresa && !temPalavrao(v.empresa) ? ` · ${esc(v.empresa)}` : ''} · ❤️ ${v.curtidas || 0}</small>
     </div>
     <div class="visita-acoes">
       <button class="btn ${curti ? '' : 'btn-curtir'}" id="vis-curtir" ${curti || !podeAjudar ? 'disabled' : ''} title="${curti ? 'Você já curtiu este escritório' : !podeAjudar ? 'Entre no ranking com um apelido para curtir' : 'Gostou da decoração? Deixe um like'}">❤️ ${curti ? 'Curtido' : 'Curtir'}</button>
       <button class="btn" id="vis-ajudar" ${ajudei || !podeAjudar ? 'disabled' : ''} title="${ajudei ? 'Você já deu uma força hoje. Volte amanhã!' : !podeAjudar ? 'Entre no ranking com um apelido para ajudar' : 'Arruma a bagunça e dá uma moral: +reputação para os dois'}">🤝 ${ajudei ? 'Ajudou hoje' : 'Dar uma força'}</button>
       ${semPeca && !souAmigoVisita(v) ? '' : `<button class="btn" id="vis-peca" ${semPeca ? 'disabled' : ''} title="${esc(semPeca || 'Pregar uma peça leve no amigo')}">🤡 Pegadinha</button>`}
+      <button class="btn" id="vis-denunciar" title="Denunciar ou bloquear este jogador" aria-label="Denunciar ou bloquear este jogador">🚩</button>
       <button class="btn btn-primario" id="vis-voltar">🏠 Voltar</button>
     </div>
     ${semPeca && souAmigoVisita(v) ? `<small class="visita-nota">🤡 ${esc(semPeca)}</small>` : ''}`;
   barraVisita.classList.remove('oculto');
   $('vis-voltar').onclick = () => sairVisita();
+  $('vis-denunciar').onclick = () => abrirDenuncia(v.uid, v.apelido, cancelou => { if (!cancelou && estaBloqueado(v.uid)) sairVisita(); });
   $('vis-ajudar').onclick = darForca;
   $('vis-curtir').onclick = () => curtirEscritorio();
   if ($('vis-peca')) $('vis-peca').onclick = () => escolherPegadinha();
@@ -243,13 +245,13 @@ async function processarAjudas() {
     } }, { headers: { Authorization: `Bearer ${await tokenValido()}` } });
     const lista = linhas.filter(l => l.document).map(l => lerCampos(l.document));
     if (!lista.length) return;
-    const vistas = vis().vistas, novas = lista.filter(a => !vistas.includes(a.id));   // apagar pode falhar: cada força vale 1 vez só
+    const vistas = vis().vistas, novas = lista.filter(a => !vistas.includes(a.id) && !estaBloqueado(a.de));   // apagar pode falhar: cada força vale 1 vez só
     const hoje = diaUTC(), rc = vis().recebidas;
     if (rc.d !== hoje) { rc.d = hoje; rc.n = 0; }
     const nomes = [];
     novas.forEach(a => {
       vistas.push(a.id);
-      nomes.push(a.apelidoDe || 'Alguém');
+      nomes.push(nomeSeguro(a.apelidoDe, 'Alguém'));
       if (rc.n >= VISITA.forcasDia) return;
       rc.n++;
       mudarRep(VISITA.repRecebe);

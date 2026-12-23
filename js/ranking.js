@@ -238,6 +238,7 @@ function abrirRanking(voltar) {
           <button class="btn" id="rk-sair">🚪 Sair (continua no ranking)</button>
           <button class="btn btn-perigo" id="rk-apagar">🗑️ Sair do ranking e apagar minha conta</button>
         </div>
+        ${typeof htmlBloqueados === 'function' ? htmlBloqueados() : ''}
       </div>`;
   }
   abrirOverlay(`
@@ -269,6 +270,7 @@ function abrirRanking(voltar) {
   acao('rk-salvar', async () => {
     const a = $('rk-apelido').value.trim().replace(/\s+/g, ' ');
     if (!APELIDO_OK.test(a)) { rkErro = 'O apelido precisa ter de 3 a 20 letras ou números.'; return; }
+    if (typeof temPalavrao === 'function' && temPalavrao(a)) { rkErro = 'Esse apelido tem uma palavra que não é permitida. Escolha outro.'; return; }
     rk.apelido = a; salvarRk();
     try { await enviarPontuacao(); } catch (e) { delete rk.apelido; salvarRk(); throw e; }
     await carregarRanking();
@@ -276,6 +278,7 @@ function abrirRanking(voltar) {
   acao('rk-atualizar', async () => { await enviarPontuacao(); if (typeof enviarLiga === 'function') await enviarLiga(true).catch(() => {}); await carregarRanking(); });
   acao('rk-trocar', async () => { delete rk.apelido; salvarRk(); });
   acao('rk-sair', async () => { sairRanking(); rkLista = null; });
+  acao('rk-desbloquear', async () => { desbloquearTodos(); toast('Jogadores desbloqueados.', '🚫'); });
   if (logado() && rk.apelido && typeof ligarSocial === 'function') ligarSocial(() => abrirRanking(voltar));
   document.querySelectorAll('[data-visitar]').forEach(b => b.onclick = () => { rkErro = ''; visitar(b.dataset.visitar, b.dataset.apelido); });
   document.querySelectorAll('[data-rk-aba]').forEach(b => b.onclick = () => {
@@ -296,7 +299,7 @@ function abrirRanking(voltar) {
     carregarRanking().catch(e => { rkErro = erroFirebase(e); }).finally(() => { rkCarregando = false; if ($('rk-fechar')) abrirRanking(voltar); });
   }
 }
-async function carregarRanking() { const aba = rkAba, l = await carregarAbaSocial(aba); if (aba === rkAba) rkLista = l; }   // v1.75: abas sociais   // ignora resposta de aba antiga
+async function carregarRanking() { const aba = rkAba, l = await carregarAbaSocial(aba); if (aba === rkAba) rkLista = typeof semBloqueados === 'function' ? semBloqueados(l) : l; }   // v1.75: abas sociais   // ignora resposta de aba antiga
 
 // ---------- volta do link do email ----------
 async function verificarLinkLogin() {
