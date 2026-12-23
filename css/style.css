@@ -1357,3 +1357,8 @@ body.modo-foto #cena { opacity: 0; }   /* nomes e "!" somem, mas o arrasto para 
 .conj-barra i { display: block; height: 100%; background: #2fb36d; border-radius: 99px; }
 .item-conj { display: block; font-size: var(--fs-mini, .72rem); color: #6a4fb0; }
 .item-tem { display: block; font-size: var(--fs-mini, .72rem); color: #1f8a52; font-weight: 700; }
+
+/* v2.45: volte amanhã e barras de ouro no bônus diário */
+.obj.amanha { background: rgba(255, 159, 28, .12); border-radius: 10px; }
+.bd-dia.com-ouro { box-shadow: 0 0 0 2px #f0c24a; }
+.bd-ouro { display: block; color: #a8780c; font-weight: 700; }

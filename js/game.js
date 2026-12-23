@@ -351,6 +351,7 @@ function renderObjetivos() {
     (feitos.length ? `<li class="obj feito resumo"><span class="obj-icone">✅</span><div><strong>${feitos.length} de ${OBJETIVOS.length} concluídos</strong></div></li>` : '') +
     pendentes.slice(0, 3).map((o, i) => li(o, i === 0 ? 'ativo' : 'bloqueado')).join('') +
     (pendentes.length ? '' : objetivoCarreira()) +
+    (typeof htmlVolteAmanha === 'function' ? htmlVolteAmanha() : '') +
     htmlSemanais();
   const aberto = ui.objetivos.hasAttribute('open');
   ui.objetivos.innerHTML = `<summary>🎯 Objetivos</summary><ul>${itens}</ul>`;
