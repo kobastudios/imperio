@@ -148,7 +148,7 @@ const GA = (() => {
     const j = await r.json();
     return (Array.isArray(j) ? j : []).filter(l => l.document).map(l => {
       const f = l.document.fields || {}, num = x => x ? +(x.integerValue ?? x.doubleValue ?? 0) : 0;
-      return { nivel: num(f.nivel), pontos: num(f.pontos), icone: f.icone ? f.icone.stringValue : '', atualizado: f.atualizado ? Date.parse(f.atualizado.timestampValue) : 0 };
+      return { id: l.document.name.split('/').pop(), apelido: f.apelido ? f.apelido.stringValue : '', dia: num(f.dia), nivel: num(f.nivel), pontos: num(f.pontos), icone: f.icone ? f.icone.stringValue : '', atualizado: f.atualizado ? Date.parse(f.atualizado.timestampValue) : 0 };
     });
   }
   // v2.15: contador próprio do jogo (totais por dia, sem identificar ninguém): { 'AAAAMMDD': { abriu, novo, ... } }

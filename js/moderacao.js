@@ -62,7 +62,7 @@ async function enviarDenuncia(uid, apelido, motivo) {
       motivo: { stringValue: motivo } } },
     updateTransforms: agoraServidor(['criado']),
   }]);
-  if (typeof evento === 'function') evento('jogador_denunciado', { motivo });
+  if (typeof evento === 'function') evento(`denuncia_${motivo}`, {});
 }
 // janela de denúncia: escolhe o motivo e, de quebra, bloqueia
 function abrirDenuncia(uid, apelido, depois) {

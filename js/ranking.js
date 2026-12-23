@@ -270,7 +270,7 @@ function abrirRanking(voltar) {
   acao('rk-salvar', async () => {
     const a = $('rk-apelido').value.trim().replace(/\s+/g, ' ');
     if (!APELIDO_OK.test(a)) { rkErro = 'O apelido precisa ter de 3 a 20 letras ou números.'; return; }
-    if (typeof temPalavrao === 'function' && temPalavrao(a)) { rkErro = 'Esse apelido tem uma palavra que não é permitida. Escolha outro.'; return; }
+    if (typeof temPalavrao === 'function' && temPalavrao(a)) { if (typeof evento === 'function') evento('apelido_recusado', {}); rkErro = 'Esse apelido tem uma palavra que não é permitida. Escolha outro.'; return; }
     rk.apelido = a; salvarRk();
     try { await enviarPontuacao(); } catch (e) { delete rk.apelido; salvarRk(); throw e; }
     await carregarRanking();

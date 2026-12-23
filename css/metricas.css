@@ -192,3 +192,7 @@ body.corpo-tv { background: #1d1424; color: #fff5e1; overflow: hidden; cursor: n
 /* v2.17: tabela de números (primeiros minutos): colunas de número alinhadas à direita */
 .mt-num-tab th:not(:first-child), .mt-num-tab td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .mt-num-tab td small { color: var(--tinta-2); }
+/* v2.46: cartões de segurança com algo para olhar (sem o selo de "versão nova com erro") */
+.mt-cartao.mt-atencao { border-color: #f0a24a; box-shadow: 0 0 0 3px rgba(240, 162, 74, .18); }
+.mt-cartao.mt-atencao h2::after { content: " · para olhar"; color: #b86a12; font-size: .78rem; font-weight: 600; }
+.mt-suspeitos li span:first-child { white-space: normal; font-family: inherit; }

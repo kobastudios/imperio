@@ -86,6 +86,31 @@ Como o jogo fica em `/imperio/`, esse arquivo precisa ir num **repositório sepa
 👉 Quando chegar aqui, **me mande o `assetlinks.json` e o SHA-256 do Google** que eu crio o
 repositório e publico o arquivo para você (são só chaves públicas, sem risco).
 
+## Passo 5: segurança (fazer junto, no dia 26)
+
+Combinado em 23/12, depois da revisão de segurança da v2.46. As regras novas do Firestore já estão no ar.
+
+- [ ] **Verificação em duas etapas na conta Google do jogo** (a mesma do Firebase e da Play):
+      myaccount.google.com → **Segurança** → **Verificação em duas etapas** → ativar.
+      A Play Console também exige isso para publicar.
+- [ ] **Restringir a chave do Firebase** (impede outro site de usar o nosso banco de dados):
+  1. console.cloud.google.com, com o projeto do jogo selecionado → **APIs e serviços → Credenciais**.
+  2. Abra a chave **"Browser key (auto created by Firebase)"**.
+  3. **Restrições de aplicativo → Sites** e adicione:
+     `https://kobastudios.github.io/*` e `http://localhost:8080/*` (o segundo é para os testes locais).
+     O app da Play abre o próprio site, então não precisa de restrição de Android.
+  4. **Restrições de API → Restringir chave** e marque: **Identity Toolkit API**, **Token Service API** e **Cloud Firestore API**.
+  5. **Salvar**, esperar uns 5 minutos e testar no celular: entrar com Google, abrir o ranking e visitar um escritório.
+     Se algo falhar, volte a chave para "Nenhuma" e me mande o print.
+- [ ] **Teste da denúncia** (se ainda não tiver feito): ranking → 👀 num jogador → 🚩 → Enviar.
+      Deve aparecer em **Firestore Database → Dados → denuncias** (depois pode apagar).
+- [ ] **Na classificação etária** (Passo 3), responder que os jogadores **interagem entre si** (apelidos, visitas, invasões)
+      e que o jogo tem **denúncia e bloqueio** de jogadores e **filtro de palavrões**.
+- [ ] **Rotina da semana do lançamento:** olhar a coleção **denuncias** a cada 1 ou 2 dias.
+      Para tirar alguém do ranking, apague o documento dele em **ranking**, **pvp**, **escritorios** e **liga** (o nome do documento é o mesmo nas quatro).
+
+Fica para depois do lançamento: **Firebase App Check** (confirma que os pedidos vêm do nosso jogo).
+
 ## Atualizações futuras
 
 | O que mudou | O que fazer |

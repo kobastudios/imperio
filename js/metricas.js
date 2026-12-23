@@ -157,7 +157,7 @@ function exemplo(P) {
     exemplo: true, faltando: [], plat: plataforma, agora: 3, total: 1287, mau: 412,
     hoje: { v: 31, ant: 25 }, novosHoje: { v: 9, ant: 7 }, ativos: { v: 84 * P / 7, ant: 64 * P / 7 }, novos: { v: 41 * P / 7, ant: 45 * P / 7 }, tempo: { v: 842, ant: 760 }, sessoes: { v: 230 * P / 7, ant: 180 * P / 7 },
     dias, calor, coorte,
-    eventos: { bonus_dia_1: { n: 120, u: 70 }, bonus_dia_2: { n: 70, u: 44 }, bonus_dia_3: { n: 46, u: 31 }, bonus_dia_4: { n: 30, u: 22 }, bonus_dia_5: { n: 21, u: 16 }, bonus_dia_6: { n: 15, u: 12 }, bonus_dia_7: { n: 11, u: 9 },
+    eventos: { denuncia_apelido: { n: 4, u: 4 }, denuncia_trapaca: { n: 2, u: 2 }, denuncia_escritorio: { n: 1, u: 1 }, jogador_bloqueado: { n: 5, u: 5 }, apelido_recusado: { n: 3, u: 3 }, bonus_dia_1: { n: 120, u: 70 }, bonus_dia_2: { n: 70, u: 44 }, bonus_dia_3: { n: 46, u: 31 }, bonus_dia_4: { n: 30, u: 22 }, bonus_dia_5: { n: 21, u: 16 }, bonus_dia_6: { n: 15, u: 12 }, bonus_dia_7: { n: 11, u: 9 },
       login: { n: 40, u: 31 }, convite_login: { n: 77, u: 70 }, nuvem_escolha: { n: 6, u: 5 }, first_visit: { n: 142, u: 142 }, avaliacao_5: { n: 9, u: 9 }, avaliacao_4: { n: 6, u: 6 }, avaliacao_3: { n: 2, u: 2 }, avaliacao_2: { n: 1, u: 1 }, avaliacao_1: { n: 0, u: 0 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 }, trocar_ramo: { n: 6, u: 5 } },
     niveis: [['2', 96], ['3', 88], ['4', 74], ['5', 61], ['6', 52], ['7', 44], ['8', 37], ['9', 32], ['10', 28], ['11', 21], ['12', 15], ['15', 6]],
     ramos: [['cafeteria', 38], ['ecommerce', 27], ['marmitas', 22], ['software', 18], ['academia', 13], ['petshop', 9]],
@@ -178,7 +178,8 @@ function exemplo(P) {
     entrada: Object.fromEntries(Array.from({ length: P }, (_, i) => { const b = 8 + Math.round(Math.random() * 10), m = i < 3 ? 1.25 : 1; return [diaGA(i), { first_visit: b, tutorial_begin: Math.round(b * .85), escolher_ramo: Math.round(b * .5 * m), inaugurar: Math.round(b * .27 * m * (i ? 1 : .7)) }]; })),
     natal: Array.from({ length: 23 }, (_, i) => Math.round(820 / (1 + i * .35))),
     cont: Object.fromEntries(Array.from({ length: P }, (_, i) => { const a = 70 + Math.round(Math.random() * 30); return [diaGA(i), { abriu: a, novo: Math.round(a * .35), termos: Math.round(a * .3), bloqueado: Math.round(a * .18), play: Math.round(a * .55), web: Math.round(a * .32), app: Math.round(a * .13) }]; })),
-    fb: { ranking: 27, temp: 19, pvp: 11, escritorios: 24, top: Array.from({ length: 27 }, (_, i) => ({ nivel: 10 + (i % 14), pontos: 2e5 * (1 + (i % 14)) * (1 + Math.random()), atualizado: Date.now() - i * 864e5 / 3 })) },
+    fb: { ranking: 27, temp: 19, pvp: 11, escritorios: 24, top: [...Array.from({ length: 27 }, (_, i) => ({ id: 'ex' + i, apelido: 'Jogador ' + (i + 1), dia: 400 + i * 30, nivel: 10 + (i % 14), pontos: 2e5 * (1 + (i % 14)) * (1 + Math.random()), atualizado: Date.now() - i * 864e5 / 3 })),
+      { id: 'exA', apelido: 'Turbo999', dia: 90, nivel: 35, pontos: 4e9, atualizado: Date.now() }, { id: 'exB', apelido: 'Milionario', dia: 800, nivel: 12, pontos: 9e11, atualizado: Date.now() }] },
   };
 }
 
@@ -314,6 +315,7 @@ function desenharPainel() {
   $m('mt-erros').innerHTML = !D.erros ? semCampo('description') : D.erros.length
     ? `<ul class="mt-erros">${D.erros.slice(0, 6).map(([t, n]) => `<li><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
   desenharFirebase(D);
+  desenharSeguranca(D);
   desenharContagem(D, P);
   desenharEntrada(D, P); desenharBonus(D); desenharHabito(D); desenharContas(D); desenharEvento(D);
   $m('mt-agora').textContent = fmtN(D.agora);
@@ -439,6 +441,37 @@ function desenharFirebase(D) {
   $m('mt-pvp').innerHTML = `<div class="mt-duo"><div><small>Nas invasões</small><p class="mt-num">${fmtN(fb.pvp)}</p></div><div><small>Escritórios abertos a visita</small><p class="mt-num">${fmtN(fb.escritorios)}</p></div></div>
     <p class="mt-letra" style="margin-bottom:.3rem">No período: <b>${fmtN(ev(D, 'invasao').n)}</b> invasões · <b>${fmtN(ev(D, 'visita').n)}</b> visitas · <b>${fmtN(ev(D, 'forca').n)}</b> forças</p>`
     + (tot ? `<div class="mt-par"><div style="flex:${ok}"></div><div style="flex:${pego}"></div></div><div class="mt-par-rotulos"><span>✅ ${pct(ok, tot)}% deram certo</span><span>🚔 ${pct(pego, tot)}% pegos</span></div>` : !D.inv ? semCampo('resultado') : '');
+}
+
+// v2.46: segurança — denúncias e bloqueios (eventos do Analytics) e contas com números impossíveis no ranking público
+const MOTIVOS_PAINEL = { apelido: 'Apelido ofensivo', empresa: 'Empresa ofensiva', escritorio: 'Escritório impróprio', trapaca: 'Trapaça', assedio: 'Assédio' };
+// patrimônio que o nível pede (mesma escada do jogo: ~27% por nível até o 50, 18% depois)
+const pedidoNivel = n => n < 2 ? 0 : n <= 50 ? 10000 * Math.pow(1e5, (n - 2) / 48) : 1e9 * Math.pow(1.18, n - 50);
+// o nível 13 pede 6 meses de operação e o 21 pede 1 ano (o jogo começa no dia 1 e inaugura perto do dia 18)
+function motivoSuspeita(l) {
+  if (l.nivel >= 21 && l.dia && l.dia < 365) return `dia ${l.dia} de jogo (o nível 21 pede 1 ano)`;
+  if (l.nivel >= 13 && l.dia && l.dia < 180) return `dia ${l.dia} de jogo (o nível 13 pede 6 meses)`;
+  const x = l.pontos / Math.max(5e6, pedidoNivel(l.nivel));
+  if (x > 300) return `patrimônio ${fmtN(Math.round(x))}× o que o nível pede`;
+  if (l.apelido && typeof temPalavrao === 'function' && temPalavrao(l.apelido)) return 'apelido ofensivo (anterior ao filtro)';
+  return '';
+}
+function desenharSeguranca(D) {
+  const elD = $m('mt-denuncias'), elS = $m('mt-suspeitos'); if (!elD || !elS) return;
+  const proj = FIREBASE.projectId, consoleDoc = c => `https://console.firebase.google.com/project/${proj}/firestore/databases/-default-/data/~2F${c}`;
+  const motivos = Object.keys(MOTIVOS_PAINEL).map(k => [k, ev(D, `denuncia_${k}`).n]).filter(m => m[1]);
+  const den = motivos.reduce((s, m) => s + m[1], 0), bloq = ev(D, 'jogador_bloqueado').n, rec = ev(D, 'apelido_recusado').n;
+  elD.innerHTML = `<div class="mt-duo"><div><small>Denúncias</small><p class="mt-num">${fmtN(den)}</p></div><div><small>Bloqueios</small><p class="mt-num">${fmtN(bloq)}</p></div><div><small>Apelidos recusados</small><p class="mt-num">${fmtN(rec)}</p></div></div>`
+    + (motivos.length ? barras(motivos.sort((a, b) => b[1] - a[1]), { cor: '#e8572f', rotulo: k => MOTIVOS_PAINEL[k] || esc(k) }) : vazio('Nenhuma denúncia no período.'))
+    + `<p class="mt-letra">Quem foi denunciado e por quem fica só no Firebase: <a href="${consoleDoc('denuncias')}" target="_blank" rel="noopener">abrir as denúncias</a>. Contagem a partir da v2.46; quem desligou as estatísticas não entra.</p>`;
+  elD.closest('.mt-cartao').classList.toggle('mt-atencao', den > 0);
+  const fb = D.fb;
+  if (!fb) { elS.innerHTML = vazio('Não deu para ler o ranking agora.'); return; }
+  const sus = fb.top.map(l => ({ ...l, motivo: motivoSuspeita(l) })).filter(l => l.motivo);
+  elS.innerHTML = `<div class="mt-duo"><div><small>Suspeitas</small><p class="mt-num">${fmtN(sus.length)}</p></div><div><small>Contas verificadas</small><p class="mt-num">${fmtN(fb.top.length)}</p></div></div>`
+    + (sus.length ? `<ul class="mt-erros mt-suspeitos">${sus.slice(0, 8).map(l => `<li><span title="${esc(l.id || '')}">${esc(l.apelido || '?')} · nível ${l.nivel} · ${esc(l.motivo)}</span><span class="mt-selo">${l.id ? `<a href="${consoleDoc('ranking~2F' + encodeURIComponent(l.id))}" target="_blank" rel="noopener">ver</a>` : ''}</span></li>`).join('')}</ul>` : vazio('Nenhuma conta com números impossíveis. 👍'))
+    + `<p class="mt-letra">Confere nível × dias de jogo e patrimônio × nível. Para tirar alguém, apague o documento dele em ranking, pvp, escritorios e liga (o nome é o mesmo nos quatro).</p>`;
+  elS.closest('.mt-cartao').classList.toggle('mt-atencao', sus.length > 0);
 }
 
 // v2.15: contador próprio do jogo (Firebase), comparado com o Google Analytics nos mesmos dias
