@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '2.43';
+const VERSAO_APP = '2.44';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -49,7 +49,7 @@ const NO_APP_PLAY = (() => {
 const BETA = { ativo: !NO_APP_PLAY, convidarNos: [5, 12, 22] };
 
 const CFG_KEY = 'dzi_config';
-const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, qualidade: 'alta', mudo: false, vibracao: true };
+const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, ambiente: 0.5, qualidade: 'alta', mudo: false, vibracao: true };
 const cfg = (() => {
   try { return { ...CFG_PADRAO, ...(JSON.parse(localStorage.getItem(CFG_KEY)) || {}) }; } catch (e) { return { ...CFG_PADRAO }; }
 })();
@@ -70,6 +70,10 @@ function abrirConfiguracoes(voltar) {
       <div class="cfg-linha">
         <label for="cfg-musica">🎵 Música</label>
         <input type="range" id="cfg-musica" min="0" max="100" value="${pct(cfg.musica)}"><output id="out-musica">${pct(cfg.musica)}%</output>
+      </div>
+      <div class="cfg-linha">
+        <label for="cfg-ambiente">🏙️ Som ambiente</label>
+        <input type="range" id="cfg-ambiente" min="0" max="100" value="${pct(cfg.ambiente)}"><output id="out-ambiente">${pct(cfg.ambiente)}%</output>
       </div>
       <div class="cfg-linha">
         <label>🖥️ Qualidade gráfica</label>
@@ -107,7 +111,7 @@ function abrirConfiguracoes(voltar) {
     };
     el.onchange = () => { if (campo === 'efeitos' && typeof som === 'function') som('clique'); };
   };
-  ligar('cfg-efeitos', 'efeitos'); ligar('cfg-musica', 'musica');
+  ligar('cfg-efeitos', 'efeitos'); ligar('cfg-musica', 'musica'); ligar('cfg-ambiente', 'ambiente');
   ui.overlay.querySelectorAll('[data-q]').forEach(b => b.onclick = () => {
     cfg.qualidade = b.dataset.q; cfg.qualidadeManual = true; salvarCfg();
     ui.overlay.querySelectorAll('[data-q]').forEach(x => x.classList.toggle('ativo', x === b));

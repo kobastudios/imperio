@@ -140,11 +140,15 @@ function render() {
   ui.barra.classList.toggle('oculto', !jogando);
   if (barraOculta && jogando) medirBarra();   // v2.33: a barra acabou de aparecer
   if (typeof ctlCamera !== 'undefined' && ctlCamera) ctlCamera.classList.toggle('oculto', !jogando);
-  if (jogando) { verificarConquistas(); renderHud(); renderObjetivos(); renderBarra(); }
+  if (jogando) { verificarConquistas(); if (typeof verificarConjuntos === 'function') verificarConjuntos(); renderHud(); renderObjetivos(); renderBarra(); }
   renderRelogio();
   if (typeof atualizarLiveRapida === 'function') atualizarLiveRapida(jogando);   // v2.32
   const visEq = jogando ? visuaisEquipe() : [];
   if (typeof sincronizarRotinas === 'function') sincronizarRotinas(visEq);   // almoço, café e papo seguem o posto de cada um
+  if (typeof Som !== 'undefined' && Som.ambiente) Som.ambiente(jogando && estado.segmento && !visitaAtual ? {   // v2.44: som de fundo do lugar
+    tipo: estado.segmento, aberto: !!estado.negocio.aberto, noite: estado.negocio.aberto ? (estado.negocio.progressoDia || 0) : 0,
+    gente: (typeof equipe === 'function' ? equipe().length : 0) + (estado.negocio.aberto ? 3 : 0) + 1,
+  } : null);
   Iso.set({
     tamanho: pontoAtual().tamanho,
     terreno: { dims: dimsTerreno(), lotes: lotes().map(o => [o.x, o.y]) },   // v1.37
@@ -926,6 +930,7 @@ function abrirMenu() {
       <div class="acoes coluna" id="menu-acoes">
         <button class="btn btn-primario" id="m-voltar">Voltar ao jogo</button>
         <button class="btn" id="m-ranking">🏆 Ranking${rankingLiberado() ? "" : ` <small>🔒 nível ${RANKING_NIVEL}</small>`}</button>
+        <button class="btn" id="m-foto">📷 Modo foto</button>
         <button class="btn" id="m-personagem">✏️ Editar personagem</button>
         <button class="btn" id="m-som">${cfg.mudo ? '🔊 Ligar o som' : '🔇 Desligar o som'}</button>
         <button class="btn" id="m-config">⚙️ Configurações</button>
@@ -938,6 +943,7 @@ function abrirMenu() {
   $('m-voltar').onclick = fecharOverlay;
   $('m-ranking').onclick = () => abrirRanking(abrirMenu);
   $('m-config').onclick = () => abrirConfiguracoes();
+  $('m-foto').onclick = () => { if (typeof abrirModoFoto === 'function') abrirModoFoto(); };
   $('m-som').onclick = () => {   // v2.09: testadores não achavam como tirar a música (ficava só em Configurações)
     cfg.mudo = !cfg.mudo; salvarCfg(); aplicarVolumes();
     $('m-som').textContent = cfg.mudo ? '🔊 Ligar o som' : '🔇 Desligar o som';

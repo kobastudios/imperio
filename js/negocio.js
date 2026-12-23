@@ -96,7 +96,7 @@ function capacidade() {
 function ambiente() {
   const o = op();
   const v = estado.moveis.reduce((s, m) => s + (o.servico[m.tipo] ? 0 : (DECORACAO[m.tipo] || 0)), 0);
-  return Math.min(0.3, v) + (temaAtivo() ? 0.05 : 0);   // decoração temática soma por cima
+  return Math.min(0.3, v) + (temaAtivo() ? 0.05 : 0) + (typeof bonusConjuntos === 'function' ? bonusConjuntos() : 0);   // decoração temática e conjuntos completos (v2.44) somam por cima
 }
 // equipe bem cuidada rende mais: até +12% pelo bem-estar da sala e +3% com decoração temática
 const multAmbienteEquipe = () => 1 + bemEstar().total / 100 * 0.12 + (temaAtivo() ? 0.03 : 0);
@@ -115,14 +115,15 @@ function tickNegocio(dt) {
   verificarNivel(dt);
   if (typeof betaTick === 'function') betaTick(dt);
   const n = estado.negocio;
-  const pausado = !emJogo() || !n.aberto || n.velocidade === 0 || ocupado();
+  const pausado = !emJogo() || !n.aberto || n.velocidade === 0 || ocupado() || (typeof modoFoto !== 'undefined' && modoFoto);   // v2.44: o tempo para no modo foto
   if (typeof tickTurbo === "function") tickTurbo(dt, pausado);   // v1.76: turbo 2x e aviso de energia
   const mult = pausado ? 0 : VELOCIDADES[n.velocidade];
   atualizarAndantes(dt * mult);
   if (typeof atualizarRotinas === "function") atualizarRotinas(dt * mult);
   atualizarBolhas(dt);
-  if (Iso.hora) Iso.hora(emJogo() && n.aberto ? n.progressoDia : 0.35);
-  if (typeof atualizarCeu === "function") atualizarCeu(emJogo() && n.aberto ? n.progressoDia : 0.35);   // v1.80: céu segue a hora
+  const horaVista = typeof fotoHora === 'number' ? fotoHora : emJogo() && n.aberto ? n.progressoDia : 0.35;   // v2.44: o modo foto escolhe a hora
+  if (Iso.hora) Iso.hora(horaVista);
+  if (typeof atualizarCeu === "function") atualizarCeu(horaVista);   // v1.80: céu segue a hora
   if (pausado) return;
 
   if (!diaAtual) iniciarDia();
@@ -214,6 +215,14 @@ function chegadaCliente() {
   bolhaEmMovel(`${tipo === 'comum' ? '' : TIPOS_CLIENTE[tipo].icone + ' '}${o.venda} +${fmt(total)}`);
 }
 
+// v2.44: números para o painel de vendas da TV de apresentação
+function dadosPainel() {
+  if (!emJogo() || !estado.segmento) return null;
+  const n = estado.negocio, d = diaAtual, hoje = d && !d.fechado && n.aberto;
+  const meses = n.historico.slice(-5).map(h => h.receita).concat([(n.mes.receita || 0) + (hoje ? d.receita : 0)]);
+  return { aberto: !!hoje, hoje: hoje ? Math.round(d.receita) : 0, clientes: hoje ? d.atendidos : 0, rep: Math.round(estado.reputacao), meses: meses.map(v => Math.round(v || 0)) };
+}
+
 function encerrarDia() {
   liveNoFimDoDia();
   const n = estado.negocio, o = op(), d = diaAtual;
@@ -254,6 +263,8 @@ function encerrarDia() {
       estado.naoLidas++;
     }
   }
+  // v2.44: dia bom (bastante gente e quase ninguém foi embora): a equipe comemora na sala
+  if (!d.fechado && d.atendidos >= 3 && d.perdidos <= d.atendidos * 0.1 && typeof Iso3D !== 'undefined' && Iso3D.festejar) try { Iso3D.festejar(0); } catch (e) {}
   atualizarEquipeDia(d);
   gestaoDia(d);
   confortoDia(d);

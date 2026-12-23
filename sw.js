@@ -5,7 +5,7 @@
 //  Tudo é servido pelo próprio site: nenhum arquivo de terceiros.
 // =============================================================
 
-const VERSAO = 'dzi-v2.43';
+const VERSAO = 'dzi-v2.44';
 const ARQUIVOS = [
   './', 'index.html', 'politica-privacidade.html', 'termos.html', 'manifest.webmanifest', 'css/style.css', 'css/tema-imperio.css', 'fonts/lilita-one.woff2', 'fonts/nunito.woff2', 'js/icones.js', 'js/ceu.js',
   'fontes/fredoka-latin.woff2', 'fontes/fredoka-latin-ext.woff2', 'js/vendor/three.min.js',
@@ -14,7 +14,7 @@ const ARQUIVOS = [
   'js/personagem.js', 'js/config.js', 'js/analytics.js', 'js/audio.js', 'js/festa.js', 'js/iso.js', 'js/iso3d.js', 'js/reforma.js', 'js/terreno.js',
   'js/negocio.js', 'js/caixa.js', 'js/tracos.js', 'js/painel.js', 'js/equipe.js', 'js/marketing.js', 'js/lives.js', 'js/eventos.js', 'js/impostos.js', 'js/conforto.js', 'js/dificuldade.js', 'js/monetizacao.js', 'js/expansao.js', 'js/imperio.js', 'js/franquias.js', 'js/rivais.js', 'js/metas.js', 'js/trofeus.js', 'js/sazonal.js',
   'js/semanais.js', 'js/entregas.js', 'js/loja.js', 'js/gestao.js', 'js/bemestar.js', 'js/rotina.js', 'js/grupo.js', 'js/empresas.js', 'js/porte.js', 'js/bolsa.js', 'js/beta.js', 'js/game.js', 'js/backup.js', 'js/ausencia.js', 'js/ranking.js', 'js/nuvem.js', 'js/invasao.js', 'js/visita.js', 'js/social.js', 'js/dev.js', 'js/vitrine.js', 'js/bonus.js', 'js/guia.js', 'js/carregando.js', 'js/tutorial.js', 'js/sobre.js', 'js/pwa.js',
-  'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone-maskable-512.png', 'icones/apple-touch-icon.png',
+  'js/foto.js', 'icones/icone-192.png', 'icones/icone-512.png', 'icones/icone-maskable-512.png', 'icones/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', e => {

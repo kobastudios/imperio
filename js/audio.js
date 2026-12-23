@@ -21,6 +21,7 @@ const Som = (() => {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     volumes();
     iniciarMusica();
+    iniciarAmbiente();
     return true;
   }
 
@@ -30,6 +31,7 @@ const Som = (() => {
     const k = cfg.mudo ? 0 : 1;   // v2.09: "sem som" no menu silencia tudo de uma vez
     busEfeitos.gain.setTargetAtTime(cfg.efeitos * 0.9 * k, agora, 0.05);
     busMusica.gain.setTargetAtTime(cfg.musica * 0.55 * k, agora, 0.3);
+    if (busAmb) busAmb.gain.setTargetAtTime((cfg.ambiente ?? 0.5) * 0.7 * k, agora, 0.3);
   }
 
   // ---------- blocos ----------
@@ -139,6 +141,72 @@ const Som = (() => {
     return lista[Math.floor(Math.random() * lista.length)];
   }
 
+  // ---------- som de fundo do lugar (v2.44) ----------
+  // cama de "ar" da sala, murmúrio de gente, teclado no escritório, xícaras e espresso no café,
+  // chapa na cozinha, carros passando na rua e grilos à noite. Tudo bem baixo, com volume próprio.
+  let busAmb = null, camaG = null, murG = null, murF = null, timerAmb = null;
+  let amb = { tipo: null, gente: 0, aberto: false, noite: 0 };
+  function laco(seg, cor) {   // ruído em loop sem estalo na emenda
+    const n = Math.floor(ac.sampleRate * seg), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    let u = 0;
+    for (let i = 0; i < n; i++) { const w = Math.random() * 2 - 1; u = cor ? (u + 0.02 * w) / 1.02 : w; d[i] = cor ? u * 3.5 : w; }
+    const delta = d[n - 1] - d[0]; for (let i = 0; i < n; i++) d[i] -= delta * i / n;
+    const s = ac.createBufferSource(); s.buffer = b; s.loop = true; return s;
+  }
+  function iniciarAmbiente() {
+    if (busAmb) return;
+    busAmb = ac.createGain(); busAmb.connect(mestre);
+    const cama = laco(3, true), fc = ac.createBiquadFilter(); fc.type = 'lowpass'; fc.frequency.value = 420;
+    camaG = ac.createGain(); camaG.gain.value = 0; cama.connect(fc); fc.connect(camaG); camaG.connect(busAmb); cama.start();
+    const mur = laco(4, false); murF = ac.createBiquadFilter(); murF.type = 'bandpass'; murF.frequency.value = 520; murF.Q.value = 1.4;
+    const murF2 = ac.createBiquadFilter(); murF2.type = 'lowpass'; murF2.frequency.value = 1100;
+    murG = ac.createGain(); murG.gain.value = 0; mur.connect(murF); murF.connect(murF2); murF2.connect(murG); murG.connect(busAmb); mur.start();
+    volumes();
+    clearInterval(timerAmb); timerAmb = setInterval(tickAmbiente, 200);
+  }
+  const ESCRITORIO = ['marketing', 'ecommerce', 'software'];
+  const chance = p => Math.random() < p;
+  function carro(t, noite) {   // passa da esquerda para a direita (ou ao contrário), com o "vuuum" subindo e descendo
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(), dur = 2.6 + Math.random() * 1.4;
+    s.buffer = ruido; s.loop = true; f.type = 'bandpass'; f.Q.value = 0.9;
+    f.frequency.setValueAtTime(180, t); f.frequency.linearRampToValueAtTime(520, t + dur * 0.5); f.frequency.linearRampToValueAtTime(220, t + dur);
+    const v = (noite ? 0.05 : 0.08) * (0.6 + Math.random() * 0.6);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + dur * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let saida = g;
+    if (ac.createStereoPanner) { const pn = ac.createStereoPanner(), lado = chance(0.5) ? 1 : -1; pn.pan.setValueAtTime(-0.8 * lado, t); pn.pan.linearRampToValueAtTime(0.8 * lado, t + dur); g.connect(pn); saida = pn; }
+    s.connect(f); f.connect(g); saida.connect(busAmb); s.start(t); s.stop(t + dur + 0.05);
+  }
+  function tickAmbiente() {
+    if (!ac || !busAmb) return;
+    const agora = ac.currentTime, ligado = ac.state === 'running' && !cfg.mudo && (cfg.ambiente ?? 0.5) > 0 && amb.tipo;
+    if (!ligado) { camaG.gain.setTargetAtTime(0, agora, 0.4); murG.gain.setTargetAtTime(0, agora, 0.4); return; }
+    const { tipo, gente, aberto, noite } = amb, cafe = tipo === 'cafeteria', cozinha = tipo === 'marmitas';
+    camaG.gain.setTargetAtTime(0.05, agora, 0.8);
+    // murmúrio: mais gente, mais conversa (oscila devagar, como conversa de verdade)
+    const alvo = Math.min(0.11, (aberto ? 0.014 : 0.006) * gente) * (0.55 + Math.random() * 0.9);
+    murG.gain.setTargetAtTime(alvo, agora, 0.6);
+    murF.frequency.setTargetAtTime(460 + Math.random() * 180, agora, 0.5);
+    const t0 = agora + 0.02;
+    // teclado: rajadas curtas de teclas
+    if (ESCRITORIO.includes(tipo) && gente > 0 && chance(Math.min(0.35, 0.05 * gente))) {
+      const n = 4 + Math.floor(Math.random() * 10), ritmo = 0.07 + Math.random() * 0.05;
+      for (let i = 0; i < n; i++) chiado(t0 + i * ritmo + Math.random() * 0.03, 0.018, { vol: 0.05 + Math.random() * 0.04, freq: 2600 + Math.random() * 1800, q: 2.2, destino: busAmb });
+      if (chance(0.3)) chiado(t0 + n * ritmo + 0.12, 0.03, { vol: 0.07, freq: 1300, q: 1.5, destino: busAmb });   // espaço/enter
+    }
+    if (ESCRITORIO.includes(tipo) && gente > 0 && chance(0.03)) tom(1800, t0, 0.02, { tipo: 'square', vol: 0.02, filtro: 3000, destino: busAmb });   // clique de mouse
+    // café: xícara no pires e a máquina de espresso de vez em quando
+    if (cafe && aberto && chance(0.07)) { const f = 2400 + Math.random() * 900; tom(f, t0, 0.35, { vol: 0.035, destino: busAmb }); tom(f * 1.52, t0 + 0.005, 0.22, { vol: 0.02, destino: busAmb }); }
+    if (cafe && aberto && chance(0.012)) chiado(t0, 2.2 + Math.random(), { vol: 0.035, freq: 3200, q: 0.8, destino: busAmb });
+    if (cafe && aberto && chance(0.02)) chiado(t0, 0.5, { vol: 0.03, freq: 700, q: 1.2, destino: busAmb });   // moedor
+    // cozinha: chapa chiando e talher na panela
+    if (cozinha && aberto && chance(0.025)) chiado(t0, 2.5 + Math.random() * 1.5, { vol: 0.04, freq: 5200, q: 0.6, tipo: 'highpass', destino: busAmb });
+    if (cozinha && aberto && chance(0.05)) tom(1400 + Math.random() * 700, t0, 0.18, { tipo: 'triangle', vol: 0.025, destino: busAmb });
+    // rua: carros passando; à noite menos carros e alguns grilos
+    if (chance(noite > 0.5 ? 0.012 : 0.025)) carro(t0, noite > 0.5);
+    if (noite > 0.6 && chance(0.05)) for (let i = 0; i < 3; i++) tom(4300 + Math.random() * 300, t0 + i * 0.06, 0.035, { vol: 0.012, destino: busAmb });
+  }
+  function ambiente(o) { amb = o || { tipo: null }; }
+
   // o navegador só libera som depois de um toque/clique
   ['pointerdown', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, iniciar, { passive: true }));
   document.addEventListener('visibilitychange', () => {
@@ -149,7 +217,7 @@ const Som = (() => {
   // o anúncio tem som próprio: o jogo fica mudo enquanto ele passa
   function pausar(sim) { if (ac) sim ? ac.suspend() : ac.resume(); }
 
-  return { tocar, volumes, iniciar, pausar };
+  return { tocar, volumes, iniciar, pausar, ambiente };
 })();
 
 // vibração leve nos momentos importantes (Android; o iPhone não deixa sites vibrarem)

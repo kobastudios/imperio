@@ -336,3 +336,41 @@ const MOVEIS = [
   { id: 'miniaturaJato', nome: 'Miniatura do jato', icone: '✈️', preco: 780, w: 2, d: 1, segs: [], nivel: 45 },
   { id: 'coroa', nome: 'Coroa do império', icone: '👑', preco: 800, w: 1, d: 1, segs: [], nivel: 50 },
 ];
+
+// v2.44: conjuntos de decoração — montar as cinco peças de um estilo dá um bônus de ambiente (até dois conjuntos contam)
+const BONUS_CONJUNTO = 0.03, MAX_CONJUNTOS = 2;
+const CONJUNTOS = [
+  { id: 'aconchegante', nome: 'Aconchegante', icone: '🛋️', desc: 'Canto de leitura quentinho', itens: ['poltrona', 'tapeteRedondo', 'arco', 'mesaCentro', 'vitrola'] },
+  { id: 'moderno', nome: 'Moderno', icone: '🖼️', desc: 'Arte e linhas limpas', itens: ['escultura', 'espelhoChao', 'cavalete', 'luminariaGlobos', 'cactos'] },
+  { id: 'executivo', nome: 'Executivo', icone: '💼', desc: 'Couro, mármore e coleção', itens: ['chesterfield', 'mesaMarmore', 'globo', 'cristaleira', 'relogio'] },
+  { id: 'jardim', nome: 'Jardim interno', icone: '🌿', desc: 'Muito verde dentro da sala', itens: ['jardim', 'oliveira', 'orquidea', 'vasosCeramica', 'monstera'] },
+  { id: 'zen', nome: 'Zen', icone: '🎍', desc: 'Calma, água e pedra', itens: ['bonsai', 'lanternaPedra', 'biombo', 'cerejeira', 'fonteZen'] },
+];
+const conjuntoDoMovel = id => CONJUNTOS.find(c => c.itens.includes(id)) || null;
+
+// v2.44: variações de cor (de graça, no menu do móvel já colocado). Cada uma troca as cores originais do desenho
+const CORES_MOVEL = {
+  sofa: [{ nome: 'Vermelho', amostra: '#d9534f' },
+    { nome: 'Azul-petróleo', amostra: '#2f7383', troca: { '#d9534f': '#2f7383', '#c4403c': '#255e6b', '#e26763': '#3f8a9a' } },
+    { nome: 'Verde-oliva', amostra: '#7a8a4a', troca: { '#d9534f': '#7a8a4a', '#c4403c': '#65743b', '#e26763': '#8d9d5a' } },
+    { nome: 'Cinza', amostra: '#8a8f98', troca: { '#d9534f': '#8a8f98', '#c4403c': '#737881', '#e26763': '#9ea3ab' } }],
+  sofaL: [{ nome: 'Azul', amostra: '#5b7fa8' },
+    { nome: 'Terracota', amostra: '#c26a4a', troca: { '#5b7fa8': '#c26a4a', '#7d9cc2': '#d68566' } },
+    { nome: 'Grafite', amostra: '#555b66', troca: { '#5b7fa8': '#555b66', '#7d9cc2': '#6e7480' } },
+    { nome: 'Verde', amostra: '#5f8f6a', troca: { '#5b7fa8': '#5f8f6a', '#7d9cc2': '#7aa784' } }],
+  poltrona: [{ nome: 'Mostarda', amostra: '#d9a13b' },
+    { nome: 'Verde-garrafa', amostra: '#3f7a5a', troca: { '#d9a13b': '#3f7a5a', '#e8b85a': '#559272', '#a87420': '#2f5e45' } },
+    { nome: 'Vinho', amostra: '#8e3045', troca: { '#d9a13b': '#8e3045', '#e8b85a': '#a8475c', '#a87420': '#6e2233' } },
+    { nome: 'Azul', amostra: '#3d64a8', troca: { '#d9a13b': '#3d64a8', '#e8b85a': '#5a7fc0', '#a87420': '#2c4c82', '#3a6fd8': '#f2c14e' } }],
+  puff: [{ nome: 'Verde-acinzentado', amostra: '#5f8f8a' },
+    { nome: 'Mostarda', amostra: '#d4a24a', troca: { '#5f8f8a': '#d4a24a', '#3f6763': '#a67a2c' } },
+    { nome: 'Rosa', amostra: '#d98aa0', troca: { '#5f8f8a': '#d98aa0', '#3f6763': '#b06a80' } },
+    { nome: 'Cinza', amostra: '#8d9099', troca: { '#5f8f8a': '#8d9099', '#3f6763': '#6c6f78' } }],
+  cadeira: [{ nome: 'Azul', amostra: '#33508a' },
+    { nome: 'Vermelha', amostra: '#a83a3a', troca: { '#33508a': '#a83a3a', '#2e6fd8': '#c04444' } },
+    { nome: 'Verde', amostra: '#3f7a5a', troca: { '#33508a': '#3f7a5a', '#2e6fd8': '#4f9a70' } },
+    { nome: 'Preta', amostra: '#2f3136', troca: { '#33508a': '#2f3136', '#2e6fd8': '#3a3d44' } }],
+  tapeteRedondo: [{ nome: 'Terracota', amostra: '#c9744a' },
+    { nome: 'Azul', amostra: '#3d64a8', troca: { '#c9744a': '#3d64a8', '#b0603a': '#2c4c82', '#e0a54a': '#7fa6d8', '#c98a36': '#5f86bc', '#2b7a78': '#e0a54a', '#22625f': '#c98a36' } },
+    { nome: 'Rosa', amostra: '#c86a86', troca: { '#c9744a': '#c86a86', '#b0603a': '#a8526c', '#e0a54a': '#e8b0b8', '#c98a36': '#d0949e', '#2b7a78': '#6a8f6a', '#22625f': '#557555' } }],
+};

@@ -330,6 +330,7 @@ const CATS_MOVEIS = [
   { id: 'copa', icone: '☕', nome: 'Copa e cozinha' },
   { id: 'lazer', icone: '🎮', nome: 'Descanso e lazer' },
   { id: 'decoracao', icone: '🪴', nome: 'Decoração' },
+  { id: 'conjuntos', icone: '🧩', nome: 'Conjuntos' },
   { id: 'paredes', icone: '🧱', nome: 'Paredes e divisórias' },
   { id: 'especiais', icone: '🏆', nome: 'Especiais' },
 ];
@@ -349,7 +350,23 @@ function catMovel(m) {
 // v2.43: itens de um por sala (o kit de live) deixam de ser 'Recomendado' depois que você já tem um
 const UM_POR_SALA = ['kitLive'];
 const recomendado = (m, seg) => m.segs.includes(seg) && !(UM_POR_SALA.includes(m.id) && temMovel(m.id));
-const noFiltro = (m, cat, seg) => cat === 'tudo' || (cat === 'rec' ? recomendado(m, seg) : catMovel(m) === cat);
+const noFiltro = (m, cat, seg) => cat === 'tudo' || (cat === 'rec' ? recomendado(m, seg) : cat === 'conjuntos' ? !!conjuntoDoMovel(m.id) : catMovel(m) === cat);
+// v2.44: conjuntos de decoração
+const pecasConjunto = c => c.itens.filter(id => temMovel(id)).length;
+const conjuntosCompletos = () => CONJUNTOS.filter(c => pecasConjunto(c) === c.itens.length);
+function bonusConjuntos() { return Math.min(MAX_CONJUNTOS, conjuntosCompletos().length) * BONUS_CONJUNTO; }
+function verificarConjuntos() {
+  if (!estado.conjuntos) estado.conjuntos = {};
+  conjuntosCompletos().forEach(c => {
+    if (estado.conjuntos[c.id]) return;
+    estado.conjuntos[c.id] = true;
+    const conta = Object.keys(estado.conjuntos).length <= MAX_CONJUNTOS;
+    toast(`Conjunto ${c.nome} completo!${conta ? ` +${Math.round(BONUS_CONJUNTO * 100)}% ambiente` : ''}`, c.icone);
+    som('conquista');
+    if (typeof Iso3D !== 'undefined' && Iso3D.festejar) try { Iso3D.festejar(1); } catch (e) {}
+    if (typeof evento === 'function') evento('conjunto_completo', { conjunto: c.id });
+  });
+}
 const semAcento = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function filtrarBusca(lista) {
   const termo = semAcento(buscaObra.trim());
@@ -377,8 +394,7 @@ function htmlMoveis() {
   const dicaObra = toqueNaTela
     ? 'Escolha um móvel e toque no chão. Para mover ou vender, toque nele na sala.'
     : 'Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.';
-  return `<p class="obra-dica">${dicaObra}</p>${chips}
-    <div class="catalogo">${ordenados.map(m => {
+  const cartao = m => {
       const bloqueado = m.fundador && !Fundador.ativo();
       const travaNivel = !movelLiberado(m);
       const semCaixa = !bloqueado && !travaNivel && precoMovel(m) > estado.dinheiro;
@@ -388,10 +404,27 @@ function htmlMoveis() {
         ${kitFalta.includes(m.id) ? '<span class="rec rec-abrir">Para abrir</span>' : m.diamante ? `<span class="rec rec-diamante">${travaNivel ? "🔒 " : ""}💎 Exclusivo</span>` : m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}${rotuloTemaEvento(m.evento)}</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
         ${(() => { const tem = typeof Iso.miniatura === "function", u = tem && Iso.miniatura(m.id); return u ? `<img class="item-mini" src="${u}" alt="">` : `<span class="item-icone" ${tem ? `data-mini="${m.id}"` : ""}>${m.icone}</span>`; })()}
         <span class="item-nome">${m.nome}</span>
+        ${(() => { const cj = catObra !== 'conjuntos' && conjuntoDoMovel(m.id); return cj ? `<span class="item-conj" title="Faz parte do conjunto ${cj.nome}">${cj.icone} ${cj.nome} · ${pecasConjunto(cj)}/${cj.itens.length}</span>` : ''; })()}
+        ${temMovel(m.id) && catObra === 'conjuntos' ? '<span class="item-tem">✔ Você tem</span>' : ''}
         ${nv ? `<span class="item-tier tier-${nv.id}" title="Melhora o ambiente da loja: mais clientes e nota melhor">${nv.id === 'luxo' ? '✦ ' : ''}${nv.nome} · +${nv.pct}% ambiente</span>` : ''}
         <span class="item-info">${m.w}×${m.d} · <b>${fmt(precoMovel(m))}</b>${categoriaBem(m.id) ? ` <span class="item-bem" title="Bem-estar da equipe: ${categoriaBem(m.id).nome}">💚</span>` : ''}${seg && precisaOperador(m.id) ? ` <span class="item-bem" title="Só atende com alguém operando: você, um funcionário ou um freelancer">👤${semGente ? ' contrate antes' : ''}</span>` : ''}</span>
       </button>`;
-    }).join('')}</div>`;
+  };
+  return `<p class="obra-dica">${dicaObra}</p>${chips}
+    ${catObra === 'conjuntos' ? htmlConjuntos(cartao) : `<div class="catalogo">${ordenados.map(cartao).join('')}</div>`}`;
+}
+
+// v2.44: aba Conjuntos — cada estilo com o progresso e as cinco peças
+function htmlConjuntos(cartao) {
+  const vale = conjuntosCompletos().length;
+  return `<p class="conj-topo">Monte as cinco peças de um estilo: cada conjunto completo dá <b>+${Math.round(BONUS_CONJUNTO * 100)}% de ambiente</b> (até ${MAX_CONJUNTOS} conjuntos contam${vale ? `, você tem ${Math.min(vale, MAX_CONJUNTOS)}` : ''}).</p>` + CONJUNTOS.map(c => {
+    const n = pecasConjunto(c), ok = n === c.itens.length;
+    return `<section class="conjunto ${ok ? 'completo' : ''}">
+      <h4 class="conj-titulo"><span>${c.icone} ${c.nome}</span><small>${c.desc}</small><span class="conj-prog">${ok ? '✔ Completo' : `${n} de ${c.itens.length}`}</span></h4>
+      <div class="conj-barra"><i style="width:${n / c.itens.length * 100}%"></i></div>
+      <div class="catalogo">${c.itens.map(id => MOVEIS.find(m => m.id === id)).filter(Boolean).map(cartao).join('')}</div>
+    </section>`;
+  }).join('');
 }
 
 // amostras de cor/piso de um reparo
@@ -575,7 +608,7 @@ function colocarMovel(tx, ty) {
   // cadeira no seu lugar ao lado da mesa do tio: já vira de frente para a mesa (e você senta nela)
   const mt = estado.moveis.find(m => m.tipo === 'mesaTio');
   if (def.id === 'cadeira' && mt && lugarVoce(mt.x, mt.y, mt.rot).join() === [tx, ty].join()) colocando.rot = ((mt.rot || 0) + 1) % 4;
-  const novo = { tipo: def.id, x: tx, y: ty, rot: colocando.rot, ...(colocando.original && colocando.original.estilo ? { estilo: colocando.original.estilo } : {}) };
+  const novo = { tipo: def.id, x: tx, y: ty, rot: colocando.rot, ...(colocando.original && colocando.original.estilo ? { estilo: colocando.original.estilo } : {}), ...(colocando.original && colocando.original.cor ? { cor: colocando.original.cor } : {}) };
   if (colocando.original || typeof novaEntrega !== 'function') estado.moveis.push(novo);
   else { const s = novaEntrega(novo); toast(`Pedido feito! ${def.nome} chega em ${fmtEspera(s * 1000)}.`, '📦'); }   // v1.86: chega numa caixa
   // v1.36.1: qualquer peça (parede ou móvel) que isole o atendimento: avisa, porque móvel cercado não rende
@@ -603,10 +636,16 @@ function abrirMenuMovel(i, x, y) {
     <div class="menu-movel-titulo">${iconeMovel(m)} ${nomeMovel(m)}</div>
     <button class="btn-mini" id="mm-mover">↔️ Mover</button>
     ${troca ? `<button class="btn-mini" id="mm-trocar" ${troca.preco > estado.dinheiro ? 'disabled' : ''}>✨ Trocar por ${troca.nome.toLowerCase()} · ${fmt(troca.preco)}</button>` : ''}
-    ${podeVender(def) ? `<button class="btn-mini" id="mm-vender">💰 Vender por ${fmt(valor)}</button>` : ''}`;
+    ${podeVender(def) ? `<button class="btn-mini" id="mm-vender">💰 Vender por ${fmt(valor)}</button>` : ''}
+    ${CORES_MOVEL[m.tipo] ? `<div class="mm-cores" role="group" aria-label="Cor">${CORES_MOVEL[m.tipo].map((c, k) => `<button class="mm-cor ${(m.cor || 0) === k ? 'sel' : ''}" data-cor="${k}" style="--amostra:${c.amostra}" title="${c.nome}" aria-label="Cor ${c.nome}"></button>`).join('')}</div>` : ''}`;
   ui.menuMovel.style.left = Math.min(x, window.innerWidth - 240) + 'px';
   ui.menuMovel.style.top = Math.min(y, window.innerHeight - 160) + 'px';
   ui.menuMovel.classList.remove('oculto');
+  ui.menuMovel.querySelectorAll('[data-cor]').forEach(b => b.onclick = () => {   // v2.44: trocar a cor é de graça
+    const k = +b.dataset.cor; if (k) m.cor = k; else delete m.cor;
+    ui.menuMovel.querySelectorAll('[data-cor]').forEach(x => x.classList.toggle('sel', x === b));
+    som('clique'); salvar(); render();
+  });
   $('mm-mover').onclick = () => {
     const [orig] = estado.moveis.splice(i, 1);
     render();

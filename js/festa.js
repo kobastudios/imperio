@@ -8,6 +8,7 @@ const semMovimento = () => window.matchMedia('(prefers-reduced-motion: reduce)')
 
 function confete(qtd = 120, duracao = 3200) {
   if (semMovimento()) return;
+  if (typeof Iso3D !== 'undefined' && Iso3D.festejar) try { Iso3D.festejar(qtd >= 100 ? 2 : 1); } catch (e) {}   // v2.44: a sala comemora junto
   const cv = document.createElement('canvas');
   cv.className = 'confete';
   const dpr = Math.min(2, window.devicePixelRatio || 1);

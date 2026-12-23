@@ -2409,9 +2409,9 @@ const Iso3D = (() => {
       B(L / 2 - 0.4, 0.55, 0.45, 0.8, 0.12, 0.08, '#2b2d31');                           // soundbar
       B(L / 2 - 0.06, 0.26, 0.45, 0.12, 0.08, 0.45, '#2b2d31', { metal: 0.5 });         // suporte
       B(0.1, 0.24, 0.85, L - 0.2, 0.06, 1.0, '#15171b', { rough: 0.3 });                // TV
-      B(0.14, 0.302, 0.89, L - 0.28, 0.005, 0.92, '#1f4f7a', { emis: 0x1f4f7a, emisI: 0.55, sombra: false });
-      [0.25, 0.38, 0.33, 0.52, 0.66].forEach((h, i) => B(0.35 + i * 0.26, 0.306, 1.0, 0.16, 0.004, h, '#2fb36d', { emis: 0x2fb36d, emisI: 0.8, sombra: false }));
-      B(0.3, 0.306, 1.72, 0.5, 0.004, 0.04, '#ffffff', { emis: 0xffffff, emisI: 0.6, sombra: false });   // título
+      // v2.44: a tela mostra as vendas de verdade (faturamento do dia, clientes, reputação e os últimos meses)
+      const tela = B(0.14, 0.302, 0.89, L - 0.28, 0.005, 0.92, '#1f4f7a', { emis: 0x1f4f7a, emisI: 0.55, sombra: false });
+      telaPainel(tela);
     },
     pia({ B, C, L }) {   // pia da copa com armário, escorredor e detergente
       const inox = { metal: 0.75, rough: 0.22 };
@@ -4862,19 +4862,69 @@ const Iso3D = (() => {
     interno.rotation.y = rot * Math.PI / 2;
     interno.position.set(rot === 2 ? L : rot === 3 ? D : 0, 0, rot === 1 ? L : rot === 2 ? D : 0);
   }
+  const PLANTAS_MURCHAM = new Set(['planta', 'costela', 'monstera', 'bonsai', 'jardim', 'oliveira', 'orquidea', 'cerejeira', 'vasosCeramica', 'gaiola', 'cactos']);
+  // v2.44: painel de vendas ao vivo na TV de apresentação (faturamento do dia, clientes, reputação e meses)
+  let painelTela = null;
+  function desenharPainel() {
+    const d = typeof dadosPainel === 'function' ? dadosPainel() : null, sig = JSON.stringify(d);
+    if (sig === painelTela.sig) return;
+    painelTela.sig = sig;
+    const { c } = painelTela, x = c.getContext('2d'), W = c.width, H = c.height;
+    const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#16345a'); g.addColorStop(1, '#0e2340');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const fonte = (peso, tam) => `${peso} ${tam}px Fredoka, "Segoe UI", sans-serif`;
+    x.fillStyle = '#9fc3e8'; x.font = fonte(700, 15); x.textBaseline = 'top'; x.fillText(d && d.aberto ? 'VENDAS DE HOJE' : 'LOJA FECHADA', 14, 12);
+    if (d && d.aberto) { x.fillStyle = '#2fe08a'; x.beginPath(); x.arc(W - 18, 20, 5, 0, 7); x.fill(); }
+    const dinheiro = v => typeof fmt === 'function' ? fmt(v) : 'US$ ' + Math.round(v).toLocaleString('pt-BR');
+    x.fillStyle = '#ffffff'; x.font = fonte(700, 38); x.fillText(dinheiro(d ? d.hoje : 0), 14, 32);
+    x.fillStyle = '#d6e4f5'; x.font = fonte(600, 16);
+    x.fillText(`${d ? d.clientes : 0} ${d && d.clientes === 1 ? 'cliente' : 'clientes'}`, 14, 78);
+    const est = d ? Math.max(0, Math.min(5, Math.round(d.rep / 20))) : 0;
+    x.fillStyle = '#ffd166'; x.font = fonte(700, 17); x.fillText('★'.repeat(est), 128, 77); x.fillStyle = 'rgba(255,255,255,.25)'; x.fillText('★'.repeat(5 - est), 128 + est * 15.5, 77);
+    // barrinhas dos meses (o último é o mês atual, em laranja)
+    const ms = d && d.meses && d.meses.length ? d.meses : [0], mx = Math.max(1, ...ms), bw = Math.min(30, (W - 28) / ms.length - 6), y0 = H - 12;
+    ms.forEach((v, i) => {
+      const h = Math.max(3, v / mx * 46), bx = 14 + i * (bw + 6);
+      x.fillStyle = i === ms.length - 1 ? '#ff9f1c' : '#2fb36d'; x.fillRect(bx, y0 - h, bw, h);
+    });
+    painelTela.tex.needsUpdate = true;
+  }
+  function telaPainel(tela) {
+    if (!painelTela) {
+      const c = document.createElement('canvas'); c.width = 256; c.height = 160;
+      const tex = compartilhar(new T3.CanvasTexture(c)); tex.encoding = T3.sRGBEncoding; tex.generateMipmaps = false; tex.minFilter = T3.LinearFilter;
+      painelTela = { c, tex, sig: null, ult: 0 }; desenharPainel();
+    }
+    const m = tela.material; m.map = painelTela.tex; m.emissiveMap = painelTela.tex; m.color.set('#ffffff'); m.emissive.set(0xffffff); m.emissiveIntensity = 0.85; m.needsUpdate = true;
+    animar.push(() => { if (t - painelTela.ult < 1) return; painelTela.ult = t; desenharPainel(); });
+    return tela;
+  }
   function construirMovel(tipo, rot, o = {}) {
     const def = defMovel(tipo), g = new T3.Group(), m0 = new T3.Group();
     if (!def || !DESENHOS[tipo]) return g;
     g.add(m0);
     const aplicar = op => { const e = CLARO ? { ...op, estilo: true } : op; return o.fantasma ? { ...e, opac: 0.6, depthWrite: false } : e; };
-    const B = (u, v, z, lu, lv, h, c, op = {}) => caixa(m0, u, v, z, lu, lv, h, c, aplicar(op));
+    // v2.44: variação de cor escolhida pelo jogador (troca as cores originais do desenho)
+    const variante = o.mv && o.mv.cor && typeof CORES_MOVEL === 'object' && CORES_MOVEL[tipo] && CORES_MOVEL[tipo][o.mv.cor];
+    const troca = variante && variante.troca;
+    // v2.44: planta murcha quando a sala está suja (as folhas puxam para o amarelado); a faxina devolve o verde
+    const murcha = PLANTAS_MURCHAM.has(tipo) && !o.fantasma ? Math.max(0, Math.min(1, ((st.sujeira || 0) - 1) / 4)) : 0;
+    const tc = c => {
+      if (troca && typeof c === 'string' && troca[c.toLowerCase()]) return troca[c.toLowerCase()];
+      if (murcha && typeof c === 'string' && c[0] === '#' && c.length === 7) {
+        const n = parseInt(c.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255;
+        if (g > r + 8 && g > b) { const k = murcha * 0.85, mix = (a, z) => Math.round(a + (z - a) * k); return '#' + ((1 << 24) | (mix(r, 0xb8) << 16) | (mix(g, 0x98) << 8) | mix(b, 0x42)).toString(16).slice(1); }
+      }
+      return c;
+    };
+    const B = (u, v, z, lu, lv, h, c, op = {}) => caixa(m0, u, v, z, lu, lv, h, tc(c), aplicar(op));
     const C = (u, v, z, r, h, c, op = {}) => {
-      const m = cilindro(m0, u, v, z, r, h, c, aplicar(op));
+      const m = cilindro(m0, u, v, z, r, h, tc(c), aplicar(op));
       if (op.deitadoU) { m.rotation.z = Math.PI / 2; m.position.y = z; m.scale.set(r, h, r); }
       if (op.deitadoV) { m.rotation.x = Math.PI / 2; m.position.y = z; m.scale.set(r, h, r); }
       return m;
     };
-    const S = (u, v, z, r, c, op = {}) => esfera(m0, u, v, z, r, c, aplicar(op));
+    const S = (u, v, z, r, c, op = {}) => esfera(m0, u, v, z, r, tc(c), aplicar(op));
     try { DESENHOS[tipo]({ B, C, S, L: def.w, D: def.d, mv: o.mv || {} }); }
     catch (e) {   // v1.89: um desenho com erro não derruba a sala inteira; vira um caixote e avisa no console uma vez
       while (m0.children.length) m0.remove(m0.children[0]);
@@ -6110,6 +6160,7 @@ const Iso3D = (() => {
     });
     moveisMontados = new Map();
     montarMoveis(st.moveis.map((mv, i) => [mv, i]));
+    mudancaG = null; montarMudanca();   // o grupo antigo já saiu com a limpeza da sala
     // v1.86: entregas — área marcada no chão; a caminho = móvel transparente; chegou = caixa de papelão
     caixasEntrega = [];
     (st.entregas || []).forEach(en => {
@@ -6214,6 +6265,82 @@ const Iso3D = (() => {
       const s = Math.sin(k * Math.PI) * 0.42; sp.scale.set(s, s, 1); sp.material.rotation = k * 1.2;
     });
   }
+  // v2.44: logo depois da faxina, a sala vazia ganha caixas de mudança arrumadas e um vasinho novo
+  // (somem quando chegam os primeiros móveis ou quando algo é posto em cima delas)
+  const MUDANCA = [[0.6, 0.2, 1.9, 1.0], [7.85, 0.25, 8.65, 0.95]];   // áreas [x0, y0, x1, y1]
+  let mudancaG = null;
+  function montarMudanca() {
+    if (mudancaG) { grupoSala.remove(mudancaG); descartar(mudancaG); mudancaG = null; }
+    if (!rep('tralhas')) return;
+    const reais = st.moveis.filter(mv => { const d = defMovel(mv.tipo); return d && !d.piso && !d.divisoria; });
+    if (reais.length >= 4) return;
+    const tampa = ([x0, y0, x1, y1]) => [...st.moveis, ...(st.entregas || [])].some(mv => {
+      const d = defMovel(mv.tipo); if (!d) return false; const [w, dd] = tamanho(d, mv.rot);
+      return mv.x < x1 && mv.x + w > x0 && mv.y < y1 && mv.y + dd > y0;
+    });
+    const g = new T3.Group(), papelao = { rough: 0.9 }, fita = '#e9d6a4', sem = { sombra: false };
+    const cx = (x, y, z, s, h, cor, giro) => {
+      const b = new T3.Group(); b.position.set(x, z, y); b.rotation.y = giro || 0; g.add(b);
+      caixa(b, -s / 2, -s / 2, 0, s, s, h, cor, papelao);
+      caixa(b, -0.04, -s / 2 - 0.003, h - 0.002, 0.08, s + 0.006, 0.006, fita, sem);                // fita em cima
+      caixa(b, -0.04, s / 2 - 0.002, h * 0.6, 0.08, 0.006, h * 0.4 + 0.004, fita, sem);            // fita descendo
+      caixa(b, s / 2 - 0.002, -s * 0.28, h * 0.42, 0.005, s * 0.42, h * 0.26, '#f7f3ea', sem);     // etiqueta
+      caixa(b, s / 2 + 0.002, -s * 0.22, h * 0.52, 0.004, s * 0.3, 0.016, '#3a3d52', sem);         // "escrito à mão"
+      caixa(b, s / 2 + 0.002, -s * 0.22, h * 0.47, 0.004, s * 0.2, 0.012, '#3a3d52', sem);
+    };
+    if (!tampa(MUDANCA[0])) {
+      cx(1.0, 0.58, 0, 0.66, 0.48, '#b7834a', 0.08);
+      cx(1.02, 0.6, 0.48, 0.5, 0.36, '#c79a5b', -0.18);
+      cx(1.62, 0.5, 0, 0.42, 0.28, '#c08d52', 0.35);
+      g.add(sombraContato(1.05, 0.6, 0.8, 0.8, 0.45));
+    }
+    if (!tampa(MUDANCA[1])) {   // vasinho novo, com folhas verdes (o seco de antes foi para o lixo)
+      const x = 8.25, y = 0.6;
+      cilindro(g, x, y, 0, 0.17, 0.3, '#e8e1d4', { geo: GEO.cone });
+      cilindro(g, x, y, 0.29, 0.14, 0.02, '#4b3826');
+      [[0, 0, 0.62, 0.14], [-0.1, 0.05, 0.5, 0.12], [0.1, -0.05, 0.52, 0.12], [0.03, 0.1, 0.44, 0.1]].forEach(([dx, dy, z, r], i) =>
+        esfera(g, x + dx, y + dy, z, r, i % 2 ? '#5f9e4f' : '#4f8a43', { geo: GEO.esferaLow, flat: true }));
+      g.add(sombraContato(x, y, 0.6, 0.6, 0.4));
+    }
+    if (!g.children.length) return;
+    if (typeof contornar === 'function' && TOON) contornar(g);
+    fundir(g); mudancaG = g; grupoSala.add(g);
+  }
+  // v2.44: comemoração no cenário — a equipe pula junto e, nos grandes momentos, sobem balões coloridos da sala
+  let festaIni = -9, festaAte = -9, baloes = [], grupoFesta = null;
+  const CORES_BALAO = ['#ff9f1c', '#2ea8e6', '#2fb36d', '#7b61ff', '#e84a5f', '#ffd166'];
+  function festejar(forca = 1) {
+    if (!renderer) return;
+    const dur = forca >= 1 ? 2.4 : 1.6;
+    festaIni = t; festaAte = t + dur;
+    modelosEquipe.forEach((m, i) => { m.festa = { ini: t + i * 0.07, ate: t + dur, rep: true }; });
+    if (forca < 1) return;
+    if (!grupoFesta) { grupoFesta = new T3.Group(); scene.add(grupoFesta); }
+    const n = (forca >= 2 ? 12 : 7) >> (qualidade === 'baixa' ? 1 : 0);
+    for (let i = 0; i < n; i++) {
+      const b = new T3.Group(), cor = CORES_BALAO[i % CORES_BALAO.length];
+      const corpo = esfera(b, 0, 0, 0.42, 0.24, cor, { sombra: false, sz: 1.18, rough: 0.35 });
+      esfera(b, 0, 0, 0.14, 0.035, cor, { sombra: false });                                   // nózinho
+      cilindro(b, 0, 0, -0.4, 0.005, 0.54, '#f5f0e6', { sombra: false });                     // cordinha
+      const x = 1 + Math.random() * (tw() - 2), y = 1 + Math.random() * (td() - 2);
+      b.position.copy(V(x, y, 0.4 + Math.random() * 0.5));
+      grupoFesta.add(b);
+      baloes.push({ g: b, ini: t + i * 0.12, vel: 1.1 + Math.random() * 0.6, fase: Math.random() * 6, y0: b.position.y });
+    }
+  }
+  function animarFesta() {
+    if (!baloes.length) return;
+    baloes = baloes.filter(bl => {
+      const k = t - bl.ini;
+      if (k < 0) { bl.g.visible = false; return true; }
+      bl.g.visible = true;
+      if (k > 4.2) { grupoFesta.remove(bl.g); descartar(bl.g); return false; }
+      bl.g.position.y = bl.y0 + bl.vel * k * (0.6 + 0.4 * Math.min(1, k));   // sobe acelerando um pouco
+      bl.g.rotation.z = Math.sin(t * 2 + bl.fase) * 0.12; bl.g.rotation.x = Math.cos(t * 1.7 + bl.fase) * 0.1;
+      const s = k < 0.25 ? k / 0.25 : k > 3.7 ? Math.max(0.01, (4.2 - k) / 0.5) : 1; bl.g.scale.setScalar(s);
+      return true;
+    });
+  }
   function desmontarMovel(e) {
     grupoSala.remove(e.g); descartar(e.g);
     if (e.poeira) { grupoSala.remove(e.poeira); descartar(e.poeira); }
@@ -6233,6 +6360,7 @@ const Iso3D = (() => {
     });
     sobras.forEach(lista => lista.forEach(desmontarMovel));
     montarMoveis(faltam);
+    montarMudanca();
     moveisSujos = false;
   }
   // v1.95: "pop" de móvel novo — cresce do chão passando um tiquinho do tamanho e assenta, com uma nuvem de poeira
@@ -6493,7 +6621,7 @@ const Iso3D = (() => {
         const k = Math.sin(Math.min(1, (t - e.ini) / (e.ate - e.ini)) * Math.PI);
         m.entregar(k);
         if (!e.festejou && t > e.ate - 0.1) { e.festejou = true; m.festa = { ini: e.ate, ate: e.ate + 0.75 }; }   // logo depois de entregar, comemora a venda
-      } else if (festa) m.comemorar((t - m.festa.ini) / (m.festa.ate - m.festa.ini));
+      } else if (festa) m.comemorar(m.festa.rep ? ((t - m.festa.ini) / 0.8) % 1 : (t - m.festa.ini) / (m.festa.ate - m.festa.ini));
       let dif = alvo - m.g.rotation.y; while (dif > Math.PI) dif -= Math.PI * 2; while (dif < -Math.PI) dif += Math.PI * 2;
       m.g.rotation.y += dif * 0.15;
     });
@@ -6567,7 +6695,9 @@ const Iso3D = (() => {
         }
       }
       const sentado = cadeiraCasa && Math.hypot(v.x - CASA_VOCE[0], v.y - CASA_VOCE[1]) < 0.05;
-      if (sentado) { v.rot = -Math.PI / 2 + angFrente(mt.rot); voce.sentar(t, 0, 0.5); voce.digitar(t, 0); voce.humor("focado"); } else { voce.parado(t, 0); voce.humor("feliz"); }   // v1.92: na mesa, digitando
+      if (sentado) { v.rot = -Math.PI / 2 + angFrente(mt.rot); voce.sentar(t, 0, 0.5); voce.digitar(t, 0); voce.humor(t < festaAte ? "comemorando" : "focado"); }
+      else if (t < festaAte) { voce.parado(t, 0); voce.comemorar(((t - festaIni) / 0.8) % 1); voce.humor("comemorando"); }   // v2.44
+      else { voce.parado(t, 0); voce.humor("feliz"); }   // v1.92: na mesa, digitando
     } else {
       let passo = 1.5 * dt;
       while (passo > 0 && v.i < v.pts.length - 1) {
@@ -6808,12 +6938,16 @@ const Iso3D = (() => {
 
   // ---------- ciclo do dia: 8h (h = 0) até 18h (h = 1) ----------
   // manhã dourada → meio-dia claro → pôr do sol laranja; as luzes acendem no fim do expediente
+  // v2.44: manhã cedo fresca e azulada, meio-dia neutro, fim de tarde dourado, pôr do sol alaranjado
   const CORES_DIA = [
-    { h: 0, sol: new T3.Color(0xffc98e), ceu: new T3.Color(0xffe8cc), janela: new T3.Color(0xffe0b8) },
+    { h: 0, sol: new T3.Color(0xd6e2ff), ceu: new T3.Color(0xdde8ff), janela: new T3.Color(0xcfe0ff) },
+    { h: 0.18, sol: new T3.Color(0xffe9cf), ceu: new T3.Color(0xfff1e0), janela: new T3.Color(0xe6efff) },
     { h: 0.45, sol: new T3.Color(0xfff1dc), ceu: new T3.Color(0xfff4e6), janela: new T3.Color(0xdcecff) },
-    { h: 0.8, sol: new T3.Color(0xffb070), ceu: new T3.Color(0xffd9b8), janela: new T3.Color(0xffc48a) },
+    { h: 0.68, sol: new T3.Color(0xffc477), ceu: new T3.Color(0xffe2b8), janela: new T3.Color(0xffcf8a) },
+    { h: 0.84, sol: new T3.Color(0xff9a52), ceu: new T3.Color(0xffc9a0), janela: new T3.Color(0xffa868) },
     { h: 1, sol: new T3.Color(0xff7f4a), ceu: new T3.Color(0x9fa8d8), janela: new T3.Color(0x8f9fe0) },
   ];
+  const BRANCO_SOL = new T3.Color(0xfff6ea), solTmp = new T3.Color();
   const cicloTmp = { ceu: new T3.Color(), corSol: new T3.Color(), corJanela: new T3.Color() };
   let horaSuave = 0.35, ultimaHoraSol = -1;
   // ---------- poeira flutuando na luz do dia (mais quando a sala está suja) ----------
@@ -6860,6 +6994,7 @@ const Iso3D = (() => {
       janela: 1 - tarde * 0.6,
       noite: tarde,
       lampadas: 0.7 + tarde * 1.1,
+      dourado: Math.max(0, 1 - Math.abs(h - 0.76) / 0.16),   // v2.44: força da "hora dourada" (pico ~16h30)
     };
   }
   function posicionarSol(h) {
@@ -6935,10 +7070,11 @@ const Iso3D = (() => {
     atualizarVidro(ciclo); salaViva.forEach(f => f(ciclo));   // v2.38
     RIM.forca.value = Math.max(0.35, Math.min(1, ciclo.ambiente)) * (CLARO ? 1 : 0.7);   // v1.95: contorno mais fraco à noite
     hemi.intensity = (CLARO ? 0.5 + c * 0.1 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
-    sol.intensity = (CLARO ? 0.95 + c * 0.3 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? ciclo.corSol.clone().lerp(new T3.Color(0xfff6ea), 0.5) : ciclo.corSol);
+    sol.intensity = (CLARO ? 0.95 + c * 0.3 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? solTmp.copy(ciclo.corSol).lerp(BRANCO_SOL, 0.5 - ciclo.dourado * 0.3) : ciclo.corSol);   // v2.44: no fim da tarde o branco dilui menos o dourado
     janelaLuz.intensity = (rep('janelas') ? 0.55 : 0.18) * ciclo.janela; janelaLuz.color.copy(ciclo.corJanela);
     posicionarSol(ciclo.h);
     animarPoeira(ciclo);
+    animarFesta();
 
     renderer.render(scene, camera);
     if (QUALIDADES[qualidade].penumbra && !penumbraOff) try { desenharPenumbra(); } catch (e) { penumbraOff = true; renderer.setRenderTarget(null); console.error(e); }
@@ -7457,7 +7593,13 @@ const Iso3D = (() => {
   const confirmarPrevia = () => { if (!st.fantasma || !previaToque || !cb.colocar) return false; const [x, y] = previaToque; previaToque = null; cb.colocar(x, y); return true; };
   // v2.39: trecho livre de parede na faixa dos itens de parede (1,15 a 2,2 de altura)
   const paredeLivre = (lado, a0, a1) => !(paredesFixas[lado] || []).some(([b0, b1, z0, z1]) => a0 < b1 && a1 > b0 && z0 < 2.2 && z1 > 1.15);
-  return { init, set, retrato, paredeLivre, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, encostos: () => contagemEncostos, voceLevantar: () => { vocePos.espera = 0; vocePos.forcaVolta = true; }, voceSentar: () => { vocePos.espera = 0; }, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
+  // v2.44: modo foto — desenha um quadro limpo agora (sem nomes e balões de ícone) e devolve o canvas do 3D
+  function foto() {
+    renderer.render(scene, camera);
+    if (QUALIDADES[qualidade].penumbra && !penumbraOff) try { desenharPenumbra(); } catch (e) {}
+    return renderer.domElement;
+  }
+  return { init, set, festejar, foto, retrato, paredeLivre, miniatura: pedirMiniatura, previa: () => previaToque, mostrarPrevia, encostos: () => contagemEncostos, voceLevantar: () => { vocePos.espera = 0; vocePos.forcaVolta = true; }, voceSentar: () => { vocePos.espera = 0; }, confirmarPrevia, pesoMiniatura: tipo => MINI.peso[tipo] || null, estatisticas, camera: controleCamera, hora(h) { st.hora = h; }, qualidade: aplicarQualidade, penumbra: { PEN, ativa: () => !!pen && QUALIDADES[qualidade].penumbra && !penumbraOff, desligar(v) { penumbraOff = !!v; }, medir(n = 20) { const gl = renderer.getContext(), um = f => { gl.finish(); const t0 = performance.now(); for (let i = 0; i < n; i++) f(); gl.finish(); return (performance.now() - t0) / n; }; const cena = um(() => renderer.render(scene, camera)), comPen = um(() => { renderer.render(scene, camera); desenharPenumbra(); }), pior = um(() => { renderer.render(scene, camera); desenharPenumbra(true); }); return { msCena: +cena.toFixed(2), msComPenumbra: +comPen.toFixed(2), msPiorQuadro: +pior.toFixed(2), msSoEscurecer: +um(() => { renderer.render(scene, camera); pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null); renderer.autoClear = false; renderer.render(pen.cenaQuad, pen.camQuad); renderer.autoClear = true; }).toFixed(2), msSoCalculo: +um(() => { renderer.render(scene, camera); calcularPenumbra(pen.w, pen.h); renderer.setRenderTarget(null); }).toFixed(2) }; } }, get W() { return W; }, get D() { return D; }, motor: '3d' };
 })();
 
 // Usa o 3D quando a biblioteca carregou e o navegador tem WebGL; senão, o motor 2D

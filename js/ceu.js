@@ -6,10 +6,10 @@
 const CEU_PONTOS = [
   // [progresso do dia, cor do alto, cor do horizonte]
   // v1.87: céu de dia bem claro (nada de "sala flutuando no escuro")
-  [0.00, '#8fb6df', '#f6dcb4'],   // amanhecer
+  [0.00, '#9dbbe6', '#dbe7f6'],   // v2.44: manhã cedo azulada
   [0.25, '#7fb5e8', '#e3f0f8'],   // manhã
   [0.50, '#72aee8', '#eaf4fb'],   // meio-dia
-  [0.70, '#7ea6d8', '#f5dcb0'],   // tarde dourada
+  [0.70, '#86a6d2', '#f8d39a'],   // tarde dourada
   [0.85, '#5f74ad', '#f2ad80'],   // pôr do sol
   [1.00, '#1f2d4f', '#40568a'],   // noite
 ];
