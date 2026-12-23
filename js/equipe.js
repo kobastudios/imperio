@@ -291,10 +291,11 @@ function abrirEquipe(manterConfirmacao = false) {
   verificarSemana();
   const c = cargo(), cap = capacidade(), proc = demandaEsperada(), bloqueio = motivoNaoContratar();
   // v2.02: se a capacidade já passa da procura, o que falta são clientes (não adianta contratar)
-  const gargalo = !kitCompleto() ? 'estrutura essencial incompleta'
-    : cap.efetiva >= proc * 1.1 ? 'clientes: invista em marketing e reputação'
-    : cap.moveis <= cap.pessoas && cap.parados ? `${pl(cap.parados, 'móvel', 'móveis')} sem ninguém operando`
-    : cap.moveis <= cap.pessoas ? 'móveis de atendimento' : 'pessoas para atender';
+  // v2.43: tom de dica, não de bronca; vermelho só quando falta o básico
+  const [gargalo, tomGargalo] = !kitCompleto() ? ['falta a estrutura básica: veja a Reforma', 'alerta']
+    : cap.efetiva >= proc * 1.1 ? ['sua equipe dá conta: agora é atrair clientes com marketing e reputação', 'dica']
+    : cap.moveis <= cap.pessoas && cap.parados ? [`${pl(cap.parados, 'móvel', 'móveis')} sem ninguém operando`, 'atencao']
+    : cap.moveis <= cap.pessoas ? ['mais móveis de atendimento', 'atencao'] : ['mais gente para atender', 'atencao'];
   const corSat = s => s >= 60 ? 'verde' : s >= 30 ? 'laranja' : 'vermelho';
   const chipTraco = t => `<span class="chip-traco" title="${TRACOS[t].desc}">${TRACOS[t].icone} ${TRACOS[t].nome}</span>`;
   const num = v => v.toFixed(1).replace('.', ',').replace(',0', '');
@@ -355,7 +356,7 @@ function abrirEquipe(manterConfirmacao = false) {
         <div><small>Móveis comportam</small><strong>${num(cap.moveis)}/dia</strong>${cap.parados ? `<small>${pl(cap.parados, 'parado')}: falta gente</small>` : ''}</div>
         <div><small>Capacidade real</small><strong>${num(cap.efetiva)}/dia</strong></div>
         <div><small>Móveis de trabalho</small><strong>${moveisTrabalho()} de ${limiteMoveisTrabalho()}</strong><small>você + equipe + freelancers</small></div>
-        <div><small>Gargalo</small><strong class="gargalo">${gargalo}</strong></div>
+        <div><small>Próximo passo</small><strong class="gargalo ${tomGargalo}">${gargalo}</strong></div>
       </div>
       <button class="btn-link ver-numeros" id="ver-numeros-eq">${numerosEqAbertos ? 'Esconder os números' : 'Ver todos os números'}</button>
       ${htmlCaixa()}

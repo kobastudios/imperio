@@ -346,7 +346,10 @@ function catMovel(m) {
   if (c && (c.id === 'descanso' || c.id === 'lazer')) return 'lazer';
   return 'decoracao';
 }
-const noFiltro = (m, cat, seg) => cat === 'tudo' || (cat === 'rec' ? m.segs.includes(seg) : catMovel(m) === cat);
+// v2.43: itens de um por sala (o kit de live) deixam de ser 'Recomendado' depois que você já tem um
+const UM_POR_SALA = ['kitLive'];
+const recomendado = (m, seg) => m.segs.includes(seg) && !(UM_POR_SALA.includes(m.id) && temMovel(m.id));
+const noFiltro = (m, cat, seg) => cat === 'tudo' || (cat === 'rec' ? recomendado(m, seg) : catMovel(m) === cat);
 const semAcento = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function filtrarBusca(lista) {
   const termo = semAcento(buscaObra.trim());
@@ -370,7 +373,7 @@ function htmlMoveis() {
   const chips = `<div class="obra-cats" role="tablist"><button class="obra-cat obra-lupa ${buscaAberta || buscaObra ? 'ativa' : ''}" id="obra-lupa" aria-label="Procurar móvel" title="Procurar móvel">🔎</button>${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
     <input type="search" class="campo obra-busca ${buscaAberta || buscaObra ? 'aberta' : ''}" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
   const kitFalta = paraAbrir() ? kitQueFalta() : [];   // v2.05: o que falta para abrir vem primeiro (a estação da Agência era a 8ª da lista)
-  const ordenados = todos.filter(m => noFiltro(m, catObra, seg)).sort((a, b) => (kitFalta.includes(b.id) - kitFalta.includes(a.id)) || (b.segs.includes(seg) - a.segs.includes(seg)) || a.preco - b.preco);
+  const ordenados = todos.filter(m => noFiltro(m, catObra, seg)).sort((a, b) => (kitFalta.includes(b.id) - kitFalta.includes(a.id)) || (recomendado(b, seg) - recomendado(a, seg)) || a.preco - b.preco);
   const dicaObra = toqueNaTela
     ? 'Escolha um móvel e toque no chão. Para mover ou vender, toque nele na sala.'
     : 'Compre e posicione no chão. <b>R</b> gira, <b>Esc</b> ou botão direito cancela. Clique num móvel já colocado para mover ou vender.';
@@ -380,7 +383,7 @@ function htmlMoveis() {
       const travaNivel = !movelLiberado(m);
       const semCaixa = !bloqueado && !travaNivel && precoMovel(m) > estado.dinheiro;
       const semGente = !bloqueado && !travaNivel && semGenteParaMovel(m.id);
-      const rec = m.segs.includes(seg), nv = !servico[m.id] && nivelDecor(m.id);
+      const rec = recomendado(m, seg), nv = !servico[m.id] && nivelDecor(m.id);
       return `<button data-nome="${esc(semAcento(m.nome))}" class="item-movel ${nv ? 'tier-' + nv.id : ''} ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
         ${kitFalta.includes(m.id) ? '<span class="rec rec-abrir">Para abrir</span>' : m.diamante ? `<span class="rec rec-diamante">${travaNivel ? "🔒 " : ""}💎 Exclusivo</span>` : m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}${rotuloTemaEvento(m.evento)}</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
         ${(() => { const tem = typeof Iso.miniatura === "function", u = tem && Iso.miniatura(m.id); return u ? `<img class="item-mini" src="${u}" alt="">` : `<span class="item-icone" ${tem ? `data-mini="${m.id}"` : ""}>${m.icone}</span>`; })()}

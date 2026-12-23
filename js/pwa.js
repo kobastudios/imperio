@@ -67,7 +67,7 @@ const Pwa = (() => {
       pediuAtualizar = false;
       return 'atual';
     },
-    podeInstalar: () => !instalado() && (!!pedidoInstalar || ehIOS),
+    podeInstalar: () => !instalado() && !(typeof NO_APP_PLAY !== 'undefined' && NO_APP_PLAY) && (!!pedidoInstalar || ehIOS),   // v2.43: no app da Play nunca
     async instalar() {
       if (pedidoInstalar) {
         pedidoInstalar.prompt();

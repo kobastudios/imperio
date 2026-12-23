@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '2.42';
+const VERSAO_APP = '2.43';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -38,8 +38,15 @@ const FIREBASE = { apiKey: 'AIzaSyA4PzZC_9KAz2nu6vAvue-jQcIXhUgfKno', projectId:
 // Metas do lançamento (painel do desenvolvedor e metricas.html). receita em R$.
 const METAS_DEV = { mau: 100000, receita: 100000, lancamento: 'janeiro de 2027' };
 // Fase de beta: selo BETA, botão de feedback na tela inicial e convites nos níveis abaixo.
-// Para o lançamento, mude ativo para false.
-const BETA = { ativo: true, convidarNos: [5, 12, 22] };
+// v2.43: no app da Play Store (TWA: referrer android-app:// ou ?origem=play) o beta fica desligado sozinho;
+// no site continua ligado para os testadores. Para encerrar o beta em todo lugar, mude ativo para false.
+const NO_APP_PLAY = (() => {
+  try {
+    if (document.referrer.startsWith('android-app://') || /[?&]origem=play\b/.test(location.search)) sessionStorage.setItem('dzi_plataforma', 'play');
+    return sessionStorage.getItem('dzi_plataforma') === 'play';
+  } catch (e) { return false; }
+})();
+const BETA = { ativo: !NO_APP_PLAY, convidarNos: [5, 12, 22] };
 
 const CFG_KEY = 'dzi_config';
 const CFG_PADRAO = { efeitos: 0.7, musica: 0.4, qualidade: 'alta', mudo: false, vibracao: true };
@@ -135,12 +142,12 @@ function abrirConfiguracoes(voltar) {
   $('cfg-ok').onclick = () => voltar ? voltar() : fecharOverlay();
 }
 
-// Aparelho sofrendo (FPS baixo por ~10 s)? Baixa um nível de qualidade sozinho, uma vez por
-// sessão, e só se o jogador nunca escolheu a qualidade na mão.
-let ajustouQualidade = false;
+// Aparelho sofrendo (FPS baixo por ~10 s)? Baixa um nível de qualidade sozinho, e só se o jogador nunca
+// escolheu a qualidade na mão. v2.43: pode descer de novo (Alta → Média → Baixa) se continuar lento.
+let ajustouQualidade = 0;
 window.addEventListener('dzi-lento', () => {
-  if (ajustouQualidade || cfg.qualidadeManual || cfg.qualidade === 'baixa') return;
-  ajustouQualidade = true;
+  if (ajustouQualidade >= 2 || cfg.qualidadeManual || cfg.qualidade === 'baixa') return;
+  ajustouQualidade++;
   cfg.qualidade = cfg.qualidade === 'alta' ? 'media' : 'baixa';
   salvarCfg();
   if (Iso.qualidade) Iso.qualidade(cfg.qualidade);

@@ -605,8 +605,9 @@ const Iso3D = (() => {
     if (!matVidroCache) matVidroCache = new T3.MeshBasicMaterial({ map: texVidro(), color: 0xffffff });
     return matVidroCache;
   }
-  const NOITE_VIDRO = new T3.Color(0x2c3a66), DIA_VIDRO = new T3.Color(0xf4f8ff);
-  function atualizarVidro(ciclo) { if (matVidroCache) matVidroCache.color.copy(DIA_VIDRO).lerp(NOITE_VIDRO, ciclo.noite * 0.85); }
+  // v2.43: a mistura é em cor linear; com 0,85 o céu de dia (com nuvens) ainda aparecia à noite. Agora chega ao azul-escuro.
+  const NOITE_VIDRO = new T3.Color(0x1c2a52), DIA_VIDRO = new T3.Color(0xf4f8ff);
+  function atualizarVidro(ciclo) { if (matVidroCache) matVidroCache.color.copy(DIA_VIDRO).lerp(NOITE_VIDRO, Math.min(1, Math.pow(ciclo.noite, 0.7) * 1.08)); }
   // peça(b0, b1, z0, z1, cor, p0, p1, o): caixa presa na parede, de b0 a b1 ao longo dela, de p0 a p1 de profundidade
   // v2.40: pano de cortina com dobras sombreadas (tons de cinza; a cor vem do material)
   function texCortina() {
@@ -890,18 +891,31 @@ const Iso3D = (() => {
       planoParede(gDeco, 'esq', 1.8, 2.9, 1.5, 2.4, new T3.MeshStandardMaterial({ map: texQuadro(), roughness: 0.6 }), 0.056);
     }
     if (st.mapa > 0) construirMapa(gDeco, st.mapa);
-    // placas douradas: uma por nível de carreira. Cabem sempre na parede (antes passavam do fim dela nos níveis altos)
-    // e pulam o trecho do letreiro em cima da porta.
+    // v2.43: conquistas de carreira num quadro só (antes era uma fileira de placas iguais, que parecia defeito).
+    // Medalhas com fita em grade: bronze nos níveis 1-5, prata 6-10, ouro 11-15 e azul-cristal dali em diante;
+    // cada 5º nível ganha uma estrela no lugar da medalha. Pula o letreiro em cima da porta.
+    let carreira = null;
     {
       const n = st.medalhas || 0, pula = st.letreiro ? [py - 0.8, py + 1.2] : null;
-      const livre = D - 1.0 - (pula ? 2.0 : 0), passo = n ? Math.min(0.42, livre / n) : 0.42, larg = Math.min(0.32, passo * 0.82);
-      let y0 = 0.75;
-      for (let i = 0; i < n; i++) {
+      if (n) {
+        const lin = n <= 8 ? 1 : n <= 26 ? 2 : 3, col = Math.ceil(n / lin), passo = 0.17, pz = 0.15;
+        const larg = col * passo + 0.14, alt = lin * pz + 0.1, zT = 3.08, zB = zT - alt;   // embaixo fica o quadro/pôster (até 2,6 m)
+        let y0 = 0.75;
         if (pula && y0 + larg > pula[0] && y0 < pula[1]) y0 = pula[1];
-        naEsq(gE, y0, y0 + larg, 2.62, 3.05, '#6d4c2a', 0.04);
-        naEsq(gE, y0 + larg * 0.16, y0 + larg * 0.84, 2.68, 2.99, i === 4 ? '#ffd700' : '#e8b84a', 0.05, { metal: 0.7, rough: 0.3 });
-        esfera(gE, 0.06, y0 + larg / 2, 2.84, Math.min(0.04, larg * 0.14), '#fff3c4', { metal: 0.5, rough: 0.3 });
-        y0 += passo;
+        if (y0 + larg > D - 0.3) y0 = Math.max(0.3, D - 0.3 - larg);
+        carreira = [y0, y0 + larg, zB, zT];
+        naEsq(gE, y0, y0 + larg, zB, zT, '#5b3f27', 0.045);                                      // moldura
+        naEsq(gE, y0 + 0.04, y0 + larg - 0.04, zB + 0.04, zT - 0.04, '#24415f', 0.055, { rough: 0.9 });   // feltro
+        const tier = i => i < 5 ? ['#c98a4b', '#b23a3a'] : i < 10 ? ['#d7dbe2', '#2f5fae'] : i < 15 ? ['#f0c24a', '#c2302f'] : ['#9fe3f2', '#6a3fb0'];
+        for (let i = 0; i < n; i++) {
+          const c = i % col, r = Math.floor(i / col), [metal, fita] = tier(i);
+          const yc = y0 + 0.07 + passo * (c + 0.5), zc = zT - 0.05 - pz * r - 0.085;
+          naEsq(gE, yc - 0.022, yc + 0.022, zc + 0.025, zc + 0.075, fita, 0.062, { sombra: false });   // fita
+          if ((i + 1) % 5 === 0) {
+            naEsq(gE, yc - 0.045, yc + 0.045, zc - 0.045, zc + 0.045, metal, 0.07, { metal: 0.7, rough: 0.3, sombra: false });
+            esfera(gE, 0.075, yc, zc, 0.028, '#fff3c4', { metal: 0.6, rough: 0.25 });
+          } else esfera(gE, 0.06, yc, zc, 0.04, metal, { metal: 0.75, rough: 0.3 });
+        }
       }
     }
 
@@ -979,7 +993,7 @@ const Iso3D = (() => {
       if (st.cartaz) ocupa('dir', 3.55, 4.55, 0.85, 2.1);
       ocupa('esq', p0 - 0.15, p1 + 0.15, 0, st.letreiro ? 3.25 : 2.6);                         // porta (e letreiro em cima)
       const dz = gDeco.position.z; ocupa('esq', 1.0 + dz, 3.0 + dz, 1.2, 2.6);                  // quadro, pôster ou mapa
-      if (st.medalhas) ocupa('esq', 0.7, Math.min(D, 0.75 + st.medalhas * 0.42) + 0.1, 2.58, 3.1);   // placas de carreira
+      if (carreira) ocupa('esq', carreira[0] - 0.05, carreira[1] + 0.05, carreira[2] - 0.05, carreira[3] + 0.05);   // quadro de conquistas
       paredesFixas = { dir: ocupado.dir.slice(), esq: ocupado.esq.slice() };   // v2.39: antes dos enfeites de época (que vêm e vão)
       [['dir', 4.15], ['esq', 2.2], ['dir', 8.3]].forEach(([l, a]) => ocupa(l, a - 0.3, a + 0.3, 1.55, 2.25));   // enfeites de época
       const livre = (lado, a0, a1, z0, z1) => a0 >= 0.3 && a1 <= (lado === 'dir' ? W : D) - 0.3
@@ -6011,7 +6025,7 @@ const Iso3D = (() => {
       })(pl);
     };
     const span = ix1 - ix0;
-    canteiro(ix0 + span * 0.2); canteiro(ix0 + span * 0.86); poste(ix0 + span * 0.42); poste(ix1 - 1.5);   // v2.42: a luz no chão fica dentro da maquete
+    const canteirosX = [ix0 + span * 0.2, ix0 + span * 0.86]; canteirosX.forEach(canteiro); poste(ix0 + span * 0.42); poste(ix1 - 1.5);   // v2.42: a luz no chão fica dentro da maquete
     banco(ix0 + span * 0.55); lixeira(ix0 + span * 0.27); lixeira(ix0 + span * 0.55 + 1.8); hidrante(ix0 + span * 0.66); placaRua(ix0 + 0.35);
     // carros: carroceria, cabine com vidros, rodas com calota, faróis, lanternas e para-choques
     const matFarol = material('#fff4c2', { emis: 0xfff0b0, emisI: 0.5, sombra: false });
@@ -6051,6 +6065,24 @@ const Iso3D = (() => {
       if (f > ANDA) { passa.visible = false; return; }
       const k = f / ANDA, s = Math.max(0.001, Math.min(1, k / 0.05, (1 - k) / 0.05));
       passa.visible = true; passa.position.x = ix0 + 1.6 + ida * k; passa.scale.setScalar(s * 2.2);
+    });
+    // v2.43: gente passando na calçada (uma em cada sentido, cada uma no seu ritmo); some e aparece nas pontas da maquete
+    [
+      { pele: '#e0ac69', cabelo: '#3b2a1e', estilo: 'rabo', camisa: '#d9604f', calca: '#2f3b52', zc: zc + 0.71, dir: 1, ciclo: 23 },
+      { pele: '#8d5524', cabelo: '#1d1a18', estilo: 'curto', camisa: '#3f7fbf', calca: '#3d3d46', zc: zc + 0.8, dir: -1, ciclo: 29 },
+    ].forEach((p, n) => {
+      const m = criarPessoa({ pele: p.pele, cabelo: p.cabelo, estilo: p.estilo, camisa: p.camisa, calca: p.calca, corpo: 1 });
+      pai.add(m.g); m.g.rotation.y = p.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      const a0 = ix0 + 0.4, vai = ix1 - ix0 - 0.8, VEL = 1.15, f0 = acaso() * p.ciclo, dura = vai / VEL;
+      animar.push(() => {
+        const s0 = (t + f0) % p.ciclo;
+        if (s0 > dura) { m.g.visible = false; return; }
+        const k = s0 / dura, x = p.dir > 0 ? a0 + vai * k : a0 + vai * (1 - k), e = Math.max(0.001, Math.min(1, k / 0.04, (1 - k) / 0.04));
+        // desvia dos canteiros das árvores (o resto da calçada tem banco e lixeira de um lado, postes e hidrante do outro)
+        const desvio = canteirosX.reduce((d, cx) => Math.max(d, Math.max(0, 1 - Math.abs(x - cx) / 0.95)), 0);
+        m.g.visible = true; m.g.position.set(x, 0, p.zc + 0.42 * desvio * desvio * (3 - 2 * desvio)); m.g.scale.setScalar(e);
+        m.andar(s0 * VEL * 4 + n); if (m.piscar) m.piscar(t, n * 3.1);
+      });
     });
     fundir(verde); fundir(verdeSem);
     fundir(g);
@@ -6343,7 +6375,7 @@ const Iso3D = (() => {
       else if (andando) { m.andar(a.fase); if (a.estado === 'saindo' && t - m.saiuEm < 1.8) m.despedir((t - m.saiuEm) / 1.8, a.humor); }
       else if (a.estado === 'atendido') m.esperar(t, m.seed);
       else if (parado && a.assento && a.assento.tipo === 'cafe') m.cafe(t, m.seed);
-      else if (parado && a.assento) m.sentar(t, m.seed, a.assento.altura, a.sentando > 0 ? 1 - a.sentando / TEMPO_SENTAR : 1);
+      else if (parado && a.assento) { const ks = a.sentando > 0 ? 1 - a.sentando / TEMPO_SENTAR : 1; m.sentar(t, m.seed, a.assento.altura, ks); if (ks >= 1 && a.assento.mesa) m.gole(t, m.seed, 1.4); }   // v2.43: à mesa, come e bebe
       else m.parado(t, m.seed);
       m.piscar(t, m.seed);
       if (a.x < 1.3 && Math.abs(a.y - ((Number.isInteger(st.porta) ? st.porta : 5) + 0.2)) < 1.3) pertoDaPorta = true;
@@ -6664,18 +6696,33 @@ const Iso3D = (() => {
     ctx.restore();
   }
   // v1.48: barrinha de progresso em cima de quem está trabalhando (enche e recomeça, com moedinha ao lado)
+  // v1.48: barrinha de progresso em cima de quem está trabalhando (enche e recomeça, com moedinha ao lado)
+  // v2.43: desenhada uma vez em 32 etapas e depois só copiada (antes era redesenhada a cada quadro para cada pessoa:
+  // ~7% do tempo do jogo com a equipe cheia, pesando em celular simples)
+  const BARRA = { w: 34, h: 7, etapas: 32, cache: new Map(), dpr: 0 };
+  function spriteBarrinha(e) {
+    if (BARRA.dpr !== dpr) { BARRA.cache.clear(); BARRA.dpr = dpr; }
+    let c = BARRA.cache.get(e);
+    if (c) return c;
+    const { w, h } = BARRA, k = e / (BARRA.etapas - 1), W2 = w + 16, H2 = 20;
+    c = document.createElement('canvas'); c.width = Math.ceil(W2 * dpr); c.height = Math.ceil(H2 * dpr);
+    const g = c.getContext('2d'); g.scale(dpr, dpr);
+    const x0 = 14, y = H2 / 2;
+    g.fillStyle = 'rgba(255,255,255,.92)'; g.strokeStyle = 'rgba(45,42,62,.35)'; g.lineWidth = 1;
+    g.beginPath(); g.roundRect(x0, y - h / 2, w, h, h / 2); g.fill(); g.stroke();
+    g.fillStyle = '#2fb36d';
+    g.beginPath(); g.roundRect(x0 + 1.5, y - h / 2 + 1.5, Math.max(h - 3, (w - 3) * k), h - 3, (h - 3) / 2); g.fill();
+    const cx = x0 - 7;
+    g.fillStyle = '#f2c14e'; g.strokeStyle = '#c98f1a'; g.lineWidth = 1.5;
+    g.beginPath(); g.arc(cx, y, 6, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#8a5a00'; g.font = 'bold 8px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('$', cx, y + 0.5);
+    BARRA.cache.set(e, c);
+    return c;
+  }
   function barrinha(x, y, k) {
-    const w = 34, h = 7, x0 = x - w / 2 + 6;
-    ctx.save();
-    ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.strokeStyle = 'rgba(45,42,62,.35)'; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(x0, y - h / 2, w, h, h / 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#2fb36d';
-    ctx.beginPath(); ctx.roundRect(x0 + 1.5, y - h / 2 + 1.5, Math.max(h - 3, (w - 3) * k), h - 3, (h - 3) / 2); ctx.fill();
-    const cx = x0 - 7, pulo = k > 0.92 ? Math.sin((k - 0.92) / 0.08 * Math.PI) * 3 : 0;
-    ctx.fillStyle = '#f2c14e'; ctx.strokeStyle = '#c98f1a'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.arc(cx, y - pulo, 6, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#8a5a00'; ctx.font = 'bold 8px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', cx, y - pulo + 0.5);
-    ctx.restore();
+    const e = Math.min(BARRA.etapas - 1, Math.floor(k * BARRA.etapas)), c = spriteBarrinha(e);
+    const pulo = k > 0.92 ? Math.sin((k - 0.92) / 0.08 * Math.PI) * 3 : 0;   // a barra cheia dá um pulinho
+    ctx.drawImage(c, x - BARRA.w / 2 + 6 - 14, y - 10 - pulo, c.width / dpr, c.height / dpr);
   }
   function desenharCamada2D() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -6959,6 +7006,7 @@ const Iso3D = (() => {
     glc.className = 'cena-3d';
     cv.parentElement.insertBefore(glc, cv);
     renderer = new T3.WebGLRenderer({ canvas: glc, antialias: true, alpha: true });
+    if (!/[?&]dev\b/.test(location.search)) renderer.debug.checkShaderErrors = false;   // v2.43: a checagem trava o quadro esperando o shader compilar (no celular, centenas de ms)
     renderer.shadowMap.enabled = true; renderer.shadowMap.type = T3.PCFSoftShadowMap;
     renderer.setClearColor(0x000000, 0);
     // fluxo de cor "físico": cores em sRGB, cálculo de luz linear e tone mapping de cinema

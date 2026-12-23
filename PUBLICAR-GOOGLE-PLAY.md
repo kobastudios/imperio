@@ -36,6 +36,7 @@ Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
    | App name | `Do Zero ao Império` |
    | Short name | `Império` |
    | Version name / code | `1.8.0` / `1` |
+   | Start URL | `/imperio/?origem=play` (faz o app da loja esconder o selo BETA e o botão de feedback do beta) |
    | Display mode | `Fullscreen` |
    | Status bar / Nav bar color | `#FF9F1C` / `#FBF3E1` |
    | Signing key | **Create new** (preencha seu nome e "Koba Studios") |

@@ -417,6 +417,8 @@ p { margin: 0 0 .8em; }
 .card-equipe h4 { margin: 1rem 0 .5rem; }
 .card-equipe .detalhe-numeros { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
 .gargalo { font-size:.9rem; color: var(--vermelho); }
+.gargalo.dica { color: #1f6aa5; }
+.gargalo.atencao { color: #a95f0c; }
 .lista-func, .lista-cand { display: grid; gap: .6rem; }
 .func-card, .cand-card { background: #fff; border: 2px solid #e2e5ee; border-radius: 14px; padding: .7rem .8rem; }
 .func-topo, .cand-card { display: flex; align-items: center; gap: .7rem; }

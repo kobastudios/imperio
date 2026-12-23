@@ -470,6 +470,8 @@ const ASSENTOS = {
   bancoJardim: { h: 0.46, pts: [[0.6, 0.5], [1.4, 0.5]] },
   loungeEspera: { h: 0.38, pts: [[0.38, 0.56], [1.62, 0.56]] },
   mesaAlmoco: { h: 0.48, mesa: true, pts: [[0.7, 0.32], [1.5, 0.32], [2.3, 0.32], [0.7, 1.72, Math.PI], [1.5, 1.72, Math.PI], [2.3, 1.72, Math.PI]] },
+  // v2.43: mesa bistrô: as duas banquetas (altas), viradas para o tampo; antes os clientes só ficavam de pé no balcão
+  bistro: { h: 0.69, mesa: true, pts: [[0.12, 0.85, Math.atan2(0.38, -0.35)], [0.88, 0.15, Math.atan2(-0.38, 0.35)]] },
   mesaRefeitorio: { h: 0.47, mesa: true, pts: [[0.7, 0.32], [1.5, 0.32], [2.3, 0.32], [0.7, 1.68, Math.PI], [1.5, 1.68, Math.PI], [2.3, 1.68, Math.PI]] },
 };
 // lugares de um móvel, já na sala: ponto, ângulo, altura e quadrados de onde se chega (o da frente primeiro)
@@ -516,7 +518,7 @@ function tentarFicar(a) {
   if (!lugares.length) return false;
   const inicio = [Math.floor(a.x), Math.floor(a.y)], bloq = tilesLivres();
   bloq.delete(inicio.join(','));
-  for (const l of lugares.sort(() => Math.random() - 0.5)) {
+  for (const l of lugares.map(l => [l, Math.random() + (l.mesa ? 0.7 : 0)]).sort((p, q) => q[1] - p[1]).map(p => p[0])) {   // v2.43: mesa primeiro
     for (const ac of l.acesso) {
       const cam = suavizarCaminho(caminhoBFS(inicio, ac, bloq), bloq);
       if (!cam) continue;
@@ -550,7 +552,7 @@ function atualizarAndantes(dtJogo) {
       else if (a.estado === 'sentado') { sairDoLugar(a); continue; }
       else {
         // quem saiu feliz às vezes fica um pouco no sofá ou na mesinha
-        if (a.humor !== 'bravo' && a.tipo !== 'apressado' && Math.random() < 0.45 && tentarFicar(a)) continue;
+        if (a.humor !== 'bravo' && a.tipo !== 'apressado' && Math.random() < 0.55 && tentarFicar(a)) continue;
         a.estado = 'saindo'; a.pts = a.pts.slice(0, a.i + 1).reverse(); a.i = 0; continue;
       }
     }
@@ -580,7 +582,7 @@ function atualizarAndantes(dtJogo) {
       } else if (a.estado === 'indoSentar') {
         a.estado = 'sentado'; a.assento = a.lugar; a.espera = 4 + Math.random() * 4; if (a.lugar.tipo === 'sentar') a.sentando = TEMPO_SENTAR;
         if (Math.random() < 0.4) falarAndante(a, sorteia(a.lugar.tipo === 'cafe'
-          ? ['Que café bom ☕', 'Vou ficar mais um pouquinho', 'Delícia!']
+          ? ['Que café bom ☕', 'Vou ficar mais um pouquinho', 'Delícia!'] : a.lugar.mesa ? ['Hmm, que delícia!', 'Esse lugar é ótimo', 'Vou voltar mais vezes'] 
           : ['Que confortável!', 'Ahh, sentar é bom demais', 'Só um minutinho...']), 2.2);
       } else if (a.estado === 'saindo') a.remover = true;
     }
