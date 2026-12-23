@@ -1021,3 +1021,16 @@ function clienteDoRamo() {
   if (Math.random() < 0.7) Object.assign(r, roupa);
   return r;
 }
+
+// v2.48: mora aqui (e não em ausencia.js, que carrega depois do game.js) porque os Objetivos já usam na abertura do jogo
+// lucro bruto médio por dia (vendas - insumos + filiais), pelo mês atual ou o último fechado
+function lucroDiarioEstimado() {
+  const n = estado.negocio, ult = n.historico[n.historico.length - 1];
+  const dias = n.diasNoMes;
+  let base = 0;
+  if (dias >= 5 || (!ult && dias > 0)) base = (n.mes.receita - (n.mes.ausencia || 0) - n.mes.insumos) / dias;   // v1.36.1: sem contar o que já veio de ausências (não acumula)
+  else if (ult) base = (ult.receita - (ult.ausencia || 0) - ult.insumos) / 30;
+  const filiais = ult && ult.filiais > 0 ? ult.filiais / 30 : 0;
+  const imperio = ult && ult.imperio > 0 ? ult.imperio / 30 : 0;
+  return Math.max(0, base + filiais + imperio);
+}
