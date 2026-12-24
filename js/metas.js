@@ -118,6 +118,7 @@ function verificarConquistas() {
     toast(`Conquista desbloqueada: ${c.nome}`, c.icone);
   });
   if (typeof verificarTrofeus === 'function') { try { verificarTrofeus(); } catch (e) { console.warn('troféus', e); } }   // v1.73: troféus da conta (nunca derruba a tela)
+  if (typeof verificarLegado === 'function') { try { verificarLegado(); } catch (e) { console.warn('legado', e); } }   // v2.55
   if (typeof verificarEvento === 'function') { try { verificarEvento(); } catch (e) { console.warn('evento', e); } }   // v1.74: eventos sazonais
   if (typeof verificarSocial === 'function') { try { verificarSocial(); } catch (e) { console.warn('social', e); } }   // v1.75: liga, amigos e pegadinhas
 }
@@ -130,6 +131,7 @@ function verificarNivel(dt) {
   premiosAtrasados();
   if (nivelAlcancado() <= estado.metas.nivel) return;
   estado.metas.nivel++;
+  legadoSubiuNivel(estado.metas.nivel);
   pagarPremioNivel(estado.metas.nivel);
   betaNivel(estado.metas.nivel);
   evento('level_up', { level: estado.metas.nivel, character: estado.segmento || '', dia: estado.dia, minutos: Math.round((estado.segJogo || 0) / 60) });
@@ -230,7 +232,7 @@ function abrirMetas(aba) {
   if (aba) abaMetas = aba;
   if (abaMetas === 'conquistas') abaMetas = 'trofeus';   // v1.73: a aba de conquistas virou Troféus
   const nv = estado.metas.nivel;
-  const abas = [['nivel', '🪜 Carreira'], ['trofeus', `🏆 Troféus ${totalTrofeus()}/${TODOS_TROFEUS.length}`], ['trajetoria', '📈 Trajetória']];
+  const abas = [['nivel', '🪜 Carreira'], ['trofeus', `🏆 Troféus ${totalTrofeus()}/${TODOS_TROFEUS.length}`], ['legado', '🏛️ Legado'], ['trajetoria', '📈 Trajetória']];
   let corpo = '';
 
   if (abaMetas === 'nivel') {
@@ -256,6 +258,8 @@ function abrirMetas(aba) {
     ${estado.metas.zerou ? '<div class="aviso aviso-ok">👑 Primeiro bilhão conquistado! Os mercados do mundo estão abertos.</div>' : ''}`;
   } else if (abaMetas === 'trofeus') {
     corpo = htmlTrofeus();
+  } else if (abaMetas === 'legado') {
+    corpo = htmlLegado();
   } else {
     corpo = `<div class="detalhe-numeros">${linhasTrajetoria().map(([i, r, v]) => `<div><small>${i} ${r}</small><strong>${v}</strong></div>`).join('')}</div>
       ${graficoFaturamento()}`;
@@ -265,13 +269,14 @@ function abrirMetas(aba) {
     <div class="card card-largo card-equipe card-metas">
       <button class="nav-fechar canto" id="fechar-metas" aria-label="Fechar">✕</button>
       <h2>🏆 Metas</h2>
-      <p class="sub-card">${nivelAtual().icone} ${nivelAtual().nome} · patrimônio ${fmt(patrimonio())}</p>
+      <p class="sub-card">${nivelAtual().icone} ${nivelAtual().nome} · patrimônio ${fmt(patrimonio())}${estado.legado ? ` · ${estado.legado.n}º império` : ''}</p>
       <div class="abas abas-metas">${abas.map(([id, rot]) => `<button class="aba ${abaMetas === id ? 'ativa' : ''}" data-aba-metas="${id}">${rot}</button>`).join('')}</div>
       ${corpo}
     </div>`, 'fechavel');
   $('fechar-metas').onclick = fecharOverlay;
   ui.overlay.querySelectorAll('[data-aba-metas]').forEach(b => b.onclick = () => abrirMetas(b.dataset.abaMetas));
   if (abaMetas === 'trofeus') ligarTrofeus();
+  if (abaMetas === 'legado') ligarLegado();
   ligarTooltipGrafico();
   // v2.02: a escada abre já na próxima meta (antes era preciso rolar por todos os níveis trancados)
   const prox = ui.overlay.querySelector('.degrau.proximo'), card = ui.overlay.querySelector('.card');

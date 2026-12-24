@@ -83,6 +83,7 @@ function garantirConta() {
   if (Array.isArray(velho.amigos)) { novo.amigos = Array.isArray(novo.amigos) ? novo.amigos : []; velho.amigos.forEach(x => { if (x && !novo.amigos.some(y => y.uid === x.uid)) novo.amigos.push(x); }); }
   if (velho.curtiu) novo.curtiu = { ...velho.curtiu, ...(novo.curtiu || {}) };
   if (velho.segredos && typeof velho.segredos === 'object') novo.segredos = { ...velho.segredos, ...(novo.segredos && typeof novo.segredos === 'object' ? novo.segredos : {}) };   // v2.51
+  novo.legado = juntarLegado(a.legado, b.legado);   // v2.55
   Object.entries(velho.eventos).forEach(([k, v]) => { if (!novo.eventos[k]) novo.eventos[k] = v; });
   estado.conta = novo;
   try { localStorage.setItem(CONTA_KEY, JSON.stringify(novo)); } catch (e) {}

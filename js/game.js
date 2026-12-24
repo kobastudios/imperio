@@ -88,7 +88,7 @@ let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
   garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives(); garantirEstadoFreelas(); garantirEstadoGrupo(); if (typeof garantirEstadoBolsa === 'function') garantirEstadoBolsa(); if (typeof garantirEstadoPvp === 'function') garantirEstadoPvp(); if (typeof garantirEstadoVisitas === 'function') garantirEstadoVisitas();   // invasao.js carrega depois do game.js
-  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoRivais(); garantirEstadoMetas(); if (typeof garantirConta === "function") garantirConta(); garantirEstadoPersonagem(); garantirEstadoSemanais();
+  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoRivais(); garantirEstadoMetas(); if (typeof garantirConta === "function") garantirConta(); garantirEstadoPersonagem(); garantirEstadoSemanais(); garantirEstadoLegado();
 }
 garantirTudo();
 let naTitulo = true;
@@ -538,7 +538,7 @@ function telaTitulo() {
     </div>`, 'overlay-home');
   $('novo').onclick = () => {
     if (!salvo || salvo.etapa !== 'jogo') return novoJogo();
-    $('novo').outerHTML = '<div class="confirmar-novo"><p class="confirmar">Começar do zero apaga o jogo salvo.</p><button class="btn btn-perigo" id="novo-sim">Começar mesmo assim</button></div>';
+    $('novo').outerHTML = `<div class="confirmar-novo"><p class="confirmar">Começar do zero apaga o jogo salvo.${salvo.metas && salvo.metas.nivel >= LEGADO.nivelMin ? ' Seu império vale pontos de Legado: continue o jogo e abra Metas › Legado para vender antes.' : ''}</p><button class="btn btn-perigo" id="novo-sim">Começar mesmo assim</button></div>`;
     $('novo-sim').onclick = () => { evento('recomecar', { motivo: 'novo_jogo', nivel: salvo.metas ? salvo.metas.nivel : 0 }); novoJogo(); };
   };
   if (salvo) $('continuar').onclick = continuar;
@@ -563,6 +563,7 @@ function comecarJogo(dificuldade) {
   estado = estadoInicial();
   estado.dificuldade = DIFICULDADES[dificuldade] ? dificuldade : "normal";
   garantirTudo();
+  aplicarVantagens('livre');   // v2.55: o que foi comprado no Legado vale em todo jogo novo
   evento('tutorial_begin');
   limparAndantes();
   naTitulo = false;

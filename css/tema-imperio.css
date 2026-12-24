@@ -877,3 +877,21 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
   .detalhe-numeros > div, .kpis > div { padding-left: .5rem; padding-right: .5rem; }
   .detalhe-numeros > div > strong, .kpis > div > strong { font-size: .9375rem !important; font-size: clamp(.78rem, 5.2cqi, 1rem) !important; font-weight: 800; }
 }
+
+/* v2.55 · Legado */
+.leg-passo { color: var(--tinta-2); font-size: var(--fs-peq); }
+.leg-niveis { display: inline-flex; gap: .25rem; flex: none; }
+.leg-niveis i { width: .7rem; height: .7rem; border-radius: 50%; border: 2px solid var(--traco); background: #fff; }
+.leg-niveis i.tem { background: var(--verde); border-color: var(--verde); }
+.leg-niveis i.novo { background: var(--laranja); border-color: var(--laranja); }
+.leg-vant .leg-niveis { margin-top: .3rem; }
+.leg-botoes { display: flex; flex-direction: column; gap: .3rem; align-items: stretch; flex: none; text-align: center; }
+.card-legado .dif-opcao + .dif-opcao, .card-legado .ben-card, .card-metas .ben-card { margin-top: .5rem; }
+.card-legado .leg-bonus { font-weight: 700; color: var(--tinta); }
+.leg-saldo { display: flex; justify-content: space-between; align-items: center; gap: .6rem; position: sticky; top: -1.3rem; z-index: 2; background: #fffaf0; border: 2px solid var(--traco); border-radius: 12px; padding: .45rem .8rem; }
+.leg-saldo strong { font-size: 1.25rem; }
+.leg-listas { margin-bottom: 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.leg-listas .aviso { display: block; margin: 0; text-align: left; }
+.leg-listas ul { margin: .3rem 0 0; padding-left: 1.1rem; }
+.leg-resumo { margin: .3rem 0; text-align: left; }
+@media (max-width: 480px) { .leg-listas { grid-template-columns: 1fr; } .leg-vant.ben-card { flex-wrap: nowrap; } }

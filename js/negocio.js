@@ -243,7 +243,7 @@ function encerrarDia() {
     const qualidade = 0.6 + estado.sala.conservacao / 100 * 0.4 + ambiente();
     // pesa a fração de gente bem atendida (não a quantidade), e cada ponto fica mais difícil perto do topo
     const total = d.atendidos + d.perdidos, servido = total ? d.atendidos / total : 0, perdeu = total ? d.perdidos / total : 0;
-    const ganho = servido * 0.28 * qualidade * multReputacao() * multRepTraco() * (1 - estado.reputacao / 115) * dif().rep - perdeu * 0.5 * multPerdaRep();
+    const ganho = servido * 0.28 * qualidade * multReputacao() * multRepTraco() * (1 - estado.reputacao / 115) * dif().rep - perdeu * 0.5 * multPerdaRep() * (dif().perda || 1);
     // o que os perfis de cliente acharam: a média do dia pesa, não a quantidade de gente
     const media = d.opinioes ? d.repClientes / d.opinioes : 0;
     let humor = Math.max(-0.4, Math.min(0.4, media * 3)) + Math.max(-1, Math.min(1, d.repViral || 0));
@@ -867,6 +867,8 @@ function abrirBanco() {
       </div>
       <p>Saldo devedor: <b>${fmt(saldo)}</b>. Quitando agora você ganha 5% de desconto.</p>
       <div class="acoes"><button class="btn btn-primario" id="quitar" ${estado.dinheiro < quitar ? 'disabled' : ''}>Quitar por ${fmt(quitar)}</button></div>`;
+  } else if (semEmprestimo()) {
+    corpo = '<p class="aviso">Regra desta partida: sem empréstimo. O banco não libera crédito até você vender o próximo império.</p>';
   } else {
     corpo = `
       <p>Juros de ${(BANCO.juros * 100).toFixed(1).replace('.', ',')}% ao mês, pagos em ${BANCO.meses} parcelas descontadas no fechamento de cada mês.</p>
@@ -890,7 +892,7 @@ function abrirBanco() {
   if (bpi) bpi.onclick = () => { if (pagarDividaImposto()) { salvar(); render(); abrirBanco(); } };
   ui.overlay.querySelectorAll('[data-valor]').forEach(b => b.onclick = () => {
     const v = +b.dataset.valor;
-    if (estado.negocio.emprestimo || v > limiteCredito()) return;
+    if (estado.negocio.emprestimo || semEmprestimo() || v > limiteCredito()) return;
     estado.dinheiro += v;
     estado.negocio.emprestimo = { valor: v, parcela: parcelaDe(v), restantes: BANCO.meses };
     registrar(`Empréstimo de ${fmt(v)} contratado.`);

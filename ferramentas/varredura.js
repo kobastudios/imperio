@@ -85,6 +85,7 @@
       natal: abrirEvento, ranking: abrirRanking, sobre: abrirSobre, fundador: abrirFundador, feedback: abrirFeedback,
       energia: abrirEnergia, turbo: abrirTurbo, trocaRamo: abrirTrocaRamo, personagem: () => abrirCriacao(() => {}, true),
       bonus: mostrarBonusDiario,
+      legado: () => abrirMetas('legado'), legadoRegra: () => abrirLegado(0), legadoVantagens: () => abrirLegado(1), legadoConfirma: () => abrirLegado(2),
       ausencia: () => { ausenciaPendente = 5 * 3600000; mostrarAusencia(); },   // só aparece depois de horas fora: sem isto a varredura abria nada
       ausenciaBonus: () => { const u = estado.bonusDiario; estado.bonusDiario = { ultimo: '', seq: 3 }; ausenciaPendente = 5 * 3600000; mostrarAusencia(); estado.bonusDiario = u; },
       reforma: abrirObra, abertura: abrirAbertura, telaFinal: mostrarTelaFinal,

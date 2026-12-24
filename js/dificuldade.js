@@ -28,7 +28,7 @@ const DIFICULDADES = {
     procura: 0.9, rep: 0.8, imposto: 1.25, juros: 0.06, sujeira: 1.4, eventos: 1.3, falencia: -2000, contas: 1.15, filiais: 0.7 },
 };
 
-const dif = () => DIFICULDADES[estado.dificuldade] || DIFICULDADES.normal;
+const dif = () => difComLegado(DIFICULDADES[estado.dificuldade] || DIFICULDADES.normal);   // v2.55: regra e vantagens do Legado (legado.js)
 const limiteFalencia = () => dif().falencia;
 
 function garantirEstadoDificuldade() {
