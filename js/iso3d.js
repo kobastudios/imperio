@@ -6934,7 +6934,7 @@ const Iso3D = (() => {
     if (cb.visita) cb.visita(tipo, 'chegou');
     return true;
   }
-  function acabarVisita() { if (!visita) return; const v = visita; visita = null; scene.remove(v.grupo); descartar(v.grupo); if (destacado && destacado.userData.id === v.tipo) destacado = null; if (cb.visita) cb.visita(v.tipo, 'saiu'); }
+  function acabarVisita() { if (!visita) return; const v = visita; visita = null; if (v.tipo === 'ovni') abrirCaminhoRaio(v, 0); scene.remove(v.grupo); descartar(v.grupo); if (destacado && destacado.userData.id === v.tipo) destacado = null; if (cb.visita) cb.visita(v.tipo, 'saiu'); }
   const avisaVisita = (v, que) => { if (!v.avisos[que]) { v.avisos[que] = true; if (cb.visita) cb.visita(v.tipo, que); } };
   function animarVisita(dt) {
     const v = visita; if (!v) return;
@@ -6988,6 +6988,15 @@ const Iso3D = (() => {
     g.position.set(v.x, z, v.y); v.rot = giroAte(v.rot, v.alvoRot ?? v.rot, 0.2); g.rotation.y = v.rot;
     v.sombra.position.set(v.x, z > 0.9 ? TAMPO + 0.004 : 0.008, v.y);
   }
+  // v2.52: a árvore que fica no caminho do raio (visto pela câmera, em qualquer giro) encolhe enquanto a nave está lá
+  function abrirCaminhoRaio(v, some) {
+    const inv = camera.matrixWorldInverse, pe = V(v.cx, v.cy, 0).applyMatrix4(inv), alto = V(v.cx, v.cy, 4.6).applyMatrix4(inv);
+    arvoresCena.forEach(a => {
+      const p = V(a.x, a.z, a.h).applyMatrix4(inv), y = Math.max(pe.y, Math.min(alto.y, p.y));
+      const tapa = Math.hypot(p.x - pe.x, p.y - y) < a.r + 1.1, e = tapa ? Math.max(0.001, 1 - some) : 1;
+      a.g.scale.setScalar(e); a.g.position.set(a.x * (1 - e), 0, a.z * (1 - e));   // encolhe em volta do próprio tronco
+    });
+  }
   function animarOvni(v, dt) {
     const { g, nave, luzes, raio } = v.o; v.k += dt;
     const segura = cb.segurar && cb.segurar();
@@ -7002,6 +7011,7 @@ const Iso3D = (() => {
     raio.material.opacity = (0.42 + Math.sin(t * 16) * 0.05) * kr; raio.visible = kr > 0; raio.scale.set(1, alt / 1.3, 1); raio.position.y = -alt / 2.6 - 0.1;
     const kp = suaviza(lim01((k - 2.9) / 4)), foi = k > 7.2;
     v.planta.visible = !foi; v.planta.position.set(v.cx, kp * (ALT - 0.55), v.cy); v.planta.rotation.set(Math.sin(k * 2.2) * 0.35 * kp, k * 2.4 * (kp > 0 ? 1 : 0), 0); v.planta.scale.setScalar(1 - Math.max(0, kp - 0.8) * 3);
+    abrirCaminhoRaio(v, suaviza(lim01((k - 0.4) / 0.9)) * (1 - suaviza(lim01((k - 7.7) / 0.8))));
     if (k > 2.4) avisaVisita(v, 'raio');
     if (k > 8.6) acabarVisita();
   }
