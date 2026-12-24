@@ -70,11 +70,11 @@ function mostrarAusencia() {
       <h2>${flex('Bem-vindo(a)')} de volta!</h2>
       ${curta ? '' : `<p>Você ficou fora por <strong>${duracaoTexto(fora)}</strong>. ${ganho > 0 ? `${quem} da loja enquanto isso.` : 'Deu para descansar bastante.'}</p>`}
       <div class="ausencia-ganhos">
-        ${ganho > 0 ? `<div><small>Vendas no período</small><strong class="ok">+${fmt(ganho)}</strong></div>` : ''}
-        ${bonus ? `<div><small>☀️ Bônus diário · dia ${diaB}/7</small><strong class="ok">+${fmt(bonus)}</strong></div>` : ''}
+        ${ganho > 0 ? `<div><small>Vendas no período</small><strong class="ok" style="--n:${fmt(ganho).length + 1}">+${fmt(ganho)}</strong></div>` : ''}
+        ${bonus ? `<div><small>☀️ Bônus diário · dia ${diaB}/7</small><strong class="ok" style="--n:${fmt(bonus).length + 1}">+${fmt(bonus)}</strong></div>` : ''}
         ${bonus && ouroBonus(diaB) ? `<div><small>Barras de ouro</small><strong class="ok">+${ouroBonus(diaB)}</strong></div>` : ''}
         ${energia >= 5 ? `<div><small>Energia recuperada</small><strong class="roxo">+${energia}%</strong></div>` : ''}
-        <div><small>Caixa agora</small><strong>${fmt(estado.dinheiro + total)}</strong></div>
+        <div><small>Caixa agora</small><strong style="--n:${fmt(estado.dinheiro + total).length}">${fmt(estado.dinheiro + total)}</strong></div>
       </div>
       ${bonus ? `<p class="sub-card">${seteDias ? '🎁 7 dias seguidos: energia cheia e ⭐ +3!' : diaB > 1 ? `${diaB} dias seguidos! Volte amanhã para o bônus crescer.` : 'Volte amanhã: o bônus cresce a cada dia seguido.'}</p>` : ''}
       ${typeof encomendaPronta === 'function' && encomendaPronta() ? '<p class="sub-card">📦 E a sua encomenda ficou pronta: entregue a seguir.</p>' : ''}

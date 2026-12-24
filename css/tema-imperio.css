@@ -860,3 +860,20 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 /* tocar em qualquer lugar da tela avança a fala */
 .dialogo::before { content: ''; position: absolute; left: -100vw; right: -100vw; top: -100vh; bottom: -100vh; z-index: -1; }
 .card-abertura .acoes { position: sticky; bottom: -1.25rem; z-index: 2; background: var(--papel); margin-bottom: -1.25rem; padding: .5rem 0 1.25rem; }
+/* v2.54: janelas curtas (volta, bônus, energia) em tela estreita: menos margem interna, valores do mesmo peso que sempre cabem na caixa */
+.card { scrollbar-width: thin; scrollbar-color: #c9b88f transparent; }
+@media (max-width: 480px) { .overlay .card:not(.card-largo) { padding: 1.4rem 1.1rem; } }
+.card-ausencia .ausencia-ganhos { gap: .5rem; }
+.card-ausencia .ausencia-ganhos > div { container-type: inline-size; display: flex; flex-direction: column; justify-content: center; gap: .1rem; padding: .5rem .55rem; }
+.card-ausencia .ausencia-ganhos > div:last-child, .card-ausencia .ausencia-ganhos > div:nth-last-child(2):nth-child(odd) { grid-column: 1 / -1; }
+.card-ausencia .ausencia-ganhos small { font-weight: 700; line-height: 1.25; }
+.card-ausencia .ausencia-ganhos strong { font-size: 1rem; font-size: min(1.0625rem, calc(165cqi / var(--n, 8))); font-weight: 800; line-height: 1.25; white-space: nowrap; }
+.card-ausencia .ausencia-ganhos .ok, .detalhe-numeros strong.ok { color: #1a7f49; }
+.card-ausencia .ausencia-ganhos .roxo { color: #6a45c9; }
+.premio-caixa > .btn, .premio-caixa > button { padding-left: .75rem; padding-right: .75rem; white-space: normal; line-height: 1.25; }
+/* v2.54: grupos de números em 2 colunas: a letra acompanha a largura do grupo, igual em todas as caixas (US$ 12.345.678 cabe em 334 px) */
+@media (max-width: 480px) {
+  .detalhe-numeros, .kpis { container-type: inline-size; }
+  .detalhe-numeros > div, .kpis > div { padding-left: .5rem; padding-right: .5rem; }
+  .detalhe-numeros > div > strong, .kpis > div > strong { font-size: .9375rem !important; font-size: clamp(.78rem, 5.2cqi, 1rem) !important; font-weight: 800; }
+}

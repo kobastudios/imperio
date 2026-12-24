@@ -69,7 +69,7 @@
       const alvo = [...document.querySelectorAll(ABAS)].find(b => b.offsetParent && !vistas.has(b.outerHTML.slice(0, 120)));
       if (!alvo) break;
       vistas.add(alvo.outerHTML.slice(0, 120));
-      try { alvo.click(); await esperar(150); } catch (e) { reg(nome, ['ERRO na aba: ' + e.message]); continue; }
+      try { alvo.click(); await esperar(alvo.dataset.pagina !== undefined ? 700 : 150); } catch (e) { reg(nome, ['ERRO na aba: ' + e.message]); continue; }
       reg(nome + ' › ' + (alvo.innerText || alvo.dataset.cat || alvo.id || '').trim().replace(/\s+/g, ' ').slice(0, 18), problemas());
     }
   }
@@ -84,7 +84,9 @@
       celular: abrirCelular, notebook: abrirNotebook, expansao: abrirExpansao, imperio: abrirImperio, rivais: abrirRivais,
       natal: abrirEvento, ranking: abrirRanking, sobre: abrirSobre, fundador: abrirFundador, feedback: abrirFeedback,
       energia: abrirEnergia, turbo: abrirTurbo, trocaRamo: abrirTrocaRamo, personagem: () => abrirCriacao(() => {}, true),
-      bonus: mostrarBonusDiario, ausencia: mostrarAusencia,
+      bonus: mostrarBonusDiario,
+      ausencia: () => { ausenciaPendente = 5 * 3600000; mostrarAusencia(); },   // só aparece depois de horas fora: sem isto a varredura abria nada
+      ausenciaBonus: () => { const u = estado.bonusDiario; estado.bonusDiario = { ultimo: '', seq: 3 }; ausenciaPendente = 5 * 3600000; mostrarAusencia(); estado.bonusDiario = u; },
       reforma: abrirObra, abertura: abrirAbertura, telaFinal: mostrarTelaFinal,
       moveis: () => { if (estado.moveis && estado.moveis.length) abrirMenuMovel(0, innerWidth - 20, innerHeight / 2); },
       porta: () => abrirMenuPorta(innerWidth - 20, innerHeight / 2),
