@@ -69,7 +69,7 @@
       const alvo = [...document.querySelectorAll(ABAS)].find(b => b.offsetParent && !vistas.has(b.outerHTML.slice(0, 120)));
       if (!alvo) break;
       vistas.add(alvo.outerHTML.slice(0, 120));
-      try { alvo.click(); await esperar(alvo.dataset.pagina !== undefined ? 700 : 150); } catch (e) { reg(nome, ['ERRO na aba: ' + e.message]); continue; }
+      try { const tri = document.getElementById('cri-trilho'); if (tri) tri.style.transition = 'none'; alvo.click(); await esperar(alvo.dataset.pagina !== undefined ? 700 : 150); } catch (e) { reg(nome, ['ERRO na aba: ' + e.message]); continue; }
       reg(nome + ' › ' + (alvo.innerText || alvo.dataset.cat || alvo.id || '').trim().replace(/\s+/g, ' ').slice(0, 18), problemas());
     }
   }

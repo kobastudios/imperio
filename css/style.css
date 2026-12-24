@@ -1197,7 +1197,7 @@ button { touch-action: manipulation; }
 .dev-links { padding-left: 1rem; display: grid; gap: .25rem; }
 /* v1.62: estrelas de nota */
 .fb-estrelas { display: flex; justify-content: center; gap: .25rem; margin: .4rem 0; }
-.fb-estrela { font: inherit; font-size: 2.25rem; line-height: 1; cursor: pointer; padding: .1rem .2rem; border: 0; background: none; color: #d9cdb8; transition: transform .12s, color .12s; }
+.fb-estrela { font: inherit; font-size: 2.25rem; line-height: 1.2; cursor: pointer; padding: .1rem .2rem; border: 0; background: none; color: #d9cdb8; transition: transform .12s, color .12s; }
 .fb-estrela.ativo { color: #f5a623; }
 .fb-estrela:hover { transform: scale(1.12); }
 /* v1.63: gestão direta das empresas do grupo */

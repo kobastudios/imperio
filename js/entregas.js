@@ -137,5 +137,5 @@ function desenharEntregas() {
   if (el.dataset.html !== html) { el.dataset.html = html; el.innerHTML = `<div class="entregas-titulo">📦 Entregas e obras</div>${html}`; }
 }
 
-setInterval(() => { try { tickEntregas(); } catch (e) { console.warn(e); } }, 1000);
+setInterval(() => { if (typeof render !== 'function') return; try { tickEntregas(); } catch (e) { console.warn(e); } }, 1000);
 setInterval(() => document.querySelectorAll('[data-fim]').forEach(el => { el.textContent = fmtEspera(+el.dataset.fim - Date.now()); }), 1000);   // contagem das obras na Reforma
