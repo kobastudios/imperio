@@ -88,7 +88,8 @@ function sairParaPausa(r, tipo) {
       for (const ac of l.acesso) {
         const cam = suavizarCaminho(caminhoBFS([r.px, r.py], ac, bloq), bloq);   // v2.37: reto quando dá
         if (!cam) continue;
-        Object.assign(r, { estado: 'indo', tipo, pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), [l.x, l.y]], k: 0, destino: ac, alvo: null, olha: null, papo: 0, assento: l });
+        const lug = chegarNoAssento(l, ac);
+        Object.assign(r, { estado: 'indo', tipo, pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), lug.pe || [l.x, l.y]], k: 0, destino: ac, alvo: null, olha: null, papo: 0, assento: lug });
         partir(r, daMesa);
         falarRotina(r, sorteia(tipo === 'cafe' ? FALAS_CAFE : FALAS_ALMOCO), 1.8);
         return;
@@ -109,7 +110,7 @@ function sairParaPausa(r, tipo) {
   // sem copa na sala: almoça fora e volta depois
   const cam = suavizarCaminho(caminhoBFS([r.px, r.py], PORTA(), bloq), bloq);   // v2.37: reto quando dá
   if (!cam) return;
-  Object.assign(r, { estado: 'indo', tipo: 'fora', assento: null, pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), ...pontosDeFora().reverse()], k: 0, destino: null, alvo: null, olha: null, papo: 0 });
+  Object.assign(r, { estado: 'indo', tipo: 'fora', assento: null, pts: [[r.x, r.y], ...centrosRota(cam.slice(1)), ...pontosDeSaida()], k: 0, destino: null, alvo: null, olha: null, papo: 0 });
   partir(r, daMesa);
   falarRotina(r, sorteia(FALAS_ALMOCO_FORA), 1.8);
 }
@@ -121,6 +122,7 @@ function voltarAoPosto(r) {
   bloq.delete(inicio.join(',')); bloq.delete(`${r.px},${r.py}`);
   const cam = suavizarCaminho(caminhoBFS(inicio, [r.px, r.py], bloq), bloq);   // v2.37: reto quando dá
   if (sentado) { r.levantando = TEMPO_SENTAR; r.alturaSaida = r.assento.altura; }
+  r.saiDe = sentado && r.assento.pe ? r.assento : null;
   r.daMesa = false;   // v2.37: levanta do sofá antes de andar
   r.destino = null; r.alvo = null; r.olha = null; r.assento = null;
   if (!cam) return voltarJa(r);

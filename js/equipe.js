@@ -95,7 +95,8 @@ const MESAS_SENTADO = ['estacao', 'estacaoDev', 'mesa', 'mesaCriacao', 'mesaSom'
 const RAMOS_ESCRITORIO = ['marketing', 'ecommerce', 'software', 'educacao', 'consultoria', 'solar', 'coworking', 'estudio'];   // v1.48: equipe sem avental
 function visuaisEquipe() {
   if (!estado.segmento || !estado.equipe) return [];
-  return postosDetalhados().map(({ tile: t, centro, movel, vizinho }, i) => {
+  const todos = postosDetalhados(), ocup = tilesLivresBase();
+  return todos.map(({ tile: t, centro, movel, vizinho }, i) => {
     const f = equipe()[i] || FREELA_VISUAIS[(i - equipe().length) % FREELA_VISUAIS.length];   // freela: colete laranja
     const sentado = MESAS_SENTADO.includes(movel) && !!vizinho;
     // de frente para o móvel; sentado, olha reto para a borda da mesa (e não para o meio dela, na diagonal)
@@ -104,7 +105,10 @@ function visuaisEquipe() {
     let desloc = null;
     if (sentado && centro) {
       const fx = vizinho[0] - t[0], fy = vizinho[1] - t[1], cx = centro[0] - t[0] - 0.5, cy = centro[1] - t[1] - 0.5;
-      const lat = fx ? cy : cx, lim = v => Math.max(-0.4, Math.min(0.4, v));
+      const vizinhoDeMesa = todos.some(p => (p.tile[0] !== t[0] || p.tile[1] !== t[1]) && p.centro && p.centro[0] === centro[0] && p.centro[1] === centro[1] && (fx ? p.tile[0] === t[0] : p.tile[1] === t[1]));
+      const lat = fx ? cy : cx, ao = fx ? [t[0], t[1] + Math.sign(lat)] : [t[0] + Math.sign(lat), t[1]];
+      const apertado = ao[0] < 0 || ao[1] < 0 || ao[0] >= TW() || ao[1] >= TD() || ocup.has(ao.join(','));   // móvel ou parede do lado: a cadeira não pode escorregar para lá
+      const max = vizinhoDeMesa ? 0.05 : apertado ? 0.12 : 0.4, lim = v => Math.max(-max, Math.min(max, v));   // v2.53: dois na mesma mesa não se juntam no meio
       desloc = fx ? [fx * CHEGA_MESA, lim(lat)] : [lim(lat), fy * CHEGA_MESA];   // v2.37: já chegando perto do tampo
     }
     return { x: t[0], y: t[1], olha, sentado, desloc, pele: f.pele, cabelo: f.cabelo, camisa: f.camisa, fase: i * 1.7, triste: f.satisfacao < 30, escritorio: RAMOS_ESCRITORIO.includes(estado.segmento), ramo: estado.segmento, movel, freela: i >= equipe().length };

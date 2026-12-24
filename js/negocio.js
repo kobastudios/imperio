@@ -433,25 +433,60 @@ function alcancaveis(inicio, bloqueados, paredes = typeof bordasParede === 'func
   return visto;
 }
 
-const TEMPO_SENTAR = 0.45;   // v2.37: segundos para sentar ou levantar (antes a pose trocava de uma vez)
+const TEMPO_SENTAR = 0.7;   // v2.37: segundos para sentar ou levantar (antes a pose trocava de uma vez)
 const VELOCIDADE_TIPO = { apressado: 3.3, indeciso: 1.6, influencer: 1.9 };
 
 // v2.23: pontos do lado de fora, de quem chega até a porta. No 3D a porta é um vão de verdade: a pessoa vem pela
 // calçada, atrás da parede. No desenho 2D não há vão, então ela continua surgindo na própria porta.
-const pontosDeFora = () => typeof Iso.miniatura === 'function' ? [[-0.62, portaY() + 1.9], [-0.62, portaY() + 0.3]] : [[-0.3, portaY() + 0.3]];
+// v2.53: quem entra vem pela faixa de fora da calçada e quem sai usa a faixa junto da parede, para não se cruzarem no mesmo ponto
+const pontosDeFora = () => typeof Iso.miniatura === 'function' ? [[-1.4, portaY() + 1.9], [-1.4, portaY() + 0.9], [-0.5, portaY() + 0.25]] : [[-0.3, portaY() + 0.3]];
+const pontosDeSaida = () => typeof Iso.miniatura === 'function' ? [[-0.4, portaY() + 0.25], [-0.85, portaY() + 0.75], [-0.85, portaY() + 1.9]] : [[-0.3, portaY() + 0.3]];
+// volta pelo mesmo caminho por dentro da sala e sai pela faixa de saída
+const caminhoDeVolta = a => [[a.x, a.y], ...a.pts.slice(a.fora || 0, a.i + 1).reverse(), ...pontosDeSaida()];
+// um de cada vez no vão da porta: quem chega espera do lado de fora quem está saindo; quem sai espera quem já está entrando
+function esperaNaPorta(a) {
+  const py = portaY() + 0.3;
+  if (a.estado === 'entrando') return a.x < -1.2 && a.y < portaY() + 1.25 && andantes.some(b => b !== a && b.estado === 'saindo' && b.x > -0.75 && b.x < 3 && Math.abs(b.y - py) < 1.6);
+  if (a.estado === 'saindo') return a.x > 1.05 && a.x < 1.9 && Math.abs(a.y - py) < 1 && andantes.some(b => b !== a && b.estado === 'entrando' && b.x > -1.2 && b.x < 1 && Math.abs(b.y - py) < 1 && !b.parou);
+  return false;
+}
+// quem vem atrás, no mesmo rumo, não passa por dentro de quem está na frente
+function freioDaFila(a, ux, uy) {
+  let f = 1;
+  for (const b of andantes) {
+    if (b === a || !b.rumo || b.levantando > 0) continue;
+    const rx = b.x - a.x, ry = b.y - a.y, d = Math.hypot(rx, ry);
+    if (b.estado === 'pensando' && a.estado === 'entrando' && d < 0.6 && d > 0.02 && rx * ux + ry * uy > d * 0.6) return 0;   // o indeciso parou na frente: espera ele decidir
+    if (!['entrando', 'saindo', 'indoSentar'].includes(b.estado)) continue;
+    if (d < 0.55 && d > 0.02 && rx * ux + ry * uy > d * 0.6 && b.rumo[0] * ux + b.rumo[1] * uy > 0.3) f = Math.min(f, b.parou ? 0 : 0.35);
+  }
+  return f;
+}
 
+// v2.53: quem está parado sendo atendido conta como obstáculo para quem ainda vai escolher o caminho
+function comClientesParados(s) { andantes.forEach(a => { if (a.estado === 'atendido' || a.estado === 'pensando') s.add(`${Math.floor(a.x)},${Math.floor(a.y)}`); }); return s; }
 function criarAndante(tipo = 'comum', res = {}, total = 0) {
   const alvos = tilesAtendimento();
   if (!alvos.length) return false;
-  const alvo = sorteia(alvos);
-  const caminho = suavizarCaminho(caminhoBFS(PORTA(), alvo.tile));
+  // v2.53: um cliente por quadrado (dois podiam ser atendidos no mesmo ponto)
+  const tomados = new Set(andantes.filter(a => a.tile && (a.estado === 'entrando' || a.estado === 'pensando' || a.estado === 'atendido')).map(a => a.tile.join(',')));
+  const vagos = alvos.filter(a => !tomados.has(a.tile.join(',')));
+  let alvo = sorteia(vagos.length ? vagos : alvos);
+  if (!vagos.length) {   // todo mundo ocupado: espera na fila, num quadrado livre ao lado de quem está sendo atendido
+    const chao = tilesLivres(), pt = PORTA().join(','), fila = [];
+    alvos.forEach(a => [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(([i, j]) => { const q = [a.tile[0] + i, a.tile[1] + j], k = q.join(','); if (q[0] >= 0 && q[1] >= 0 && q[0] < TW() && q[1] < TD() && k !== pt && !chao.has(k) && !tomados.has(k)) fila.push({ ...a, tile: q }); }));
+    if (fila.length) alvo = sorteia(fila);
+  }
+  const chaoComGente = comClientesParados(tilesLivres());
+  const caminho = suavizarCaminho(caminhoBFS(PORTA(), alvo.tile, chaoComGente), chaoComGente) || suavizarCaminho(caminhoBFS(PORTA(), alvo.tile));
   if (!caminho) return false;
   // cada pessoa anda um pouco deslocada do centro do quadrado, para a fila não virar uma pilha
   const jx = (Math.random() - 0.5) * 0.3, jy = (Math.random() - 0.5) * 0.3;
   const fora = pontosDeFora();
+  if (fora.length > 1) fora[0][1] += 0.65 * andantes.filter(a => a.estado === 'entrando' && a.x < -0.9).length;   // v2.53: fila na calçada, um atrás do outro
   const pts = [...fora, ...caminho.map(([x, y], i) => i === 0 ? [x + 0.5, y + 0.5] : [x + 0.5 + jx, y + 0.5 + jy])];
   andantes.push({
-    pts, i: 0, fora: fora.length, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
+    pts, i: 0, fora: fora.length, tile: alvo.tile, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
     estilo: sorteia(ESTILOS_CABELO), corpo: sorteia(CORPOS), altura: sorteia(ALTURAS), barba: Math.random() < 0.18 ? sorteia(BARBAS) : null, calca: sorteia(CALCAS), roupa: (r => r < 0.2 ? 'vestido' : r < 0.32 ? 'social' : r < 0.44 ? 'moletom' : 'camiseta')(Math.random()),   // v1.77: camisa e moletom também
     extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
@@ -470,17 +505,17 @@ function falarAndante(a, texto, dur = 2.2) { a.fala = texto; a.falaVida = dur; }
 // Cada móvel: altura do assento (h) e lugares [u, v, a] no desenho de frente (0–L × 0–D); a = para onde a pessoa olha
 // (0 = para a frente do móvel). mesa: true = lugar à mesa (a equipe almoça ali)
 const ASSENTOS = {
-  sofa: { h: 0.46, pts: [[0.5, 0.62], [1.5, 0.62]] },
-  cadeira: { h: 0.5, pts: [[0.5, 0.42, Math.PI]] },
-  poltrona: { h: 0.42, pts: [[0.5, 0.56]] },
+  sofa: { h: 0.46, pts: [[0.5, 0.7], [1.5, 0.7]] },
+  cadeira: { h: 0.5, lado: true, pts: [[0.5, 0.42, Math.PI]] },
+  poltrona: { h: 0.42, pts: [[0.5, 0.64]] },
   poltronaChefe: { h: 0.46, pts: [[0.5, 0.56]] },
-  poltronaNoel: { h: 0.47, pts: [[0.5, 0.56]] },
-  massagem: { h: 0.5, pts: [[0.5, 0.56]] },
-  puff: { h: 0.41, pts: [[0.5, 0.5]] },
+  poltronaNoel: { h: 0.47, pts: [[0.5, 0.64]] },
+  massagem: { h: 0.5, pts: [[0.5, 0.7]] },
+  puff: { h: 0.41, gira: 0.2, pts: [[0.5, 0.5]] },
   chesterfield: { h: 0.48, pts: [[0.68, 0.62], [1.5, 0.62], [2.32, 0.62]] },
-  sofaL: { h: 0.42, pts: [[1.45, 0.62], [0.62, 0.62, Math.PI / 4], [0.62, 1.45, Math.PI / 2]] },
+  sofaL: { h: 0.42, pts: [[1.45, 0.7], [0.7, 0.7, Math.PI / 4], [0.7, 1.45, Math.PI / 2]] },
   bancoJardim: { h: 0.46, pts: [[0.6, 0.5], [1.4, 0.5]] },
-  loungeEspera: { h: 0.38, pts: [[0.38, 0.56], [1.62, 0.56]] },
+  loungeEspera: { h: 0.38, pts: [[0.38, 0.64], [1.62, 0.64]] },
   mesaAlmoco: { h: 0.48, mesa: true, pts: [[0.7, 0.32], [1.5, 0.32], [2.3, 0.32], [0.7, 1.72, Math.PI], [1.5, 1.72, Math.PI], [2.3, 1.72, Math.PI]] },
   // v2.43: mesa bistrô: as duas banquetas (altas), viradas para o tampo; antes os clientes só ficavam de pé no balcão
   bistro: { h: 0.69, mesa: true, pts: [[0.12, 0.85, Math.atan2(0.38, -0.35)], [0.88, 0.15, Math.atan2(-0.38, 0.35)]] },
@@ -491,15 +526,38 @@ function assentosDoMovel(m, idx, livres) {
   const a = ASSENTOS[m.tipo], def = a && defMovel(m.tipo);
   if (!def) return [];
   const L = def.w || 1, D = def.d || 1, ang0 = angFrente(m.rot);
-  return a.pts.map(([u, v, al = 0], k) => {
+  return a.pts.map(([u, v, al = 0], k0) => {
     const [x, y] = localParaMundo(m.x, m.y, m.rot, L, D, u, v), ang = ang0 + al, tx = Math.floor(x), ty = Math.floor(y);
     const fx = Math.sin(ang), fy = Math.cos(ang);
+    if (!a.mesa && !a.lado && !a.gira) {   // v2.53: sofá e poltrona só pela frente (antes dava para entrar pelo encosto ou pelo braço)
+      const dono = new Set(quadradosMovel(def, m.rot).map(([i, j]) => `${m.x + i},${m.y + j}`));
+      let k = 0.2, dentro = [tx, ty], q = dentro;
+      while (k < 4) { q = [Math.floor(x + fx * k), Math.floor(y + fy * k)]; if (!dono.has(q.join(','))) break; dentro = q; k += 0.05; }
+      const [p0, p1] = q, dist = Math.min(k + 0.1, 0.56);
+      const livre = p0 >= 0 && p1 >= 0 && p0 < TW() && p1 < TD() && !livres.has(`${p0},${p1}`)
+        && !(typeof temParedeEntre === 'function' && (p0 === dentro[0] || p1 === dentro[1]) && temParedeEntre(q, dentro));
+      return { id: `${idx}-${k0}`, tipo: 'sentar', altura: a.h, mesa: false, x, y, ang, pe: [x + fx * dist, y + fy * dist], acesso: livre ? [q] : [] };
+    }
+    // v2.53: banqueta colada na parede ou em outro móvel não serve (o corpo entrava neles)
+    if (a.mesa) {
+      const meu = new Set(quadradosMovel(def, m.rot).map(([i, j]) => `${m.x + i},${m.y + j}`));
+      if ([[0.24, 0], [-0.24, 0], [0, 0.24], [0, -0.24]].some(([i, j]) => { const p = Math.floor(x + i), q = Math.floor(y + j), c = `${p},${q}`; return !meu.has(c) && (p < 0 || q < 0 || p >= TW() || q >= TD() || livres.has(c)); })) return { id: `${idx}-${k0}`, tipo: 'sentar', altura: a.h, mesa: true, x, y, ang, acesso: [] };
+    }
     const acesso = [[tx + 1, ty], [tx - 1, ty], [tx, ty + 1], [tx, ty - 1]]
       .filter(([p, q]) => p >= 0 && q >= 0 && p < TW() && q < TD() && !livres.has(`${p},${q}`)
         && !(typeof temParedeEntre === 'function' && temParedeEntre([p, q], [tx, ty])))
       .sort((p, q) => ((q[0] - tx) * fx + (q[1] - ty) * fy) - ((p[0] - tx) * fx + (p[1] - ty) * fy));
-    return { id: `${idx}-${k}`, tipo: 'sentar', altura: a.h, mesa: !!a.mesa, x, y, ang, acesso };
+    return { id: `${idx}-${k0}`, tipo: 'sentar', altura: a.h, mesa: !!a.mesa, gira: a.gira, x, y, ang, acesso };
   });
+}
+// v2.53: escolhido o lado de chegada, define onde a pessoa para de pé antes de sentar (o pufe vira para quem chega)
+function chegarNoAssento(l, ac) {
+  if (l.tipo !== 'sentar' || l.pe) return l;
+  const cx = ac[0] + 0.5 - l.x, cy = ac[1] + 0.5 - l.y, d = Math.hypot(cx, cy) || 1;
+  if (l.gira) return { ...l, x: l.x + cx / d * l.gira, y: l.y + cy / d * l.gira, ang: Math.atan2(cx, cy), pe: [l.x + cx / d * 0.62, l.y + cy / d * 0.62] };
+  let k = 0; while (k < d && (Math.floor(l.x + cx / d * k) !== ac[0] || Math.floor(l.y + cy / d * k) !== ac[1])) k += 0.05;
+  k = Math.min(d, k + 0.2);
+  return { ...l, pe: [l.x + cx / d * k, l.y + cy / d * k] };
 }
 // lugares já tomados por clientes ou pela equipe em pausa
 function assentosOcupados() {
@@ -534,8 +592,9 @@ function tentarFicar(a) {
     for (const ac of l.acesso) {
       const cam = suavizarCaminho(caminhoBFS(inicio, ac, bloq), bloq);
       if (!cam) continue;
-      a.pts = [[a.x, a.y], ...cam.slice(1).map(([x, y]) => [x + 0.5, y + 0.5]), [l.x, l.y]];
-      a.i = 0; a.estado = 'indoSentar'; a.lugar = l; a.acesso = ac; a.assento = null;
+      const lug = chegarNoAssento(l, ac);
+      a.pts = [[a.x, a.y], ...cam.slice(1).map(([x, y]) => [x + 0.5, y + 0.5]), lug.pe || [l.x, l.y]];
+      a.i = 0; a.estado = 'indoSentar'; a.lugar = lug; a.acesso = ac; a.assento = null;
       return true;
     }
   }
@@ -545,9 +604,10 @@ function tentarFicar(a) {
 function sairDoLugar(a) {
   const base = tilesLivresBase(), cam = suavizarCaminho(caminhoBFS(a.acesso, PORTA(), base), base);
   if (a.assento && a.assento.tipo === 'sentar') { a.levantando = TEMPO_SENTAR; a.alturaSaida = a.assento.altura; }
+  a.saiDe = a.assento && a.assento.pe ? a.assento : null;
   a.assento = null; a.lugar = null;
   if (!cam) { a.remover = true; return; }
-  a.pts = [[a.x, a.y], ...cam.map(([x, y]) => [x + 0.5, y + 0.5]), ...pontosDeFora().reverse()];
+  a.pts = [[a.x, a.y], ...cam.map(([x, y]) => [x + 0.5, y + 0.5]), ...pontosDeSaida()];
   a.i = 0; a.estado = 'saindo';
 }
 
@@ -565,10 +625,16 @@ function atualizarAndantes(dtJogo) {
       else {
         // quem saiu feliz às vezes fica um pouco no sofá ou na mesinha
         if (a.humor !== 'bravo' && a.tipo !== 'apressado' && Math.random() < 0.55 && tentarFicar(a)) continue;
-        a.estado = 'saindo'; a.pts = a.pts.slice(0, a.i + 1).reverse(); a.i = 0; continue;
+        a.pts = caminhoDeVolta(a); a.estado = 'saindo'; a.i = 0; continue;
       }
     }
-    let passo = (VELOCIDADE_TIPO[a.tipo] || 2.2) * dtJogo;
+    a.parou = esperaNaPorta(a);
+    let ritmo = a.parou ? 0 : 1;
+    if (ritmo && a.i < a.pts.length - 1) {
+      const vx = a.pts[a.i + 1][0] - a.x, vy = a.pts[a.i + 1][1] - a.y, vd = Math.hypot(vx, vy);
+      if (vd > 1e-4) { a.rumo = [vx / vd, vy / vd]; ritmo = freioDaFila(a, vx / vd, vy / vd); a.parou = !ritmo; }
+    }
+    let passo = (VELOCIDADE_TIPO[a.tipo] || 2.2) * dtJogo * ritmo;
     while (passo > 0 && a.i < a.pts.length - 1) {
       const [tx, ty] = a.pts[a.i + 1], dx = tx - a.x, dy = ty - a.y, dist = Math.hypot(dx, dy);
       if (dist <= passo) { a.x = tx; a.y = ty; a.i++; passo -= dist; som('passo'); }
@@ -580,10 +646,10 @@ function atualizarAndantes(dtJogo) {
       // o apressado que vai desistir dá meia-volta no meio do caminho
       if (a.estado === 'entrando' && a.resultado.saiu && a.i >= Math.min(2 + a.fora, a.pts.length - 1)) {
         a.humor = 'bravo'; falarAndante(a, a.resultado.fala, 2.4);
-        a.estado = 'saindo'; a.pts = a.pts.slice(0, a.i + 1).reverse(); a.i = 0; passo = 0;
+        a.pts = caminhoDeVolta(a); a.estado = 'saindo'; a.i = 0; passo = 0;
       }
     }
-    if (a.estado !== 'pensando') a.fase += dtJogo * (VELOCIDADE_TIPO[a.tipo] || 2.2) * 4;
+    if (a.estado !== 'pensando') a.fase += ritmo * dtJogo * (VELOCIDADE_TIPO[a.tipo] || 2.2) * 4;
     if (a.i >= a.pts.length - 1) {
       if (a.estado === 'entrando') {
         a.estado = 'atendido'; a.espera = a.tipo === 'indeciso' ? 2.4 : 1.8;

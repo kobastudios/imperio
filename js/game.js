@@ -1012,7 +1012,7 @@ Iso.init($('cena'), {
   click: aoClicar, hover: aoPassar,
   colocar: colocarMovel, cancelar: cancelarColocacao, podeColocar, previa: previaColocacao, limitar: limitarPrevia,
   tick: tickNegocio,
-  caminho: (de, para) => { try { return caminhoBFS(de, para, tilesLivres()); } catch (e) { return null; } },
+  caminho: (de, para) => { try { return caminhoBFS(de, para, comClientesParados(tilesLivres())) || caminhoBFS(de, para, tilesLivres()); } catch (e) { return null; } },
   visita: (tipo, que) => aoVisitar(tipo, que),   // v2.51: gato e nave
   segurar: () => ocupado() || (typeof modoFoto !== 'undefined' && modoFoto),
   abrirCaixa: id => abrirEntrega(id),   // v1.86: você chegou na caixa do móvel

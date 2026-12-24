@@ -941,7 +941,8 @@ const Iso3D = (() => {
     const corGu = rep('pintura') ? '#f1ebe0' : '#6b4a2e';
     caixa(gPorta, 0, p0 - 0.1, 0, 0.04, 0.1, 2.55, corGu, { rough: 0.5 }); caixa(gPorta, 0, p1, 0, 0.04, 0.1, 2.55, corGu, { rough: 0.5 });
     caixa(gPorta, 0, p0 - 0.1, 2.45, 0.04, p1 - p0 + 0.2, 0.1, corGu, { rough: 0.5 });
-    porta = new T3.Group(); porta.position.set(0.06, 0, py - 0.4); gPorta.add(porta);
+    porta = new T3.Group(); porta.position.set(-ESP, 0, py - 0.4);   // v2.53: na face de fora da parede e abrindo para a calçada (antes varria quem entrava e o móvel ao lado)
+    gPorta.add(porta);
     const corPorta = rep('pintura') ? '#a0714a' : '#83603f';
     caixa(porta, 0, 0, 0, 0.05, 1.2, 2.35, corPorta, { map: texMadeira(), arred: false });   // v2.40: sem a malha arredondada (as emendas da textura apareciam)
     // v2.38: visor de vidro em cima (dá para ver o movimento), almofada embaixo, maçaneta de alavanca, chapa e mola aérea
@@ -6559,6 +6560,12 @@ const Iso3D = (() => {
   }
 
   // ---------- clientes andando ----------
+  let portaT = 0;
+  const linhaPorta = () => (Number.isInteger(st.porta) ? st.porta : 5) + 0.3;
+  const chegaNaPorta = (x, y) => x < 1.7 && Math.abs(y - linhaPorta()) < (x < 0 ? 2.2 : 1.1);
+  // v2.53: a pessoa para na frente do assento, vira de costas e só então senta indo para trás (antes andava para dentro do móvel)
+  const kSenta = resta => resta > 0 ? lim01((1 - resta / TEMPO_SENTAR - 0.3) / 0.7) : 1, kLevanta = resta => lim01(resta / TEMPO_SENTAR / 0.85);
+  const poeNoAssento = (p, l, k) => { const e = suaviza(k); p.x = mistura(l.pe[0], l.x, e); p.z = mistura(l.pe[1], l.y, e); };
   function atualizarClientes() {
     const vistos = new Set();
     let pertoDaPorta = false;
@@ -6582,37 +6589,54 @@ const Iso3D = (() => {
       m.rot += dif * (parado ? 0.35 : 0.2);
       m.px = a.x; m.py = a.y;
       m.g.position.set(a.x, 0, a.y); m.g.rotation.y = m.rot;
+      if (parado && a.assento && a.assento.pe) poeNoAssento(m.g.position, a.assento, kSenta(a.sentando));
+      else if (a.levantando > 0 && a.saiDe) poeNoAssento(m.g.position, a.saiDe, kLevanta(a.levantando));
       m.humor(a.humor || 'neutro');
       // acabou de chegar ao balcão: o funcionário mais perto entrega o pedido
       if (a.estado === 'atendido' && m.ultimoEstado !== 'atendido') entregarPedido(a);
       m.ultimoEstado = a.estado;
       const andando = a.estado === 'entrando' || a.estado === 'saindo' || a.estado === 'indoSentar';
       if (a.estado === 'saindo' && m.saiuEm === undefined && !(a.levantando > 0)) m.saiuEm = t;
-      if (a.levantando > 0) m.sentar(t, m.seed, a.alturaSaida || 0.46, a.levantando / TEMPO_SENTAR);   // v2.37: levanta antes de ir embora
+      if (a.levantando > 0) m.sentar(t, m.seed, a.alturaSaida || 0.46, kLevanta(a.levantando));   // v2.37: levanta antes de ir embora
+      else if (andando && a.parou) m.parado(t, m.seed);
       else if (andando) { m.andar(a.fase); if (a.estado === 'saindo' && t - m.saiuEm < 1.8) m.despedir((t - m.saiuEm) / 1.8, a.humor); }
       else if (a.estado === 'atendido') m.esperar(t, m.seed);
       else if (parado && a.assento && a.assento.tipo === 'cafe') m.cafe(t, m.seed);
-      else if (parado && a.assento) { const ks = a.sentando > 0 ? 1 - a.sentando / TEMPO_SENTAR : 1; m.sentar(t, m.seed, a.assento.altura, ks); if (ks >= 1 && a.assento.mesa) m.gole(t, m.seed, 1.4); }   // v2.43: à mesa, come e bebe
+      else if (parado && a.assento) { const ks = kSenta(a.sentando); m.sentar(t, m.seed, a.assento.altura, ks); if (ks >= 1 && a.assento.mesa) m.gole(t, m.seed, 1.4); }   // v2.43: à mesa, come e bebe
       else m.parado(t, m.seed);
       m.piscar(t, m.seed);
-      if (a.x < 1.3 && Math.abs(a.y - ((Number.isInteger(st.porta) ? st.porta : 5) + 0.2)) < 1.3) pertoDaPorta = true;
+      if (chegaNaPorta(a.x, a.y)) pertoDaPorta = true;
     });
     for (const [a, m] of modelosClientes) if (!vistos.has(a)) { grupoClientes.remove(m.g); descartar(m.g); modelosClientes.delete(a); }
-    if (porta) porta.rotation.y += ((pertoDaPorta ? 1.25 : 0) - porta.rotation.y) * 0.15;
+    // v2.53: a porta também abre para a equipe que vai almoçar fora e para o gato, e no mesmo ritmo em qualquer celular
+    (st.rotinas || []).forEach(r => { if ((r.estado === 'indo' || r.estado === 'voltando') && chegaNaPorta(r.x, r.y)) pertoDaPorta = true; });
+    if (visita && visita.tipo === 'gato' && visita.querPorta) pertoDaPorta = true;
+    if (porta) porta.rotation.y += ((pertoDaPorta ? -1.4 : 0) - porta.rotation.y) * (1 - Math.exp(-Math.min(0.1, Math.max(0, t - portaT)) * (pertoDaPorta ? 7 : 5)));
+    portaT = t;
   }
 
   // v2.09: quem está andando desvia de quem está perto (e cruza pela direita), em vez de atravessar.
   // Só muda onde o boneco aparece (até ~0,3 quadrado do caminho); rotas, filas e regras do jogo continuam iguais.
-  const DESVIO = { raio: 0.62, max: 0.3, frente: 1.1 };
+  const DESVIO = { raio: 0.62, max: 0.34, frente: 1.1 };
+  let chaoSet = new Set(), chaoT = -9;
+  function chaoOcupado() { if (t - chaoT > 0.4 || t < chaoT) { chaoT = t; try { chaoSet = tilesOcupados(true); } catch (e) { chaoSet = new Set(); } } return chaoSet; }
+  // v2.53: o desvio só vale se o corpo continuar em piso livre
+  function desvioCabe(p, dx, dy) {
+    if (p.x < 0.95 && Math.abs(p.y - linhaPorta()) < 2.4) return false;   // no vão da porta e na calçada, segue reto
+    const x = p.x + dx, y = p.y + dy, oc = chaoOcupado(), bx = Math.floor(p.x), by = Math.floor(p.y);
+    if (x < 0.27 || y < 0.27 || x > W - 0.15 || y > D - 0.15) return false;
+    return [[x + Math.sign(dx) * 0.24, y], [x, y + Math.sign(dy) * 0.24], [x, y]].every(([a, b]) => { const i = Math.floor(a), j = Math.floor(b); return (i === bx && j === by) || !oc.has(i + ',' + j); });
+  }
   function desviarPessoas(dt) {
     const gente = [];
-    for (const [a, m] of modelosClientes) gente.push({ m, x: a.x, y: a.y, anda: a.estado === 'entrando' || a.estado === 'saindo' || a.estado === 'indoSentar', rot: m.rot });
+    for (const [a, m] of modelosClientes) gente.push({ m, x: m.g.position.x, y: m.g.position.z, anda: !(a.levantando > 0) && !(a.parou && a.estado === 'entrando') && (a.estado === 'entrando' || a.estado === 'saindo' || a.estado === 'indoSentar'), rot: m.rot });
     modelosEquipe.forEach((m, i) => {
       if (!m.g.visible) return;
-      const r = st.rotinas[i], anda = !!r && (r.estado === 'indo' || r.estado === 'voltando');
+      const r = st.rotinas[i], anda = !!r && !(r.levantando > 0) && (r.estado === 'indo' || r.estado === 'voltando');
       gente.push({ m, x: m.g.position.x, y: m.g.position.z, anda, rot: m.g.rotation.y });
     });
     if (voce) gente.push({ m: voce, x: vocePos.x, y: vocePos.y, anda: !!vocePos.pts, rot: vocePos.rot });
+    if (visita && visita.tipo === 'gato' && visita.m.g.position.y < 0.5) gente.push({ m: visita.m, x: visita.x, y: visita.y, anda: false, rot: 0 });
     const k = st.semDesvio ? 1 : Math.min(1, dt * 7);   // semDesvio: chave para comparar em teste
     gente.forEach(p => {
       const d0 = p.m.desv || (p.m.desv = { x: 0, y: 0 });
@@ -6632,7 +6656,9 @@ const Iso3D = (() => {
         });
       }
       const n = Math.hypot(ax, ay), s = n > DESVIO.max ? DESVIO.max / n : 1;
-      d0.x += (ax * s - d0.x) * k; d0.y += (ay * s - d0.y) * k;
+      const f = n > 1e-4 ? [1, 0.75, 0.5, 0.25].find(f => desvioCabe(p, ax * s * f, ay * s * f)) || 0 : 0;   // corredor estreito: desvia o quanto couber
+      d0.x += (ax * s * f - d0.x) * k; d0.y += (ay * s * f - d0.y) * k;
+      if (!p.anda && !desvioCabe(p, d0.x, d0.y)) d0.x = d0.y = 0;
       if (Math.abs(d0.x) + Math.abs(d0.y) < 1e-4) return;
       p.m.g.position.x = p.x + d0.x; p.m.g.position.z = p.y + d0.y;
     });
@@ -6656,9 +6682,10 @@ const Iso3D = (() => {
   function rolarCadeira(m, r) {
     if (!m.cadeira || !m.cadeiraBase) return;
     let k = 1;
-    if (r && r.estado !== 'posto') k = r.levantando > 0 && r.daMesa ? r.levantando / TEMPO_SENTAR : 0;
-    else if (r && r.sentando > 0) k = 1 - r.sentando / TEMPO_SENTAR;
-    const e = k * k * (3 - 2 * k), d = (1 - e) * SENTADO_MESA.afasta;
+    if (r && r.estado !== 'posto') k = r.levantando > 0 && r.daMesa ? kLevanta(r.levantando) : 0;
+    else if (r && r.sentando > 0) k = kSenta(r.sentando);
+    const e = k * k * (3 - 2 * k), tras = [Math.floor(m.cadeiraBase[0] + 0.5 - m.cadeiraF[0] * 0.95), Math.floor(m.cadeiraBase[1] + 0.5 - m.cadeiraF[1] * 0.95)];
+    const d = (1 - e) * (chaoOcupado().has(tras.join(',')) || tras[0] < 0 || tras[1] < 0 || tras[0] >= W || tras[1] >= D ? 0.06 : SENTADO_MESA.afasta);
     m.cadeira.position.set(m.cadeiraBase[0] - m.cadeiraF[0] * d, 0, m.cadeiraBase[1] - m.cadeiraF[1] * d);
   }
   function animarEquipe() {
@@ -6671,10 +6698,10 @@ const Iso3D = (() => {
       if (r && r.estado !== 'posto') {
         const dx = r.x - p.x, dy = r.y - p.z;
         p.set(r.x, 0, r.y);
-        if ((r.estado === 'indo' || r.estado === 'voltando') && r.levantando > 0) { m.sentar(t, m.fase || i, r.alturaSaida || 0.5, r.levantando / TEMPO_SENTAR); alvo = m.g.rotation.y; }   // v2.37: levantando
+        if ((r.estado === 'indo' || r.estado === 'voltando') && r.levantando > 0) { m.sentar(t, m.fase || i, r.alturaSaida || 0.5, kLevanta(r.levantando)); alvo = m.g.rotation.y; if (r.saiDe && !r.daMesa) poeNoAssento(p, r.saiDe, kLevanta(r.levantando)); }   // v2.37: levantando
         else if (r.estado === 'indo' || r.estado === 'voltando') { m.andar(r.fase); alvo = Math.hypot(dx, dy) > 0.0005 ? Math.atan2(dx, dy) : m.g.rotation.y; }
         else if (r.estado === 'pausa' && r.assento) {   // v2.36: sentado no sofá, no banco ou à mesa do refeitório
-          const ks = r.sentando > 0 ? 1 - r.sentando / TEMPO_SENTAR : 1;
+          const ks = kSenta(r.sentando); if (r.assento.pe) poeNoAssento(p, r.assento, ks);
           m.sentar(t, m.fase || i, r.assento.altura, ks);
           if (ks < 1) { /* ainda sentando: sem gesto */ }
           else if (r.tipo === 'cafe') m.gole(t, m.fase || i);
@@ -6695,7 +6722,7 @@ const Iso3D = (() => {
         return;
       }
       if (m.posto) p.set(m.posto[0], 0, m.posto[1]);
-      const ks = r && r.sentando > 0 ? 1 - r.sentando / TEMPO_SENTAR : 1;   // v2.37: acabou de voltar: ainda está sentando
+      const ks = r ? kSenta(r.sentando) : 1;   // v2.37: acabou de voltar: ainda está sentando
       if (m.sentado) m.sentar(t, m.fase || i, SENTADO_MESA.altura, ks); else m.parado(t, m.fase || i);
       // v1.92: no posto trabalhando = digitando e com cara de concentrado; triste = cansado
       const f = st.funcionarios[i], trabalhando = !!(r && r.trabalhando && !(r.papo > 0));
@@ -6732,12 +6759,14 @@ const Iso3D = (() => {
     // v1.35: móvel em cima do seu lugar? fica no quadrado livre mais perto da mesa (recalcula de tempos em tempos)
     if (!cadeiraCasa && t - (v.altT || -9) > 0.5) { v.altT = t; v.alt = typeof lugarVoceAlternativo === 'function' ? lugarVoceAlternativo(mt) : null; }
     const alt = cadeiraCasa ? null : v.alt;
-    const CASA_VOCE = cadeiraCasa ? [lx + 0.5, ly + 0.5] : alt ? [alt[0] + 0.5, alt[1] + 0.5] : localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.27, 1.62);
+    const CASA_VOCE = cadeiraCasa ? [lx + 0.5, ly + 0.5] : alt ? [alt[0] + 0.5, alt[1] + 0.5] : localParaMundo(mt.x, mt.y, mt.rot, 3, 2, 3.27, 1.62).map((c, i) => Math.max(0.46, Math.min((i ? D : W) - 0.4, c)));
     const chave = `${mt.x},${mt.y},${mt.rot},${cadeiraCasa},${alt}`;
     if (casaVoce !== chave) {   // a mesa mudou de lugar: volta direto para o lado dela
       v.x = CASA_VOCE[0]; v.y = CASA_VOCE[1]; v.pts = null; v.rot = Math.PI / 4 - 0.2 + angFrente(mt.rot);
       casaVoce = chave;
     }
+    // v2.53: colocaram um móvel onde ele estava (ou no caminho dele): volta para o lugar dele, sem ficar preso dentro
+    if (chaoOcupado().has(Math.floor(v.x) + ',' + Math.floor(v.y)) && Math.hypot(v.x - CASA_VOCE[0], v.y - CASA_VOCE[1]) > 0.8) { v.x = CASA_VOCE[0]; v.y = CASA_VOCE[1]; v.pts = null; v.tarefa = v.abrindo = null; v.espera = 3; }
     // v1.86: chegou móvel? vai até a caixa e abre
     if (v.abrindo) {
       const k = Math.min(1, (t - v.abrindo.ini) / 1.5);
@@ -6775,8 +6804,9 @@ const Iso3D = (() => {
         // na maior parte do tempo volta para perto da mesa; às vezes dá uma volta pela sala
         const destino = ficar || (!passear && Math.random() < 0.45) ? [Math.floor(CASA_VOCE[0]), Math.floor(CASA_VOCE[1])]
           : [1 + Math.floor(Math.random() * (W - 2)), 1 + Math.floor(Math.random() * (D - 2))];
+        const lotado = !ficar && st.andantes.some(a => Math.hypot(a.x - destino[0] - 0.5, a.y - destino[1] - 0.5) < 0.9);   // v2.53: não para em cima de um cliente
         const rota = cb.caminho([Math.floor(v.x), Math.floor(v.y)], destino);
-        if (rota && rota.length > 1) {
+        if (rota && rota.length > 1 && !lotado) {
           const fim = destino[0] === Math.floor(CASA_VOCE[0]) && destino[1] === Math.floor(CASA_VOCE[1]) ? CASA_VOCE : null;
           v.pts = [[v.x, v.y], ...rota.slice(1).map(([x, y]) => [x + 0.5, y + 0.5])];
           if (fim) v.pts.push(fim);
@@ -6849,12 +6879,14 @@ const Iso3D = (() => {
     dorme(false);
     const pernasPe = sentado => pernas.forEach((p, i) => {   // sentado: as da frente acompanham o peito e as de trás dobram
       const l = i % 2 ? 1 : -1, fr = i < 2;
-      p.visible = true; p.scale.y = sentado && fr ? 1.32 : 1;
+      p.scale.set(1, sentado && fr ? 1.32 : 1, 1);
       p.position.copy(sentado ? (fr ? V(l * 0.055, 0.1, 0.262) : V(l * 0.095, -0.12, 0.05)) : V(l * 0.06, fr ? 0.13 : -0.13, 0.2));
     });
-    g.scale.setScalar(1.25);
+    g.scale.setScalar(1.25); g.rotation.order = 'YXZ';
+    // v2.53: toda troca de pose é suavizada (antes ele pulava de uma pose para a outra)
+    const juntas = [corpo, cabeca, ...pernas, ...rabo]; let antes = null;
     const curva = (a, ...r) => rabo.forEach((p, i) => { p.rotation.set(i ? r[0] : a, 0, r[1] || 0); });
-    return {
+    const m0 = {
       g, corpo, dorme,
       andar(fase) {
         corpo.position.set(0, Math.abs(Math.sin(fase)) * 0.012, 0); corpo.rotation.x = 0; corpo.scale.set(1, 1, 1);
@@ -6868,15 +6900,25 @@ const Iso3D = (() => {
         pernasPe(true); pernas.forEach((p, i) => { p.rotation.x = i < 2 ? 0 : -1.45; });
         curva(-1.3, 0.35, Math.sin(tt * 2) * 0.15);
       },
-      pata(k) { pernas[1].rotation.x = -1.35 * k; cabeca.rotation.set(0.75, 0.15, 0); },
+      pata(k) { pernas[0].rotation.x = -1.35 * k; cabeca.rotation.set(0.75, -0.15, 0); },
       deitar(tt) {   // enrolado: patas escondidas, cabeça baixa e respiração lenta
         const r = 1 + Math.sin(tt * 1.7) * 0.035;
         corpo.rotation.x = 0; corpo.position.set(0, -0.125, 0); corpo.scale.set(1.12, r, 1);
-        cabeca.position.copy(V(0.05, 0.21, 0.235)); cabeca.rotation.set(0.15, 0.5, 0.12);
-        pernas.forEach(p => { p.visible = false; });
-        rabo.forEach((p, i) => p.rotation.set(i ? 0.05 : -1.5, 0, i ? 0.62 : 0.5 + Math.sin(tt * 1.1) * 0.05));
+        cabeca.position.copy(V(-0.05, 0.21, 0.235)); cabeca.rotation.set(0.15, -0.5, -0.12);
+        pernas.forEach((p, i) => { p.scale.setScalar(0.35); p.position.copy(V((i % 2 ? 1 : -1) * 0.07, i < 2 ? 0.1 : -0.1, 0.1)); p.rotation.x = i < 2 ? -1.2 : 1.2; });
+        rabo.forEach((p, i) => p.rotation.set(i ? 0.05 : -1.5, 0, i ? -0.62 : -0.5 - Math.sin(tt * 1.1) * 0.05));
+      },
+      pular(k) {   // no ar: estica as patas da frente na subida e recolhe na chegada
+        m0.andar(0); const s = Math.sin(k * Math.PI);
+        pernas.forEach((p, i) => { p.rotation.x = i < 2 ? -0.9 * s : 0.85 * s; }); cabeca.rotation.x = -0.15 * s; curva(-0.9, 0.12);
+      },
+      assentar(dt, ritmo) {
+        const k = 1 - Math.exp(-dt * ritmo);
+        if (antes) juntas.forEach((j, i) => { const a = antes[i]; a.p.lerp(j.position, k); a.q.slerp(j.quaternion, k); a.s.lerp(j.scale, k); j.position.copy(a.p); j.quaternion.copy(a.q); j.scale.copy(a.s); });
+        else antes = juntas.map(j => ({ p: j.position.clone(), q: j.quaternion.clone(), s: j.scale.clone() }));
       },
     };
+    return m0;
   }
   function criarOvni() {
     const g = new T3.Group(), nave = new T3.Group(), luzes = []; g.add(nave);
@@ -6915,7 +6957,7 @@ const Iso3D = (() => {
       if (!lado) return false;
       v.m = m; m.g.userData.id = 'gato'; grupo.add(m.g);
       v.sombra = sombraContato(0, 0, 0.55, 0.55, 0.4); grupo.add(v.sombra);
-      v.pts = [[-1.7, py + 0.2], [-0.4, py + 0.2], ...lado.rota.map(([x, y]) => [x + 0.5, y + 0.5])];
+      v.pts = [[-1.75, py + 0.25], [-0.4, py + 0.25], ...lado.rota.map(([x, y]) => [x + 0.5, y + 0.5])];
       v.i = 0; v.x = v.pts[0][0]; v.y = v.pts[0][1]; v.rot = Math.PI / 2; v.passo = 0; v.fase = 'entra';
       v.mesa = JSON.stringify([mt.x, mt.y, mt.rot]);
       v.xic = new T3.Group();
@@ -6944,48 +6986,61 @@ const Iso3D = (() => {
   function animarGato(v, dt) {
     const mt = mesaTioAtual(), m = v.m, g = m.g;
     if (!mt || JSON.stringify([mt.x, mt.y, mt.rot]) !== v.mesa) return acabarVisita();   // mudaram a mesa: ele vai embora
-    const naMesa = (a, b) => localParaMundo(mt.x, mt.y, mt.rot, 3, 2, a, b), [cx, cy] = naMesa(1.28, 1.08), [xx, xy] = naMesa(1.12, 1.34), [qx, qy] = naMesa(1.02, 1.95), TAMPO = 1.03;
-    const rumoMesa = Math.atan2(naMesa(0, 1)[0] - naMesa(0, 0)[0], naMesa(0, 1)[1] - naMesa(0, 0)[1]);   // atravessado no teclado, de frente para a beirada
+    const naMesa = (a, b) => localParaMundo(mt.x, mt.y, mt.rot, 3, 2, a, b), [cx, cy] = naMesa(0.64, 0.9), [tx0, ty0] = naMesa(1.2, 1.11), [xx, xy] = naMesa(0.57, 1.33), [qx, qy] = naMesa(0.57, 1.86), TAMPO = 1.03, TECLADO = 1.075;
+    const rumoMesa = Math.atan2(naMesa(0, 1)[0] - naMesa(0, 0)[0], naMesa(0, 1)[1] - naMesa(0, 0)[1]);   // sentado à esquerda do notebook, de frente para a beirada
+    const rumoTeclado = rumoMesa + Math.PI / 2;   // v2.53: deita no teclado de lado, na frente da tela (antes o corpo atravessava a tela)
+    let ritmo = 10, incl = 0;
+    v.querPorta = v.x < 1.7 && (v.fase === 'entra' || v.fase === 'sai');
+    const aberta = porta && porta.rotation.y < -1;
     v.k += dt;
     let z = 0;
     const segue = cb.segurar && cb.segurar();
     if (v.fase === 'entra' || v.fase === 'sai') {
-      let passo = 1.05 * dt;
+      ritmo = 24;
+      // espera a porta abrir, sentado, dos dois lados
+      const espera = !aberta && (v.fase === 'entra' ? v.x < -1.6 : v.x > 0.3 && v.x < 0.95 && Math.abs(v.y - linhaPorta()) < 0.8) && (v.parado = (v.parado || 0) + dt) < 2.5;
+      let passo = espera ? 0 : 1.05 * dt;
       while (passo > 0 && v.i < v.pts.length - 1) {
         const [tx, ty] = v.pts[v.i + 1], dx = tx - v.x, dy = ty - v.y, d = Math.hypot(dx, dy);
         if (d < 1e-4) { v.i++; continue; }
         v.alvoRot = Math.atan2(dx, dy);
         if (d <= passo) { v.x = tx; v.y = ty; v.i++; passo -= d; } else { v.x += dx / d * passo; v.y += dy / d * passo; passo = 0; }
       }
-      v.passo += dt * 11; m.andar(v.passo);
+      if (espera) m.sentar(t); else { v.passo += dt * 11; m.andar(v.passo); }
       if (v.i >= v.pts.length - 1) { if (v.fase === 'sai') return acabarVisita(); v.fase = 'mira'; v.k = 0; }
     } else if (v.fase === 'mira') {
       m.sentar(t); v.alvoRot = Math.atan2(cx - v.x, cy - v.y);
-      if (v.k > 0.9) { v.fase = 'sobe'; v.k = 0; v.de = [v.x, v.y]; }
+      if (v.k > 1.1) { v.fase = 'sobe'; v.k = 0; v.de = [v.x, v.y]; }
     } else if (v.fase === 'sobe' || v.fase === 'desce') {
-      const k = lim01(v.k / 0.55), sobe = v.fase === 'sobe', a = sobe ? v.de : [cx, cy], b = sobe ? [cx, cy] : v.de;
-      v.x = mistura(a[0], b[0], k); v.y = mistura(a[1], b[1], k); z = mistura(sobe ? 0 : TAMPO, sobe ? TAMPO : 0, k) + Math.sin(k * Math.PI) * 0.35;
-      m.andar(0.9); v.alvoRot = Math.atan2(b[0] - a[0], b[1] - a[1]);
+      const k = lim01(v.k / 0.62), sobe = v.fase === 'sobe', a = sobe ? v.de : [tx0, ty0], b = sobe ? [cx, cy] : v.de;
+      v.x = mistura(a[0], b[0], k); v.y = mistura(a[1], b[1], k); z = mistura(sobe ? 0 : TECLADO, sobe ? TAMPO : 0, k) + Math.sin(k * Math.PI) * (sobe ? 0.5 : 0.28);
+      m.pular(k); ritmo = 18; incl = (sobe ? -0.75 : -0.2) * (1 - k) + (sobe ? 0.25 : 0.7) * k * Math.sin(k * Math.PI); v.alvoRot = Math.atan2(b[0] - a[0], b[1] - a[1]);
       if (k >= 1) { v.k = 0; if (sobe) v.fase = 'pata'; else { v.fase = 'sai'; v.pts = v.pts.slice().reverse(); v.i = 0; } }
     } else if (v.fase === 'pata') {   // olha para você, empurra a xícara devagar... e derruba
       z = TAMPO; v.alvoRot = rumoMesa; m.sentar(v.k * 0.4);
       const k = v.k; if (k > 1.1) m.pata(k < 2.9 ? suaviza(lim01((k - 1.1) % 0.6 / 0.3 > 1 ? 2 - (k - 1.1) % 0.6 / 0.3 : (k - 1.1) % 0.6 / 0.3)) : lim01((3.4 - k) * 2));
       v.x = cx; v.y = cy;
-      if (k > 3.6) { v.fase = 'dorme'; v.k = 0; }
+      if (k > 3.6) { v.fase = 'muda'; v.k = 0; }
+    } else if (v.fase === 'muda') {   // levanta, dá uns passos e sobe no teclado
+      const k = lim01((v.k - 0.35) / 0.8), e = suaviza(k);
+      v.x = mistura(cx, tx0, e); v.y = mistura(cy, ty0, e); z = mistura(TAMPO, TECLADO, lim01(e * 2)); v.alvoRot = rumoTeclado; ritmo = 14;
+      if (k > 0 && k < 1) { v.passo += dt * 9; m.andar(v.passo); } else m.andar(0);
+      if (v.k > 1.3) { v.fase = 'dorme'; v.k = 0; }
     } else if (v.fase === 'dorme') {
-      z = TAMPO + 0.02; v.x = cx; v.y = cy; v.alvoRot = rumoMesa; m.deitar(t); m.dorme(true);
+      z = TECLADO; v.x = tx0; v.y = ty0; v.alvoRot = rumoTeclado; m.deitar(t); m.dorme(v.k > 0.7 || !!v.dormiu); if (v.k > 0.7) v.dormiu = true; ritmo = 4;
       if (segue) v.k -= dt;   // com uma janela aberta ou no modo foto, continua dormindo
-      if (v.k > 26) { m.dorme(false); v.fase = 'desce'; v.k = 0; }
+      if (v.k > 26) { m.dorme(false); m.sentar(t); ritmo = 6; if (v.k > 27.1) { v.fase = 'desce'; v.k = 0; } }
     }
     // a xícara anda até a beirada e cai
-    const kp = v.fase === 'pata' ? lim01((v.k - 1.1) / 1.8) : ['dorme', 'desce'].includes(v.fase) || v.fase === 'sai' ? 1 : 0;
+    const kp = v.fase === 'pata' ? lim01((v.k - 1.1) / 1.8) : ['muda', 'dorme', 'desce', 'sai'].includes(v.fase) ? 1 : 0;
     const kq = v.fase === 'pata' ? lim01((v.k - 2.9) / 0.38) : kp;
-    v.xic.position.set(mistura(xx, qx, kp * 0.42 + kq * 0.58), kq > 0 ? mistura(TAMPO, 0.055, kq * kq) : TAMPO, mistura(xy, qy, kp * 0.42 + kq * 0.58));
+    v.xic.position.set(mistura(xx, qx, kp * 0.36 + kq * 0.64), kq > 0 ? mistura(TAMPO, 0.055, kq * kq) : TAMPO, mistura(xy, qy, kp * 0.36 + kq * 0.64));
     v.xic.rotation.set(0, 0.6, kq * Math.PI / 2);
     if (kq >= 1) avisaVisita(v, 'xicara');
     const kPoca = kq >= 1 ? Math.min(1, (v.pocaK = (v.pocaK || 0) + dt) / 0.8) : 0;
     v.poca.position.set(qx, 0.006, qy); v.poca.scale.set(kPoca + 0.01, 1, kPoca + 0.01); v.poca.visible = kPoca > 0;
-    g.position.set(v.x, z, v.y); v.rot = giroAte(v.rot, v.alvoRot ?? v.rot, 0.2); g.rotation.y = v.rot;
+    m.assentar(dt, ritmo);
+    g.position.set(v.x, z, v.y); v.rot = giroAte(v.rot, v.alvoRot ?? v.rot, 1 - Math.exp(-dt * 9)); g.rotation.y = v.rot; g.rotation.x += (incl - g.rotation.x) * (1 - Math.exp(-dt * 16));
     v.sombra.position.set(v.x, z > 0.9 ? TAMPO + 0.004 : 0.008, v.y);
   }
   // v2.52: a árvore que fica no caminho do raio (visto pela câmera, em qualquer giro) encolhe enquanto a nave está lá
