@@ -88,7 +88,7 @@ let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
   garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives(); garantirEstadoFreelas(); garantirEstadoGrupo(); if (typeof garantirEstadoBolsa === 'function') garantirEstadoBolsa(); if (typeof garantirEstadoPvp === 'function') garantirEstadoPvp(); if (typeof garantirEstadoVisitas === 'function') garantirEstadoVisitas();   // invasao.js carrega depois do game.js
-  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoRivais(); garantirEstadoMetas(); if (typeof garantirConta === "function") garantirConta(); garantirEstadoPersonagem(); garantirEstadoSemanais(); garantirEstadoLegado();
+  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoRivais(); garantirEstadoMetas(); if (typeof garantirConta === "function") garantirConta(); garantirEstadoPersonagem(); garantirEstadoSemanais(); garantirEstadoLegado(); garantirEstadoProblemas();
 }
 garantirTudo();
 let naTitulo = true;
@@ -348,6 +348,7 @@ function renderObjetivos() {
       <div><strong>${o.titulo}</strong>${classe === 'ativo' && o.dica ? `<small>${o.dica}</small>` : ''}</div>
     </li>`;
   const itens =
+    htmlObjProblemas() +   // v2.56: problema na rede vem primeiro, tem prazo
     (feitos.length ? `<li class="obj feito resumo"><span class="obj-icone">✅</span><div><strong>${feitos.length} de ${OBJETIVOS.length} concluídos</strong></div></li>` : '') +
     pendentes.slice(0, 3).map((o, i) => li(o, i === 0 ? 'ativo' : 'bloqueado')).join('') +
     (pendentes.length ? '' : objetivoCarreira()) +

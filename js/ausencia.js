@@ -38,6 +38,7 @@ function atalhosVolta(energiaExtra = 0) {
     const rv = rivaisAtivos().find(r => r.proxJogada && r.proxJogada <= estado.dia + 7);
     if (rv) a.push({ icone: defRival(rv.id).icone, texto: `${defRival(rv.id).curto} está tramando alguma coisa`, botao: 'Ver', fazer: () => { rv.proxJogada = 0; mostrarJogada(rv); } });
   }
+  if (typeof problemasAbertos === 'function' && problemasAbertos().length) a.push({ icone: '🚨', texto: `${pl(problemasAbertos().length, 'problema')} na rede`, botao: 'Ver', fazer: () => abrirImperio('problemas') });
   if (typeof franquiasLiberadas === 'function' && franquiasLiberadas() && estado.imperio && (estado.imperio.candidatos || []).length) {
     const n = estado.imperio.candidatos.length;
     a.push({ icone: '🤝', texto: `${n} candidato${n > 1 ? 's' : ''} a franquia esperando`, botao: 'Ver', fazer: () => abrirImperio('franquias') });

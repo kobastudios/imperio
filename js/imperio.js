@@ -58,16 +58,20 @@ function gauss() { let u = 0, v = 0; while (!u) u = Math.random(); while (!v) v 
 function fecharMesImperio(rel) {
   if (!estado.imperio) return;
   const i = impe(), detalhes = [];
-  let total = 0;
+  let total = 0, perdaRegioes = 0;
   // regiões
   CAMADAS.forEach(c => {
     let soma = 0, n = 0;
-    c.regioes.forEach((_, r) => unidadesDe(c, r).forEach(u => {
-      soma += lucroUnidade(c, r, u.m) * (1 - IMPERIO_CONFIG.variacao + Math.random() * IMPERIO_CONFIG.variacao * 2);
+    c.regioes.forEach((_, r) => { const mr = multRegiao(c.id, r); unidadesDe(c, r).forEach(u => {
+      const v = lucroUnidade(c, r, u.m) * (1 - IMPERIO_CONFIG.variacao + Math.random() * IMPERIO_CONFIG.variacao * 2);
+      soma += v; perdaRegioes += v * (mr - 1);   // v2.56: problemas e reforços da região
       u.m++; n++;
-    }));
+    }); });
     if (n) { soma = Math.round(soma); total += soma; detalhes.push({ icone: c.icone, nome: `${c.nome} (${n} un.)`, valor: soma }); }
   });
+  perdaRegioes = Math.round(perdaRegioes);
+  if (perdaRegioes) { total += perdaRegioes; detalhes.push({ icone: perdaRegioes < 0 ? '🚨' : '💪', nome: perdaRegioes < 0 ? 'Problemas na rede' : 'Regiões fortalecidas', valor: perdaRegioes }); }
+  fecharMesProblemas();
   // franquias (v1.70: franquias.js)
   total += fecharMesFranquias(detalhes);
   // investimentos
@@ -144,7 +148,7 @@ function resgatar(id, frac) {
 function abrirImperio(aba) {
   if (!emJogo()) return;
   if (aba) { abaImperio = aba; confirmandoImp = null; confirmandoGrupo = null; if (typeof confirmandoBolsa !== 'undefined') confirmandoBolsa = null; }
-  const abas = [['regioes', '🗺️ Regiões'], ['grupo', '🏢 Grupo'], ['franquias', '🤝 Franquias'], ['invest', '💰 Investimentos'], ['bolsa', '📈 Bolsa e vendas']];
+  const abas = [['regioes', '🗺️ Regiões'], ['grupo', '🏢 Grupo'], ['franquias', '🤝 Franquias'], ['invest', '💰 Investimentos'], ['bolsa', '📈 Bolsa e vendas'], ['problemas', `🚨 Problemas${problemasAbertos().length ? ` (${problemasAbertos().length})` : ''}`]];
   const trava = n => `<div class="aviso">🔒 Libera no nível ${n} da carreira (${NIVEIS[n].nome}). Você está no nível ${estado.metas.nivel}.</div>`;
   let corpo = '';
 
@@ -154,7 +158,7 @@ function abrirImperio(aba) {
       const regs = c.regioes.map(([nome, mult], r) => {
         const n = unidadesDe(c, r).length, cheia = n >= c.unidades, custo = custoUnidade(c, r), conf = confirmandoImp === `un:${c.id}:${r}`;
         return `<div class="imp-regiao">
-          <div class="imp-info"><strong>${nome}</strong><small>${n}/${c.unidades} un. · ≈${fmt(lucroMaduroRegiao(c, r))}/mês cada${mult > 1 ? ' · 🔥 mercado quente' : mult < 1 ? ' · mercado fraco' : ''}</small></div>
+          <div class="imp-info"><strong>${nome}</strong><small>${n}/${c.unidades} un. · ≈${fmt(lucroMaduroRegiao(c, r))}/mês cada${mult > 1 ? ' · 🔥 mercado quente' : mult < 1 ? ' · mercado fraco' : ''}${problemasAbertos().some(p => p.c === c.id && p.r === r) ? ' · 🚨 com problema' : ''}</small></div>
           <span class="imp-botoes">${n ? (() => { const cv = typeof confirmandoBolsa !== 'undefined' && confirmandoBolsa === `vun:${c.id}:${r}`, u = unidadesDe(c, r)[n - 1];
             return `<button class="btn-mini perigo ${cv ? 'confirmar' : ''}" data-vender-un="${c.id}:${r}" title="Vender uma unidade (devolve ${Math.round(VENDA.unidade * 100)}% do que custou)">${cv ? `Vender por ${fmt(valorVendaUnidade(u))}?` : '➖'}</button>`; })() : ''}
           ${cheia ? '<span class="imp-cheia">✓ Completa</span>'
@@ -164,6 +168,8 @@ function abrirImperio(aba) {
       return `<div class="imp-camada"><div class="imp-topo"><span>${c.icone}</span><div><strong>${c.nome}</strong><small>${c.desc} Unidade madura em 3 meses.</small></div></div>${regs}</div>`;
     }).join('');
     corpo = `<p class="sub-card">Unidades próprias: <b>${unidadesProprias()}</b> · lucro regional cai com reputação baixa.</p>${corpo}`;
+  } else if (abaImperio === 'problemas') {
+    corpo = htmlProblemas();
   } else if (abaImperio === 'pvp') {
     corpo = htmlInvasoes();
   } else if (abaImperio === 'bolsa') {
@@ -207,5 +213,6 @@ function abrirImperio(aba) {
   if (m) m.onclick = comprarManual;
   if (abaImperio === 'grupo') ligarGrupo();
   if (abaImperio === 'pvp') ligarInvasoes();
+  if (abaImperio === 'problemas') ligarProblemas();
   if (abaImperio === 'bolsa') ligarBolsa();
 }

@@ -61,6 +61,7 @@ function eventosDia(podeSortear) {
   e.mods = e.mods.filter(m => m.dias > 0);
   if (!podeSortear || estado.negocio.totalClientes < EVENTOS_CONFIG.clientesMin) return;
   if (typeof rivaisDia === 'function' && rivaisDia()) return;   // v1.71: chegada, jogada ou derrota de um rival
+  if (typeof problemasDia === 'function' && problemasDia()) return;   // v2.56: problemas na rede (problemas.js)
   // datas do calendário (Natal, Black Friday...) acontecem sempre no dia marcado
   const datado = EVENTOS.find(ev => ev.data && ehData(...ev.data) && podeAcontecer(ev));
   if (datado) return mostrarEvento(datado);
@@ -113,7 +114,7 @@ function chipsDica(dica) {
     if (forca) tipo = menos ? 'bom' : mais ? 'ruim' : 'neutro';
     else if (/^US\$/.test(t)) tipo = 'custo';
     else if (menos) tipo = 'ruim';
-    else if (mais) tipo = 'bom';
+    else if (mais || /^(resolve|recebe)/.test(t)) tipo = 'bom';
     return `<span class="ev-chip ev-${tipo}">${esc(t)}</span>`;
   }).join('');
 }
@@ -122,7 +123,7 @@ function mostrarEvento(ev) {
   if (!ctx) return;
   evs().ultimo = estado.dia;
   evs().vistos[ev.id] = estado.dia;
-  stat('eventos');
+  if (!ev.reaberto) stat('eventos');
   som('evento');
   const escolhas = ev.escolhas(ctx);
   const algumaCabe = escolhas.some(c => !c.custo || c.custo <= estado.dinheiro);
