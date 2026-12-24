@@ -1992,17 +1992,14 @@ const Iso3D = (() => {
         p.material.opacity = Math.sin(k * Math.PI) * 0.35;
       }));
     },
-    geladeira({ B }) {
-      const inox = { rough: 0.3, metal: 0.35 };
-      B(0.1, 0.1, 0, 0.8, 0.74, 1.9, '#dfe4ea', inox);
-      B(0.12, 0.835, 1.32, 0.76, 0.02, 0.56, '#eef1f5', inox);        // porta do freezer
-      B(0.12, 0.835, 0.06, 0.76, 0.02, 1.24, '#eef1f5', inox);        // porta de baixo
-      B(0.1, 0.84, 1.3, 0.8, 0.012, 0.02, '#9aa1ad');
-      B(0.75, 0.86, 1.4, 0.04, 0.04, 0.38, '#8a8f98', { metal: 0.85, rough: 0.2 });
-      B(0.75, 0.86, 0.7, 0.04, 0.04, 0.5, '#8a8f98', { metal: 0.85, rough: 0.2 });
-      B(0.22, 0.86, 1.1, 0.16, 0.005, 0.09, '#1d1f24'); B(0.24, 0.866, 1.12, 0.06, 0.002, 0.05, '#7ccfff', { emis: 0x3a9de0, emisI: 0.8, sombra: false });   // painel
-      B(0.25, 0.857, 1.55, 0.1, 0.005, 0.1, '#ff9f1c'); B(0.4, 0.857, 1.66, 0.08, 0.005, 0.08, '#2ea8e6'); B(0.3, 0.857, 1.7, 0.12, 0.004, 0.09, '#ffffff');
-      B(0.12, 0.12, 0, 0.76, 0.7, 0.05, '#3a3d44');
+    geladeira({ B, C, S }) {   // v2.59: geladeira com portas almofadadas, borracha escura, puxadores curvos, dispensador de água e recados com ímãs
+      const inox = { rough: 0.32, metal: 0.25 }, cr = { metal: 0.6, rough: 0.25 }, sem = { sombra: false };
+      B(0.12, 0.12, 0, 0.76, 0.68, 0.06, '#30343b'); for (let i = 0; i < 9; i++) B(0.17 + i * 0.075, 0.801, 0.015, 0.045, 0.004, 0.03, '#15171b', sem); B(0.1, 0.1, 0.05, 0.8, 0.66, 1.85, '#cfd5dc', inox); B(0.115, 0.755, 0.07, 0.77, 0.03, 1.81, '#3a3f48', { rough: 0.9, ...sem });
+      B(0.1, 0.778, 0.065, 0.8, 0.075, 1.2, '#e9edf1', { ...inox, quina: 0.03 }); B(0.1, 0.778, 1.285, 0.8, 0.075, 0.605, '#e9edf1', { ...inox, quina: 0.03 }); [1.265, 1.885].forEach(z => B(0.8, 0.74, z, 0.08, 0.07, 0.02, '#7d8590', cr));
+      [[1.36, 1.72], [0.62, 1.18]].forEach(([a, b]) => tubo(S, [[0.19, 0.848, a], [0.19, 0.898, a + 0.035], [0.19, 0.905, (a + b) / 2], [0.19, 0.898, b - 0.035], [0.19, 0.848, b]], 0.016, '#aab2bd', cr, 0.016, 16));
+      B(0.42, 0.8485, 0.78, 0.3, 0.01, 0.38, '#2b2f37', { rough: 0.3 }); B(0.445, 0.8525, 0.8, 0.25, 0.008, 0.22, '#12151a', { rough: 0.2, ...sem }); B(0.45, 0.858, 0.798, 0.24, 0.045, 0.014, '#8d95a1', cr); C(0.57, 0.875, 0.965, 0.018, 0.04, '#8d95a1', { ...cr, ...sem }); B(0.45, 0.8585, 1.06, 0.24, 0.002, 0.075, '#0d2233', { emis: 0x2a86c8, emisI: 0.35, ...sem }); [0, 1, 2].forEach(i => C(0.49 + i * 0.08, 0.862, 1.097, 0.018, 0.004, ['#7ccfff', '#ffd166', '#f4f6f8'][i], { deitadoV: true, emis: [0x3a9de0, 0xc88a20, 0x9aa0a8][i], emisI: 0.8, ...sem }));
+      const arte = quadroVivo('geladeiraDesenho', 128, 112, c => { c.fillStyle = '#fffdf6'; c.fillRect(0, 0, 128, 112); c.fillStyle = '#a9def5'; c.fillRect(6, 6, 116, 62); c.fillStyle = '#7ec26a'; c.fillRect(6, 66, 116, 40); c.fillStyle = '#ffcf3a'; c.beginPath(); c.arc(100, 26, 12, 0, 7); c.fill(); c.fillStyle = '#e2574c'; c.beginPath(); c.moveTo(24, 52); c.lineTo(48, 30); c.lineTo(72, 52); c.fill(); c.fillStyle = '#f4e3c0'; c.fillRect(30, 52, 36, 30); c.fillStyle = '#7a4c2a'; c.fillRect(42, 62, 12, 20); });
+      const f = (peca, im, u, z, r) => { const g = pivo([peca, im], u, z, 0.855); g.rotation.z = r; fixo(g); }; f(arte(B(-0.105, 0, -0.17, 0.21, 0.002, 0.18, '#ffffff', { arred: false, ...sem })), S(0, 0.006, -0.012, 0.016, '#e84a5f', { geo: GEO.esferaMed, sy: 0.5, ...sem }), 0.44, 1.75, 0.05); [['#ffe37a', 0.66, 1.77, -0.07, '#2ea8e6'], ['#bdeab0', 0.7, 1.57, 0.06, '#ff9f1c']].forEach(([k, u, z, r, i]) => f(B(-0.055, 0, -0.1, 0.11, 0.002, 0.11, k, sem), S(0, 0.006, -0.01, 0.013, i, { geo: GEO.esferaMed, sy: 0.5, ...sem }), u, z, r)); B(0.72, 0.8545, 1.34, 0.11, 0.003, 0.02, '#8d95a1', { ...cr, ...sem });
     },
     treino({ B, C, S, L }) {   // v2.57: estação de musculação: torre de pesos, puxador alto, assento, rolos para as pernas e apoio de braço
       const preto = '#2b2d33', aco = { metal: 0.65, rough: 0.32 }, cromo = { metal: 0.85, rough: 0.2 }, verm = '#d62d2d', couro = { map: texTecido(), rough: 0.6 };
@@ -2315,15 +2312,14 @@ const Iso3D = (() => {
       }
       copaBalanca(vaso, 0.415, 0.42, 0.022);   // v1.93: palmeira balançando
     },
-    arco({ C, S }) {   // luminária de arco: base de mármore e cúpula pendurada à frente
-      C(0.3, 0.5, 0, 0.17, 0.08, '#f1eee8', { rough: 0.2 }); C(0.3, 0.5, 0.08, 0.045, 0.05, '#c9a24a', { metal: 0.5, rough: 0.3 });
-      const ouro = { metal: 0.5, rough: 0.3 }, pts = [];
-      for (let i = 0; i <= 10; i++) { const k = i / 10, ang = k * Math.PI * 0.85; pts.push([0.3 + (1 - Math.cos(ang)) * 0.45, 0.5, 0.1 + Math.sin(ang) * 1.7 + k * 0.2]); }
-      tubo(S, pts, 0.026, '#c9a24a', ouro, 0.018, 40);   // v2.21: um tubo só (eram 91 bolinhas)
-      const [cx, , cz] = pts[10];
-      C(cx, 0.5, cz - 0.08, 0.025, 0.1, '#c9a24a', ouro);
-      C(cx, 0.5, cz - 0.34, 0.2, 0.26, '#2b2d31', { geo: GEO.cone, metal: 0.6, rough: 0.35 });
-      S(cx, 0.5, cz - 0.32, 0.08, '#fff6d8', { emis: 0xffe8a0, emisI: 1 });
+    arco({ B, C, S }) {   // v2.59: luminária de arco com base de mármore veiado, haste que afina, cúpula redonda de latão por dentro e fio
+      const ouro = { metal: 0.5, rough: 0.3 }, sem = { sombra: false }, L2 = (p, n = 26) => new T3.LatheGeometry(p.map(q => new T3.Vector2(...q)), n);
+      S(0.24, 0.5, 0, 1, '#f1eee8', { rough: 0.2, geo: L2([[0.001, 0], [0.168, 0], [0.18, 0.012], [0.18, 0.075], [0.165, 0.09], [0.001, 0.09]].map(p => p), 30) }); [[0.12, 0.45, 0.3], [0.2, 0.4, 0.9]].forEach(([u, v, r]) => { const g = B(0, 0, 0, 0.13, 0.005, 0.001, '#a9a49c', sem); fixo(pivo([g], u, 0.0901, v, 0, r)); });
+      C(0.24, 0.5, 0.09, 0.05, 0.02, '#c9a24a', ouro); C(0.24, 0.5, 0.11, 0.032, 0.1, '#b08a36', ouro); S(0.276, 0.5, 0.17, 0.014, '#e0bd68', { ...ouro, geo: GEO.esferaMed, ...sem });
+      const pts = [[0.24, 0.5, 0.12], [0.225, 0.5, 0.7], [0.25, 0.5, 1.25], [0.36, 0.5, 1.66], [0.54, 0.5, 1.84], [0.72, 0.5, 1.8], [0.83, 0.5, 1.62]]; tubo(S, pts, 0.021, '#d1aa50', ouro, 0.013, 40); [[0.224, 0.5, 0.72], [0.365, 0.5, 1.67]].forEach(p => S(...p, 0.026, '#e0bd68', { ...ouro, geo: GEO.esferaMed }));
+      tubo(S, [[0.83, 0.5, 1.62], [0.835, 0.5, 1.55], [0.835, 0.5, 1.5]], 0.006, '#23252a', sem, 0.006, 3); C(0.835, 0.5, 1.475, 0.03, 0.045, '#c9a24a', ouro);
+      S(0.835, 0.5, 1.29, 1, '#30333a', { rough: 0.4, geo: L2([[0.19, 0], [0.186, 0.05], [0.16, 0.115], [0.11, 0.165], [0.03, 0.19], [0.001, 0.19]]) }); S(0.835, 0.5, 1.29, 1, '#f0c766', { ...sem, emis: 0xffd27a, emisI: 0.5, geo: L2([[0.001, 0.178], [0.1, 0.155], [0.15, 0.108], [0.176, 0.048], [0.18, 0.002]]) }); S(0.835, 0.5, 1.29, 1, '#d1aa50', { ...ouro, ...sem, geo: aroDeitado(0.187, 0.006, 5, 28) }); S(0.835, 0.5, 1.33, 0.058, '#fff6d8', { emis: 0xffe8a0, emisI: 1.1, geo: GEO.esferaMed, ...sem });
+      tubo(S, [[0.07, 0.5, 0.02], [0.03, 0.48, 0.008], [0.02, 0.36, 0.008], [0.06, 0.24, 0.008]], 0.007, '#23252a', sem, 0.007, 8);
     },
     snacks({ B, C }) {   // máquina de lanches (v2.24: os produtos estavam escondidos atrás do fundo da vitrine)
       const verm = { rough: 0.4 }, vr = '#d8343f', cz = '#9aa1ad';
@@ -2490,20 +2486,23 @@ const Iso3D = (() => {
       });
     },
     // ---- v1.34 · Pack Escritório Completo ----
-    quadroBranco({ B, C, L }) {   // quadro branco com rodinhas, gráfico e anotações
-      const alu = { metal: 0.6, rough: 0.35 }, cores = ['#2b5fa8', '#2fb36d', '#e84a5f', '#f2c14e'];
-      [0.14, L - 0.14].forEach(u => {
-        C(u, 0.5, 0, 0.035, 0.05, '#2b2d31');                                          // rodinha
-        B(u - 0.12, 0.47, 0.05, 0.24, 0.06, 0.04, '#9aa1ad', alu);                     // pé
-        C(u, 0.5, 0.09, 0.022, 1.7, '#9aa1ad', alu);                                    // haste
+    quadroBranco({ B, C, S, L }) {   // v2.59: quadro branco com moldura fina, quinas pretas, metas escritas à mão, folhas com ímãs, canaleta e rodízios
+      const alu = { metal: 0.45, rough: 0.4 }, sem = { sombra: false };
+      [0.16, L - 0.16].forEach(u => {
+        tubo(S, [[u, 0.16, 0.085], [u, 0.3, 0.1], [u, 0.5, 0.12], [u, 0.7, 0.1], [u, 0.84, 0.085]], 0.02, '#8b93a0', alu, 0.02, 10); [0.17, 0.83].forEach(v => { [-0.017, 0.017].forEach(d => C(u + d, v, 0.036, 0.036, 0.018, '#1d1f24', { deitadoU: true })); C(u, v, 0.05, 0.013, 0.04, '#8b93a0', alu); });
+        B(u - 0.02, 0.475, 0.11, 0.04, 0.045, 1.68, '#a7aeb9', alu); B(u - 0.022, 0.472, 1.78, 0.044, 0.05, 0.02, '#23262c'); C(u, 0.53, 1.22, 0.028, 0.02, '#23262c', { deitadoV: true });
       });
-      B(0.1, 0.46, 0.72, L - 0.2, 0.06, 1.0, '#c3c8cf', alu);                           // moldura
-      B(0.14, 0.525, 0.76, L - 0.28, 0.01, 0.92, '#fbfbf8', { rough: 0.2 });            // superfície
-      [0.25, 0.4, 0.55, 0.7].forEach((h, i) => B(0.3 + i * 0.16, 0.536, 0.88, 0.1, 0.004, h, cores[i], { sombra: false }));   // gráfico
-      B(0.26, 0.536, 0.86, 0.72, 0.004, 0.015, '#2b2d31', { sombra: false });
-      for (let k = 0; k < 4; k++) B(1.1, 0.536, 1.48 - k * 0.12, 0.6 - (k % 2) * 0.2, 0.004, 0.025, '#2b5fa8', { sombra: false });   // anotações
-      B(0.14, 0.5, 0.7, L - 0.28, 0.08, 0.025, '#9aa1ad', alu);                          // apoio das canetas
-      [0.4, 0.52, 0.64].forEach((u, i) => B(u, 0.53, 0.725, 0.09, 0.02, 0.02, cores[i], { sombra: false }));
+      B(0.18, 0.485, 0.34, L - 0.36, 0.025, 0.03, '#8b93a0', alu); B(0.1, 0.5, 0.74, L - 0.2, 0.035, 0.98, '#b9c0ca', alu);
+      quadroVivo('quadroBrancoArte', 720, 380, c => {
+        c.fillStyle = '#fcfcfa'; c.fillRect(0, 0, 720, 380); c.lineCap = c.lineJoin = 'round'; c.textBaseline = 'middle'; c.fillStyle = '#2b5fa8'; c.font = '700 40px Nunito, sans-serif'; c.fillText('Metas do mês', 30, 40); c.strokeStyle = '#e84a5f'; c.lineWidth = 5; c.beginPath(); c.moveTo(30, 68); c.quadraticCurveTo(150, 60, 268, 70); c.stroke();
+        c.strokeStyle = '#3a4152'; c.lineWidth = 4; c.beginPath(); c.moveTo(42, 110); c.lineTo(40, 330); c.lineTo(330, 332); c.stroke(); [[60, 70, '#2b5fa8'], [124, 110, '#2fb36d'], [188, 146, '#f2a93b'], [252, 190, '#e84a5f']].forEach(([x, h, k]) => { c.fillStyle = k; c.globalAlpha = 0.85; c.fillRect(x, 328 - h, 44, h); c.globalAlpha = 1; });
+        c.strokeStyle = '#2f9e5f'; c.lineWidth = 6; c.beginPath(); c.moveTo(66, 236); c.lineTo(146, 196); c.lineTo(206, 160); c.lineTo(290, 104); c.moveTo(262, 104); c.lineTo(290, 104); c.lineTo(286, 132); c.stroke();
+        ['Mais clientes', 'Nova equipe', 'Abrir filial'].forEach((s, i) => { const y = 120 + i * 48; c.strokeStyle = '#3a4152'; c.lineWidth = 3.5; c.strokeRect(372, y - 13, 26, 26); if (i < 2) { c.strokeStyle = '#2f9e5f'; c.lineWidth = 6; c.beginPath(); c.moveTo(376, y); c.lineTo(384, y + 9); c.lineTo(404, y - 16); c.stroke(); } c.fillStyle = '#3a4152'; c.font = '600 27px Nunito, sans-serif'; c.fillText(s, 412, y + 1); });
+        c.strokeStyle = '#e84a5f'; c.lineWidth = 4; c.beginPath(); c.ellipse(488, 217, 92, 24, -0.03, 0, 7); c.stroke(); c.fillStyle = '#2b5fa8'; c.fillRect(372, 300, 150, 5); c.fillRect(372, 322, 104, 5);
+      })(B(0.13, 0.5355, 0.77, L - 0.26, 0.004, 0.92, '#ffffff', { rough: 0.22, arred: false, ...sem }));
+      [[0.1, 0.74], [L - 0.155, 0.74], [0.1, 1.665], [L - 0.155, 1.665]].forEach(([u, z]) => B(u - 0.004, 0.496, z - 0.004, 0.063, 0.045, 0.063, '#23262c'));
+      [['#fff3c4', L - 0.42, 1.2, -0.06], ['#dff0fb', L - 0.44, 0.9, 0.05]].forEach(([k, u, z, r], i) => { const f = B(0, 0, 0, 0.2, 0.002, 0.24, k, sem); f.rotation.y = 0; const ls = [0, 1, 2, 3].map(q => B(0.03, 0.002, 0.18 - q * 0.04, 0.14 - (q % 2) * 0.05, 0.001, 0.01, '#7c869a', sem)), im = S(0.1, 0.008, 0.215, 0.015, i ? '#e84a5f' : '#2b5fa8', { geo: GEO.esferaMed, sy: 0.5, ...sem }), g = pivo([f, ...ls, im], u, z, 0.541); g.rotation.z = r; fixo(g); });   // folhas presas com ímã
+      B(0.2, 0.535, 0.715, L - 0.4, 0.075, 0.016, '#a7aeb9', alu); B(0.2, 0.604, 0.715, L - 0.4, 0.007, 0.032, '#a7aeb9', alu); [['#2b5fa8', 0.42], ['#e84a5f', 0.57], ['#2f9e5f', 0.72]].forEach(([k, u]) => { C(u, 0.575, 0.745, 0.012, 0.075, '#f7f7f5', { deitadoU: true, ...sem }); C(u + 0.055, 0.575, 0.745, 0.0135, 0.04, k, { deitadoU: true, ...sem }); }); B(L - 0.75, 0.55, 0.731, 0.16, 0.05, 0.035, '#3a4152', { rough: 0.8 });
     },
     arquivo({ B, C, S }) {   // v2.58: arquivo de aço com quatro gavetas em relevo, porta-etiquetas, fechadura e uma gaveta entreaberta com pastas
       const aco = { rough: 0.5 }, cromo = { metal: 0.7, rough: 0.28, sombra: false }, sem = { sombra: false };
@@ -2603,32 +2602,32 @@ const Iso3D = (() => {
       const seed = Math.random() * 10;
       animar.push(() => leds.forEach((m, i) => { m.material.emissiveIntensity = Math.sin(t * (2 + (i % 5)) + i * 1.7 + seed) > 0.1 ? 1.2 : 0.12; }));
     },
-    telao({ B, L }) {   // TV grande no rack, mostrando o gráfico de vendas
-      const mad = { map: texMadeira(), rough: 0.5 };
-      B(0.08, 0.2, 0, L - 0.16, 0.55, 0.45, '#4a3424', mad);                            // rack baixo
-      [0.14, L / 2 + 0.03].forEach(u => B(u, 0.745, 0.08, L / 2 - 0.17, 0.01, 0.3, '#5b4030', mad));   // portas
-      B(L / 2 - 0.4, 0.55, 0.45, 0.8, 0.12, 0.08, '#2b2d31');                           // soundbar
-      B(L / 2 - 0.06, 0.26, 0.45, 0.12, 0.08, 0.45, '#2b2d31', { metal: 0.5 });         // suporte
-      B(0.1, 0.24, 0.85, L - 0.2, 0.06, 1.0, '#15171b', { rough: 0.3 });                // TV
-      // v2.44: a tela mostra as vendas de verdade (faturamento do dia, clientes, reputação e os últimos meses)
-      const tela = B(0.14, 0.302, 0.89, L - 0.28, 0.005, 0.92, '#1f4f7a', { emis: 0x1f4f7a, emisI: 0.55, sombra: false });
-      telaPainel(tela);
+    telao({ B, C, S, L }) {   // v2.59: TV fina num rack suspenso de nogueira com portas ripadas, nicho com aparelhos, barra de som, planta e livros
+      const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false }, m = L / 2;
+      [0.2, L - 0.26].forEach(u => [0.26, 0.64].forEach(v => B(u, v, 0, 0.06, 0.05, 0.1, '#23252a', { metal: 0.4 })));
+      B(0.08, 0.2, 0.1, L - 0.16, 0.55, 0.03, '#5b3c28', mad); B(0.08, 0.2, 0.43, L - 0.16, 0.56, 0.035, '#6b4730', mad); B(0.08, 0.2, 0.13, L - 0.16, 0.03, 0.3, '#3b271a', mad); [0.08, m - 0.3, m + 0.27, L - 0.11].forEach(u => B(u, 0.2, 0.13, 0.03, 0.55, 0.3, '#5b3c28', mad));
+      [[0.11, m - 0.41], [m + 0.3, m - 0.41]].forEach(([a, w]) => { B(a, 0.7, 0.135, w, 0.02, 0.29, '#4a3020', mad); const n = Math.round(w / 0.055); for (let i = 0; i < n; i++) B(a + 0.006 + i * w / n, 0.72, 0.14, w / n * 0.66, 0.018, 0.28, '#75502f', { map: texMadeiraEmPe(), rough: 0.5, arred: false }); });
+      B(m - 0.25, 0.36, 0.13, 0.28, 0.34, 0.07, '#1d1f24', { rough: 0.35 }); B(m - 0.23, 0.7, 0.155, 0.05, 0.003, 0.012, '#2fd37a', { emis: 0x2fd37a, emisI: 1, ...sem }); B(m + 0.08, 0.4, 0.13, 0.15, 0.3, 0.17, '#f1f2f4', { rough: 0.35 }); B(m + 0.13, 0.7, 0.15, 0.008, 0.003, 0.13, '#5ad1ff', { emis: 0x5ad1ff, emisI: 0.8, ...sem });
+      B(m - 0.42, 0.57, 0.465, 0.84, 0.1, 0.07, '#2b2d33', { rough: 0.8 }); B(m - 0.4, 0.6705, 0.475, 0.8, 0.002, 0.05, '#41454e', { map: texTecido(), rough: 1, ...sem }); C(m + 0.36, 0.673, 0.5, 0.006, 0.003, '#2fd37a', { deitadoV: true, emis: 0x2fd37a, emisI: 1, ...sem });
+      B(m - 0.24, 0.24, 0.465, 0.48, 0.26, 0.014, '#1d1f24', { rough: 0.3 }); B(m - 0.05, 0.28, 0.475, 0.1, 0.045, 0.42, '#2b2d31', { rough: 0.3 });
+      B(0.1, 0.27, 0.87, L - 0.2, 0.035, 1.0, '#101216', { rough: 0.25, quina: 0.012 }); B(0.3, 0.225, 0.95, L - 0.6, 0.05, 0.6, '#23262c', { rough: 0.6 }); [0, 1, 2, 3, 4].forEach(i => B(0.5, 0.2225, 1.32 + i * 0.035, L - 1, 0.003, 0.014, '#0c0d10', sem)); B(m - 0.04, 0.3055, 0.878, 0.08, 0.001, 0.008, '#8a909c', sem);
+      telaPainel(B(0.115, 0.3055, 0.895, L - 0.23, 0.003, 0.96, '#1f4f7a', { emis: 0x1f4f7a, emisI: 0.55, arred: false, ...sem }));
+      [['#e84a5f', 0.03], ['#f2c14e', 0.026], ['#3b7dd8', 0.034]].reduce((z, [k, h], i) => { B(L - 0.36 + i * 0.012, 0.36 + i * 0.01, z, 0.2 - i * 0.02, 0.27 - i * 0.02, h, k, { rough: 0.7, quina: 0.004 }); return z + h; }, 0.465);
+      S(0.24, 0.55, 0.465, 1, '#f2ece0', { rough: 0.4, geo: new T3.LatheGeometry([[0.001, 0], [0.05, 0], [0.072, 0.04], [0.068, 0.1], [0.058, 0.1], [0.05, 0.08], [0.001, 0.08]].map(p => new T3.Vector2(...p)), 18) }); for (let k = 0; k < 9; k++) { const a = k * 2.4, r = 0.05 + (k % 3) * 0.03; tubo(S, [[0.24, 0.55, 0.54], [0.24 + Math.cos(a) * r * 0.6, 0.55 + Math.sin(a) * r * 0.6, 0.64 + (k % 3) * 0.03], [0.24 + Math.cos(a) * r * 1.3, 0.55 + Math.sin(a) * r * 1.3, 0.66 + (k % 4) * 0.035]], 0.014, k % 2 ? '#4f9a55' : '#6cb56a', { rough: 0.7, ...sem }, 0.003, 5); }
     },
-    pia({ B, C, L }) {   // pia da copa com armário, escorredor e detergente
-      const inox = { metal: 0.75, rough: 0.22 };
-      B(0.06, 0.1, 0, L - 0.12, 0.78, 0.88, '#cfd8dc', { rough: 0.5 });                 // armário
-      [0.55, 1.0, 1.45].forEach(u => B(u, 0.87, 0.1, 0.02, 0.02, 0.7, '#b0bac0'));      // divisões das portas
-      [0.45, 0.65, 1.35, 1.55].forEach(u => B(u, 0.89, 0.62, 0.025, 0.02, 0.12, '#8a8f98', inox));   // puxadores
-      B(0.03, 0.06, 0.88, L - 0.06, 0.86, 0.05, '#ebe6dc', { rough: 0.3 });              // tampo
-      B(0.03, 0.03, 0.93, L - 0.06, 0.03, 0.42, '#dfeaf0', { rough: 0.3 });              // revestimento atrás
-      B(0.3, 0.24, 0.93, 0.74, 0.52, 0.02, '#c3cad1', inox);                             // cuba
-      B(0.36, 0.3, 0.935, 0.62, 0.4, 0.02, '#6f7882', inox);
-      C(0.67, 0.14, 0.93, 0.03, 0.34, '#c3cad1', inox);                                  // torneira
-      B(0.645, 0.14, 1.24, 0.05, 0.22, 0.04, '#c3cad1', inox);
-      B(1.2, 0.3, 0.93, 0.6, 0.42, 0.03, '#9aa1ad', inox);                                // escorredor
-      [1.3, 1.4, 1.5, 1.6, 1.7].forEach((u, i) => C(u, 0.51, 1.08, 0.12, 0.014, i % 2 ? '#f6f3ee' : '#bfe3f2', { deitadoU: true }));   // pratos em pé
-      C(1.08, 0.24, 0.93, 0.035, 0.16, '#2fb36d', { rough: 0.3 });                       // detergente
-      C(1.08, 0.24, 1.09, 0.012, 0.04, '#ffffff');
+    pia({ B, C, S, L }) {   // v2.59: pia da copa com cuba funda de verdade, torneira de pescoço, azulejos, portas emolduradas, escorredor de arame e pano pendurado
+      const inox = { metal: 0.55, rough: 0.28 }, sem = { sombra: false }, cor = '#dfe5e2', cl = { rough: 0.5 }, li = { rough: 0.5, arred: false }, w = L - 0.12, a0 = 0.32, a1 = 0.98, b0 = 0.28, b1 = 0.72;
+      B(0.1, 0.16, 0, L - 0.2, 0.66, 0.09, '#3f444d', { rough: 0.7 }); B(0.06, 0.1, 0.09, w, 0.76, 0.6, cor, li); B(0.06, 0.8, 0.69, w, 0.06, 0.19, cor, li); B(0.06, 0.1, 0.69, w, 0.06, 0.19, cor, li); B(0.06, 0.16, 0.69, 0.06, 0.64, 0.19, cor, li); B(1.1, 0.16, 0.69, w - 1.04, 0.64, 0.19, cor, li);
+      const q = (w - 0.03) / 4; for (let i = 0; i < 4; i++) { const u = 0.075 + i * q; B(u + 0.006, 0.86, 0.12, q - 0.012, 0.02, 0.73, '#eef2ef', cl); B(u + 0.05, 0.8805, 0.165, q - 0.1, 0.003, 0.64, '#d3dbd7', { ...cl, ...sem }); const p = i % 2 ? u + 0.045 : u + q - 0.045; tubo(S, [[p, 0.88, 0.66], [p, 0.908, 0.67], [p, 0.908, 0.79], [p, 0.88, 0.8]], 0.008, '#a8874e', { ...inox, ...sem }, 0.008, 8); }
+      const tp = { rough: 0.3 }, T = (u, v, l, d) => B(u, v, 0.88, l, d, 0.05, '#ebe6dc', { ...tp, arred: false }); T(0.03, 0.06, L - 0.06, b0 - 0.06); T(0.03, b1, L - 0.06, 0.94 - b1); T(0.03, b0, a0 - 0.03, b1 - b0); T(a1, b0, L - 0.03 - a1, b1 - b0);
+      const cx = { ...inox, arred: false }; B(a0, b0, 0.7, a1 - a0, b1 - b0, 0.012, '#aeb6c0', cx); B(a0, b0, 0.7, a1 - a0, 0.012, 0.232, '#bcc4cd', cx); B(a0, b1 - 0.012, 0.7, a1 - a0, 0.012, 0.232, '#bcc4cd', cx); B(a0, b0, 0.7, 0.012, b1 - b0, 0.232, '#c9d0d8', cx); B(a1 - 0.012, b0, 0.7, 0.012, b1 - b0, 0.232, '#c9d0d8', cx);
+      [[a0 - 0.02, b0 - 0.02, a1 - a0 + 0.04, 0.022], [a0 - 0.02, b1 - 0.002, a1 - a0 + 0.04, 0.022], [a0 - 0.02, b0, 0.022, b1 - b0], [a1 - 0.002, b0, 0.022, b1 - b0]].forEach(r => B(r[0], r[1], 0.928, r[2], r[3], 0.006, '#d5dbe2', cx)); C(0.65, 0.5, 0.712, 0.045, 0.004, '#7d8590', { ...inox, ...sem }); C(0.65, 0.5, 0.716, 0.022, 0.003, '#2b2f36', sem);
+      const az = B(0.03, 0.035, 0.93, L - 0.06, 0.025, 0.46, '#ffffff', { rough: 0.25, arred: false }); quadroVivo('piaAzulejo', 768, 184, c => { c.fillStyle = '#c3ccc8'; c.fillRect(0, 0, 768, 184); for (let r = 0; r < 4; r++) for (let k = -1; k < 9; k++) { const x = k * 92 + (r % 2) * 46, v = rnd(r * 31 + k * 7 + 40); c.fillStyle = v < 0.16 ? '#8fc1b8' : v < 0.5 ? '#f4f7f5' : '#eaf0ed'; c.fillRect(x + 2, r * 46 + 2, 88, 42); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x + 5, r * 46 + 4, 82, 3); } })(az); B(0.03, 0.03, 1.39, L - 0.06, 0.035, 0.02, '#ebe6dc', tp);
+      C(0.65, 0.17, 0.93, 0.036, 0.022, '#c9d0d8', inox); tubo(S, [[0.65, 0.17, 0.94], [0.65, 0.17, 1.2], [0.65, 0.2, 1.31], [0.65, 0.31, 1.34], [0.65, 0.4, 1.27], [0.65, 0.41, 1.19]], 0.017, '#d3d9e0', inox, 0.015, 18); C(0.65, 0.41, 1.165, 0.021, 0.03, '#b3bbc5', inox); tubo(S, [[0.67, 0.17, 1.0], [0.72, 0.17, 1.02], [0.77, 0.18, 1.06]], 0.01, '#d3d9e0', inox, 0.008, 4);
+      const ar = { metal: 0.5, rough: 0.35, sombra: false }, e0 = 1.18, e1 = 1.8; B(e0 - 0.02, 0.28, 0.93, e1 - e0 + 0.04, 0.46, 0.014, '#8f98a5', { rough: 0.6 }); [0.98, 1.08].forEach(z => { [0.31, 0.71].forEach(v => tubo(S, [[e0, v, z], [(e0 + e1) / 2, v, z], [e1, v, z]], 0.006, '#e3e7ec', ar, 0.006, 2)); [e0, e1].forEach(u => tubo(S, [[u, 0.31, z], [u, 0.51, z], [u, 0.71, z]], 0.006, '#e3e7ec', ar, 0.006, 2)); }); for (let i = 0; i < 8; i++) tubo(S, [[e0 + 0.04 + i * 0.077, 0.31, 1.08], [e0 + 0.04 + i * 0.077, 0.31, 0.965], [e0 + 0.04 + i * 0.077, 0.71, 0.965], [e0 + 0.04 + i * 0.077, 0.71, 1.08]], 0.0045, '#e3e7ec', ar, 0.0045, 6);
+      const prato = new T3.LatheGeometry([[0.001, 0], [0.07, 0], [0.125, 0.016], [0.127, 0.021], [0.07, 0.007], [0.001, 0.007]].map(p => new T3.Vector2(...p)), 24); prato.rotateZ(Math.PI / 2 - 0.12); [0, 1, 2, 3].forEach(i => S(1.29 + i * 0.077, 0.51, 1.1, 1, i % 2 ? '#f7f4ec' : '#bfe0ea', { rough: 0.3, geo: i ? prato.clone() : prato })); [['#e2574c', 0.44], ['#f2c14e', 0.6]].forEach(([k, v]) => S(1.68, v, 0.975, 1, k, { rough: 0.35, geo: new T3.LatheGeometry([[0.045, 0], [0.043, 0.085], [0.034, 0.1], [0.001, 0.102]].map(p => new T3.Vector2(...p)), 16) }));
+      S(1.08, 0.2, 0.93, 1, '#5fb56a', { rough: 0.3, geo: new T3.LatheGeometry([[0.001, 0], [0.034, 0], [0.038, 0.02], [0.036, 0.11], [0.014, 0.14], [0.014, 0.16], [0.001, 0.16]].map(p => new T3.Vector2(...p)), 16) }); tubo(S, [[1.08, 0.2, 1.08], [1.08, 0.2, 1.12], [1.08, 0.24, 1.125]], 0.007, '#f7f7f5', sem, 0.007, 5); C(1.08, 0.2, 0.96, 0.0385, 0.055, '#fff8e8', sem); B(1.0, 0.77, 0.93, 0.13, 0.08, 0.03, '#f2c84b', { rough: 0.9 }); B(1.0, 0.77, 0.96, 0.13, 0.08, 0.01, '#4f9a55', { rough: 1, ...sem });
+      quadroVivo('piaPano', 96, 160, c => { c.fillStyle = '#fbf7ee'; c.fillRect(0, 0, 96, 160); c.fillStyle = 'rgba(214,80,70,.55)'; for (let i = 0; i < 4; i++) c.fillRect(i * 26 + 6, 0, 8, 160); for (let i = 0; i < 7; i++) c.fillRect(0, i * 26 + 6, 96, 8); })(B(1.46, 0.915, 0.4, 0.2, 0.012, 0.4, '#ffffff', { rough: 1, arred: false }));
     },
     // ---------- v1.55 · exclusivos de software, e-commerce e educação ----------
     estacaoDev({ B, C, S }) {   // estação de programação com três monitores e teclado mecânico
@@ -2658,7 +2657,7 @@ const Iso3D = (() => {
       for (let i = 0; i < 9; i++) {
         const z = 0.16 + i * 0.18;
         B(0.2, 0.81, z, 0.6, 0.01, 0.14, '#3a3f47', { rough: 0.35 });
-        for (let k = 0; k < 4; k++) S(0.26 + k * 0.05, 0.822, z + 0.07, 0.012, ['#2fd37a', '#2fd37a', '#ffd166', azul][(i + k) % 4], { emis: [0x2fd37a, 0x2fd37a, 0xffb000, 0x2ea8e6][(i + k) % 4], emisI: 1.2 });
+        for (let k = 0; k < 4; k++) S(0.26 + k * 0.05, 0.822, z + 0.07, 0.012, ['#2fd37a', '#2fd37a', '#ffd166', azul][(i + k) % 4], { geo: GEO.tacha, sombra: false, emis: [0x2fd37a, 0x2fd37a, 0xffb000, 0x2ea8e6][(i + k) % 4], emisI: 1.2 });
         B(0.56, 0.82, z + 0.04, 0.2, 0.005, 0.06, '#1d1f24', { sombra: false });
       }
       // porta: moldura, vidro fumê, filetes de luz nas bordas e puxador
@@ -3013,31 +3012,30 @@ const Iso3D = (() => {
       B(0.1, 0.739, 0.68, 0.36, 0.005, 0.2, '#f7f4ee', { sombra: false });
       S(0.28, 0.742, 0.78, 0.05, '#e84a5f', { sy: 0.2, sombra: false });
     },
-    mesaSom({ B, C, S, L }) {   // mesa de som com mixer, monitores e microfone
-      [0.08, L - 0.14].forEach(u => B(u, 0.2, 0, 0.06, 0.6, 0.74, '#2b2f36'));
-      B(0.04, 0.16, 0.74, L - 0.08, 0.68, 0.05, '#3a2a20', { map: texMadeira() });
-      const mx = B(0.5, 0.4, 0.79, L - 1.0, 0.38, 0.06, '#26282c', { rough: 0.4 }); mx.rotation.x = -0.12;
-      for (let i = 0; i < 10; i++) {
-        const u = 0.56 + i * (L - 1.12) / 9;
-        B(u, 0.48, 0.86, 0.02, 0.18, 0.01, '#8a8f99', { sombra: false });
-        B(u - 0.012, 0.52 + (i * 37 % 5) * 0.03, 0.87, 0.045, 0.03, 0.02, ['#f7f4ee', '#e84a5f', '#2ea8e6'][i % 3]);
-        S(u + 0.01, 0.44, 0.87, 0.015, i % 2 ? '#ffd166' : '#2fd37a', { emis: i % 2 ? 0xffb000 : 0x2fd37a, emisI: 0.8 });
-      }
-      [0.12, L - 0.4].forEach(u => { B(u, 0.22, 0.79, 0.28, 0.24, 0.42, '#26282c', { rough: 0.4 }); C(u + 0.14, 0.465, 0.92, 0.08, 0.01, '#3a3f47', { deitadoV: true, sombra: false }); C(u + 0.14, 0.465, 1.1, 0.045, 0.01, '#3a3f47', { deitadoV: true, sombra: false }); });   // monitores de som
-      C(L / 2, 0.3, 0.79, 0.012, 0.4, '#2b2f36');                                             // microfone
-      C(L / 2, 0.3, 1.19, 0.045, 0.12, '#8a8f99', { metal: 0.6, rough: 0.3 });
+    mesaSom({ B, C, S, L }) {   // v2.59: mesa de som com painel inclinado cheio de controles, monitores com cones, fone apoiado e microfone em braço articulado
+      const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false }, pr = { rough: 0.45 }, aco = { metal: 0.45, rough: 0.4 };
+      [0.08, L - 0.14].forEach(u => { B(u, 0.2, 0, 0.06, 0.6, 0.74, '#3a2a20', mad); B(u - 0.01, 0.17, 0, 0.08, 0.66, 0.03, '#23262c', aco); }); B(0.14, 0.22, 0.36, L - 0.28, 0.03, 0.36, '#2f2219', mad); B(0.04, 0.13, 0.74, L - 0.08, 0.74, 0.05, '#5a3f2c', mad); B(0.04, 0.862, 0.745, L - 0.08, 0.012, 0.04, '#c9a24a', { metal: 0.5, rough: 0.35, ...sem });
+      const w = L - 1.0, G = [B(-w / 2, -0.4, -0.05, w, 0.4, 0.055, '#23262c', pr), B(-w / 2 - 0.02, -0.405, -0.055, 0.025, 0.41, 0.075, '#8a5a34', mad), B(w / 2 - 0.005, -0.405, -0.055, 0.025, 0.41, 0.075, '#8a5a34', mad)];
+      const pl = new T3.Mesh(GEO.plano, material('#ffffff', { rough: 0.5 })); pl.rotation.x = -Math.PI / 2; pl.scale.set(w - 0.02, 0.385, 1); pl.position.set(0, 0.0065, -0.2); G[0].parent.add(pl); G.push(pl);
+      quadroVivo('mesaSomPainel', 512, 200, c => { c.fillStyle = '#2b2f37'; c.fillRect(0, 0, 512, 200); for (let i = 0; i < 12; i++) { const x = 8 + i * 41.5; c.fillStyle = i % 2 ? '#31363f' : '#383e48'; c.fillRect(x, 4, 38, 192); for (let k = 0; k < 3; k++) { c.fillStyle = '#15171b'; c.beginPath(); c.arc(x + 19, 20 + k * 24, 9.5, 0, 7); c.fill(); c.fillStyle = ['#e84a5f', '#2ea8e6', '#ffd166'][k]; c.beginPath(); c.arc(x + 19, 20 + k * 24, 6.5, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; const a = rnd(i * 5 + k) * 4 + 2; c.beginPath(); c.moveTo(x + 19, 20 + k * 24); c.lineTo(x + 19 + Math.cos(a) * 6, 20 + k * 24 + Math.sin(a) * 6); c.stroke(); } c.fillStyle = '#0d0f12'; c.fillRect(x + 11, 92, 5, 96); for (let k = 0; k < 10; k++) { c.fillStyle = k < 2 ? '#e84a5f' : k < 4 ? '#ffd166' : '#2fd37a'; c.globalAlpha = k < 9 - rnd(i + 50) * 7 ? 0.25 : 1; c.fillRect(x + 25, 94 + k * 9.5, 7, 7); } c.globalAlpha = 1; } })(pl);
+      for (let i = 0; i < 12; i++) G.push(B(-w / 2 + 0.01 + (w - 0.02) * (8 + i * 41.5 + 13.5) / 512 - 0.014, -0.17 + rnd(i * 7 + 3) * 0.11, 0.007, 0.028, 0.034, 0.02, i % 4 === 3 ? '#e84a5f' : '#f4f1ea', sem)); fixo(pivo(G, L / 2, 0.845, 0.82, 0.16));
+      const cone = (r, f = 1) => { const g = new T3.LatheGeometry([[r * 1.18, -0.018], [r * 1.18, 0.014], [r, 0.016], [r * 0.85, 0.004], [r * 0.4, -0.012 * f], [r * 0.32, 0.004], [0.001, 0.01]].reverse().map(p => new T3.Vector2(...p)), 22); g.rotateX(Math.PI / 2); return g; };
+      [0.12, L - 0.4].forEach(u => { B(u + 0.02, 0.24, 0.79, 0.24, 0.2, 0.025, '#4a4f5a', { rough: 0.9 }); B(u, 0.21, 0.815, 0.28, 0.25, 0.42, '#2b2e35', pr); B(u + 0.012, 0.46, 0.827, 0.256, 0.006, 0.396, '#353941', { ...pr, ...sem }); S(u + 0.14, 0.481, 0.945, 1, '#e8b23a', { ...pr, ...sem, geo: cone(0.075) }); S(u + 0.14, 0.481, 1.125, 1, '#5a606c', { ...pr, ...sem, geo: cone(0.04) }); B(u + 0.02, 0.4665, 0.835, 0.016, 0.002, 0.008, '#5ad1ff', { emis: 0x5ad1ff, emisI: 1, ...sem }); });
+      { const m = L / 2 + 0.02, br = [[m - 0.42, 0.2, 0.79], [m - 0.42, 0.2, 1.02]]; C(m - 0.42, 0.2, 0.79, 0.045, 0.03, '#23262c', aco); tubo(S, [br[0], [m - 0.42, 0.2, 0.9], br[1]], 0.013, '#23262c', aco, 0.013, 2); tubo(S, [br[1], [m - 0.28, 0.21, 1.2], [m - 0.14, 0.22, 1.38]], 0.011, '#3a3f47', aco, 0.011, 3); tubo(S, [[m - 0.14, 0.22, 1.38], [m - 0.06, 0.29, 1.35], [m, 0.36, 1.31]], 0.011, '#3a3f47', aco, 0.011, 4); [br[1], [m - 0.14, 0.22, 1.38]].forEach(p => S(...p, 0.02, '#c9a24a', { ...aco, geo: GEO.esferaMed, ...sem }));
+        S(m, 0.37, 1.16, 1, '#4a4f5a', { ...aco, geo: new T3.LatheGeometry([[0.001, 0], [0.03, 0], [0.036, 0.02], [0.036, 0.15], [0.028, 0.16], [0.001, 0.16]].map(p => new T3.Vector2(...p)), 18) }); C(m, 0.37, 1.18, 0.0375, 0.075, '#b9c0ca', { ...aco, ...sem }); { const g = new T3.TorusGeometry(0.06, 0.005, 5, 20); S(m, 0.45, 1.22, 1, '#17191d', { geo: g, ...sem }); C(m, 0.45, 1.22, 0.057, 0.003, '#2b2d31', { deitadoV: true, opac: 0.6, ...sem }); } }
+      { const u = L - 0.55, v = 0.68; [-0.075, 0.075].forEach(d => { S(u + d, v, 0.83, 0.042, '#23262c', { geo: GEO.esferaMed, sx: 0.55, rough: 0.8 }); }); tubo(S, [[u - 0.08, v, 0.84], [u - 0.07, v - 0.07, 0.9], [u, v - 0.1, 0.92], [u + 0.07, v - 0.07, 0.9], [u + 0.08, v, 0.84]], 0.012, '#e8b23a', { rough: 0.5 }, 0.012, 12); }   // fone
     },
-    cameraTripe({ B, C, S }) {   // câmera no tripé e softbox de luz (v2.23: pernas do tripé abrem para baixo)
-      [0.5, 2.6, 4.7].forEach(a => { const p = (r, z) => [0.34 + Math.cos(a) * r, 0.45 + Math.sin(a) * r, z]; tubo(S, [p(0.03, 1.04), p(0.13, 0.52), p(0.24, 0.02)], 0.018, '#2b2f36', { metal: 0.4 }, 0.014); });
-      C(0.34, 0.45, 0.98, 0.045, 0.08, '#2b2f36');
-      B(0.24, 0.32, 1.06, 0.2, 0.26, 0.16, '#26282c', { rough: 0.4 });                        // câmera
-      B(0.32, 0.36, 1.21, 0.04, 0.16, 0.05, '#3a3f49');                                       // alça
-      C(0.34, 0.6, 1.14, 0.07, 0.12, '#1d1f24', { deitadoV: true });                          // lente
-      C(0.34, 0.66, 1.14, 0.05, 0.01, '#3a6ea5', { deitadoV: true, metal: 0.4, rough: 0.1, sombra: false });
-      S(0.42, 0.575, 1.19, 0.014, '#e84a5f', { emis: 0xe84a5f, emisI: 1 });                   // REC
-      C(0.76, 0.3, 0, 0.12, 0.03, '#2b2f36'); C(0.76, 0.3, 0.03, 0.017, 1.3, '#2b2f36');      // pedestal do softbox
-      B(0.56, 0.26, 1.18, 0.4, 0.1, 0.4, '#26282c');
-      B(0.58, 0.36, 1.2, 0.36, 0.01, 0.36, '#fff7e8', { emis: 0xfff0d0, emisI: 0.7, sombra: false });
+    cameraTripe({ B, C, S }) {   // v2.59: câmera de vídeo com para-sol, visor virado, microfone e alça, tripé com braço, e softbox em pirâmide
+      const pr = { rough: 0.45 }, sem = { sombra: false }, aco = { metal: 0.4, rough: 0.4 }, L2 = (p, n = 22) => { const g = new T3.LatheGeometry(p.map(q => new T3.Vector2(...q)), n); g.rotateX(Math.PI / 2); return g; }, u0 = 0.33, v0 = 0.42;
+      [0.5, 2.6, 4.7].forEach(a => { const p = (r, z) => [u0 + Math.cos(a) * r, v0 + Math.sin(a) * r, z]; tubo(S, [p(0.035, 0.98), p(0.1, 0.72), p(0.16, 0.46)], 0.019, '#2b2f36', aco, 0.019, 3); tubo(S, [p(0.15, 0.5), p(0.2, 0.28), p(0.255, 0.03)], 0.013, '#8b93a0', aco, 0.012, 3); S(...p(0.158, 0.47), 0.024, '#e8602a', { geo: GEO.esferaMed, rough: 0.5 }); S(...p(0.258, 0.018), 0.02, '#17191d', { geo: GEO.esferaMed }); tubo(S, [p(0.01, 0.4), p(0.08, 0.41), p(0.165, 0.43)], 0.007, '#2b2f36', aco, 0.007, 2); });
+      C(u0, v0, 0.36, 0.014, 0.62, '#3a3f49', aco); C(u0, v0, 0.96, 0.05, 0.05, '#2b2f36', aco); S(u0, v0, 1.03, 0.045, '#3a3f49', { ...aco, geo: GEO.esferaMed }); B(u0 - 0.05, v0 - 0.09, 1.06, 0.1, 0.2, 0.02, '#23262c', pr); tubo(S, [[u0 - 0.03, v0 - 0.03, 1.04], [u0 - 0.1, v0 - 0.17, 0.98], [u0 - 0.17, v0 - 0.3, 0.9]], 0.01, '#3a3f49', aco, 0.016, 5);
+      B(u0 - 0.075, v0 - 0.17, 1.08, 0.15, 0.3, 0.17, '#2b2e35', { ...pr, quina: 0.02 }); B(u0 + 0.075, v0 - 0.12, 1.1, 0.006, 0.2, 0.09, '#3d424d', { ...pr, ...sem }); [0, 1, 2].forEach(i => C(u0 + 0.083, v0 - 0.08 + i * 0.055, 1.13, 0.012, 0.006, ['#e84a5f', '#c9ced6', '#c9ced6'][i], { deitadoU: true, ...sem })); B(u0 - 0.05, v0 - 0.225, 1.1, 0.1, 0.06, 0.12, '#1d1f24', pr);
+      S(u0, v0 + 0.13, 1.165, 1, '#1d1f24', { ...pr, geo: L2([[0.001, 0], [0.06, 0], [0.06, 0.05], [0.066, 0.052], [0.066, 0.08], [0.058, 0.082], [0.058, 0.13], [0.07, 0.15], [0.07, 0.165], [0.055, 0.165], [0.05, 0.14], [0.001, 0.138]]) }); S(u0, v0 + 0.235, 1.165, 1, '#e8602a', { ...sem, geo: L2([[0.059, 0], [0.062, 0.002], [0.062, 0.008], [0.059, 0.01]]) }); C(u0, v0 + 0.272, 1.165, 0.049, 0.004, '#3a6ea5', { deitadoV: true, rough: 0.08, ...sem }); S(u0 - 0.017, v0 + 0.275, 1.182, 0.011, '#dff1fb', { geo: GEO.tacha, sy: 0.2, ...sem });
+      [[-0.1, 1.245, 0.2, 0.01], [-0.1, 1.075, 0.2, 0.01]].forEach(([a, z, w, h]) => B(u0 + a, v0 + 0.27, z, w, 0.1, h, '#17191d', pr)); [-0.1, 0.09].forEach(a => B(u0 + a, v0 + 0.27, 1.075, 0.01, 0.1, 0.18, '#17191d', pr));
+      tubo(S, [[u0, v0 - 0.12, 1.24], [u0, v0 - 0.11, 1.32], [u0, v0 + 0.06, 1.325], [u0, v0 + 0.08, 1.24]], 0.014, '#23262c', pr, 0.014, 12); C(u0 + 0.045, v0 + 0.06, 1.3, 0.018, 0.2, '#4a4f5a', { deitadoV: true, rough: 0.95 });
+      quadroVivo('cameraVisor', 128, 84, c => { c.fillStyle = '#6fb4d8'; c.fillRect(0, 0, 128, 84); c.fillStyle = '#e8b98a'; c.beginPath(); c.arc(64, 36, 15, 0, 7); c.fill(); c.fillStyle = '#2f4f86'; c.fillRect(38, 54, 52, 30); c.strokeStyle = '#fff'; c.lineWidth = 2; c.strokeRect(10, 8, 108, 68); c.fillStyle = '#e8313f'; c.beginPath(); c.arc(20, 18, 5, 0, 7); c.fill(); })((() => { B(u0 - 0.215, v0 - 0.02, 1.12, 0.14, 0.014, 0.1, '#17191d', pr); return B(u0 - 0.209, v0 - 0.005, 1.126, 0.128, 0.002, 0.088, '#ffffff', { emis: 0xffffff, emisI: 0.5, arred: false, ...sem }); })()); S(u0 + 0.06, v0 + 0.133, 1.225, 0.01, '#e84a5f', { geo: GEO.tacha, emis: 0xe84a5f, emisI: 1.2, ...sem });
+      const u1 = 0.76, v1 = 0.3; [0.2, 2.3, 4.4].forEach(a => { tubo(S, [[u1, v1, 0.26], [u1 + Math.cos(a) * 0.09, v1 + Math.sin(a) * 0.09, 0.12], [u1 + Math.cos(a) * 0.17, v1 + Math.sin(a) * 0.17, 0.015]], 0.011, '#2b2f36', aco, 0.011, 3); }); C(u1, v1, 0.1, 0.016, 0.75, '#2b2f36', aco); C(u1, v1, 0.8, 0.022, 0.05, '#e8602a', pr); C(u1, v1, 0.85, 0.011, 0.55, '#8b93a0', aco); B(u1 - 0.035, v1 - 0.09, 1.36, 0.07, 0.12, 0.08, '#2b2e35', pr);
+      { const g = new T3.CylinderGeometry(0.283, 0.06, 0.18, 4, 1, true); g.rotateY(Math.PI / 4); g.rotateX(Math.PI / 2); const s = S(0, 0.1, 0, 1, '#23262c', { geo: g, rough: 0.7, flat: true }); s.material.side = T3.DoubleSide; const d = B(-0.19, 0.182, -0.19, 0.38, 0.01, 0.38, '#fff7e8', { emis: 0xfff0d0, emisI: 0.75, ...sem }), bs = [[-0.2, -0.2, 0.4, 0.014], [-0.2, 0.186, 0.4, 0.014], [-0.2, -0.2, 0.014, 0.4], [0.186, -0.2, 0.014, 0.4]].map(([a, z, w, h]) => B(a, 0.18, z, w, 0.03, h, '#17191d', pr)); fixo(pivo([s, d, ...bs], u1, 1.4, v1 + 0.02, 0.15)); }
     },
     paredeAcustica({ B, L }) {   // painel acústico com letreiro ON AIR (v2.24: com o texto e gomos de espuma)
       B(0.04, 0.04, 0, L - 0.08, 0.06, 1.98, '#3a3f47', { rough: 0.9 });
@@ -3542,12 +3540,14 @@ const Iso3D = (() => {
         p.position.z = 0.5 + Math.cos(a * 1.4) * 0.15; p.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI;
       }));
     },
-    luminariaArco({ C, S }) {   // luminária de chão com arco dourado e cúpula (v2.23: o arco é uma haste só)
-      const ouro = { metal: 0.85, rough: 0.25 };
-      C(0.3, 0.5, 0, 0.2, 0.07, '#f2efe8', { rough: 0.3 });
-      tubo(S, [[0.3, 0.5, 0.05], [0.3, 0.5, 0.8], [0.3, 0.5, 1.4], [0.36, 0.5, 1.62], [0.54, 0.5, 1.72], [0.71, 0.5, 1.63], [0.78, 0.5, 1.4]], 0.024, '#c9a24a', ouro);
-      C(0.78, 0.5, 1.22, 0.17, 0.2, '#f2e6d0', { geo: GEO.cone, emis: 0xffd27a, emisI: 0.35 });
-      S(0.78, 0.5, 1.2, 0.05, '#fff6d6', { emis: 0xffe2a0, emisI: 1.2, sombra: false });
+    luminariaArco({ B, C, S }) {   // v2.59: luminária de leitura dourada com cúpula de tecido pregueado, mesinha na haste e corrente
+      const ouro = { metal: 0.5, rough: 0.3 }, sem = { sombra: false }, L2 = (p, n = 24) => new T3.LatheGeometry(p.map(q => new T3.Vector2(...q)), n);
+      S(0.32, 0.5, 0, 1, '#f2efe8', { rough: 0.3, geo: L2([[0.001, 0], [0.175, 0], [0.19, 0.015], [0.185, 0.04], [0.15, 0.06], [0.05, 0.07], [0.001, 0.07]]) }); S(0.32, 0.5, 0.045, 1, '#c9a24a', { ...ouro, ...sem, geo: aroDeitado(0.182, 0.006, 5, 28) });
+      S(0.32, 0.5, 0.07, 1, '#c9a24a', { ...ouro, geo: L2([[0.05, 0], [0.05, 0.02], [0.028, 0.04], [0.036, 0.06], [0.022, 0.09], [0.001, 0.09]], 16) }); tubo(S, [[0.32, 0.5, 0.14], [0.32, 0.5, 0.8], [0.32, 0.5, 1.36], [0.37, 0.5, 1.58], [0.53, 0.5, 1.68], [0.68, 0.5, 1.61], [0.72, 0.5, 1.47]], 0.017, '#d1aa50', ouro, 0.014, 30);
+      C(0.32, 0.5, 0.66, 0.15, 0.018, '#7a4c2a', { map: texMadeira(), rough: 0.45 }); S(0.32, 0.5, 0.668, 1, '#c9a24a', { ...ouro, ...sem, geo: aroDeitado(0.15, 0.008, 5, 26) }); S(0.32, 0.5, 0.64, 0.028, '#c9a24a', { ...ouro, geo: GEO.esferaMed }); B(0.21, 0.52, 0.678, 0.1, 0.075, 0.022, '#b5483e', { rough: 0.7, quina: 0.004 }); C(0.4, 0.45, 0.678, 0.024, 0.045, '#ffffff', { rough: 0.35, ...sem });
+      const pr = L2([[0.175, 0], [0.105, 0.2]], 40), p = pr.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = 1 + 0.045 * Math.cos(Math.atan2(z, x) * 20); p.setX(i, x * k); p.setZ(i, z * k); } pr.computeVertexNormals();
+      const cu = S(0.72, 0.5, 1.22, 1, '#f7e3bd', { emis: 0xffc46a, emisI: 0.38, rough: 0.9, geo: pr }); cu.material.side = T3.DoubleSide; [[0.176, 1.22], [0.106, 1.42]].forEach(([r, z]) => S(0.72, 0.5, z, 1, '#c9a24a', { ...ouro, ...sem, geo: aroDeitado(r, 0.006, 5, 28) })); S(0.72, 0.5, 1.3, 0.045, '#fff6d6', { emis: 0xffe2a0, emisI: 1.2, geo: GEO.esferaMed, ...sem }); C(0.72, 0.5, 1.4, 0.022, 0.07, '#c9a24a', ouro);
+      tubo(S, [[0.76, 0.54, 1.38], [0.765, 0.545, 1.2], [0.765, 0.545, 1.1]], 0.0035, '#c9a24a', sem, 0.0035, 2); S(0.765, 0.545, 1.09, 0.014, '#e0bd68', { ...ouro, geo: GEO.esferaMed, ...sem });
     },
     tapetePersa({ B, L, D: P }) {   // v2.30: tapete persa pintado à mão: medalhão central, cantoneiras, barra com motivos e franjas
       const tap = B(0.08, 0.08, 0, L - 0.16, P - 0.16, 0.022, '#ffffff', { sombra: false, rough: 1 });
@@ -4307,18 +4307,17 @@ const Iso3D = (() => {
       quadroVivo('rotuloExtintor', 96, 128, g => { g.fillStyle = '#fbf7ef'; g.fillRect(0, 0, 96, 128); g.fillStyle = '#d62d2d'; g.fillRect(0, 0, 96, 30); g.fillStyle = '#fff'; g.font = '800 22px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('ABC', 48, 23); [['A', '#2fb36d', 24], ['B', '#d62d2d', 48], ['C', '#2f6fd8', 72]].forEach(([l, c, x]) => { g.fillStyle = c; g.fillRect(x - 10, 38, 20, 20); }); g.fillStyle = '#6b6f78'; [70, 82, 94, 106].forEach((y, i) => g.fillRect(14, y, 68 - i * 9, 5)); })(S(0.5, 0.55, 0.38, 1, '#ffffff', { rough: 0.5, sombra: false, geo: new T3.CylinderGeometry(0.114, 0.114, 0.2, 12, 1, true, -0.62, 1.24) }));
       B(0.31, 0.335, 1.1, 0.38, 0.025, 0.42, '#a31f24', { quina: 0.01 }); quadroVivo('placaExtintor', 192, 212, g => { g.fillStyle = '#d62d2d'; g.fillRect(0, 0, 192, 212); g.strokeStyle = '#fff'; g.lineWidth = 6; g.strokeRect(9, 9, 174, 194); g.fillStyle = '#fff'; g.beginPath(); g.roundRect(44, 62, 38, 88, 12); g.fill(); g.fillRect(54, 46, 18, 16); g.fillRect(48, 36, 44, 9); g.beginPath(); g.moveTo(128, 34); g.quadraticCurveTo(172, 84, 154, 122); g.quadraticCurveTo(142, 150, 120, 150); g.quadraticCurveTo(94, 146, 98, 112); g.quadraticCurveTo(108, 116, 112, 104); g.quadraticCurveTo(118, 72, 128, 34); g.fill(); g.font = '800 26px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('EXTINTOR', 96, 188); })(S(0.5, 0.362, 1.31, 1, '#ffffff', { rough: 0.5, sombra: false, geo: new T3.PlaneGeometry(0.36, 0.4) }));
     },
-    mesaCentro({ B, C }) {   // mesa de centro com revistas e um vasinho
-      const mad = { map: texMadeira(), rough: 0.45 };
-      [[0.14, 0.14], [0.8, 0.14], [0.14, 0.8], [0.8, 0.8]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.4, '#3d2b1e', mad));
-      B(0.1, 0.1, 0.4, 0.8, 0.8, 0.05, '#c99c64', mad);
-      B(0.16, 0.16, 0.12, 0.68, 0.68, 0.03, '#a77b4f', mad);                                // prateleira de baixo
-      [['#2ea8e6', 0], ['#f2c14e', 0.3], ['#e84a5f', -0.2]].forEach(([c, g], i) => {
-        const m = B(0.22, 0.42, 0.45 + i * 0.012, 0.3, 0.38, 0.012, c, { sombra: false });   // revistas
-        m.rotation.y = g;
-      });
-      B(0.25, 0.25, 0.15, 0.4, 0.3, 0.12, '#6b7a8a');                                       // livros embaixo
-      C(0.7, 0.32, 0.45, 0.06, 0.14, '#f2efe8', { rough: 0.4 });                            // vasinho
-      C(0.7, 0.32, 0.59, 0.07, 0.1, '#3fa34d', { geo: GEO.cone, rough: 0.6 });
+    mesaCentro({ B, C, S }) {   // v2.59: mesa de centro de cantos redondos e pés inclinados, com bandeja, vela, revistas de capa impressa, livros e vaso com folhagem
+      const mad = { map: texMadeira(), rough: 0.45 }, sem = { sombra: false }, rev = p => new T3.LatheGeometry(p.map(q => new T3.Vector2(...q)), 20);
+      const tampo = (z, l, h, r, cor) => { const f = new T3.Shape(), a = l / 2; f.moveTo(-a + r, -a); f.lineTo(a - r, -a); f.absarc(a - r, -a + r, r, -Math.PI / 2, 0); f.lineTo(a, a - r); f.absarc(a - r, a - r, r, 0, Math.PI / 2); f.lineTo(-a + r, a); f.absarc(-a + r, a - r, r, Math.PI / 2, Math.PI); f.lineTo(-a, -a + r); f.absarc(-a + r, -a + r, r, Math.PI, Math.PI * 1.5); const g = new T3.ExtrudeGeometry(f, { depth: h - 0.016, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.008, bevelSegments: 2, curveSegments: 6 }); g.rotateX(-Math.PI / 2); return S(0.5, 0.5, z + 0.008, 1, cor, { ...mad, geo: g }); };
+      tampo(0.38, 0.84, 0.045, 0.13, '#c99c64'); tampo(0.15, 0.62, 0.025, 0.1, '#a77b4f');
+      [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { tubo(S, [[0.5 + a * 0.28, 0.5 + b * 0.28, 0.385], [0.5 + a * 0.315, 0.5 + b * 0.315, 0.2], [0.5 + a * 0.35, 0.5 + b * 0.35, 0.012]], 0.032, '#5a3b26', mad, 0.018, 4); tubo(S, [[0.5 + a * 0.342, 0.5 + b * 0.342, 0.055], [0.5 + a * 0.346, 0.5 + b * 0.346, 0.03], [0.5 + a * 0.35, 0.5 + b * 0.35, 0.004]], 0.022, '#c9a24a', { metal: 0.5, rough: 0.35 }, 0.02, 2); });
+      const capa = (nome, f1, f2, txt) => quadroVivo('revista' + nome, 160, 208, c => { c.fillStyle = f1; c.fillRect(0, 0, 160, 208); c.fillStyle = '#fff8e8'; c.font = '700 30px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(txt, 80, 36); c.fillStyle = f2; c.beginPath(); c.arc(80, 118, 46, 0, 7); c.fill(); c.fillStyle = '#fff8e8'; [[52, 26], [72, 42], [92, 60]].forEach(([x, h]) => c.fillRect(x, 146 - h, 14, h)); c.fillRect(20, 180, 120, 6); c.fillRect(20, 192, 70, 6); });
+      [['A', '#e2574c', '#f2a93b', 'Negócios', 0.26, 0.6, 0.35], ['B', '#2f7fb8', '#1d5078', 'Império', 0.3, 0.63, -0.12]].forEach(([n, a, b, x, u, v, r], i) => { const z = 0.426 + i * 0.013, m = B(-0.11, -0.145, 0, 0.22, 0.29, 0.011, '#f7f4ec', { ...sem, quina: 0.002 }), p = new T3.Mesh(GEO.plano, material('#ffffff', { rough: 0.45 })); p.rotation.x = -Math.PI / 2; p.scale.set(0.22, 0.29, 1); p.position.set(0, 0.0116, 0); m.parent.add(p); capa(n, a, b, x)(p); fixo(pivo([m, p], u + 0.07, z, v, 0, r)); });
+      S(0.68, 0.34, 0.425, 1, '#d8d0c2', { rough: 0.5, geo: rev([[0.001, 0], [0.13, 0], [0.142, 0.022], [0.135, 0.022], [0.125, 0.009], [0.001, 0.009]]) });
+      S(0.64, 0.31, 0.434, 1, '#4f8f8a', { rough: 0.35, geo: rev([[0.001, 0], [0.03, 0], [0.052, 0.04], [0.05, 0.085], [0.028, 0.12], [0.03, 0.135], [0.022, 0.135], [0.02, 0.12], [0.001, 0.115]]) }); for (let k = 0; k < 10; k++) { const a = k * 2.4, r = 0.05 + (k % 3) * 0.022; tubo(S, [[0.64, 0.31, 0.55], [0.64 + Math.cos(a) * r * 0.5, 0.31 + Math.sin(a) * r * 0.5, 0.64 + (k % 3) * 0.025], [0.64 + Math.cos(a) * r * 1.4, 0.31 + Math.sin(a) * r * 1.4, 0.65 + (k % 4) * 0.035]], 0.013, k % 2 ? '#4f9a55' : '#79bd6b', { rough: 0.7, ...sem }, 0.003, 4); }
+      C(0.755, 0.39, 0.434, 0.034, 0.06, '#f6ead0', { rough: 0.5 }); C(0.755, 0.39, 0.494, 0.003, 0.014, '#2b2d31', sem); S(0.755, 0.39, 0.518, 0.009, '#ffb347', { geo: GEO.tacha, sz: 1.7, emis: 0xff9a2e, emisI: 1.2, ...sem });
+      [['#3f6d8f', 0.045, 0], ['#d98b4a', 0.035, 0.12], ['#7a8f5a', 0.03, -0.1]].reduce((z, [k, h, r]) => { fixo(pivo([B(-0.15, -0.11, 0, 0.3, 0.22, h, '#f4eee0', { ...sem, quina: 0.003 }), B(-0.155, -0.114, 0, 0.31, 0.228, 0.006, k, sem), B(-0.155, -0.114, h - 0.006, 0.31, 0.228, 0.006, k, sem), B(-0.155, -0.114, 0, 0.008, 0.228, h, k, sem)], 0.5, z, 0.52, 0, r)); return z + h; }, 0.176);
     },
     globo({ C, S }) {   // globo terrestre (v2.24: continentes desenhados, eixo inclinado e meridiano de latão)
       const mad = { map: texMadeira(), rough: 0.5 }, ouro = { metal: 0.75, rough: 0.3, emis: 0x4a3200, emisI: 0.3 };
@@ -4338,17 +4337,21 @@ const Iso3D = (() => {
       [1, -1].forEach(s => S(0.5 + Math.sin(0.41) * 0.315 * s, 0.5, 0.86 + Math.cos(0.41) * 0.315 * s, 0.025, '#c9a24a', ouro));
       animar.push(() => { terra.rotation.y = t * 0.15 - 0.6; });
     },
-    massagem({ B, C, S }) {   // v2.31: poltrona de massagem com conchas laterais esculpidas, estofado de gomos, apoio de pernas e controle com luz
-      const est = { map: texTecido(), rough: 0.8 }, casca = { rough: 0.25 };
-      const base = C(0.5, 0.52, 0, 0.36, 0.06, '#2b2d31', { rough: 0.4 }); base.scale.z = 0.62;
-      perfilU(S, [[0.93, 0.06], [0.99, 0.12], [0.9, 0.5], [0.46, 0.52], [0.24, 1.3], [0.12, 1.32], [0.17, 0.62], [0.3, 0.3], [0.72, 0.28], [0.84, 0.06]], 0.26, 0.48, '#3d3f46', est, 0.03);   // estofado
-      [[0.4, 0.51], [0.34, 0.75], [0.28, 0.99]].forEach(([v, z]) => { const g = B(-0.23, -0.01, -0.006, 0.46, 0.02, 0.012, '#2b2d31', { sombra: false }); pivo([g], 0.5, z, v + 0.035, -0.29); });   // gomos do encosto
-      const lado = [[0.88, 0.08], [0.93, 0.64], [0.86, 0.69], [0.52, 0.7], [0.36, 1.16], [0.2, 1.24], [0.1, 1.05], [0.2, 0.34], [0.36, 0.08]];
-      [0.15, 0.75].forEach(u => perfilU(S, lado, u, 0.1, '#ece9e4', casca, 0.025));                                      // conchas laterais
-      S(0.5, 0.2, 1.3, 0.12, '#5a5d66', { ...est, sx: 1.3, sz: 0.5, sy: 0.55 });                                          // almofada de cabeça
-      [0.4, 0.6].forEach(u => B(u - 0.065, 0.95, 0.16, 0.13, 0.02, 0.28, '#2b2d31', { rough: 0.7 }));                  // canaletas das pernas
-      [0.15, 0.85].forEach(u => tubo(S, [[u + (u < 0.5 ? 0.01 : -0.01), 0.9, 0.6], [u + (u < 0.5 ? 0.01 : -0.01), 0.56, 0.7], [u + (u < 0.5 ? 0.01 : -0.01), 0.45, 0.85]], 0.006, '#5ad1ff', { emis: 0x5ad1ff, emisI: 1, sombra: false }));   // luz nas conchas
-      B(0.83, 0.62, 0.705, 0.08, 0.12, 0.02, '#1d1f24'); B(0.84, 0.635, 0.726, 0.06, 0.09, 0.003, '#5ad1ff', { emis: 0x5ad1ff, emisI: 0.7, sombra: false });   // controle
+    massagem({ B, C, S }) {   // v2.59: poltrona de massagem de casca curva, encosto e assento em gomos macios, apoio de pernas com canaletas, travesseiro e controle na haste
+      const couro = { rough: 0.55 }, casca = { rough: 0.22 }, sem = { sombra: false }, luz = { emis: 0x5ad1ff, emisI: 0.9, sombra: false };
+      const suave = (pts, n = 30) => new T3.CatmullRomCurve3(pts.map(([v, z]) => new T3.Vector3(v, z, 0)), true, 'catmullrom', 0.5).getPoints(n).slice(0, -1).map(p => [p.x, p.y]);
+      B(0.24, 0.24, 0, 0.52, 0.56, 0.05, '#2b2d31', { rough: 0.5, quina: 0.02 }); B(0.3, 0.3, 0.05, 0.4, 0.46, 0.1, '#3a3d44', { rough: 0.5 });
+      const lado = suave([[0.84, 0.13], [0.93, 0.3], [0.925, 0.58], [0.83, 0.68], [0.62, 0.69], [0.5, 0.8], [0.42, 1.08], [0.3, 1.27], [0.16, 1.22], [0.08, 0.9], [0.12, 0.45], [0.3, 0.13], [0.55, 0.08]]);
+      [0.12, 0.775].forEach(u => perfilU(S, lado, u, 0.105, '#efece6', casca, 0.03));
+      const meio = suave([[0.8, 0.14], [0.82, 0.36], [0.5, 0.4], [0.36, 0.62], [0.2, 1.24], [0.1, 1.2], [0.1, 0.7], [0.18, 0.3], [0.4, 0.12]]); perfilU(S, meio, 0.2, 0.6, '#d9d3c8', casca, 0.02);   // casca de trás
+      const gomo = (v, z, a, comp, esp, u = 0.235, w = 0.53, cor = '#7a4a38') => { const ps = []; for (let i = 0; i < 10; i++) { const t0 = i / 10 * Math.PI * 2, x = Math.sign(Math.cos(t0)) * Math.pow(Math.abs(Math.cos(t0)), 0.7) * comp / 2, y = Math.sin(t0) * esp / 2; ps.push([v + x * Math.cos(a) - y * Math.sin(a), z + x * Math.sin(a) + y * Math.cos(a)]); } return perfilU(S, ps, u, w, cor, couro, 0.018); };
+      for (let i = 0; i < 6; i++) { const k = i / 5; gomo(0.475 - 0.215 * k, 0.6 + 0.56 * k, 1.93, 0.128, 0.1); }                                       // encosto
+      [[0.52, 0.455], [0.645, 0.462], [0.77, 0.458]].forEach(([v, z]) => gomo(v, z, 0, 0.14, 0.09));                                                   // assento
+      perfilU(S, suave([[0.8, 0.13], [0.94, 0.1], [0.985, 0.16], [0.93, 0.42], [0.84, 0.44], [0.79, 0.3]], 20), 0.25, 0.5, '#6b3f30', couro, 0.02);
+      [0.255, 0.475, 0.695].forEach(u => perfilU(S, suave([[0.9, 0.12], [1.0, 0.12], [1.02, 0.2], [0.96, 0.42], [0.88, 0.42]], 14), u, 0.05, '#7a4a38', couro, 0.016));   // canaletas das pernas
+      S(0.5, 0.275, 1.2, 0.1, '#8d5a46', { ...couro, sx: 1.6, sz: 0.62, sy: 0.6 }); [0.3, 0.7].forEach(u => S(u, 0.33, 1.17, 0.036, '#2b2d31', { geo: GEO.esferaMed, sx: 0.6, sz: 1.2, ...sem }));   // travesseiro e alto-falantes
+      [0.1185, 0.8815].forEach(u => tubo(S, [[u, 0.87, 0.3], [u, 0.8, 0.56], [u, 0.52, 0.66], [u, 0.38, 0.98]], 0.006, '#5ad1ff', luz, 0.006, 16));
+      tubo(S, [[0.85, 0.86, 0.6], [0.88, 0.95, 0.72], [0.84, 0.93, 0.86]], 0.011, '#3a3d44', { metal: 0.4 }, 0.011, 8); { const g = B(-0.07, -0.008, 0, 0.14, 0.016, 0.1, '#1d1f24', { rough: 0.3 }), t1 = B(-0.06, -0.011, 0.01, 0.12, 0.002, 0.08, '#5ad1ff', luz); fixo(pivo([g, t1], 0.8, 0.85, 0.92, 0.35)); }
     },
     bonsai({ B, C, S }) {   // v2.30: bonsai de tronco retorcido em vaso oval esmaltado, sobre mesinha de madeira escura
       const mad = { map: texMadeira(), rough: 0.5 }, casca = { rough: 0.95 };
@@ -4669,16 +4672,18 @@ const Iso3D = (() => {
       copaFolhas(S, [[L - 0.18, 0.5, 1.22, 0.07]], { miolo: '#2f6b38', cores: ['#4f9d55', '#5fb567'], n: 14, comp: 0.045, larg: 0.022, seed: 3 });
     },
     // ---------- v2.39: exclusivos novos dos ramos com menos opções ----------
-    cabineVocal({ B, C, S }) {   // cabine de gravação: caixa acústica com espuma, porta de vidro e microfone dentro
-      B(0.06, 0.06, 0, 0.88, 0.88, 2.1, '#3a3d44', { rough: 0.6 });
-      B(0.04, 0.04, 2.1, 0.92, 0.92, 0.06, '#2b2d31', { rough: 0.5 });
-      [0.06, 0.88].forEach(u => { for (let z = 0.2; z < 2.0; z += 0.24) for (let v = 0.12; v < 0.8; v += 0.24) B(u + (u > 0.5 ? 0.06 : -0.02), v, z, 0.02, 0.2, 0.2, '#5b4a6e', { rough: 1 }); });
-      const porta = B(0.16, 0.935, 0.08, 0.68, 0.015, 1.9, '#9fc6e0', { opac: 0.45, rough: 0.05, metal: 0.2 }); porta.renderOrder = 2;
-      B(0.12, 0.94, 0.06, 0.76, 0.02, 0.04, '#22252b'); B(0.12, 0.94, 1.98, 0.76, 0.02, 0.04, '#22252b'); B(0.12, 0.94, 0.06, 0.04, 0.02, 1.96, '#22252b'); B(0.8, 0.94, 0.06, 0.04, 0.02, 1.96, '#22252b');
-      B(0.74, 0.955, 0.9, 0.03, 0.04, 0.22, '#c0c4cc', { metal: 0.8 });
-      C(0.5, 0.5, 0, 0.14, 0.02, '#2b2d31', { metal: 0.6 }); C(0.5, 0.5, 0.02, 0.012, 1.3, '#3a3d44', { metal: 0.7 });
-      S(0.5, 0.5, 1.4, 0.06, '#6b6f78', { metal: 0.5, rough: 0.5, sz: 1.4 }); C(0.5, 0.62, 1.38, 0.08, 0.01, '#111', { deitadoV: true });
-      B(0.36, 0.95, 2.0, 0.28, 0.02, 0.08, '#e84a5f', { emis: 0xe84a5f, emisI: 0.9, sombra: false });   // luz ON AIR
+    cabineVocal({ B, C, S }) {   // v2.59: cabine de gravação oca: dá para ver a espuma, a luz e o microfone pelo vidro da porta e da lateral
+      const cor = '#454a55', f = { rough: 0.6 }, sem = { sombra: false }, bor = { rough: 0.35 };
+      B(0.05, 0.05, 0, 0.9, 0.9, 0.07, '#23262c', f); B(0.06, 0.06, 0.07, 0.88, 0.05, 2.0, cor, f); B(0.06, 0.06, 0.07, 0.05, 0.88, 2.0, cor, f); B(0.05, 0.05, 2.05, 0.9, 0.9, 0.09, '#2b2e35', f); B(0.09, 0.09, 2.14, 0.4, 0.4, 0.04, '#3a3e48', f); for (let i = 0; i < 5; i++) B(0.14, 0.14 + i * 0.06, 2.181, 0.3, 0.025, 0.003, '#17191d', sem);
+      B(0.89, 0.06, 0.07, 0.05, 0.88, 0.82, cor, f); B(0.89, 0.06, 1.72, 0.05, 0.88, 0.35, cor, f); B(0.89, 0.06, 0.89, 0.05, 0.16, 0.83, cor, f); B(0.89, 0.78, 0.89, 0.05, 0.16, 0.83, cor, f); [[0.2, 0.87, 0.6, 0.02], [0.2, 1.72, 0.6, 0.02]].forEach(([v, z, d, h]) => B(0.932, v, z, 0.014, d, h, '#c9a24a', bor)); [0.2, 0.78].forEach(v => B(0.932, v, 0.87, 0.014, 0.02, 0.87, '#c9a24a', bor));
+      B(0.938, 0.1, 0.14, 0.008, 0.8, 0.66, '#59606e', { map: texTecido(), rough: 1, ...sem });                                                                     // feltro da lateral
+      for (let i = 0; i < 5; i++) for (let j = 0; j < 11; j++) { const u = 0.125 + i * 0.152, z = 0.12 + j * 0.172, par = (i + j) % 2; for (let k = 0; k < 3; k++) B(par ? u + k * 0.05 : u, 0.11, par ? z : z + k * 0.056, par ? 0.036 : 0.146, 0.03, par ? 0.166 : 0.04, par ? '#7a5fa0' : '#69508c', { rough: 1, arred: false, ...sem }); }
+      for (let j = 0; j < 11; j++) for (let i = 0; i < 4; i++) B(0.11, 0.16 + i * 0.18, 0.12 + j * 0.172, 0.02, 0.17, 0.16, (i + j) % 2 ? '#7a5fa0' : '#69508c', { rough: 1, arred: false, ...sem });
+      B(0.11, 0.11, 0.07, 0.78, 0.8, 0.012, '#6b4a3a', { map: texTecido(), rough: 1, ...sem }); B(0.2, 0.3, 2.035, 0.6, 0.1, 0.014, '#fff3d6', { emis: 0xffe2a8, emisI: 1.1, ...sem });
+      C(0.32, 0.66, 0.08, 0.12, 0.018, '#1d1f24'); C(0.32, 0.66, 0.09, 0.011, 1.2, '#8b93a0', { metal: 0.4 }); S(0.32, 0.66, 1.27, 1, '#c9ced6', { metal: 0.45, rough: 0.4, geo: new T3.LatheGeometry([[0.001, 0], [0.032, 0], [0.036, 0.09], [0.042, 0.1], [0.042, 0.17], [0.03, 0.2], [0.001, 0.205]].map(p => new T3.Vector2(...p)), 18) }); S(0.32, 0.75, 1.41, 1, '#17191d', { geo: new T3.TorusGeometry(0.075, 0.006, 5, 22), ...sem }); tubo(S, [[0.32, 0.66, 1.2], [0.37, 0.71, 1.26], [0.36, 0.75, 1.34]], 0.005, '#17191d', sem, 0.005, 6); B(0.64, 0.36, 1.05, 0.2, 0.02, 0.26, '#2b2e35', f); B(0.66, 0.381, 1.07, 0.16, 0.002, 0.22, '#fffaf0', sem); C(0.74, 0.35, 0.08, 0.01, 0.98, '#2b2e35');   // microfone e partitura
+      const V = (u, v, z, w, d, h) => { const g = B(u, v, z, w, d, h, '#bcdcec', { opac: 0.2, rough: 0.05, depthWrite: false, arred: false, ...sem }); g.renderOrder = 2; }; V(0.15, 0.925, 0.13, 0.7, 0.008, 1.72); V(0.912, 0.22, 0.89, 0.006, 0.56, 0.83);
+      [[0.06, 0.08], [0.86, 0.08]].forEach(([u, w]) => B(u, 0.9, 0.07, w, 0.05, 1.98, '#2b2e35', f)); B(0.06, 0.9, 0.07, 0.88, 0.05, 0.07, '#2b2e35', f); B(0.06, 0.9, 1.85, 0.88, 0.05, 0.2, '#2b2e35', f); [0.5, 1.5].forEach(z => B(0.13, 0.945, z, 0.03, 0.014, 0.1, '#c9a24a', bor)); tubo(S, [[0.885, 0.945, 0.88], [0.885, 0.985, 0.9], [0.885, 0.985, 1.16], [0.885, 0.945, 1.18]], 0.011, '#c9a24a', bor, 0.011, 8);
+      quadroVivo('cabineNoAr', 256, 72, c => { c.fillStyle = '#c42f3f'; c.fillRect(0, 0, 256, 72); c.fillStyle = '#fff6ee'; c.font = '700 44px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Gravando', 128, 39); })(B(0.29, 0.948, 1.885, 0.42, 0.02, 0.12, '#ffffff', { emis: 0xffffff, emisI: 0.55, arred: false, ...sem }));
     },
     tecladoSintetizador({ B, C }) {   // teclado em suporte X, com teclas pretas e brancas e um banquinho
       [0.25, 0.75].forEach(u => { const a = B(u - 0.02, 0.42, 0, 0.04, 0.04, 0.86, '#2b2d31', { metal: 0.6 }); a.rotation.x = 0.4; const b = B(u - 0.02, 0.42, 0, 0.04, 0.04, 0.86, '#2b2d31', { metal: 0.6 }); b.rotation.x = -0.4; });
@@ -4827,14 +4832,23 @@ const Iso3D = (() => {
       [[0, 0], [0.035, 0.02], [-0.03, 0.025], [0.01, -0.035]].forEach(([a, b], i) => { B(0.67 + a - 0.02, 0.55 + b - 0.02, 0.94 + (i % 2) * 0.012, 0.04, 0.04, 0.04, '#e6f6ff', { rough: 0.1 }).rotation.y = i; });
       [0.32, 0.5, 0.66].forEach((u, i) => { const c = ['#2f6a3a', '#1f3f6a', '#6a2f4f'][i]; C(u, 0.48, 0.345, 0.048, 0.2, c, { rough: 0.15 }); C(u, 0.48, 0.545, 0.018, 0.09, c, { rough: 0.15 }); });
     },
-    telescopio({ C, S }) {   // telescópio de latão num tripé de madeira (v2.23: pernas abrindo para baixo, tubo apontado para o céu)
-      const mad = { map: texMadeira(), rough: 0.5 }, latao = { metal: 0.85, rough: 0.28 };
-      [0.6, 2.7, 4.8].forEach(a => { const p = (r, z) => [0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, z]; tubo(S, [p(0.03, 1.06), p(0.17, 0.53), p(0.31, 0.02)], 0.024, '#6b4a2e', mad, 0.018); });
-      C(0.5, 0.5, 0.5, 0.075, 0.02, '#c9a24a', latao); C(0.5, 0.5, 1.02, 0.06, 0.1, '#c9a24a', latao); S(0.5, 0.5, 1.16, 0.055, '#c9a24a', latao);
-      const e = k => [0.5 + k * 0.62, 0.5 + k * 0.42, 1.22 + k * 0.52], reto = (a, b) => [e(a), e((a + b) / 2), e(b)];
-      tubo(S, reto(-0.42, 0.42), 0.062, '#c9a24a', latao); tubo(S, reto(0.36, 0.5), 0.078, '#b08a36', latao); tubo(S, reto(-0.44, -0.38), 0.07, '#b08a36', latao);
-      tubo(S, reto(-0.56, -0.42), 0.034, '#3a2a1f'); const [u, v, z] = e(0.455); S(u, v, z, 0.066, '#9fd3ec', { rough: 0.05, metal: 0.2, sombra: false });
-      const f = e(-0.2); S(f[0], f[1], f[2] - 0.075, 0.03, '#3a2a1f');   // botão de foco
+    telescopio({ B, C, S }) {   // v2.59: telescópio de latão com faixa de couro, buscador, ocular em cotovelo, forquilha e tripé de madeira com bandeja
+      const mad = { map: texMadeira(), rough: 0.5 }, lat = { metal: 0.6, rough: 0.3 }, sem = { sombra: false };
+      [0.55, 2.65, 4.74].forEach(a => {
+        const p = (r, z) => [0.5 + Math.cos(a) * r, 0.5 + Math.sin(a) * r, z], q = (r, z, d) => { const [u, v] = p(r, z); return [u - Math.sin(a) * d, v + Math.cos(a) * d, z]; };
+        [-0.024, 0.024].forEach(d => tubo(S, [q(0.05, 0.98, d), q(0.13, 0.72, d), q(0.215, 0.44, d * 0.7)], 0.015, '#7a4c2a', mad, 0.014, 3));   // perna dupla em cima
+        tubo(S, [p(0.17, 0.59), p(0.25, 0.32), p(0.335, 0.03)], 0.021, '#6b4024', mad, 0.017, 3); tubo(S, [p(0.196, 0.5), p(0.206, 0.47), p(0.216, 0.44)], 0.031, '#c9a24a', lat, 0.031, 2); S(...p(0.338, 0.018), 0.022, '#2b2d31', { geo: GEO.esferaMed });
+        tubo(S, [p(0.03, 0.5), p(0.1, 0.5), p(0.185, 0.51)], 0.008, '#c9a24a', lat, 0.008, 2);
+      });
+      C(0.5, 0.5, 0.49, 0.1, 0.016, '#7a4c2a', mad); C(0.5, 0.5, 0.506, 0.104, 0.008, '#c9a24a', lat);
+      S(0.5, 0.5, 0.95, 1, '#c9a24a', { ...lat, geo: new T3.LatheGeometry([[0.001, 0], [0.075, 0], [0.085, 0.02], [0.075, 0.045], [0.045, 0.06], [0.04, 0.12], [0.055, 0.14], [0.001, 0.145]].map(p => new T3.Vector2(...p)), 20) });
+      const D = [0.81, 0.17, 0.56], N = [-0.54, -0.11, 0.83], c0 = [0.5, 0.5, 1.24], e = (k, h = 0) => c0.map((x, i) => x + D[i] * k + N[i] * h), reto = (a, b, h = 0) => [e(a, h), e((a + b) / 2, h), e(b, h)];
+      [-1, 1].forEach(s => tubo(S, [[0.5, 0.5, 1.08], [0.5 - 0.017 * s, 0.5 + 0.075 * s, 1.13], [0.5 - 0.017 * s, 0.5 + 0.082 * s, 1.26]], 0.014, '#b08a36', lat, 0.014, 6)); [-1, 1].forEach(s => S(0.5 - 0.02 * s, 0.5 + 0.092 * s, 1.24, 0.026, '#c9a24a', { ...lat, geo: GEO.esferaMed, sy: 0.6 }));   // forquilha
+      const T = (a, b, r, c, op = lat, r1 = r, h = 0) => tubo(S, reto(a, b, h), r, c, op, r1, 2);
+      T(-0.3, 0.36, 0.056, '#d1aa50'); T(-0.12, 0.13, 0.0585, '#6b2f28', { rough: 0.75 }); [-0.13, 0.135].forEach(k => T(k - 0.012, k + 0.012, 0.064, '#e0bd68')); T(0.3, 0.45, 0.074, '#c39a40'); T(0.435, 0.46, 0.08, '#e0bd68');
+      T(0.452, 0.4615, 0.068, '#17202c', sem); { const l = S(...e(0.45), 0.067, '#8fc6e2', { rough: 0.05, metal: 0.2, geo: GEO.esferaMed, sombra: false }); l.scale.multiplyScalar(0.9); }
+      T(-0.38, -0.29, 0.043, '#b08a36'); T(-0.41, -0.375, 0.05, '#e0bd68'); tubo(S, [e(-0.4), e(-0.455, 0.01), e(-0.465, 0.1)], 0.026, '#23252a', {}, 0.03, 6); [-1, 1].forEach(s => { const [u, v, z] = e(-0.335, -0.02); S(u - 0.02 * s, v + 0.058 * s, z, 0.02, '#23252a', { geo: GEO.esferaMed, sy: 0.7, ...sem }); });   // focalizador
+      T(-0.2, 0.08, 0.02, '#c39a40', lat, 0.02, 0.1); T(0.07, 0.1, 0.026, '#e0bd68', lat, 0.026, 0.1); [-0.14, 0.03].forEach(k => tubo(S, [e(k, 0.05), e(k, 0.075), e(k, 0.1)], 0.009, '#b08a36', lat, 0.009, 2));   // buscador
     },
     mesaXadrez({ B, C, S, L }) {   // v2.30: mesa de clube com tabuleiro 8x8, peças torneadas no meio da partida, relógio de xadrez e banquetas
       const mad = { map: texMadeira(), rough: 0.5 }, cx = L / 2;
