@@ -777,7 +777,7 @@ function abrirAbertura() {
         }).join('')}</div>`)}
         ${item(!!emp.nome, '🏷️', 'Nome da empresa', `
           <form class="linha-form" id="form-empresa">
-            <input id="nome-empresa" maxlength="28" placeholder="Ex.: ${esc(s.nome.split(' ')[0])} ${esc(estado.nome)}" value="${esc(emp.nome)}" autocomplete="off">
+            <input id="nome-empresa" maxlength="28" placeholder="Ex.: ${esc(sugestaoEmpresa(s))}" value="${esc(emp.nome)}" autocomplete="off">
             <button class="btn-mini" type="submit">${emp.nome ? 'Alterar' : 'Salvar'}</button>
           </form>`)}
         ${item(emp.cnpj, '📝', 'CNPJ e alvará', emp.cnpj ? '<small>Empresa regularizada.</small>' :
@@ -811,7 +811,7 @@ function abrirAbertura() {
   const c = $('ab-cnpj');
   if (c) c.onclick = () => {
     // v2.05: usa o nome digitado (mesmo sem tocar em Salvar) ou a sugestão
-    estado.empresa.nome = $('nome-empresa').value.trim() || estado.empresa.nome || `${s.nome.split(' ')[0]} ${estado.nome}`.slice(0, 28);
+    estado.empresa.nome = $('nome-empresa').value.trim() || estado.empresa.nome || sugestaoEmpresa(s);
     estado.dinheiro -= CNPJ.custo;
     passarDias(CNPJ.dias);
     estado.empresa.cnpj = true;
@@ -821,6 +821,9 @@ function abrirAbertura() {
   };
   $('inaugurar').onclick = inaugurar;
 }
+
+// v2.63: quem ainda não escolheu o próprio nome não batiza a empresa com o nome provisório
+const sugestaoEmpresa = s => `${s.nome.split(' ')[0]} ${estado.inicio === 'personagem' ? 'Império' : estado.nome}`.slice(0, 28);
 
 function inaugurar() {
   if (!prontoParaInaugurar()) return;

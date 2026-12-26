@@ -112,7 +112,8 @@ function gastarDiamantes(n) {
 // ---------- verificação (a cada render, junto com as conquistas) ----------
 function verificarTrofeus() {
   if (!estado || !estado.conta || estado.etapa !== 'jogo') return;
-  if (!estado.segmento) return;   // v2.25: nada de aviso de troféu por cima das primeiras falas; chega depois de escolher o ramo
+  if (!estado.segmento || (estado.inicio && !estado.negocio.aberto)) return;   // v2.63: jogador novo só recebe troféu depois de inaugurar
+  // v2.25: nada de aviso de troféu por cima das primeiras falas; chega depois de escolher o ramo
   const c = conta();
   // o ramo da matriz vira império
   const seg = segDaMatriz();

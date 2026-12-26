@@ -27,8 +27,8 @@ const EVENTOS_PAINEL = [
   { id: 'lancamento2027', icone: '🎉', inicio: Date.UTC(2027, 0, 15, 21), nome: 'Grande Inauguração', fim: '31/01', moeda: '🎈', marcos: [[200, '✂️ Troféu de inauguração'], [300, '🎉 Fita cortada'], [500, '🚀 Presente na estreia']] },
 ];
 const EVENTO_ATUAL = EVENTOS_PAINEL.filter(e => Date.now() >= e.inicio).pop();
-const PASSOS = ['notebook', 'celular', 'reforma', 'movel', 'empresa', 'abertura', 'tempo', 'camera', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
-const NOMES_PASSO = { camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', movel: '🛋️ Equipamento', empresa: '📝 Nome e CNPJ', abertura: '🚀 Inauguração', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
+const PASSOS = ['notebook', 'celular', 'reforma', 'movel', 'empresa', 'abertura', 'tempo', 'camera', 'personagem', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
+const NOMES_PASSO = { personagem: '🪪 Personagem', camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', movel: '🛋️ Equipamento', empresa: '📝 Nome e CNPJ', abertura: '🚀 Inauguração', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
 // metas do lançamento em degraus (a última de cada lista é a meta final)
 const METAS_ATIVOS = [100, 1000, 5000, 10000, 25000, 50000, 100000];
 const METAS_RECEITA = [1000, 5000, 10000, 25000, 50000, 100000];
@@ -87,7 +87,7 @@ async function buscar(P, plat) {
     /* 23 */ porDim(d.ramo, 'falencia'),
   ];
   // v2.17: primeiros minutos por dia de entrada (pedido separado: se a API recusar, o resto do painel não cai junto)
-  const pedEntrada = R(['firstSessionDate', 'eventName'], ['totalUsers'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['first_visit', 'tutorial_begin', 'escolher_ramo', 'inaugurar'] } } }), limit: 500 });
+  const pedEntrada = R(['firstSessionDate', 'eventName'], ['totalUsers'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['first_visit', 'tutorial_begin', 'inicio_tocou', 'escolher_ramo', 'inicio_reforma', 'inicio_movel', 'inicio_empresa', 'inaugurar'] } } }), limit: 500 });
   // retenção: coortes de 1 dia (exigência da API para granularidade diária)
   const coortes = (inicio, qtd, fim) => {
     const cs = [];
@@ -177,7 +177,7 @@ function exemplo(P) {
     tempoNivel: [['2', 4], ['3', 9], ['4', 15], ['5', 24], ['6', 33], ['7', 45], ['8', 58], ['9', 74], ['10', 96], ['12', 140], ['15', 230]],
     falencias: [['4', 5], ['3', 4], ['6', 3], ['8', 2]], motivos: [['novo_jogo', 15], ['apagou', 7]],
     ofertas: { ausencia: { oferta: 260, viu: 104 }, energia: { oferta: 150, viu: 42 } },
-    entrada: Object.fromEntries(Array.from({ length: P }, (_, i) => { const b = 8 + Math.round(Math.random() * 10), m = i < 3 ? 1.25 : 1; return [diaGA(i), { first_visit: b, tutorial_begin: Math.round(b * .85), escolher_ramo: Math.round(b * .5 * m), inaugurar: Math.round(b * .27 * m * (i ? 1 : .7)) }]; })),
+    entrada: Object.fromEntries(Array.from({ length: P }, (_, i) => { const b = 8 + Math.round(Math.random() * 10), m = i < 3 ? 1.25 : 1; return [diaGA(i), { first_visit: b, tutorial_begin: Math.round(b * .85), inicio_tocou: Math.round(b * .55 * m), inicio_reforma: Math.round(b * .4 * m), inicio_movel: Math.round(b * .35 * m), inicio_empresa: Math.round(b * .31 * m), escolher_ramo: Math.round(b * .5 * m), inaugurar: Math.round(b * .27 * m * (i ? 1 : .7)) }]; })),
     natal: Array.from({ length: 23 }, (_, i) => Math.round(820 / (1 + i * .35))),
     cont: Object.fromEntries(Array.from({ length: P }, (_, i) => { const a = 70 + Math.round(Math.random() * 30); return [diaGA(i), { abriu: a, novo: Math.round(a * .35), termos: Math.round(a * .3), bloqueado: Math.round(a * .18), play: Math.round(a * .55), web: Math.round(a * .32), app: Math.round(a * .13) }]; })),
     fb: { ranking: 27, temp: 19, pvp: 11, escritorios: 24, top: [...Array.from({ length: 27 }, (_, i) => ({ id: 'ex' + i, apelido: 'Jogador ' + (i + 1), dia: 400 + i * 30, nivel: 10 + (i % 14), pontos: 2e5 * (1 + (i % 14)) * (1 + Math.random()), atualizado: Date.now() - i * 864e5 / 3 })),
@@ -371,8 +371,9 @@ function desenharTutorial(D) {
   let pior = null, ant = comeco;
   const html = PASSOS.map(p => {
     const v = por[p] || 0, q = ant ? (ant - v) / ant : 0;
-    if (v && (!pior || q > pior.q)) pior = { q, p };
-    if (v) ant = v;
+    const conta = v && p !== 'personagem';   // personagem é opcional: não entra na conta da maior perda
+    if (conta && (!pior || q > pior.q)) pior = { q, p };
+    if (conta) ant = v;
     return `<div class="mt-linha"><span>${NOMES_PASSO[p]}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / comeco * 100)}%;background:var(--s2)"></div></div><span>${pct(v, comeco)}%${pulos[p] ? ` <small title="pularam as dicas aqui">⏭${pulos[p]}</small>` : ''}</span></div>`;
   }).join('');
   $m('mt-tutorial').innerHTML = html + `<p class="mt-letra">% de quem começou um jogo e concluiu cada dica. ${pior && pior.q > 0.05 ? `Maior perda antes de <b>${NOMES_PASSO[pior.p]}</b> (−${Math.round(pior.q * 100)}%).` : ''} ⏭ = pularam as dicas ali. Terminaram tudo: <b>${fmtN(ev(D, 'tutorial_complete').u)}</b>.</p>`;
@@ -511,14 +512,16 @@ function desenharEntrada(D, P) {
   if (!dias.length) { el.innerHTML = vazio('Ainda sem jogadores novos no período.'); return; }
   const base = x => x.first_visit || x.tutorial_begin || 0;
   const cel = (v, b) => `<td>${b ? pct(v, b) + '%' : '–'}</td>`;
+  // [evento, coluna, primeiro dia em que o jogo passou a contar]
+  const COLUNAS = [['tutorial_begin', 'Começou', ''], ['inicio_tocou', 'Tocou num ramo', '20261227'], ['escolher_ramo', 'Escolheu', ''], ['inicio_reforma', 'Limpou a sala', '20261227'], ['inicio_movel', 'Equipou', '20261227'], ['inicio_empresa', 'Abriu CNPJ', '20261227'], ['inaugurar', 'Inaugurou', '']];
   const tot = { b: 0, r: 0, i: 0 };
   const linhas = dias.map(([g, x]) => {
     const b = base(x); tot.b += b; tot.r += x.escolher_ramo || 0; tot.i += x.inaugurar || 0;
-    return `<tr><td>${rotuloDia(g)}${g === diaGA(0) ? ' <small>(hoje)</small>' : ''}</td><td>${fmtN(b)}</td>${cel(x.tutorial_begin || 0, b)}${cel(x.escolher_ramo || 0, b)}${cel(x.inaugurar || 0, b)}</tr>`;
+    return `<tr><td>${rotuloDia(g)}${g === diaGA(0) ? ' <small>(hoje)</small>' : ''}</td><td>${fmtN(b)}</td>${COLUNAS.map(c => g < c[2] ? '<td>–</td>' : cel(x[c[0]] || 0, b)).join('')}</tr>`;
   }).reverse().join('');
   el.innerHTML = `<p class="mt-letra" style="margin-top:0">No período: <b>${pct(tot.r, tot.b)}%</b> escolheram o ramo e <b>${pct(tot.i, tot.b)}%</b> inauguraram. Antes das correções (v2.05, 20/12) eram 50% e 27%.</p>
-    <div class="mt-rolar"><table class="mt-tabela mt-num-tab"><tr><th>Entrou em</th><th>Novos</th><th>Começou</th><th>Escolheu o ramo</th><th>Inaugurou</th></tr>${linhas}</table></div>
-    <p class="mt-letra">Cada linha é quem abriu o jogo pela primeira vez naquele dia. Os dias mais recentes ainda podem subir: tem gente que inaugura no dia seguinte.</p>`;
+    <div class="mt-rolar"><table class="mt-tabela mt-num-tab"><tr><th>Entrou em</th><th>Novos</th>${COLUNAS.map(c => `<th>${c[1]}</th>`).join('')}</tr>${linhas}</table></div>
+    <p class="mt-letra">Cada linha é quem abriu o jogo pela primeira vez naquele dia. Os dias mais recentes ainda podem subir: tem gente que inaugura no dia seguinte. Os passos com traço (–) começaram a ser contados em 27/12 (v2.63).</p>`;
 }
 function desenharBonus(D) {
   const el = $m('mt-bonus');

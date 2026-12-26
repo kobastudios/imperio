@@ -8,30 +8,6 @@ const CONFIG = {
   moeda: 'US$',
 };
 
-// Introdução em formato de diálogo, sobre a sala isométrica.
-//  escuro: quanto a cena fica escurecida (0 = sala iluminada, 1 = preto)
-const HISTORIA = [   // v1.69: 4 falas (antes 9), para o jogador chegar logo na sala
-  {
-    escuro: 0.82,
-    falas: [
-      { quem: 'Narrador', retrato: '📧', texto: 'Segunda-feira, 8h12: "Comunicado de desligamento". Você foi demitido, e a rescisão de US$ 10.000 é tudo o que você tem.' },
-    ],
-  },
-  {
-    escuro: 0.65,
-    falas: [
-      { quem: 'Tio Ernesto', retrato: '👴', texto: 'Fiquei sabendo... Tenho uma salinha no centro, parada faz anos. Se quiser montar um negócio lá, é sua. Sem aluguel por enquanto!' },
-    ],
-  },
-  {
-    escuro: 0,
-    falas: [
-      { quem: 'Narrador', retrato: '🏚️', texto: 'Mofo, teias de aranha e caixas pelos cantos. Mas é sua.' },
-      { quem: 'Narrador', retrato: '💻', texto: 'Na mesa, tudo o que você trouxe: um notebook e o celular. É aqui que tudo começa.' },
-    ],
-  },
-];
-
 // O que o personagem pensa ao clicar nos objetos da sala
 const FALAS_OBJETOS = {
   caixas: 'Caixas velhas do tio... papelada, fios e um troféu de boliche de 1998. Depois eu vejo isso.',

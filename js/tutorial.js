@@ -31,6 +31,9 @@ const PASSOS_TUTORIAL = [
       ? 'Arraste com um dedo para girar a sala. Use dois dedos para aproximar; com zoom, um dedo move a câmera.'
       : 'Arraste para girar a sala, use a roda do mouse para aproximar (com zoom, arrastar move a câmera).',
     quando: () => estado.negocio.aberto && (estado.negocio.totalClientes || 0) >= 1, alvo: '.camera-ctl' },
+  // v2.63: a ficha do personagem saiu do começo e virou este convite; "Deixar assim" fecha de vez
+  { id: 'personagem', opcional: true, botao: 'Personalizar', ir: () => editarPersonagem(), icone: '🪪', texto: () => 'A primeira venda é sua! Quer escolher seu nome e seu visual?',
+    quando: () => estado.inicio === 'personagem' && estado.negocio.aberto && (estado.negocio.totalClientes || 0) >= 1, feito: () => estado.inicio !== 'personagem' },
   { id: 'limpeza', icone: '🧹', texto: () => `O movimento está sujando a sala, e fiscal e clientes reparam! ${toqueNaTela ? 'Toque' : 'Clique'} no 🧹 Sala lá em cima para limpar ou chamar a diarista.`,
     quando: () => estado.negocio.aberto && estado.sala.sujeira >= LIMPEZA.aviso, feito: () => estado.sala.sujeira < LIMPEZA.aviso, alvo: '.bolha-sala' },
   { id: 'energia', icone: '⚡', texto: () => `Sua energia está acabando. ${toqueNaTela ? 'Toque' : 'Clique'} na ⚡ lá em cima para ver como recuperar.`,
@@ -70,7 +73,8 @@ function concluirPasso(id) {
   if (!tut().vistos.includes(id)) {
     tut().vistos.push(id);
     evento('tutorial_passo', { passo: id, ordem: PASSOS_TUTORIAL.findIndex(x => x.id === id) + 1 });   // v1.44: em que dica a pessoa para
-    if (PASSOS_TUTORIAL.every(x => tut().vistos.includes(x.id))) evento('tutorial_complete');
+    if (['reforma', 'movel', 'empresa'].includes(id)) evento('inicio_' + id);   // v2.63: passos por dia de entrada no painel
+    if (PASSOS_TUTORIAL.every(x => x.opcional || tut().vistos.includes(x.id))) evento('tutorial_complete');
   }
   passoAtual = null;
   esconderTutorial();
@@ -86,11 +90,11 @@ function mostrarPasso(p) {
       <span class="tut-icone">${p.icone}</span>
       <div class="tut-corpo">
         <p>${p.texto()}</p>
-        <div class="tut-acoes"><button class="btn btn-mini btn-primario" id="tut-ok">${p.ir ? p.botao : 'Entendi'}</button><button class="btn-link" id="tut-pular">${p.guia ? 'Agora não' : 'Pular dicas'}</button></div>
+        <div class="tut-acoes"><button class="btn btn-mini btn-primario" id="tut-ok">${p.ir ? p.botao : 'Entendi'}</button><button class="btn-link" id="tut-pular">${p.opcional ? 'Deixar assim' : p.guia ? 'Agora não' : 'Pular dicas'}</button></div>
       </div>`;
     const adiar = () => { adiados[chave] = Date.now() + 45000; passoAtual = null; esconderTutorial(); };
     $('tut-ok').onclick = () => { if (p.ir) { esconderTutorial(); passoAtual = null; return p.ir(); } concluirPasso(p.id); };   // v2.50: o botão da dica já leva ao lugar
-    $('tut-pular').onclick = () => { if (p.guia) return adiar(); evento('tutorial_pular', { passo: p.id, ordem: PASSOS_TUTORIAL.indexOf(p) + 1 }); tut().off = true; passoAtual = null; esconderTutorial(); salvar(); };
+    $('tut-pular').onclick = () => { if (p.opcional) { delete estado.inicio; return concluirPasso(p.id); } if (p.guia) return adiar(); evento('tutorial_pular', { passo: p.id, ordem: PASSOS_TUTORIAL.indexOf(p) + 1 }); tut().off = true; passoAtual = null; esconderTutorial(); salvar(); };
     som('notificacao');
   }
   elTutorial.classList.remove('oculto');

@@ -14,7 +14,7 @@ const ui = {
 // ---------- Estado ----------
 function estadoInicial() {
   return {
-    etapa: 'historia',          // historia | nome | jogo
+    etapa: 'historia',          // 'jogo' depois de começar ('nome' só existe em jogos salvos antes da v2.63)
     dificuldade: 'normal',      // tranquilo | normal | desafiador
     bonusDiario: { ultimo: '', seq: 0 },   // bônus por voltar todo dia (data local AAAA-MM-DD)
     nome: '',
@@ -280,7 +280,7 @@ function renderHud() {
       <div class="hud-avatar" title="Nível ${estado.metas.nivel}: ${nivelAtual().nome}"><span class="hud-nivel">${estado.metas.nivel}</span></div>
       <div>
         <div class="hud-nome">${esc(emp || estado.nome)}</div>
-        <div class="hud-sub">${esc(estado.nome)} · ${nivelAtual().nome}${s ? ' · ' + s.icone + ' ' + s.nome : ''}</div>
+        <div class="hud-sub">${emp ? esc(estado.nome) + ' · ' : ''}${nivelAtual().nome}${s ? ' · ' + s.icone + ' ' + s.nome : ''}</div>
       </div>
     </div>
     <div class="hud-bolhas">
@@ -379,7 +379,7 @@ function restaurarRolagens(raiz, rol) {
     if (el) { usados.add(el); el.scrollTop = top; el.scrollLeft = left; }
   });
 }
-const janelaMovel = (classe, el) => el && !/overlay-home/.test(classe) && !el.classList.contains('card-titulo');
+const janelaMovel = (classe, el) => el && !/overlay-home|overlay-escolha/.test(classe) && !el.classList.contains('card-titulo');
 
 function abrirOverlay(html, classe = '') {
   const antes = ui.overlay.classList.contains('oculto') ? null : ui.overlay.firstElementChild;
@@ -568,6 +568,8 @@ function telaEntrada() {
   if (typeof botaoContaNaHome === 'function') botaoContaNaHome();
 }
 
+function editarPersonagem() { abrirCriacao(() => { if (estado.inicio === 'personagem') { delete estado.inicio; concluirPasso('personagem'); } fecharOverlay(); render(); }, true); }
+
 function sairDaHome() {
   Iso.set({ orbita: false });
   if (Iso.camera) Iso.camera('centro');
@@ -589,38 +591,56 @@ function comecarJogo(dificuldade) {
   salvar();
   fecharOverlay();
   render();
-  tocarHistoria();
+  comecarNaSala();
 }
 
 function continuar() {
   naTitulo = false;
   sairDaHome();
   fecharOverlay();
-  if (estado.etapa === 'historia') { render(); tocarHistoria(); }
-  else if (estado.etapa === 'nome') { render(); pedirNome(); }
+  if (estado.etapa !== 'jogo') comecarNaSala();   // jogo salvo no meio da abertura antiga
+  else if (estado.inicio === 'negocio' && !estado.segmento) { render(); abrirEscolha(); }
   else { Iso.set({ escuro: 0 }); render(); if (typeof verificarAusencia === 'function') verificarAusencia(); else window.addEventListener('load', () => verificarAusencia(), { once: true }); }
 }
 
-function tocarHistoria() {
-  const linhas = [];
-  HISTORIA.forEach(cena => cena.falas.forEach((f, i) => {
-    linhas.push({ ...f, aoMostrar: i === 0 ? () => Iso.set({ escuro: cena.escuro }) : null });
-  }));
-  falar(linhas, () => { estado.etapa = 'nome'; salvar(); pedirNome(); }, { pular: true });
+// v2.63: "Jogar" já abre a escolha do negócio. Antes vinham a história e a ficha do personagem, e metade
+// dos jogadores novos saía ali. O personagem começa pronto e vira um convite depois da primeira venda.
+// estado.inicio: 'negocio' (escolhendo) → 'personagem' (convite pendente) → apagado
+function comecarNaSala() {
+  estado.etapa = 'jogo';
+  estado.nome = estado.nome || 'Alex';
+  estado.inicio = 'negocio';
+  registrar('Você chegou à sala comercial do Tio Ernesto com US$ 10.000, um notebook e um celular.');
+  salvar();
+  Iso.set({ escuro: 0, escuroJa: 0 });   // a entrada já é clara
+  render();
+  abrirEscolha();
 }
 
-function pedirNome() {
-  Iso.set({ escuro: 0.35 });
-  abrirCriacao(() => {
-    estado.etapa = 'jogo';
-    registrar('Você chegou à sala comercial do Tio Ernesto com US$ 10.000, um notebook e um celular.');
-    salvar();
-    fecharOverlay();
-    Iso.set({ escuro: 0 });
-    render();
-    // v2.50: o notebook abre sozinho (antes era preciso achar o aparelho na sala, e muita gente parava aqui)
-    falar([{ quem: 'Narrador', retrato: '💻', texto: 'Primeiro passo: escolher o seu negócio. Separei três bons para começar.' }], () => { if (!estado.segmento) abrirNotebook(); });
+function abrirEscolha() {
+  const ramos = RAMOS_INICIO.map(id => SEGMENTOS.find(s => s.id === id)).filter(Boolean);
+  let escolhido = null, contou = false;
+  abrirOverlay(`
+    <div class="card card-escolha">
+      <h2>Que negócio você vai abrir?</h2>
+      <p>O Tio Ernesto emprestou a sala. Estes três cabem nos seus ${fmt(estado.dinheiro)}.</p>
+      <div class="grade grade-inicio">${ramos.map(cartaoInicio).join('')}</div>
+      <div class="acoes coluna">
+        <button class="btn btn-primario btn-grande" id="escolha-ok" disabled>Toque em um negócio</button>
+        <button class="btn-link" id="escolha-todos">Ver os ${SEGMENTOS.length} ramos</button>
+      </div>
+    </div>`, 'overlay-escolha');
+  ui.overlay.querySelectorAll('.cartao').forEach(el => {
+    el.setAttribute('aria-pressed', 'false');
+    el.onclick = () => {
+      escolhido = ramos.find(s => s.id === el.dataset.id);
+      ui.overlay.querySelectorAll('.cartao').forEach(x => { x.classList.toggle('escolhido', x === el); x.setAttribute('aria-pressed', x === el); });
+      $('escolha-ok').disabled = false; $('escolha-ok').textContent = 'Começar com este';
+      if (!contou) { contou = true; evento('inicio_tocou', { ramo: escolhido.id }); }
+    };
   });
+  $('escolha-ok').onclick = () => { if (escolhido) escolherSegmento(escolhido); };
+  $('escolha-todos').onclick = () => { filtros.todos = true; evento('inicio_ver_todos'); abrirNotebook(); };
 }
 
 // ---------- Interação com a sala ----------
@@ -697,6 +717,7 @@ function abrirNotebook() {
 
 // v1.69: na primeira vez, 3 ramos bons para começar (cabem no caixa, risco e dificuldade moderados); o resto fica em "ver todos"
 const RAMOS_INICIO = ['marketing', 'marmitas', 'assistencia'];
+const NOME_INICIO = { marketing: 'Agência de marketing', marmitas: 'Marmitas saudáveis', assistencia: 'Assistência de celulares' };   // cabem numa linha no celular
 const FRASE_INICIO = { marketing: 'Divulgar outras empresas na internet.', marmitas: 'Comida saudável entregue em casa.', assistencia: 'Consertar celulares e vender acessórios.' };
 function telaLista() {
   if (!filtros.todos) {
@@ -763,7 +784,7 @@ function telaLista() {
 const cartaoInicio = s => `
     <button class="cartao cartao-curto" data-id="${s.id}">
       <span class="cartao-icone">${s.icone}</span>
-      <span class="curto-txt"><strong>${s.nome}</strong><small>${FRASE_INICIO[s.id] || s.descricao}</small><b>Para abrir: ${fmt(s.investimento)}</b></span>
+      <span class="curto-txt"><strong>${NOME_INICIO[s.id] || s.nome}</strong><small>${FRASE_INICIO[s.id] || s.descricao}</small><b>Para abrir: ${fmt(s.investimento)}</b></span>
     </button>`;
 
 function cartaoSegmento(s) {
@@ -833,14 +854,17 @@ function escolherSegmento(s) {
   estado.segmento = s.id;
   estado.dificuldade = difDoRamo(s.id);   // v1.38: cada ramo tem a sua dificuldade
   evento('escolher_ramo', { ramo: s.id, dificuldade: estado.dificuldade }); Estatisticas.propriedades({ ramo: s.id, dificuldade: estado.dificuldade });
+  const primeira = estado.inicio === 'negocio';
+  if (primeira) estado.inicio = 'personagem';
   registrar(`Você decidiu: seu negócio será de ${s.nome}.`);
   estado.mensagens.push({ de: 'Tio Ernesto', texto: `${s.nome}? Gostei! 👏 Mas antes de abrir as portas, dá um jeito nessa sala, hein. Tá precisando!` });
   estado.naoLidas++;
   salvar();
   fecharOverlay();
   render();
-  toast(`Segmento escolhido: ${s.nome}`, s.icone);
+  if (!primeira) toast(`Segmento escolhido: ${s.nome}`, s.icone);
   falar([
+    primeira ? { quem: 'Tio Ernesto', retrato: '👴', texto: `${NOME_INICIO[s.id] || s.nome}? Gostei! A sala é sua, sem aluguel por enquanto. Só dá um jeito nela antes de abrir as portas.` } :
     { quem: 'Narrador', retrato: s.icone, texto: `Decisão tomada: ${s.nome}! Agora é deixar a sala pronta e abrir as portas.` },
   ]);
 }
@@ -982,7 +1006,7 @@ function abrirMenu() {
   $('m-sobre').onclick = () => abrirSobre(abrirMenu);
   $('m-fundador').onclick = () => abrirFundador(abrirMenu);
   $('m-home').onclick = () => { salvar(); telaTitulo(); };
-  $('m-personagem').onclick = () => abrirCriacao(() => { fecharOverlay(); render(); }, true);
+  $('m-personagem').onclick = editarPersonagem;
   $('m-reiniciar').onclick = () => {
     $('menu-acoes').innerHTML = `
       <p class="confirmar">Apagar todo o progresso?</p>
