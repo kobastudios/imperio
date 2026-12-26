@@ -48,7 +48,7 @@ button { font: inherit; cursor: pointer; }
 .mt-agora span { width: 8px; height: 8px; border-radius: 50%; background: var(--bom); animation: pulsar 1.6s ease-in-out infinite; }
 @keyframes pulsar { 50% { opacity: .35; } }
 
-main { max-width: 1560px; margin: 0 auto; padding: 1.2rem 1.5rem 2rem; }
+main { max-width: 2000px; margin: 0 auto; padding: 1.2rem 1.5rem 2rem; }
 .mt-cartao { background: var(--cartao); border: 1px solid var(--borda); border-radius: 14px; padding: 1.05rem 1.2rem; min-width: 0; }
 .mt-cartao h2 { font-size: .97rem; margin: 0 0 .75rem; font-weight: 800; }
 .mt-grade { display: grid; gap: 1rem; margin-top: 1rem; grid-template-columns: repeat(12, minmax(0, 1fr)); }

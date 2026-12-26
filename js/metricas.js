@@ -657,7 +657,7 @@ function desenharVivo() {
   const el = $m('vivo-graf'), serie = pontosVivo(), chave = JSON.stringify([vivo.m, el.clientWidth, el.clientHeight, serie]);
   if (chave !== graficoAntes) { graficoAntes = chave; graficoVivo(el, serie); }   // sem redesenhar à toa: a dica do mouse não some
   $m('vivo-eventos').innerHTML = vivo.eventos === null ? '<li class="calmo">Carregando…</li>' : vivo.eventos.length
-    ? [...vivo.eventos].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `<li><span>${NOMES_EVENTO_TV[k][1]}</span><b>${fmtN(n)}</b></li>`).join('') : '<li class="calmo">Ninguém jogando neste momento. Quando alguém entrar, aparece aqui.</li>';
+    ? [...vivo.eventos].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `<li><span>${NOMES_EVENTO_TV[k][1]}</span><b>${fmtN(n)}</b></li>`).join('') : `<li class="calmo">${vivo.agora > 0 ? 'Nenhuma novidade nos últimos 30 minutos. Inaugurações, níveis e visitas aparecem aqui.' : 'Ninguém jogou nos últimos 30 minutos. Quando alguém entrar, aparece aqui.'}</li>`;
   estadoVivo();
 }
 function estadoVivo() {
