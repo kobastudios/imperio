@@ -162,6 +162,13 @@ const GA = (() => {
     });
     return out;
   }
+  // só um dia do contador (1 leitura): usado pelo número ao vivo; dia ainda sem ninguém = documento não existe
+  async function contagemDoDia(dia) {
+    const r = await fetch(`${DOCS()}/contagem/${dia}?key=${FIREBASE.apiKey}`, { cache: 'no-store' });
+    if (r.status === 404) return {};
+    if (!r.ok) throw new Error(r.status);
+    return Object.fromEntries(Object.entries((await r.json()).fields || {}).map(([k, v]) => [k, +(v.integerValue ?? v.doubleValue ?? 0)]));
+  }
   // v2.17: placar de um evento sazonal (pontos de cada participante, maior primeiro; até 1000)
   async function placarEvento(id) {
     const r = await fetch(`${DOCS()}/eventos/${encodeURIComponent(id)}:runQuery?key=${FIREBASE.apiKey}`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -187,5 +194,5 @@ const GA = (() => {
   const diaGA = n => diaISO(n).replace(/-/g, '');
   const rotuloDia = ga => `${+ga.slice(6, 8)}/${+ga.slice(4, 6)}`;
 
-  return { PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, contagem, placarEvento, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
+  return { PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, contagem, contagemDoDia, placarEvento, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
 })();

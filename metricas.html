@@ -11,71 +11,107 @@
   <link rel="stylesheet" href="css/metricas.css">
 </head>
 <body>
+  <svg width="0" height="0" class="simbolos" aria-hidden="true"><defs>
+    <symbol id="i-painel" viewBox="0 0 24 24"><path d="M4 4h7v8H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 14h7v6H4z"/></symbol>
+    <symbol id="i-porta" viewBox="0 0 24 24"><path d="M6 21V3h12v18M3 21h18M14 12h.01"/></symbol>
+    <symbol id="i-subir" viewBox="0 0 24 24"><path d="M3 17l6-6 4 4 8-9M15 6h6v6"/></symbol>
+    <symbol id="i-loja" viewBox="0 0 24 24"><path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-6h4v6"/></symbol>
+    <symbol id="i-pessoas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.8a3.5 3.5 0 010 6.4M18 14.4c2.2.8 3.5 2.800 3.500 5.600"/></symbol>
+    <symbol id="i-pulso" viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></symbol>
+    <symbol id="i-trofeu" viewBox="0 0 24 24"><path d="M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 3 1 5 3.500 5M17 6h3c0 3-1 5-3.500 5M12 14v4M8 20h8"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><path d="M3 5h18v12H3zM8 21h8"/></symbol>
+    <symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M12 3.500a8.500 8.500 0 010 17z" fill="currentColor"/></symbol>
+    <symbol id="i-cheia" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+    <symbol id="i-sair" viewBox="0 0 24 24"><path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/></symbol>
+  </defs></svg>
+
   <!-- ======================= PAINEL ======================= -->
   <div id="modo-painel" hidden>
-    <header class="mt-topo">
-      <img src="icones/icone-192.png" alt="" class="mt-logo">
-      <div class="mt-nome">
-        <strong>Do Zero ao Império</strong>
-        <span>Painel do desenvolvedor</span>
+    <aside class="mt-lateral">
+      <div class="mt-marca"><img src="icones/icone-192.png" alt="" class="mt-logo"><div class="mt-nome"><strong>Do Zero ao Império</strong><span>Painel do desenvolvedor</span></div></div>
+      <nav class="mt-menu" id="mt-menu" aria-label="Seções">
+        <button data-s="geral" class="ativo"><svg class="ic" aria-hidden="true"><use href="#i-painel"/></svg><span>Visão geral</span></button>
+        <button data-s="inicio"><svg class="ic" aria-hidden="true"><use href="#i-porta"/></svg><span>Primeiros minutos</span></button>
+        <button data-s="avanco"><svg class="ic" aria-hidden="true"><use href="#i-subir"/></svg><span>Progresso no jogo</span></button>
+        <button data-s="ramos"><svg class="ic" aria-hidden="true"><use href="#i-loja"/></svg><span>Ramos</span></button>
+        <button data-s="publico"><svg class="ic" aria-hidden="true"><use href="#i-pessoas"/></svg><span>Público</span></button>
+        <button data-s="saude"><svg class="ic" aria-hidden="true"><use href="#i-pulso"/></svg><span>Receita e saúde</span></button>
+        <button data-s="online"><svg class="ic" aria-hidden="true"><use href="#i-trofeu"/></svg><span>Online</span></button>
+      </nav>
+      <div class="mt-lateral-pe">
+        <a class="mt-acao" id="mt-link-tv" href="?tv=1"><svg class="ic" aria-hidden="true"><use href="#i-tv"/></svg><span>Modo TV</span></a>
+        <button class="mt-acao" id="mt-tema"><svg class="ic" aria-hidden="true"><use href="#i-tema"/></svg><span>Tema claro</span></button>
+        <button class="mt-acao" id="mt-sair"><svg class="ic" aria-hidden="true"><use href="#i-sair"/></svg><span>Sair</span></button>
       </div>
+    </aside>
+    <div class="mt-corpo">
+    <header class="mt-topo">
+      <h1 id="mt-onde">Visão geral</h1>
+      <div class="mt-agora" title="Jogadores nos últimos 30 minutos"><span></span><b id="mt-agora">–</b> jogando agora</div>
       <div class="mt-controles" id="mt-controles">
         <select id="mt-plat" aria-label="Plataforma">
           <option value="">Todas as plataformas</option>
-          <option value="play">📱 App da Play</option>
-          <option value="web">🌐 Navegador</option>
-          <option value="app">🏠 App instalado</option>
+          <option value="play">App da Play</option>
+          <option value="web">Navegador</option>
+          <option value="app">App instalado</option>
         </select>
         <nav class="mt-periodos" id="mt-periodos" aria-label="Período">
           <button data-p="7">7 dias</button>
           <button data-p="28">28 dias</button>
           <button data-p="90">90 dias</button>
         </nav>
-        <div class="mt-agora" title="Jogadores nos últimos 30 minutos"><span></span><b id="mt-agora">–</b> jogando agora</div>
-        <a class="mt-link-tv" id="mt-link-tv" href="?tv=1">📺 Modo TV</a>
-        <button class="mt-sair" id="mt-sair">Sair</button>
       </div>
     </header>
 
     <main>
       <p class="mt-aviso" id="mt-aviso" hidden></p>
-      <h3 class="mt-secao">Visão geral</h3>
-      <div class="mt-grade">
-        <section class="mt-cartao mt-heroi c4">
-          <small>👥 Jogadores no total</small>
-          <div class="mt-heroi-num" id="mt-total">–</div>
-          <p id="mt-total-sub"></p>
-        </section>
-        <section class="mt-cartao c8">
-          <h2>🎯 Metas do lançamento</h2>
-          <div id="mt-metas"></div>
-        </section>
-      </div>
+      <section class="vivo" id="s-geral" aria-label="Contador ao vivo">
+        <div class="vivo-centro">
+          <div class="vivo-topo">
+            <span class="vivo-selo" id="vivo-selo"><i></i><b id="vivo-estado">Conectando</b></span>
+            <div class="vivo-abas" id="vivo-abas" role="group" aria-label="O que contar">
+              <button data-m="total">Total</button><button data-m="agora">Jogando agora</button><button data-m="hoje">Aberturas hoje</button>
+            </div>
+            <button class="vivo-cheia" id="vivo-cheia" aria-label="Tela cheia" title="Tela cheia"><svg class="ic" aria-hidden="true"><use href="#i-cheia"/></svg></button>
+          </div>
+          <img src="icones/icone-192.png" alt="" class="vivo-logo">
+          <div class="vivo-num"><div class="odo" id="vivo-num"></div><span class="vivo-mais" id="vivo-mais" aria-hidden="true"></span></div>
+          <p class="vivo-nome" id="vivo-nome"></p>
+          <p class="vivo-sub" id="vivo-sub"></p>
+          <div class="vivo-graf"><div class="vivo-graf-topo"><strong id="vivo-graf-nome"></strong><span id="vivo-graf-sub"></span></div><div class="vivo-svg" id="vivo-graf"></div></div>
+        </div>
+        <aside class="vivo-lado">
+          <h2>Acontecendo no jogo</h2>
+          <p class="mt-letra">Últimos 30 minutos</p>
+          <ul id="vivo-eventos"></ul>
+        </aside>
+      </section>
       <div class="mt-kpis" id="mt-kpis"></div>
       <div class="mt-grade">
         <section class="mt-cartao c8">
           <h2>Jogadores por dia</h2>
-          <div class="mt-legenda"><span><i style="background:#ff9f1c"></i>Ativos</span><span><i class="tracejado"></i>Novos</span></div>
+          <div class="mt-legenda"><span><i class="ativos"></i>Ativos</span><span><i class="tracejado"></i>Novos</span></div>
           <div class="mt-grafico" id="mt-dia"></div>
         </section>
         <section class="mt-cartao c4"><h2>Voltam para jogar?</h2><div id="mt-ret"></div></section>
       </div>
       <div class="mt-grade">
-        <section class="mt-cartao"><h2>📡 Contador próprio: quem o Analytics não vê</h2><div id="mt-contagem"></div></section>
+        <section class="mt-cartao c5"><h2>Metas do lançamento</h2><div id="mt-metas"></div></section>
+        <section class="mt-cartao c7"><h2>Contador próprio: quem o Analytics não vê</h2><div id="mt-contagem"></div></section>
       </div>
 
-      <h3 class="mt-secao">Primeiros minutos e hábito</h3>
+      <h3 class="mt-secao" id="s-inicio">Primeiros minutos e hábito</h3>
       <div class="mt-grade">
-        <section class="mt-cartao c6"><h2>🚪 Primeiros minutos por dia de entrada</h2><div id="mt-entrada"></div></section>
-        <section class="mt-cartao c6"><h2>🎁 Bônus diário</h2><div id="mt-bonus"></div></section>
+        <section class="mt-cartao c6"><h2>Primeiros minutos por dia de entrada</h2><div id="mt-entrada"></div></section>
+        <section class="mt-cartao c6"><h2>Bônus diário</h2><div id="mt-bonus"></div></section>
       </div>
       <div class="mt-grade">
-        <section class="mt-cartao c4"><h2>🔁 Hábito e anúncios</h2><div id="mt-habito"></div></section>
-        <section class="mt-cartao c4"><h2>🔑 Contas e nuvem</h2><div id="mt-contas"></div></section>
-        <section class="mt-cartao c4"><h2 id="mt-evento-titulo">🎄 Evento sazonal</h2><div id="mt-evento"></div></section>
+        <section class="mt-cartao c4"><h2>Hábito e anúncios</h2><div id="mt-habito"></div></section>
+        <section class="mt-cartao c4"><h2>Contas e nuvem</h2><div id="mt-contas"></div></section>
+        <section class="mt-cartao c4"><h2 id="mt-evento-titulo">Evento sazonal</h2><div id="mt-evento"></div></section>
       </div>
 
-      <h3 class="mt-secao">Como avançam no jogo</h3>
+      <h3 class="mt-secao" id="s-avanco">Como avançam no jogo</h3>
       <div class="mt-grade">
         <section class="mt-cartao c4"><h2>Funil do jogador</h2><div id="mt-funil"></div></section>
         <section class="mt-cartao c4"><h2>Tutorial: até onde vão as dicas</h2><div id="mt-tutorial"></div></section>
@@ -87,22 +123,22 @@
         <section class="mt-cartao c3"><h2>Dificuldade</h2><div id="mt-dif"></div></section>
       </div>
 
-      <h3 class="mt-secao">Ramos</h3>
+      <h3 class="mt-secao" id="s-ramos">Ramos</h3>
       <div class="mt-grade">
         <section class="mt-cartao c4"><h2>Ramos escolhidos</h2><div id="mt-ramos"></div></section>
         <section class="mt-cartao c8"><h2>Desempenho por ramo</h2><div id="mt-ramo-desemp"></div></section>
       </div>
 
-      <h3 class="mt-secao">Quem joga, quando e onde</h3>
+      <h3 class="mt-secao" id="s-publico">Quem joga, quando e onde</h3>
       <div class="mt-grade">
         <section class="mt-cartao c6"><h2>Quando jogam</h2><div id="mt-calor"></div></section>
         <section class="mt-cartao c3"><h2>De onde jogam</h2><div id="mt-estados"></div></section>
         <section class="mt-cartao c3"><h2>Onde jogam</h2><div id="mt-plat-bloco"></div></section>
       </div>
 
-      <h3 class="mt-secao">Dinheiro e saúde do jogo</h3>
+      <h3 class="mt-secao" id="s-saude">Dinheiro e saúde do jogo</h3>
       <div class="mt-grade">
-        <section class="mt-cartao c4"><h2>⭐ Nota dos jogadores</h2><div id="mt-notas"></div></section>
+        <section class="mt-cartao c4"><h2>Nota dos jogadores</h2><div id="mt-notas"></div></section>
         <section class="mt-cartao c4"><h2>Anúncios e Pacote Fundador</h2><div id="mt-ofertas"></div></section>
         <section class="mt-cartao c4"><h2>Falências e recomeços</h2><div id="mt-falencias"></div></section>
       </div>
@@ -111,18 +147,19 @@
         <section class="mt-cartao c4"><h2>Erros do jogo</h2><div id="mt-erros"></div></section>
       </div>
 
-      <h3 class="mt-secao">Online</h3>
+      <h3 class="mt-secao" id="s-online">Online</h3>
       <div class="mt-grade">
-        <section class="mt-cartao c6"><h2>🏆 Ranking online</h2><div id="mt-ranking"></div></section>
-        <section class="mt-cartao c6"><h2>🦹 Invasões e visitas</h2><div id="mt-pvp"></div></section>
+        <section class="mt-cartao c6"><h2>Ranking online</h2><div id="mt-ranking"></div></section>
+        <section class="mt-cartao c6"><h2>Invasões e visitas</h2><div id="mt-pvp"></div></section>
       </div>
       <div class="mt-grade">
-        <section class="mt-cartao c6"><h2>🛡️ Denúncias e bloqueios</h2><div id="mt-denuncias"></div></section>
-        <section class="mt-cartao c6"><h2>🕵️ Contas suspeitas no ranking</h2><div id="mt-suspeitos"></div></section>
+        <section class="mt-cartao c6"><h2>Denúncias e bloqueios</h2><div id="mt-denuncias"></div></section>
+        <section class="mt-cartao c6"><h2>Contas suspeitas no ranking</h2><div id="mt-suspeitos"></div></section>
       </div>
       <section class="mt-cartao mt-config" id="mt-config" hidden></section>
       <p class="mt-rodape" id="mt-rodape"></p>
     </main>
+    </div>
   </div>
 
   <!-- ======================= TV ======================= -->
@@ -135,7 +172,7 @@
     <div class="tv-meio">
       <section class="tv-heroi">
         <small>Jogadores no total</small>
-        <div class="tv-total" id="tv-total">–</div>
+        <div class="tv-total odo" id="tv-total">–</div>
         <div class="tv-novos" id="tv-novos"></div>
         <div class="tv-festa" id="tv-festa" hidden></div>
       </section>
@@ -156,7 +193,7 @@
   <!-- ======================= LOGIN ======================= -->
   <section class="mt-entrar" id="mt-entrar" hidden>
     <div class="mt-cartao mt-cartao-entrar">
-      <div class="mt-emoji">📈</div>
+      <img src="icones/icone-192.png" alt="" class="mt-logo-entrar">
       <h1>Métricas do jogo</h1>
       <p>Entre com a conta Google que tem acesso ao Google Analytics do jogo.</p>
       <button class="mt-btn" id="mt-btn-entrar">Entrar com Google</button>

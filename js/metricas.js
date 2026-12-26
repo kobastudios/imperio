@@ -16,6 +16,8 @@ const EXEMPLO = busca.has('exemplo'), TV = busca.has('tv');
 let periodo = +(sessionStorage.getItem('mt_periodo') || 7);
 let plataforma = sessionStorage.getItem('mt_plat') || '';
 let dados = null;
+let tema = 'escuro'; try { tema = localStorage.getItem('mt_tema') || tema; } catch (e) {}
+document.documentElement.dataset.tema = tema;
 
 // v2.17: evento sazonal acompanhado no painel (troque a cada evento novo)
 // v2.27: o painel troca de evento sozinho na data de início
@@ -190,7 +192,7 @@ function linhaTendencia(vals, cor) {
   if (!vals.length) return '';
   const mx = Math.max(...vals), mn = Math.min(...vals), w = 100, h = 30;
   const pts = vals.map((v, i) => `${(vals.length === 1 ? 50 : i * w / (vals.length - 1)).toFixed(1)},${(h - 3 - ((v - mn) / ((mx - mn) || 1)) * (h - 6)).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="${cor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${h} ${pts} ${w},${h}" style="fill:${cor};opacity:.12"/><polyline points="${pts}" fill="none" style="stroke:${cor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
 }
 // os dias do começo do período em que o jogo ainda não mandava estatísticas saem do gráfico,
 // e as comparações com um período sem dados viram "sem comparação" em vez de "▲ novo"
@@ -211,10 +213,10 @@ function delta(v, ant, tipo) {
   const p = Math.round((v - ant) / ant * 100);
   return `<span class="mt-delta ${p > 0 ? 'sobe' : p < 0 ? 'desce' : 'igual'}">${p > 0 ? '▲ +' : p < 0 ? '▼ ' : ''}${p}%</span>`;
 }
-function barras(lista, { cor = '#ff9f1c', rotulo = k => esc(k), pct = false, valor } = {}) {
+function barras(lista, { cor = 'var(--s2)', rotulo = k => esc(k), pct = false, valor } = {}) {
   if (!lista || !lista.length) return vazio('Ainda sem dados no período.');
   const mx = Math.max(...lista.map(l => l[1])) || 1, tot = lista.reduce((s, l) => s + l[1], 0) || 1;
-  return lista.map(([k, v]) => `<div class="mt-linha"><span title="${esc(String(k))}">${rotulo(k)}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / mx * 100)}%;background:${cor}"></div></div><span>${valor ? valor(v) : pct ? Math.round(v / tot * 100) + '%' : fmtN(v)}</span></div>`).join('');
+  return lista.map(([k, v]) => `<div class="mt-linha${valor ? ' larga' : ''}"><span title="${esc(String(k))}">${rotulo(k)}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / mx * 100)}%;background:${cor}"></div></div><span>${valor ? valor(v) : pct ? Math.round(v / tot * 100) + '%' : fmtN(v)}</span></div>`).join('');
 }
 const nomeRamo = id => { const s = (typeof SEGMENTOS !== 'undefined' ? SEGMENTOS : []).find(x => x.id === id); return s ? `${s.icone} ${esc(s.nome)}` : esc(id); };
 const nomeEstado = s => esc(String(s).replace(/^State of /, '').replace(/^Federal District$/, 'Distrito Federal'));
@@ -229,19 +231,19 @@ function graficoLinhas(el, dias, { altura, rotulos = true, grosso = 2.5 } = {}) 
   const x = i => pe + (n === 1 ? (W - pe - pd) / 2 : i * (W - pe - pd) / (n - 1)), y = v => pt + (1 - v / topo) * (H - pt - pb);
   const ponto = (d, i, k) => `${x(i).toFixed(1)},${y(d[k]).toFixed(1)}`;
   const linha = (k, ate = dias.length) => dias.slice(0, ate).map((d, i) => ponto(d, i, k)).join(' ');
-  const fimHoje = k => parcial ? `<polyline points="${ponto(dias[n - 2], n - 2, k)} ${ponto(dias[n - 1], n - 1, k)}" fill="none" stroke="${k === 'ativos' ? '#ff9f1c' : '#2ea8e6'}" stroke-width="${grosso * (k === 'ativos' ? 1 : 0.8)}" stroke-dasharray="2 5" stroke-linecap="round" opacity=".75"/>` : '';
+  const fimHoje = k => parcial ? `<polyline points="${ponto(dias[n - 2], n - 2, k)} ${ponto(dias[n - 1], n - 1, k)}" fill="none" style="stroke:${k === 'ativos' ? 'var(--s1)' : 'var(--s2)'}" stroke-width="${grosso * (k === 'ativos' ? 1 : 0.8)}" stroke-dasharray="2 5" stroke-linecap="round" opacity=".75"/>` : '';
   const corte = parcial ? n - 1 : n;
   let g = '';
   for (let i = 0; i <= 4; i++) { const v = topo * i / 4; g += `<line x1="${pe}" x2="${W - pd}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".12"/>${rotulos ? `<text x="${pe - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="currentColor" fill-opacity=".6">${fmtN(v)}</text>` : ''}`; }
-  if (rotulos) { const passo = Math.max(1, Math.ceil(n / 8)); dias.forEach((d, i) => { if (i % passo === 0 || i === n - 1) g += `<text x="${x(i)}" y="${H - 5}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${rotuloDia(d.d)}</text>`; }); }
+  if (rotulos) { const passo = Math.max(1, Math.ceil(n / 8)); dias.forEach((d, i) => { if (i % passo === 0 || i === n - 1) g += `<text x="${Math.min(W - 16, x(i))}" y="${H - 5}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${rotuloDia(d.d)}</text>`; }); }
   const area = `${x(0)},${y(0)} ${linha('ativos')} ${x(n - 1)},${y(0)}`;
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="Jogadores ativos e novos por dia">${g}
-    <polygon points="${area}" fill="rgba(255,159,28,.16)"/>
-    <polyline points="${linha('ativos', corte)}" fill="none" stroke="#ff9f1c" stroke-width="${grosso}" stroke-linejoin="round" stroke-linecap="round"/>${fimHoje('ativos')}
-    <polyline points="${linha('novos', corte)}" fill="none" stroke="#2ea8e6" stroke-width="${grosso * 0.8}" stroke-dasharray="5 4" stroke-linejoin="round"/>${fimHoje('novos')}
-    <line class="guia" y1="${pt}" y2="${H - pb}" stroke="#a8743f" stroke-dasharray="3 3" visibility="hidden"/>
-    <circle class="p1" r="4.5" fill="#ff9f1c" stroke="#fff" stroke-width="2" visibility="hidden"/>
-    <circle class="p2" r="4" fill="#2ea8e6" stroke="#fff" stroke-width="2" visibility="hidden"/>
+    <polygon points="${area}" style="fill:var(--s1);opacity:.13"/>
+    <polyline points="${linha('ativos', corte)}" fill="none" style="stroke:var(--s1)" stroke-width="${grosso}" stroke-linejoin="round" stroke-linecap="round"/>${fimHoje('ativos')}
+    <polyline points="${linha('novos', corte)}" fill="none" style="stroke:var(--s2)" stroke-width="${grosso * 0.8}" stroke-dasharray="5 4" stroke-linejoin="round"/>${fimHoje('novos')}
+    <line class="guia" y1="${pt}" y2="${H - pb}" stroke="currentColor" stroke-opacity=".4" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle class="p1" r="4.5" style="fill:var(--s1);stroke:var(--cartao)" stroke-width="2" visibility="hidden"/>
+    <circle class="p2" r="4" style="fill:var(--s2);stroke:var(--cartao)" stroke-width="2" visibility="hidden"/>
     <rect class="alvo" x="${pe}" y="0" width="${W - pe - pd}" height="${H}" fill="transparent"/></svg><div class="mt-dica" hidden></div>`;
   return { x, y, n, W, pe, pd };
 }
@@ -263,8 +265,6 @@ function comDica(el, dias, geo) {
 function desenharPainel() {
   const D = dados, P = periodo;
   const fb = D.fb;
-  $m('mt-total').textContent = fmtN(D.total);
-  $m('mt-total-sub').innerHTML = `<b>+${fmtN(D.novosHoje.v)}</b> novos hoje${fb ? ` · <b>${fmtN(fb.ranking)}</b> com conta no ranking` : ''}<br><small>Cada aparelho conta como um jogador, desde as estatísticas (dez/2026).</small>`;
   // metas em degraus: mostra o próximo degrau (mais perto) e a escada até a meta final
   const ladder = (valor, degraus, fmt) => {
     const prox = degraus.find(d => valor < d) || degraus[degraus.length - 1];
@@ -274,7 +274,7 @@ function desenharPainel() {
     return { prox, pct, chips, falta: Math.max(0, prox - valor), tudo: valor >= degraus[degraus.length - 1] };
   };
   const am = ladder(D.mau, METAS_ATIVOS, fmtN), rc = ladder(0, METAS_RECEITA, v => 'R$ ' + fmtN(v));
-  $m('mt-metas').innerHTML = `<div class="mt-ret"><div class="mt-ret-topo"><span>Ativos no mês · próxima meta</span><b>${fmtN(D.mau)} de ${fmtN(am.prox)}</b></div><div class="mt-trilho"><div style="width:${am.pct}%;background:#2fb36d"></div></div></div>
+  $m('mt-metas').innerHTML = `<div class="mt-ret"><div class="mt-ret-topo"><span>Ativos no mês · próxima meta</span><b>${fmtN(D.mau)} de ${fmtN(am.prox)}</b></div><div class="mt-trilho"><div style="width:${am.pct}%;background:var(--s1)"></div></div></div>
     <p class="mt-letra">${am.tudo ? '🎉 Meta final batida!' : `Faltam <b>${fmtN(am.falta)}</b> jogadores ativos para o próximo degrau.`}</p>
     <div class="mt-degraus">${am.chips}</div>
     <div class="mt-ret" style="margin-top:1rem"><div class="mt-ret-topo"><span>Receita · primeira meta</span><b>R$ ${fmtN(METAS_RECEITA[METAS_RECEITA.length - 1])}</b></div></div>
@@ -283,13 +283,13 @@ function desenharPainel() {
 
   const s = k => D.dias.map(d => d[k]);
   const K = [
-    ['👥 Jogadores hoje', fmtN(D.hoje.v), D.semOntem ? semComparar : delta(D.hoje.v, D.hoje.ant), D.semOntem ? 'primeiro dia com dados' : 'vs. ontem', s('ativos')],
-    [`📅 Jogadores em ${P} dias`, fmtN(D.ativos.v), D.semAnterior ? semComparar : delta(D.ativos.v, D.ativos.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('ativos')],
-    ['🆕 Novos jogadores', fmtN(D.novos.v), D.semAnterior ? semComparar : delta(D.novos.v, D.novos.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('novos')],
-    ['⏱️ Tempo médio por sessão', fmtTempo(D.tempo.v), D.semAnterior ? semComparar : delta(D.tempo.v, D.tempo.ant, 'tempo'), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('tempo')],
-    ['🎮 Sessões', fmtN(D.sessoes.v), D.semAnterior ? semComparar : delta(D.sessoes.v, D.sessoes.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('sessoes')],
+    ['Jogadores hoje', fmtN(D.hoje.v), D.semOntem ? semComparar : delta(D.hoje.v, D.hoje.ant), D.semOntem ? 'primeiro dia com dados' : 'vs. ontem', s('ativos')],
+    [`Jogadores em ${P} dias`, fmtN(D.ativos.v), D.semAnterior ? semComparar : delta(D.ativos.v, D.ativos.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('ativos')],
+    ['Novos jogadores', fmtN(D.novos.v), D.semAnterior ? semComparar : delta(D.novos.v, D.novos.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('novos')],
+    ['Tempo médio por sessão', fmtTempo(D.tempo.v), D.semAnterior ? semComparar : delta(D.tempo.v, D.tempo.ant, 'tempo'), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('tempo')],
+    ['Sessões', fmtN(D.sessoes.v), D.semAnterior ? semComparar : delta(D.sessoes.v, D.sessoes.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('sessoes')],
   ];
-  $m('mt-kpis').innerHTML = K.map(k => `<div class="mt-cartao mt-kpi"><small>${k[0]}</small><div class="mt-valor"><strong>${k[1]}</strong>${k[2]}</div>${linhaTendencia(k[4], '#ff9f1c')}<small>${k[3]}</small></div>`).join('');
+  $m('mt-kpis').innerHTML = K.map(k => `<div class="mt-cartao mt-kpi"><small>${k[0]}</small><div class="mt-valor"><strong>${k[1]}</strong>${k[2]}</div>${linhaTendencia(k[4], 'var(--s1)')}<small>${k[3]}</small></div>`).join('');
 
   desenharDias();
   desenharRetencao(D);
@@ -297,20 +297,20 @@ function desenharPainel() {
   desenharCoorte(D);
   desenharTutorial(D);
   $m('mt-tempo-nivel').innerHTML = !D.tempoNivel ? semCampo('minutos') : D.tempoNivel.length
-    ? barras([...D.tempoNivel].sort((a, b) => +a[0] - +b[0]).slice(0, 14), { cor: '#7b61ff', rotulo: k => `Nível ${esc(k)}`, valor: v => `${Math.round(v)} min` }) + '<p class="mt-letra">Média de minutos reais de jogo até chegar em cada nível (só conta a partir da v1.44).</p>'
+    ? barras([...D.tempoNivel].sort((a, b) => +a[0] - +b[0]).slice(0, 14), { cor: 'var(--s2)', rotulo: k => `Nível ${esc(k)}`, valor: v => `${Math.round(v)} min` }) + '<p class="mt-letra">Média de minutos reais de jogo até chegar em cada nível (só conta a partir da v1.44).</p>'
     : vazio('Ainda sem níveis com tempo medido (começa na v1.44).');
-  $m('mt-ramos').innerHTML = D.ramos ? barras(D.ramos, { cor: '#7b61ff', rotulo: nomeRamo }) : semCampo('ramo');
-  $m('mt-niveis').innerHTML = D.niveis ? barras([...D.niveis].sort((a, b) => +a[0] - +b[0]).slice(-12), { cor: '#e8890c', rotulo: k => `Nível ${esc(k)}` }) : semCampo('level');
-  $m('mt-dif').innerHTML = D.dif ? barras(D.dif, { cor: '#a8743f', rotulo: k => NOMES_DIF[k] || esc(k), pct: true }) : semCampo('dificuldade');
+  $m('mt-ramos').innerHTML = D.ramos ? barras(D.ramos, { cor: 'var(--s2)', rotulo: nomeRamo }) : semCampo('ramo');
+  $m('mt-niveis').innerHTML = D.niveis ? barras([...D.niveis].sort((a, b) => +a[0] - +b[0]).slice(-12), { cor: 'var(--s2)', rotulo: k => `Nível ${esc(k)}` }) : semCampo('level');
+  $m('mt-dif').innerHTML = D.dif ? barras(D.dif, { cor: 'var(--s2)', rotulo: k => NOMES_DIF[k] || esc(k), pct: true }) : semCampo('dificuldade');
   desenharCalor(D);
   desenharRamos(D);
-  $m('mt-estados').innerHTML = D.estados && D.estados.length ? barras(D.estados, { cor: '#2fb36d', rotulo: nomeEstado }) : vazio('Ainda sem dados de região no período.');
+  $m('mt-estados').innerHTML = D.estados && D.estados.length ? barras(D.estados, { cor: 'var(--s2)', rotulo: nomeEstado }) : vazio('Ainda sem dados de região no período.');
   desenharOfertas(D);
   const fal = ev(D, 'falencia'), rec = ev(D, 'recomecar'), troca = ev(D, 'trocar_ramo');
-  $m('mt-falencias').innerHTML = `<div class="mt-duo"><div><small>💸 Falências</small><p class="mt-num">${fmtN(fal.n)}</p></div><div><small>🔄 Recomeços</small><p class="mt-num">${fmtN(rec.n)}</p></div><div><small>🔀 Trocas de ramo</small><p class="mt-num">${fmtN(troca.n)}</p></div></div>`
-    + (D.falencias && D.falencias.length ? `<p class="mt-letra">Níveis em que mais quebram:</p>${barras(D.falencias.slice(0, 5), { cor: '#e84a5f', rotulo: k => `Nível ${esc(k)}` })}` : !D.falencias ? semCampo('nivel') : '')
+  $m('mt-falencias').innerHTML = `<div class="mt-duo"><div><small>Falências</small><p class="mt-num">${fmtN(fal.n)}</p></div><div><small>Recomeços</small><p class="mt-num">${fmtN(rec.n)}</p></div><div><small>Trocas de ramo</small><p class="mt-num">${fmtN(troca.n)}</p></div></div>`
+    + (D.falencias && D.falencias.length ? `<p class="mt-letra">Níveis em que mais quebram:</p>${barras(D.falencias.slice(0, 5), { cor: 'var(--critico)', rotulo: k => `Nível ${esc(k)}` })}` : !D.falencias ? semCampo('nivel') : '')
     + (D.motivos && D.motivos.length ? `<p class="mt-letra">Recomeços: ${D.motivos.map(([k, v]) => `${k === 'apagou' ? 'apagou o progresso' : k === 'novo_jogo' ? 'começou outro jogo' : esc(k)} ${fmtN(v)}`).join(' · ')}</p>` : '');
-  $m('mt-plat-bloco').innerHTML = D.platLista ? barras(D.platLista, { cor: '#2ea8e6', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semCampo('plataforma');
+  $m('mt-plat-bloco').innerHTML = D.platLista ? barras(D.platLista, { cor: 'var(--s2)', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semCampo('plataforma');
   desenharVersoes(D); desenharNotas(D);
   $m('mt-erros').innerHTML = !D.erros ? semCampo('description') : D.erros.length
     ? `<ul class="mt-erros">${D.erros.slice(0, 6).map(([t, n]) => `<li><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
@@ -318,7 +318,8 @@ function desenharPainel() {
   desenharSeguranca(D);
   desenharContagem(D, P);
   desenharEntrada(D, P); desenharBonus(D); desenharHabito(D); desenharContas(D); desenharEvento(D);
-  $m('mt-agora').textContent = fmtN(D.agora);
+  $m('mt-agora').textContent = fmtN(vivo.agora ?? D.agora);
+  desenharVivo();
 
   const avisos = [];
   if (D.exemplo) avisos.push('Dados de exemplo, só para ver o layout. <a href="metricas.html">Ver os dados reais</a>');
@@ -333,14 +334,14 @@ function desenharPainel() {
   if (D.faltando.length) cfgEl.innerHTML = `<h2>⚙️ Campos para registrar no Analytics</h2><p class="mt-letra">Em <b>Administrador › Definições personalizadas › Criar dimensão personalizada</b> (ou métrica, quando indicado), cadastre cada um com o nome do parâmetro exatamente como abaixo. Os números começam a aparecer para os eventos novos, de 24 a 48 h depois.</p>
     <table class="mt-tabela"><tr><th>Parâmetro</th><th>Escopo</th><th>O que é</th></tr>${D.faltando.map(([k, esc_, o]) => `<tr><td><code>${k}</code></td><td>${esc_}</td><td>${o}</td></tr>`).join('')}</table>`;
   const h = new Date();
-  $m('mt-rodape').textContent = `${D.exemplo ? 'Exemplo' : 'Google Analytics + Firebase'} · últimos ${P} dias · atualizado às ${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')} · “jogando agora” conta os últimos 30 minutos`;
+  $m('mt-rodape').textContent = `${D.exemplo ? 'Exemplo' : 'Google Analytics + Firebase'} · últimos ${P} dias · atualizado às ${String(h.getHours()).padStart(2, '0')}:${String(h.getMinutes()).padStart(2, '0')} · “jogando agora” conta os últimos 30 minutos · o Google pode levar algumas horas para somar um jogador novo ao total`;
 }
 function desenharDias() { const el = $m('mt-dia'); comDica(el, dados.dias, graficoLinhas(el, dados.dias)); }
 function desenharRetencao(D) {
   const itens = [[1, 'No dia seguinte (D1)'], [7, 'Depois de 7 dias (D7)'], [30, 'Depois de 30 dias (D30)']];
   $m('mt-ret').innerHTML = itens.map(([N, nome]) => {
     const r = D.ret[N], p = r && r.base ? pct(r.volta, r.base) : null;
-    return `<div class="mt-ret"><div class="mt-ret-topo"><span>${nome}</span><b${p === null ? ' style="color:#7a7086"' : ''}>${p === null ? '–' : p + '%'}</b></div><div class="mt-trilho"><div style="width:${p || 0}%"></div></div></div>`;
+    return `<div class="mt-ret"><div class="mt-ret-topo"><span>${nome}</span><b${p === null ? ' style="color:var(--tinta-2)"' : ''}>${p === null ? '–' : p + '%'}</b></div><div class="mt-trilho"><div style="width:${p || 0}%"></div></div></div>`;
   }).join('') + (D.ret[1] && D.ret[1].base ? `<p class="mt-letra">De cada 100 que começam, ${pct(D.ret[1].volta, D.ret[1].base)} voltam no outro dia.</p>` : `<p class="mt-letra">Aparece quando houver jogadores novos há pelo menos 1, 7 e 30 dias.</p>`);
 }
 function desenharFunil(D) {
@@ -351,14 +352,14 @@ function desenharFunil(D) {
   if (!base) { $m('mt-funil').innerHTML = vazio('Ainda sem jogadores novos no período.'); return; }
   let pior = null;
   for (let i = 1; i < passos.length; i++) { const a = passos[i - 1][1], b = passos[i][1]; if (a > 0) { const q = (a - b) / a; if (!pior || q > pior.q) pior = { q, de: passos[i - 1][0], para: passos[i][0] }; } }
-  $m('mt-funil').innerHTML = passos.map(([n, v], i) => `<div class="mt-linha"><span>${n}</span><div><div class="mt-barra" style="width:${Math.max(4, Math.min(100, v / base * 100))}%;${i >= 4 ? 'background:#e8890c' : ''}">${fmtN(v)}</div></div><span>${pct(v, base)}%</span></div>`).join('')
+  $m('mt-funil').innerHTML = passos.map(([n, v], i) => `<div class="mt-linha"><span>${n}</span><div><div class="mt-barra" style="width:${Math.max(4, Math.min(100, v / base * 100))}%;${i >= 4 ? 'background:var(--s1-cheia)' : ''}">${fmtN(v)}</div></div><span>${pct(v, base)}%</span></div>`).join('')
     + (pior && pior.q > 0 ? `<p class="mt-letra">Maior queda: de “${pior.de}” para “${pior.para}” (−${Math.round(pior.q * 100)}%).</p>` : '');
 }
 function desenharCoorte(D) {
   const linhasC = D.coorte.filter(c => c.vals[0]);
   if (!linhasC.length) { $m('mt-coorte').innerHTML = vazio('Aparece quando houver jogadores novos nos últimos 8 dias.'); return; }
   const cab = `<tr><th>Entrou</th><th>Jogadores</th>${[1, 2, 3, 4, 5, 6, 7].map(k => `<th>D${k}</th>`).join('')}</tr>`;
-  const cor = p => `background:rgba(46,168,230,${(0.08 + p / 100 * 0.85).toFixed(2)});color:${p > 55 ? '#fff' : '#1d3b52'}`;
+  const cor = p => `background:rgba(57,135,229,${(0.08 + p / 100 * 0.85).toFixed(2)});color:${p > 55 ? '#fff' : 'var(--tinta)'}`;
   $m('mt-coorte').innerHTML = `<div class="mt-rolar"><table class="mt-coorte">${cab}${linhasC.map(c => `<tr><td>${rotuloDia(c.dia)}</td><td>${fmtN(c.vals[0])}</td>${[1, 2, 3, 4, 5, 6, 7].map(k => k > c.dias ? '<td class="fut"></td>' : (() => { const p = pct(c.vals[k] || 0, c.vals[0]); return `<td style="${cor(p)}">${p}%</td>`; })()).join('')}</tr>`).join('')}</table></div>
     <p class="mt-letra">Cada linha é um dia de entrada; cada coluna, quantos % ainda jogavam N dias depois.</p>`;
 }
@@ -372,7 +373,7 @@ function desenharTutorial(D) {
     const v = por[p] || 0, q = ant ? (ant - v) / ant : 0;
     if (v && (!pior || q > pior.q)) pior = { q, p };
     if (v) ant = v;
-    return `<div class="mt-linha"><span>${NOMES_PASSO[p]}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / comeco * 100)}%;background:#ff9f1c"></div></div><span>${pct(v, comeco)}%${pulos[p] ? ` <small title="pularam as dicas aqui">⏭${pulos[p]}</small>` : ''}</span></div>`;
+    return `<div class="mt-linha"><span>${NOMES_PASSO[p]}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / comeco * 100)}%;background:var(--s2)"></div></div><span>${pct(v, comeco)}%${pulos[p] ? ` <small title="pularam as dicas aqui">⏭${pulos[p]}</small>` : ''}</span></div>`;
   }).join('');
   $m('mt-tutorial').innerHTML = html + `<p class="mt-letra">% de quem começou um jogo e concluiu cada dica. ${pior && pior.q > 0.05 ? `Maior perda antes de <b>${NOMES_PASSO[pior.p]}</b> (−${Math.round(pior.q * 100)}%).` : ''} ⏭ = pularam as dicas ali. Terminaram tudo: <b>${fmtN(ev(D, 'tutorial_complete').u)}</b>.</p>`;
 }
@@ -382,7 +383,7 @@ function desenharCalor(D) {
   let html = '<div class="mt-calor"><span></span>' + Array.from({ length: 24 }, (_, h) => `<span class="h">${h % 3 === 0 ? h + 'h' : ''}</span>`).join('');
   for (let dw = 0; dw < 7; dw++) {
     html += `<span class="d">${DIAS_SEMANA[dw]}</span>`;
-    for (let h = 0; h < 24; h++) { const v = g[dw + '-' + h] || 0; html += `<i style="background:${v ? `rgba(255,159,28,${(0.15 + v / mx * 0.85).toFixed(2)})` : '#f6eedb'}" title="${DIAS_SEMANA[dw]} ${h}h: ${fmtN(v)} jogadores"></i>`; }
+    for (let h = 0; h < 24; h++) { const v = g[dw + '-' + h] || 0; html += `<i style="background:${v ? `rgba(57,135,229,${(0.18 + v / mx * 0.82).toFixed(2)})` : 'var(--trilho)'}" title="${DIAS_SEMANA[dw]} ${h}h: ${fmtN(v)} jogadores"></i>`; }
   }
   let pico = null; D.calor.forEach(([dw, h, v]) => { if (!pico || v > pico[2]) pico = [dw, h, v]; });
   $m('mt-calor').innerHTML = html + `</div><p class="mt-letra">Horário de pico: <b>${DIAS_SEMANA[pico[0]]} às ${pico[1]}h</b>. Bom momento para soltar novidades.</p>`;
@@ -403,9 +404,9 @@ function desenharOfertas(D) {
   const anuncio = Object.entries(D.ofertas || {});
   const fo = ev(D, 'fundador_oferta').n, ck = ev(D, 'begin_checkout').n, cp = ev(D, 'purchase').n;
   const tot = anuncio.reduce((s, [, o]) => ({ oferta: s.oferta + o.oferta, viu: s.viu + o.viu }), { oferta: 0, viu: 0 });
-  $m('mt-ofertas').innerHTML = `<small class="mt-letra" style="margin:0">📺 Anúncios assistidos</small><p class="mt-num">${fmtN(ev(D, 'ad_reward').n)} <small class="mt-taxa">${tot.oferta ? pct(tot.viu, tot.oferta) + '% das ofertas' : ''}</small></p>`
+  $m('mt-ofertas').innerHTML = `<small class="mt-letra" style="margin:0">Anúncios assistidos</small><p class="mt-num">${fmtN(ev(D, 'ad_reward').n)} <small class="mt-taxa">${tot.oferta ? pct(tot.viu, tot.oferta) + '% das ofertas' : ''}</small></p>`
     + (anuncio.length ? anuncio.map(([k, o]) => `<p class="mt-letra" style="margin:.2rem 0">${NOMES_PREMIO[k] || esc(k)}: ${fmtN(o.viu)} de ${fmtN(o.oferta)} (${pct(o.viu, o.oferta)}%)</p>`).join('') : D.ofertas ? '' : semCampo('premio'))
-    + `<small class="mt-letra" style="margin:.6rem 0 0;display:block">⭐ Pacote Fundador</small><div class="mt-funil-mini"><span>${fmtN(fo)} viram</span><span>→ ${fmtN(ck)} tocaram em comprar</span><span>→ <b>${fmtN(cp)} compraram</b></span></div>`
+    + `<small class="mt-letra" style="margin:.6rem 0 0;display:block">Pacote Fundador</small><div class="mt-funil-mini"><span>${fmtN(fo)} viram</span><span>→ ${fmtN(ck)} tocaram em comprar</span><span>→ <b>${fmtN(cp)} compraram</b></span></div>`
     + `<p class="mt-letra">${fo ? `Conversão: ${pct(cp, fo)}% de quem viu a oferta.` : 'As ofertas são medidas a partir da v1.44.'}</p>`;
 }
 // v1.62: nota de 1 a 5 que o jogador dá no jogo (convite nos níveis 5, 12 e 22 e no feedback)
@@ -413,7 +414,7 @@ function desenharNotas(D) {
   const q = [5, 4, 3, 2, 1].map(n => [n, ev(D, `avaliacao_${n}`).u]), tot = q.reduce((s, [, u]) => s + u, 0);
   if (!tot) { $m('mt-notas').innerHTML = vazio('Ainda ninguém deu nota no período. O jogo pede a nota nos níveis 5, 12 e 22 (a partir da v1.62).'); return; }
   const media = q.reduce((s, [n, u]) => s + n * u, 0) / tot;
-  const cor = n => n >= 4 ? '#2fb36d' : n === 3 ? '#f5a623' : '#e5484d';
+  const cor = n => n >= 4 ? 'var(--bom)' : n === 3 ? 'var(--alerta)' : 'var(--critico)';
   $m('mt-notas').innerHTML = `<div class="mt-nota-topo"><strong>${media.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><span class="mt-nota-estrelas" style="--p:${media / 5 * 100}%">★★★★★</span><small>${fmtN(tot)} nota${tot > 1 ? 's' : ''}</small></div>`
     + q.map(([n, u]) => `<div class="mt-linha"><span>${n} ★</span><div><div class="mt-barra fina" style="width:${Math.max(2, u / tot * 100)}%;background:${cor(n)}"></div></div><span>${fmtN(u)}</span></div>`).join('')
     + `<p class="mt-letra">${pct(q[0][1] + q[1][1], tot)}% deram 4 ou 5 estrelas. Os comentários chegam pelo feedback.</p>`;
@@ -435,7 +436,7 @@ function desenharFirebase(D) {
     return [n, g.length ? g.reduce((s, l) => s + l.pontos, 0) / g.length : 0, g.length];
   }).filter(f => f[2]);
   $m('mt-ranking').innerHTML = `<div class="mt-duo"><div><small>Contas no ranking</small><p class="mt-num">${fmtN(fb.ranking)}</p></div><div><small>Na temporada do mês</small><p class="mt-num">${fmtN(fb.temp)}</p></div><div><small>Ativos em 7 dias</small><p class="mt-num">${fmtN(semana)}</p></div></div>`
-    + (faixas.length ? `<p class="mt-letra">Patrimônio médio por nível${fb.top.length >= 500 ? ' (entre os 500 maiores)' : ''}:</p>${barras(faixas.map(f => [f[0], f[1]]), { cor: '#2fb36d', rotulo: k => `Nível ${k}`, valor: v => 'R$ ' + (v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : fmtN(v / 1e3) + ' mil') })}` : '')
+    + (faixas.length ? `<p class="mt-letra">Patrimônio médio por nível${fb.top.length >= 500 ? ' (entre os 500 maiores)' : ''}:</p>${barras(faixas.map(f => [f[0], f[1]]), { cor: 'var(--s2)', rotulo: k => `Nível ${k}`, valor: v => 'R$ ' + (v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : fmtN(v / 1e3) + ' mil') })}` : '')
     + `<p class="mt-letra">Só entra no ranking quem chega ao nível 10 e cria conta.</p>`;
   const ok = D.inv ? (D.inv.find(l => l[0] === 'roubou') || [0, 0])[1] : 0, pego = D.inv ? (D.inv.find(l => l[0] === 'pego') || [0, 0])[1] : 0, tot = ok + pego;
   $m('mt-pvp').innerHTML = `<div class="mt-duo"><div><small>Nas invasões</small><p class="mt-num">${fmtN(fb.pvp)}</p></div><div><small>Escritórios abertos a visita</small><p class="mt-num">${fmtN(fb.escritorios)}</p></div></div>
@@ -462,7 +463,7 @@ function desenharSeguranca(D) {
   const motivos = Object.keys(MOTIVOS_PAINEL).map(k => [k, ev(D, `denuncia_${k}`).n]).filter(m => m[1]);
   const den = motivos.reduce((s, m) => s + m[1], 0), bloq = ev(D, 'jogador_bloqueado').n, rec = ev(D, 'apelido_recusado').n;
   elD.innerHTML = `<div class="mt-duo"><div><small>Denúncias</small><p class="mt-num">${fmtN(den)}</p></div><div><small>Bloqueios</small><p class="mt-num">${fmtN(bloq)}</p></div><div><small>Apelidos recusados</small><p class="mt-num">${fmtN(rec)}</p></div></div>`
-    + (motivos.length ? barras(motivos.sort((a, b) => b[1] - a[1]), { cor: '#e8572f', rotulo: k => MOTIVOS_PAINEL[k] || esc(k) }) : vazio('Nenhuma denúncia no período.'))
+    + (motivos.length ? barras(motivos.sort((a, b) => b[1] - a[1]), { cor: 'var(--critico)', rotulo: k => MOTIVOS_PAINEL[k] || esc(k) }) : vazio('Nenhuma denúncia no período.'))
     + `<p class="mt-letra">Quem foi denunciado e por quem fica só no Firebase: <a href="${consoleDoc('denuncias')}" target="_blank" rel="noopener">abrir as denúncias</a>. Contagem a partir da v2.46; quem desligou as estatísticas não entra.</p>`;
   elD.closest('.mt-cartao').classList.toggle('mt-atencao', den > 0);
   const fb = D.fb;
@@ -491,10 +492,10 @@ function desenharContagem(D, P) {
       <div><small>Aparelhos novos</small><p class="mt-num">${fmtN(novo)}</p></div>
       <div><small>O Analytics viu</small><p class="mt-num">${abriu ? viu + '%' : '–'}</p></div>
     </div>
-    <div class="mt-ret"><div class="mt-ret-topo"><span>Analytics × contador (soma dos dias)</span><b>${fmtN(ga)} de ${fmtN(abriu)}</b></div><div class="mt-trilho"><div style="width:${viu}%;background:#2ea8e6"></div></div></div>
+    <div class="mt-ret"><div class="mt-ret-topo"><span>Analytics × contador (soma dos dias)</span><b>${fmtN(ga)} de ${fmtN(abriu)}</b></div><div class="mt-trilho"><div style="width:${viu}%;background:var(--s2)"></div></div></div>
     <p class="mt-letra">🛡️ Com bloqueador do Analytics: <b>${pct(bloq, abriu)}%</b> das aberturas (${fmtN(bloq)}).
       ${novo ? `<br>📜 Passaram da tela dos Termos: <b>${Math.min(100, pct(termos, novo))}%</b> dos aparelhos novos (${fmtN(termos)} de ${fmtN(novo)}).` : ''}</p></div>
-    <div>${plat.length ? `<p class="mt-letra" style="margin-top:0">Onde abriram (contador):</p>${barras(plat, { cor: '#2ea8e6', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true })}` : ''}
+    <div>${plat.length ? `<p class="mt-letra" style="margin-top:0">Onde abriram (contador):</p>${barras(plat, { cor: 'var(--s2)', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true })}` : ''}
     <p class="mt-letra">Conta cada aparelho uma vez por dia, sem identificar ninguém, direto no nosso Firebase: bloqueador não barra. Quem desligou as estatísticas e os aparelhos da equipe não entram. Dados desde ${rotuloDia(dias[0])}.</p></div></div>`;
 }
 
@@ -526,7 +527,7 @@ function desenharBonus(D) {
       <div><small>Pegam num dia típico</small><p class="mt-num">${ativos ? Math.min(100, pct(pegos, ativos)) + '%' : '–'}</p></div>
       <div><small>Chegaram ao 7º dia</small><p class="mt-num">${fmtN(porDia[6][1].u)}</p></div></div>
     <p class="mt-letra">Jogadores por dia da sequência (quem pega todo dia vai subindo; quem falta um dia volta para o 1):</p>
-    ${barras(porDia.map(([n, e]) => [n, e.u]), { cor: '#2fb36d', rotulo: n => n === 7 ? 'Dia 7 🎁' : `Dia ${n}` })}`;
+    ${barras(porDia.map(([n, e]) => [n, e.u]), { cor: 'var(--s2)', rotulo: n => n === 7 ? 'Dia 7 🎁' : `Dia ${n}` })}`;
 }
 function desenharHabito(D) {
   const el = $m('mt-habito');
@@ -552,7 +553,7 @@ function desenharContas(D) {
 }
 function desenharEvento(D) {
   const el = $m('mt-evento'), E = EVENTO_ATUAL;
-  $m('mt-evento-titulo').textContent = `${E.icone} ${E.nome}`;
+  $m('mt-evento-titulo').textContent = E.nome;
   if (!D.natal) { el.innerHTML = vazio('Não deu para ler o placar do evento agora.'); return; }
   const n = D.natal.length;
   if (!n) { el.innerHTML = vazio('Ninguém no placar ainda.'); return; }
@@ -560,13 +561,177 @@ function desenharEvento(D) {
   el.innerHTML = `<div class="mt-duo"><div><small>No placar</small><p class="mt-num">${fmtN(n)}${n >= 1000 ? '+' : ''}</p></div>
       <div><small>Média de ${E.moeda}</small><p class="mt-num">${fmtN(media)}</p></div>
       <div><small>Maior</small><p class="mt-num">${fmtN(D.natal[0])}</p></div></div>
-    ${barras(E.marcos.map(([pts, nome]) => [`${nome} (${pts})`, D.natal.filter(v => v >= pts).length]), { cor: '#e84a5f', rotulo: k => esc(k) })}
+    ${barras(E.marcos.map(([pts, nome]) => [`${nome} (${pts})`, D.natal.filter(v => v >= pts).length]), { cor: 'var(--s2)', rotulo: k => esc(k) })}
     <p class="mt-letra">Quantos chegaram a cada prêmio. Só entra no placar quem tem conta. O evento termina em ${E.fim}.</p>`;
+}
+
+// ---------- contador ao vivo (topo do painel) ----------
+// Três medidas, cada uma com a sua fonte:
+//   total = pessoas que já jogaram (Analytics, conferido a cada minuto; o Google pode demorar a somar alguém novo)
+//   agora = quem jogou nos últimos 30 minutos (tempo real do Analytics, a cada 20 s)
+//   hoje  = aparelhos que abriram o jogo hoje (contador próprio no Firebase, a cada 10 s nesta aba e 30 s nas outras)
+const MEDIDAS = {
+  total: { nome: 'jogadores no total', graf: 'Crescimento', sub: 'Total de jogadores, últimos 28 dias' },
+  agora: { nome: 'jogando agora', graf: 'Minuto a minuto', sub: 'Jogadores ativos em cada um dos últimos 30 minutos' },
+  hoje: { nome: 'aparelhos abriram o jogo hoje', graf: 'Aberturas por dia', sub: 'Aparelhos por dia, últimos 14 dias' },
+};
+const vivo = { m: 'total', total: null, agora: null, hoje: null, novosHoje: null, minutos: null, novosDia: null, eventos: null, ok: {}, falhou: {}, ligado: false, visto: {} };
+try { const m = localStorage.getItem('mt_vivo'); if (MEDIDAS[m]) vivo.m = m; } catch (e) {}
+
+// número com rodas que giram: cada algarismo é uma fita de 0 a 9; as casas são contadas da direita para a esquerda
+function odometro(el, valor) {
+  const txt = fmtN(valor), casas = [...txt].reverse();
+  if (!el.querySelector('.od-c')) el.innerHTML = '';
+  el.setAttribute('role', 'img'); el.setAttribute('aria-label', txt);
+  const tem = [...el.children].reverse();
+  casas.forEach((c, i) => {
+    let casa = tem[i]; const num = /\d/.test(c);
+    if (casa && casa.classList.contains('od-p') === num) { casa.remove(); casa = null; }
+    if (!casa) {
+      casa = document.createElement('span'); casa.className = num ? 'od-c' : 'od-c od-p';
+      casa.innerHTML = num ? `<span class="od-f">${'0123456789'.split('').map(n => `<i>${n}</i>`).join('')}</span>` : c;
+      el.insertBefore(casa, el.children[el.children.length - i] || null);
+      void casa.offsetWidth;   // nasce no zero e gira até o número
+    }
+    if (num) casa.firstChild.style.transform = `translateY(${-10 * +c}%)`;
+  });
+  while (el.children.length > casas.length) el.firstChild.remove();
+  el.style.setProperty('--casas', casas.length);
+}
+
+function pontosVivo() {
+  if (vivo.m === 'agora') return vivo.minutos && { barras: true, pts: vivo.minutos.map((v, i) => { const h = 29 - i; return { v, r: h % 10 === 9 ? `há ${h + 1} min` : h === 0 ? 'agora' : '', d: h ? `há ${h} min` : 'agora' }; }) };
+  if (vivo.m === 'hoje') {
+    if (!dados || !dados.cont) return null;
+    const dias = []; for (let n = 13; n >= 0; n--) { const g = diaGA(n), c = dados.cont[g]; if (n === 0) dias.push([g, vivo.hoje ?? (c ? c.abriu || 0 : 0)]); else if (c || dias.length) dias.push([g, c ? c.abriu || 0 : 0]); }
+    return { barras: true, pts: dias.map(([g, v]) => ({ v, r: rotuloDia(g), d: g === diaGA(0) ? 'hoje' : rotuloDia(g) })) };
+  }
+  if (!vivo.novosDia || vivo.total === null) return null;
+  let soma = vivo.total; const out = [];   // de hoje para trás: tira os novos de cada dia
+  for (let n = 0; n < 28; n++) { const g = diaGA(n); out.unshift({ v: Math.max(0, soma), r: rotuloDia(g), d: n ? rotuloDia(g) : 'hoje' }); soma -= vivo.novosDia[g] || 0; }
+  while (out.length > 2 && !out[1].v) out.shift();
+  return { pts: out };
+}
+function graficoVivo(el, serie) {
+  if (!serie || !serie.pts.length) { el.innerHTML = vazio('Carregando o gráfico…'); return; }
+  const { pts, barras: emBarras } = serie, n = pts.length, W = el.clientWidth || 600, H = el.clientHeight || 130, pd = 40, pb = 22, pt = 8;
+  const mx = Math.max(...pts.map(p => p.v)), mn = emBarras ? 0 : Math.min(...pts.map(p => p.v));
+  const passoN = (() => { const b = Math.max(1, (mx - mn) / 3), p = 10 ** Math.floor(Math.log10(b)); return Math.max(1, [1, 2, 5, 10].map(k => k * p).find(k => k >= b)); })();
+  const base = emBarras ? 0 : Math.floor(mn / passoN) * passoN, topo = Math.max(base + passoN * 2, Math.ceil(mx / passoN) * passoN);
+  const larg = (W - pd) / n, x = i => emBarras ? i * larg + larg / 2 : 4 + i * (W - pd - 8) / Math.max(1, n - 1), y = v => pt + (1 - (v - base) / (topo - base)) * (H - pt - pb);
+  let g = ''; for (let v = base; v <= topo; v += passoN) g += `<line x1="0" x2="${W - pd}" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity=".1"/><text x="${W - pd + 8}" y="${y(v) + 4}" font-size="11" fill="currentColor" fill-opacity=".6">${fmtN(v)}</text>`;
+  const cada = Math.max(1, Math.ceil(n / Math.max(2, Math.floor(W / 85))));
+  pts.forEach((p, i) => { if (p.r && (n === 30 ? true : (n - 1 - i) % cada === 0)) g += `<text x="${Math.max(p.r.length * 3.2, Math.min(W - pd - 12, x(i)))}" y="${H - 5}" text-anchor="middle" font-size="11" fill="currentColor" fill-opacity=".6">${p.r}</text>`; });
+  const lb = Math.max(2, Math.min(34, larg - 2));
+  const corpo = emBarras
+    ? pts.map((p, i) => p.v ? (() => { const h = y(0) - y(p.v), r = Math.min(4, lb / 2, h), a = x(i) - lb / 2, b = a + lb, c = y(p.v); return `<path d="M${a},${y(0)}V${c + r}Q${a},${c} ${a + r},${c}H${b - r}Q${b},${c} ${b},${c + r}V${y(0)}Z" style="fill:var(--s1)"${i === n - 1 ? '' : ' opacity=".55"'}/>`; })() : `<line x1="${x(i) - lb / 2}" x2="${x(i) + lb / 2}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".25" stroke-width="2"/>`).join('')
+    : (() => { const l = pts.map((p, i) => `${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' '); return `<polygon points="${x(0)},${y(base)} ${l} ${x(n - 1)},${y(base)}" style="fill:var(--s1);opacity:.13"/><polyline points="${l}" fill="none" style="stroke:var(--s1)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle class="vivo-ponta" cx="${x(n - 1)}" cy="${y(pts[n - 1].v)}" r="4.5" style="fill:var(--s1)"/>`; })();
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${MEDIDAS[vivo.m].sub}. Mais recente: ${fmtN(pts[n - 1].v)}">${g}${corpo}<line class="guia" y1="${pt}" y2="${H - pb}" stroke="currentColor" stroke-opacity=".4" visibility="hidden"/></svg><div class="mt-dica" hidden></div>`;
+  const dica = el.querySelector('.mt-dica'), guia = el.querySelector('.guia');
+  el.onpointermove = e => {
+    const px = e.clientX - el.getBoundingClientRect().left, i = Math.max(0, Math.min(n - 1, emBarras ? Math.floor(px / larg) : Math.round((px - 4) / ((W - pd - 8) / Math.max(1, n - 1)))));
+    guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i)); guia.setAttribute('visibility', emBarras ? 'hidden' : 'visible');
+    dica.hidden = false; dica.innerHTML = `<b>${fmtN(pts[i].v)}</b> · ${pts[i].d}`; dica.style.left = Math.max(50, Math.min(W - 50, x(i))) + 'px';
+  };
+  el.onpointerleave = () => { dica.hidden = true; guia.setAttribute('visibility', 'hidden'); };
+}
+let graficoAntes = '';
+function desenharVivo() {
+  const M = MEDIDAS[vivo.m], v = vivo[vivo.m];
+  document.querySelectorAll('#vivo-abas button').forEach(b => { const a = b.dataset.m === vivo.m; b.classList.toggle('ativo', a); b.setAttribute('aria-pressed', a); });
+  $m('vivo-nome').textContent = v === 1 ? M.nome.replace('jogadores', 'jogador').replace('aparelhos abriram', 'aparelho abriu') : M.nome;
+  $m('vivo-graf-nome').textContent = M.graf; $m('vivo-graf-sub').textContent = M.sub;
+  $m('vivo-sub').innerHTML = vivo.m === 'total' ? (vivo.novosHoje === null ? '' : `<b>+${fmtN(vivo.novosHoje)}</b> hoje`)
+    : vivo.m === 'agora' ? 'nos últimos 30 minutos' : 'sem contar aparelhos da equipe';
+  if (v === null) { $m('vivo-num').textContent = '–'; }
+  else {
+    odometro($m('vivo-num'), v);
+    const antes = vivo.visto[vivo.m];
+    if (antes !== undefined && v > antes) { const e = $m('vivo-mais'); e.textContent = `+${fmtN(v - antes)}`; e.classList.remove('anima'); void e.offsetWidth; e.classList.add('anima'); }
+    vivo.visto[vivo.m] = v;
+  }
+  if (vivo.agora !== null) $m('mt-agora').textContent = fmtN(vivo.agora);
+  const el = $m('vivo-graf'), serie = pontosVivo(), chave = JSON.stringify([vivo.m, el.clientWidth, el.clientHeight, serie]);
+  if (chave !== graficoAntes) { graficoAntes = chave; graficoVivo(el, serie); }   // sem redesenhar à toa: a dica do mouse não some
+  $m('vivo-eventos').innerHTML = vivo.eventos === null ? '<li class="calmo">Carregando…</li>' : vivo.eventos.length
+    ? [...vivo.eventos].sort((a, b) => b[1] - a[1]).slice(0, 7).map(([k, n]) => `<li><span>${NOMES_EVENTO_TV[k][1]}</span><b>${fmtN(n)}</b></li>`).join('') : '<li class="calmo">Ninguém jogando neste momento. Quando alguém entrar, aparece aqui.</li>';
+  estadoVivo();
+}
+function estadoVivo() {
+  const m = vivo.m, quando = vivo.ok[m], s = quando ? Math.round((Date.now() - quando) / 1000) : null;
+  const ruim = !!vivo.falhou[m];
+  $m('vivo-selo').classList.toggle('ruim', ruim);
+  $m('vivo-estado').textContent = EXEMPLO ? 'Exemplo' : ruim ? 'Reconectando' : s === null ? 'Conectando' : `Ao vivo · ${s < 3 ? 'agora' : s < 60 ? `há ${s} s` : `há ${Math.floor(s / 60)} min`}`;
+}
+const BUSCAS_VIVO = {
+  async agora() {
+    const [a, mi, e] = await Promise.all([GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }), GA.tempoReal({ dimensions: [{ name: 'minutesAgo' }], metrics: [{ name: 'activeUsers' }] }),
+      GA.tempoReal({ dimensions: [{ name: 'eventName' }], metrics: [{ name: 'eventCount' }], limit: 50 })]);
+    const min = new Array(30).fill(0); GA.linhas(mi).forEach(l => { const k = 29 - +l.d[0]; if (k >= 0 && k < 30) min[k] = l.m[0]; });
+    vivo.agora = a.rows ? +a.rows[0].metricValues[0].value : 0; vivo.minutos = min;
+    vivo.eventos = GA.linhas(e).filter(l => NOMES_EVENTO_TV[l.d[0]]).map(l => [l.d[0], l.m[0]]);
+  },
+  async hoje() { const c = await GA.contagemDoDia(diaGA(0)); vivo.hoje = c.abriu || 0; },
+  async total() {
+    const [t, d] = await GA.lote([{ dateRanges: [{ startDate: GA.INICIO, endDate: 'today' }], metrics: [{ name: 'totalUsers' }] },
+      { dateRanges: [{ startDate: '27daysAgo', endDate: 'today' }], dimensions: [{ name: 'date' }], metrics: [{ name: 'newUsers' }] }]);
+    const L = GA.linhas; vivo.total = L(t)[0] ? L(t)[0].m[0] : 0;
+    vivo.novosDia = Object.fromEntries(L(d).map(l => [l.d[0], l.m[0]])); vivo.novosHoje = vivo.novosDia[diaGA(0)] || 0;
+  },
+};
+const RITMO_VIVO = { agora: () => 20000, hoje: () => vivo.m === 'hoje' ? 10000 : 30000, total: () => 60000 };
+const buscandoVivo = {}, tentouVivo = {};
+async function buscarVivo(m) {
+  if (buscandoVivo[m]) return;
+  buscandoVivo[m] = true; tentouVivo[m] = Date.now();
+  try { await BUSCAS_VIVO[m](); vivo.ok[m] = Date.now(); vivo.falhou[m] = false; }
+  catch (e) { vivo.falhou[m] = true; }   // fica o último número na tela; tenta de novo no próximo ciclo
+  finally { buscandoVivo[m] = false; }
+  desenharVivo();
+}
+function ligarVivo() {
+  if (vivo.ligado) return; vivo.ligado = true;
+  if (EXEMPLO) {
+    Object.assign(vivo, { total: dados.total, agora: dados.agora, hoje: (dados.cont[diaGA(0)] || {}).abriu || 0, novosHoje: dados.novosHoje.v, minutos: Array.from({ length: 30 }, () => Math.floor(Math.random() * 4)), eventos: exemploTV().eventos });
+    vivo.novosDia = Object.fromEntries(Array.from({ length: 28 }, (_, n) => [diaGA(n), n ? 18 + Math.round(Math.random() * 40) : dados.novosHoje.v]));
+    desenharVivo();
+    setInterval(() => { const s = Math.random(); if (s < .5) { vivo.total++; vivo.novosHoje++; vivo.novosDia[diaGA(0)]++; } vivo.hoje += s < .6 ? 1 : 0; vivo.agora = Math.max(1, vivo.agora + (s < .5 ? 1 : -1)); vivo.minutos = [...vivo.minutos.slice(1), vivo.agora]; desenharVivo(); }, 3000);
+    return;
+  }
+  const passo = () => {
+    if (document.hidden || $m('modo-painel').hidden || !GA.token()) return;
+    Object.keys(RITMO_VIVO).forEach(m => { if (Date.now() - (tentouVivo[m] || 0) >= RITMO_VIVO[m]()) buscarVivo(m); });
+    estadoVivo();
+  };
+  passo(); setInterval(passo, 1000);
+}
+function iniciarVivo() {
+  document.querySelectorAll('#vivo-abas button').forEach(b => { b.onclick = () => { vivo.m = b.dataset.m; delete vivo.visto[vivo.m]; try { localStorage.setItem('mt_vivo', vivo.m); } catch (e) {} desenharVivo(); }; });
+  const cx = $m('s-geral'), bt = $m('vivo-cheia');
+  bt.hidden = !cx.requestFullscreen;
+  bt.onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else cx.requestFullscreen().then(manterTelaAcesa).catch(() => {}); };
+  document.addEventListener('fullscreenchange', () => { bt.title = document.fullscreenElement ? 'Sair da tela cheia' : 'Tela cheia'; bt.setAttribute('aria-label', bt.title); if (!document.fullscreenElement && wake) { wake.release().catch(() => {}); wake = null; } setTimeout(desenharVivo, 120); });
+}
+
+// ---------- menu das seções e tema ----------
+function iniciarNavegacao() {
+  const bts = [...document.querySelectorAll('#mt-menu button')], alvos = bts.map(b => $m('s-' + b.dataset.s));
+  let travado = 0;
+  const marcar = i => bts.forEach((b, k) => { const a = k === i; if (a !== b.classList.contains('ativo')) { b.classList.toggle('ativo', a); if (a) { const nav = b.parentElement; if (nav.scrollWidth > nav.clientWidth) nav.scrollTo({ left: b.offsetLeft - 12, behavior: 'smooth' }); } } if (a) { $m('mt-onde').textContent = b.textContent.trim(); b.setAttribute('aria-current', 'true'); } else b.removeAttribute('aria-current'); });
+  bts.forEach((b, i) => { b.onclick = () => { travado = Date.now() + 900; marcar(i); const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches; if (i) alvos[i].scrollIntoView({ behavior: calmo ? 'auto' : 'smooth', block: 'start' }); else scrollTo({ top: 0, behavior: calmo ? 'auto' : 'smooth' }); }; });
+  addEventListener('scroll', () => {
+    if (Date.now() < travado) return;
+    let i = 0; alvos.forEach((a, k) => { if (a.getBoundingClientRect().top < innerHeight * .35) i = k; });
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) i = alvos.length - 1;
+    marcar(i);
+  }, { passive: true });
+  const bt = $m('mt-tema'), nome = () => { bt.querySelector('span').textContent = tema === 'escuro' ? 'Tema claro' : 'Tema escuro'; };
+  nome(); bt.onclick = () => { tema = tema === 'escuro' ? 'claro' : 'escuro'; document.documentElement.dataset.tema = tema; try { localStorage.setItem('mt_tema', tema); } catch (e) {} nome(); };
 }
 
 // ---------- TV do escritório ----------
 const NOMES_EVENTO_TV = { first_visit: ['🆕', 'jogadores novos'], level_up: ['⬆️', 'níveis subidos'], inaugurar: ['🎉', 'inaugurações'], escolher_ramo: ['🏪', 'negócios escolhidos'], ad_reward: ['📺', 'anúncios assistidos'], invasao: ['🦹', 'invasões'], visita: ['🏢', 'visitas'], forca: ['💪', 'forças'], purchase: ['⭐', 'Pacotes Fundador'], falencia: ['💸', 'falências'], tutorial_complete: ['🎓', 'tutoriais completos'] };
-let tvTotal = null, tvAnim = null;
+let tvTotal = null;
 async function buscarTV() {
   const [rep, agora, fb] = await Promise.all([
     GA.lote([
@@ -598,17 +763,10 @@ function exemploTV() {
   return { total: 1287 + Math.floor((Date.now() / 20000) % 50), hoje: { v: 31, ant: 25, novos: 9 }, dias: D.dias, mau: 412, agora: 3 + Math.floor(Math.random() * 4), ranking: 27,
     eventos: [['level_up', 18], ['first_visit', 4], ['inaugurar', 3], ['ad_reward', 7], ['invasao', 2], ['visita', 5]] };
 }
-function contarAte(el, de, ate) {
-  cancelAnimationFrame(tvAnim);
-  const t0 = performance.now(), dur = 1800;
-  const passo = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = fmtN(de + (ate - de) * e); if (k < 1) tvAnim = requestAnimationFrame(passo); };
-  tvAnim = requestAnimationFrame(passo);
-}
 function desenharTV(T) {
   const totalEl = $m('tv-total');
-  if (tvTotal === null) totalEl.textContent = fmtN(T.total);
-  else if (T.total !== tvTotal) {
-    contarAte(totalEl, tvTotal, T.total);
+  odometro(totalEl, T.total);
+  if (tvTotal !== null && T.total !== tvTotal) {
     if (T.total > tvTotal) { const f = $m('tv-festa'); f.textContent = `+${fmtN(T.total - tvTotal)} 🎉`; f.hidden = false; f.classList.remove('anima'); void f.offsetWidth; f.classList.add('anima'); setTimeout(() => { f.hidden = true; }, 6000); }
   }
   tvTotal = T.total;
@@ -676,7 +834,7 @@ async function carregarPainel() {
   try {
     dados = aparar(EXEMPLO ? exemplo(periodo) : await buscar(periodo, plataforma)); ultimaCarga = Date.now();
     $m('mt-entrar').hidden = true; $m('modo-painel').hidden = false;
-    desenharPainel();
+    desenharPainel(); ligarVivo();
   } catch (e) { tratarErro(e); } finally { document.body.classList.remove('carregando'); }
 }
 function iniciarPainel() {
@@ -690,15 +848,12 @@ function iniciarPainel() {
   $m('mt-sair').hidden = EXEMPLO;
   $m('mt-sair').onclick = () => { GA.sair(); mostrarEntrar(''); };
   $m('mt-link-tv').href = EXEMPLO ? '?tv=1&exemplo=1' : '?tv=1';
-  let redim; addEventListener('resize', () => { clearTimeout(redim); redim = setTimeout(() => { if (dados && !$m('modo-painel').hidden) desenharDias(); }, 150); });
-  setInterval(async () => {   // "jogando agora" a cada minuto; renova o login antes de vencer
-    if (EXEMPLO || !dados || document.hidden) return;
-    if (GA.renovarSePreciso()) return;
-    try { const r = await GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }); $m('mt-agora').textContent = fmtN(r.rows ? +r.rows[0].metricValues[0].value : 0); } catch (e) {}
-  }, 60000);
+  let redim; addEventListener('resize', () => { clearTimeout(redim); redim = setTimeout(() => { if (dados && !$m('modo-painel').hidden) { desenharDias(); desenharVivo(); } }, 150); });
+  setInterval(() => { if (!EXEMPLO && dados && !document.hidden) GA.renovarSePreciso(); }, 60000);   // renova o login antes de vencer
   // tudo de novo a cada 5 min enquanto a aba estiver à vista (e logo ao voltar para ela, se passou disso)
   setInterval(() => { if (!document.hidden) atualizarQuieto(); }, 5 * 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - ultimaCarga > 5 * 60000) atualizarQuieto(); });
+  iniciarNavegacao(); iniciarVivo();
   carregarPainel();
 }
 // recarrega sem tela de "carregando" e sem tirar o que está na tela se a internet falhar
