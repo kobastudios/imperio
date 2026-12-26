@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '2.59';
+const VERSAO_APP = '2.60';
 const ESTUDIO = 'Koba Studios';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -56,7 +56,12 @@ const cfg = (() => {
 function salvarCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
 
 // Celular fraco começa na qualidade média
-if (!localStorage.getItem(CFG_KEY) && (navigator.hardwareConcurrency || 8) <= 4) cfg.qualidade = 'media';
+// v2.60: aparelho barato de hoje tem 8 núcleos mas pouca memória; pela memória dá para reconhecer (onde o navegador informa)
+if (!localStorage.getItem(CFG_KEY)) {
+  const nucleos = navigator.hardwareConcurrency || 8, memoria = navigator.deviceMemory || 8;
+  if (memoria <= 2 || (memoria <= 4 && nucleos <= 4)) cfg.qualidade = 'baixa';
+  else if (nucleos <= 4 || memoria <= 4) cfg.qualidade = 'media';
+}
 
 function abrirConfiguracoes(voltar) {
   const pct = v => Math.round(v * 100);
@@ -149,10 +154,10 @@ function abrirConfiguracoes(voltar) {
 // Aparelho sofrendo (FPS baixo por ~10 s)? Baixa um nível de qualidade sozinho, e só se o jogador nunca
 // escolheu a qualidade na mão. v2.43: pode descer de novo (Alta → Média → Baixa) se continuar lento.
 let ajustouQualidade = 0;
-window.addEventListener('dzi-lento', () => {
+window.addEventListener('dzi-lento', e => {
   if (ajustouQualidade >= 2 || cfg.qualidadeManual || cfg.qualidade === 'baixa') return;
   ajustouQualidade++;
-  cfg.qualidade = cfg.qualidade === 'alta' ? 'media' : 'baixa';
+  cfg.qualidade = cfg.qualidade === 'alta' && !(e.detail && e.detail.fps < 20) ? 'media' : 'baixa';   // v2.60: travando muito, vai direto para a Baixa
   salvarCfg();
   if (Iso.qualidade) Iso.qualidade(cfg.qualidade);
   if (typeof toast === 'function') toast(`Gráficos ajustados para ${cfg.qualidade === 'media' ? 'Média' : 'Baixa'} para o jogo rodar mais liso. Dá para mudar em ⚙️ Configurações.`, '⚡');
