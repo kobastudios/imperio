@@ -37,4 +37,4 @@ O passo a passo está em [`PUBLICAR-GOOGLE-PLAY.md`](PUBLICAR-GOOGLE-PLAY.md). T
 - [Three.js](https://threejs.org) r149 (`js/vendor/three.min.js`): MIT.
 - Fonte [Fredoka](https://github.com/hafontia/Fredoka-One) (`fontes/`): SIL Open Font License 1.1, ver `fontes/OFL.txt`.
 
-Um jogo da Koba Studios.
+Um jogo do Studio Krona.

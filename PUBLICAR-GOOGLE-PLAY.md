@@ -32,14 +32,14 @@ Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
 
    | Opção | Valor |
    |---|---|
-   | Package ID | `io.github.kobastudios.imperio` (não dá para mudar depois!) |
+   | Package ID | `com.studiokrona.imperio` (não dá para mudar depois!) |
    | App name | `Do Zero ao Império` |
    | Short name | `Império` |
-   | Version name / code | `1.8.0` / `1` |
+   | Version name / code | `2.61.0` / `1` |
    | Start URL | `/imperio/?origem=play` (faz o app da loja esconder o selo BETA e o botão de feedback do beta) |
    | Display mode | `Fullscreen` |
    | Status bar / Nav bar color | `#FF9F1C` / `#FBF3E1` |
-   | Signing key | **Create new** (preencha seu nome e "Koba Studios") |
+   | Signing key | **Create new** (preencha seu nome e "Studio Krona") |
    | Google Play Billing | **Ligado** (fica em *All Settings*; é o que faz o Pacote Fundador funcionar). Se não achar a opção, me mande um print da tela |
 
 4. Baixe o `.zip`. Dentro dele vêm:

@@ -11,7 +11,7 @@ function abrirSobre(voltar) {
     <div class="card card-sobre">
       <img class="sobre-icone" src="icones/icone-192.png" alt="" width="84" height="84">
       <h2>Do Zero ao Império</h2>
-      <p class="sobre-estudio">Um jogo da <strong>${ESTUDIO}</strong></p>
+      <p class="sobre-estudio">Um jogo do <strong>${ESTUDIO}</strong></p>
       <div class="sobre-info">
         <div><small>Versão</small><strong>${VERSAO_APP}</strong></div>
         <div><small>Aparelho</small><strong>${onde}</strong></div>

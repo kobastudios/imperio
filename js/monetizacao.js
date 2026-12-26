@@ -194,7 +194,7 @@ function abrirFundador(voltar) {
     <div class="card card-fundador">
       <div class="card-emoji">👑</div>
       <h2>Pacote Fundador</h2>
-      <p class="sub-card">${ativo ? flex('Você é fundador(a) do império.') + ' Obrigado por apoiar a ' + ESTUDIO + '.' : 'Uma compra única para quem quer apoiar o jogo.'}</p>
+      <p class="sub-card">${ativo ? flex('Você é fundador(a) do império.') + ' Obrigado por apoiar o ' + ESTUDIO + '.' : 'Uma compra única para quem quer apoiar o jogo.'}</p>
       <ul class="lista-fundador">
         <li><span>📺</span><div><strong>Prêmios sem anúncio</strong><small>Dobrar os ganhos de quando esteve fora e recarregar energia, na hora.</small></div></li>
         <li><span>${exclusivos.map(m => m.icone).join('')}</span><div><strong>${exclusivos.length} móveis exclusivos</strong><small>${exclusivos.map(m => m.nome).join(', ')}.</small></div></li>

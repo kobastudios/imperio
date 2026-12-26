@@ -19,7 +19,7 @@ aparecem, e a tela do Pacote Fundador avisa que a compra é feita pelo app da Go
 Faça isso junto com a publicação do app ([PUBLICAR-GOOGLE-PLAY.md](PUBLICAR-GOOGLE-PLAY.md)).
 
 1. **Perfil de pagamentos (conta de comerciante).** No Play Console: **Configuração → Perfil de
-   pagamentos**. Cadastre como **empresa**, com o CNPJ e a conta bancária da Koba Studios. Sem
+   pagamentos**. Cadastre como **empresa**, com o CNPJ e a conta bancária do Studio Krona. Sem
    isso, a Google não deixa criar produtos pagos.
 2. **Gerar o app com o Play Billing ligado.** No PWABuilder, ligue a opção **Google Play Billing**
    (está na tabela do Passo 2 do guia de publicação).
@@ -30,7 +30,7 @@ Faça isso junto com a publicação do app ([PUBLICAR-GOOGLE-PLAY.md](PUBLICAR-G
    |---|---|
    | ID do produto | `pacote_fundador` (**exatamente assim**; não dá para mudar depois) |
    | Nome | Pacote Fundador |
-   | Descrição | Prêmios sem anúncio, 3 móveis exclusivos e o selo de Fundador. Apoie a Koba Studios! |
+   | Descrição | Prêmios sem anúncio, 3 móveis exclusivos e o selo de Fundador. Apoie o Studio Krona! |
    | Preço | Sugestão: **R$ 14,90**. A Google converte para os outros países |
 
    Clique em **Ativar**.
@@ -48,7 +48,7 @@ Faça isso junto com a publicação do app ([PUBLICAR-GOOGLE-PLAY.md](PUBLICAR-G
 ## Parte 2: Anúncios recompensados (Google AdSense)
 
 1. **Criar a conta.** Em **adsense.google.com**, entre com a conta Google da empresa e cadastre o
-   site `kobastudios.github.io`. Use os dados da Koba Studios (CNPJ) para receber.
+   site `kobastudios.github.io`. Use os dados do Studio Krona (CNPJ) para receber.
 2. **Pedir o programa de jogos.** Os anúncios em jogos web usam o programa **AdSense para jogos
    (H5 Games Ads)**, que tem um formulário de inscrição próprio dentro da ajuda do AdSense
    (procure por "H5 Games Ads" ou "Ad Placement API"). A aprovação pode levar alguns dias.
