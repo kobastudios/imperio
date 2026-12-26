@@ -476,10 +476,13 @@ function desenharSeguranca(D) {
 }
 
 // v2.15: contador próprio do jogo (Firebase), comparado com o Google Analytics nos mesmos dias
+// v2.62: de 23 a 26/12 os testes automáticos somaram neste contador, que não guarda de onde veio a abertura: dias descartados
+const DIAS_COM_TESTES = ['20261223', '20261224', '20261225', '20261226'];
 function desenharContagem(D, P) {
   const el = $m('mt-contagem'); if (!el) return;
   if (!D.cont) { el.innerHTML = vazio('Não deu para ler o contador agora.'); return; }
-  const dias = []; for (let n = P - 1; n >= 0; n--) { const g = diaGA(n); if (D.cont[g]) dias.push(g); }
+  const dias = []; let fora = 0; for (let n = P - 1; n >= 0; n--) { const g = diaGA(n); if (!D.cont[g]) continue; if (!EXEMPLO && DIAS_COM_TESTES.includes(g)) fora++; else dias.push(g); }
+  if (!dias.length && fora) { el.innerHTML = vazio('Os dias 23 a 26/12 ficaram de fora porque testes internos somaram neles. Escolha um período maior.'); return; }
   if (!dias.length) { el.innerHTML = vazio('O contador começa a somar na v2.15. Os primeiros números aparecem quando alguém abrir o jogo.'); return; }
   const soma = k => dias.reduce((s, g) => s + (D.cont[g][k] || 0), 0);
   const abriu = soma('abriu'), novo = soma('novo'), termos = soma('termos'), bloq = soma('bloqueado');
@@ -496,7 +499,7 @@ function desenharContagem(D, P) {
     <p class="mt-letra">🛡️ Com bloqueador do Analytics: <b>${pct(bloq, abriu)}%</b> das aberturas (${fmtN(bloq)}).
       ${novo ? `<br>📜 Passaram da tela dos Termos: <b>${Math.min(100, pct(termos, novo))}%</b> dos aparelhos novos (${fmtN(termos)} de ${fmtN(novo)}).` : ''}</p></div>
     <div>${plat.length ? `<p class="mt-letra" style="margin-top:0">Onde abriram (contador):</p>${barras(plat, { cor: 'var(--s2)', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true })}` : ''}
-    <p class="mt-letra">Conta cada aparelho uma vez por dia, sem identificar ninguém, direto no nosso Firebase: bloqueador não barra. Quem desligou as estatísticas e os aparelhos da equipe não entram. Dados desde ${rotuloDia(dias[0])}.</p></div></div>`;
+    <p class="mt-letra">Conta cada aparelho uma vez por dia, sem identificar ninguém, direto no nosso Firebase: bloqueador não barra. Quem desligou as estatísticas e os aparelhos da equipe não entram. Dados desde ${rotuloDia(dias[0])}.${fora ? ' Os dias 23 a 26/12 ficaram de fora: testes internos somaram neles.' : ''}</p></div></div>`;
 }
 
 // ---------- v2.17: primeiros minutos, bônus, hábito, contas e evento ----------

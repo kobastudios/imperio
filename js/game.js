@@ -517,6 +517,7 @@ function telaTitulo() {
   Iso.set({ escuro: 0.12, orbita: true });
   render();
   const salvo = temJogoSalvo() ? carregar() : null;
+  if (!salvo && !Estatisticas.termosAceitos() && !/vitrine|tv=1|oobCode/.test(location.href)) return telaEntrada();   // link de login por email segue pela tela de sempre
   const resumo = salvo && salvo.etapa === 'jogo'
     ? `<div class="home-save"><strong>${Fundador.ativo() ? '<span class="selo-fundador" title="Fundador(a)">👑</span> ' : ''}${esc(salvo.empresa && salvo.empresa.nome || salvo.nome)}</strong>
         <small>Dia ${salvo.dia} · ${fmt(salvo.dinheiro)} · ⭐ ${Math.floor(salvo.reputacao)} · ${(DIFICULDADES[salvo.dificuldade] || DIFICULDADES.normal).icone} ${(DIFICULDADES[salvo.dificuldade] || DIFICULDADES.normal).nome}</small></div>` : '';
@@ -549,6 +550,22 @@ function telaTitulo() {
   $('home-sobre').onclick = () => abrirSobre(telaTitulo);
   if ($('home-feedback')) $('home-feedback').onclick = () => abrirFeedback(telaTitulo);
   if (typeof botaoContaNaHome === 'function') botaoContaNaHome();   // v1.69 (ranking.js)
+}
+
+// v2.62: primeira abertura. Antes a janela dos Termos cobria a tela inicial e escondia o jogo;
+// agora a sala fica à mostra e o aceite é o próprio botão Jogar.
+function telaEntrada() {
+  Iso.set({ escuro: 0, escuroJa: 0, orbita: true });   // já abre clara, sem a transição do escuro
+  const link = (href, txt) => `<a href="${href}" target="_blank" rel="noopener">${txt}</a>`;
+  abrirOverlay(`
+    <div class="card card-titulo card-home card-entrada">
+      <h1>Do Zero ao Império</h1>
+      <p>Você herdou esta sala abandonada e tem US$ 10.000. Que negócio vai abrir aqui?</p>
+      <div class="acoes coluna"><button class="btn btn-primario btn-grande" id="novo">Jogar</button></div>
+      <p class="entrada-termos">Ao continuar, você confirma que tem 13 anos ou mais e aceita os ${link('termos.html', 'Termos de Uso')} e a ${link('politica-privacidade.html', 'Política de Privacidade')}. Usamos estatísticas anônimas, que você pode desligar em Configurações.</p>
+    </div>`, 'overlay-home overlay-entrada');
+  $('novo').onclick = () => { Estatisticas.aceitarTermos(); novoJogo(); };
+  if (typeof botaoContaNaHome === 'function') botaoContaNaHome();
 }
 
 function sairDaHome() {

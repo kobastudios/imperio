@@ -16,7 +16,8 @@ const Estatisticas = (() => {
   const TERMOS_VERSAO = 1;
   const termosAceitos = () => (cfg.termos || 0) >= TERMOS_VERSAO;
   // v1.61: cópia de desenvolvimento no computador local não conta como jogador real
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.protocol === 'file:';
+  // v2.62: endereços como teste.localhost também são cópias locais (os testes automáticos estavam entrando na conta)
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) || location.hostname.endsWith('.localhost') || location.protocol === 'file:';
   // v1.62: aparelho marcado como da equipe (painel do desenvolvedor) não conta nos números
   const equipe = () => { try { return localStorage.getItem('dzi_equipe') === '1'; } catch (e) { return false; } };
   const ligado = () => !local && !equipe() && configurado() && termosAceitos() && cfg.estatisticas !== false;
@@ -107,11 +108,22 @@ const Estatisticas = (() => {
     }
   }
 
+  // v2.62: guarda o aceite dos Termos. Usado pela entrada do jogador novo (telaTitulo em game.js) e pela janela abaixo.
+  function aceitarTermos() {
+    if (termosAceitos()) return;
+    cfg.termos = TERMOS_VERSAO;
+    delete cfg.estatPergunta;   // pergunta da v1.41, não é mais usada
+    salvarCfg();
+    if (ligado()) { carregar(); evento('termos_aceitos'); }
+    if (!lerCont().termos) somar(['termos'], () => marcarCont({ termos: 1 }));
+  }
+
   // v1.42: tela de Termos e Privacidade na entrada, como nos grandes jogos de celular.
+  // v2.62: quem é novo aceita na própria entrada do jogo; esta janela ficou para quem já tem jogo salvo.
   // Aparece uma vez para todo mundo (e de novo só se TERMOS_VERSAO subir); só fecha em "Aceitar e jogar".
   // As estatísticas ligam junto, salvo para quem já tinha recusado; desligar fica em Configurações.
   function pedirTermos() {
-    if (termosAceitos() || document.querySelector('.overlay-estat')) return;
+    if (termosAceitos() || document.querySelector('.overlay-estat, .card-entrada')) return;
     // v2.05: jogador novo que aceita já começa a jogar (antes caía na tela inicial e precisava achar "Novo jogo")
     const novato = () => naTitulo && !temJogoSalvo() && !/metricas|vitrine|tv=1/.test(location.href);
     const temConta = novato() && typeof googleAtivo === 'function' && googleAtivo() && !logado();
@@ -132,14 +144,7 @@ const Estatisticas = (() => {
         ${temConta ? '<button class="btn" id="termos-conta">Aceitar e entrar na conta</button>' : ''}
       </div>`;
     document.body.appendChild(el);
-    const aceitar = () => {
-      cfg.termos = TERMOS_VERSAO;
-      delete cfg.estatPergunta;   // pergunta da v1.41, não é mais usada
-      salvarCfg();
-      el.remove();
-      if (ligado()) { carregar(); evento('termos_aceitos'); }
-      if (!lerCont().termos) somar(['termos'], () => marcarCont({ termos: 1 }));
-    };
+    const aceitar = () => { el.remove(); aceitarTermos(); };
     $('termos-ok').onclick = () => { aceitar(); if (novato()) novoJogo(); };
     if ($('termos-conta')) $('termos-conta').onclick = () => { aceitar(); if ($('home-google')) $('home-google').click(); };
   }
@@ -155,6 +160,6 @@ const Estatisticas = (() => {
 
   window.addEventListener('load', () => { carregar(); contarAbertura(); });
   document.addEventListener('DOMContentLoaded', () => setTimeout(pedirTermos, 150));   // v2.05: antes esperava 1,2 s e aparecia por cima de quem já ia tocar
-  return { evento, propriedades, escolher, ligado, configurado, plataforma, equipe, marcarEquipe };
+  return { termosAceitos, aceitarTermos, evento, propriedades, escolher, ligado, configurado, plataforma, equipe, marcarEquipe };
 })();
 const evento = (nome, params) => Estatisticas.evento(nome, params);

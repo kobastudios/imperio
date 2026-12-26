@@ -395,6 +395,6 @@ function botaoContaNaHome() {
   const novo = $('novo');
   if (!novo || !novo.closest('.card-home') || $('home-google') || !googleAtivo() || logado()) return;
   novo.insertAdjacentHTML('afterend', '<button class="btn btn-google" id="home-google"><span class="g-logo">G</span> Já tenho conta: entrar</button>');
-  $('home-google').onclick = () => { $('home-google').disabled = true; rk.convite = 'google'; salvarRk(); entrarComGoogle(); };
+  $('home-google').onclick = () => { Estatisticas.aceitarTermos(); $('home-google').disabled = true; rk.convite = 'google'; salvarRk(); entrarComGoogle(); };
 }
 botaoContaNaHome();

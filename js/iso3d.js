@@ -7782,6 +7782,10 @@ const Iso3D = (() => {
       }
       livreAlvoMedido = alvoLivre;
     } else if (st.construcao && cw < 900) alvoLivre = livreAlvoMedido;
+    else if (st.orbita && cw <= 720) {   // v2.62: na entrada do jogador novo, a sala cabe acima do cartão
+      const ce = document.querySelector('.card-entrada');
+      if (ce) { const topo = ce.getBoundingClientRect().top - cv.getBoundingClientRect().top; if (topo > 120 && topo < ch * 0.85) { alvoLivre = topo / ch; topoLivreMedido = 0; } }
+    }
     if (Math.abs(alvoLivre - livreFrac) > 0.002) { livreFrac += (alvoLivre - livreFrac) * 0.14; mexeu = true; }
     { const alvoTopo = alvoLivre < 0.999 ? topoLivreMedido : 0; if (Math.abs(alvoTopo - topoLivre) > 0.3) { topoLivre += (alvoTopo - topoLivre) * 0.14; mexeu = true; } }
     if (st.orbita) { cam.alvoAng = VOLTA * Math.round(cam.ang / VOLTA) + Math.sin(t * 0.13) * 0.5; cam.alvoZoom = 1.12; cam.panX = cam.panY = 0; }

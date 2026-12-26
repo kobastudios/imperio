@@ -108,12 +108,20 @@ const GA = (() => {
   }
   const relatorio = corpo => chamar(`${PROPRIEDADE}:runReport`, corpo);
   const tempoReal = corpo => chamar(`${PROPRIEDADE}:runRealtimeReport`, corpo);
+  // v2.62: testes automáticos em endereços *.localhost entraram no Analytics (23 a 26/12): ficam fora de todo relatório.
+  // Se o Google recusar o filtro em algum relatório, pede de novo sem ele, para o painel nunca ficar vazio.
+  const SEM_TESTES = { notExpression: { filter: { fieldName: 'hostName', stringFilter: { value: 'localhost', matchType: 'ENDS_WITH' } } } };
+  const semTestes = q => ({ ...q, dimensionFilter: e(SEM_TESTES, q.dimensionFilter) });
+  async function chamarLote(qs) {
+    try { return await chamar(`${PROPRIEDADE}:batchRunReports`, { requests: qs.map(semTestes) }); }
+    catch (erro) { if (erro.status !== 400) throw erro; return chamar(`${PROPRIEDADE}:batchRunReports`, { requests: qs }); }
+  }
   async function lote(pedidos) {   // até 5 relatórios por chamada; pedidos nulos voltam nulos
     const validos = pedidos.map((p, i) => [p, i]).filter(([p]) => p);
     const partes = [];
     for (let i = 0; i < validos.length; i += 5) partes.push(validos.slice(i, i + 5));
     const out = new Array(pedidos.length).fill(null);
-    const resps = await Promise.all(partes.map(p => chamar(`${PROPRIEDADE}:batchRunReports`, { requests: p.map(([q]) => q) })));
+    const resps = await Promise.all(partes.map(p => chamarLote(p.map(([q]) => q))));
     resps.forEach((r, k) => (r.reports || []).forEach((rep, j) => { out[partes[k][j][1]] = rep; }));
     return out;
   }

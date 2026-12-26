@@ -43,12 +43,12 @@ const Pwa = (() => {
   window.addEventListener('beforeinstallprompt', e => {
     e.preventDefault();
     pedidoInstalar = e;
-    if (naTitulo) telaTitulo();   // mostra o botão na home
+    if (naTitulo && document.querySelector('.card-home')) telaTitulo();   // mostra o botão na home
   });
   window.addEventListener('appinstalled', () => {
     pedidoInstalar = null;
     toast('Jogo instalado! Agora ele abre direto da tela inicial.', '📲');
-    if (naTitulo) telaTitulo();
+    if (naTitulo && document.querySelector('.card-home')) telaTitulo();
   });
 
   return {
@@ -73,7 +73,7 @@ const Pwa = (() => {
         pedidoInstalar.prompt();
         await pedidoInstalar.userChoice.catch(() => null);
         pedidoInstalar = null;
-        if (naTitulo) telaTitulo();
+        if (naTitulo && document.querySelector('.card-home')) telaTitulo();
         return;
       }
       if (ehIOS) abrirOverlay(`
