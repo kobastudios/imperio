@@ -60,9 +60,9 @@ let fotoIcone = null;
 const carregarFotoIcone = () => fotoIcone || (fotoIcone = new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = 'icones/icone-192.png'; }));
 
 function fotoCeu(c, y, w, h, hora) {
-  const [topo, base] = typeof corDoCeu === 'function' ? corDoCeu(hora) : ['#7fb5e8', '#e3f0f8'];
-  const g = c.createLinearGradient(0, y, 0, y + h); g.addColorStop(0, topo); g.addColorStop(1, base);
-  c.fillStyle = g; c.fillRect(0, y, w, h);
+  c.save(); c.translate(0, y); c.beginPath(); c.rect(0, 0, w, h); c.clip();
+  desenharCeu(c, w, h, hora);   // v2.64: o mesmo céu do jogo, com a cidade
+  c.restore();
 }
 async function fotoRodape(c, F) {
   const { W, H, ROD } = F, y0 = H - ROD, meio = y0 + 8 + F.base;

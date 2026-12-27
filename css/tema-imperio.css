@@ -47,20 +47,13 @@ h1, h2, h3, .hud-nome, .hud-nivel, .bolha strong, .btn, .aba, .ferramenta, .toas
 }
 h3 { color: var(--marinho); }
 
-/* v1.80: cidade em camadas (prédios + janelas acesas) e céu que segue a hora do dia (js/ceu.js) */
-:root {
-  --ceu-topo: #1a2a4a; --ceu-base: #2a3f6b;
-  --skyline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%23b9cde4' d='M0 220V150h40v-40h30v40h20V90h45v60h25v-30h35V70h40v80h30v-50h25v50h40V60h20V40h30v20h20v90h35v-70h45v70h25v-40h30v40h40V80h35v70h20v-30h40v30h30V50h45v100h25v-60h35v60h30v-35h40v35h20V75h40v75h35v-50h30v50h25V95h45v55h30v-25h35v25h40V70h30v80h20v-40h40v40h30V100h40v120z'/%3E%3C/svg%3E");
-  --skyline-noite: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cpath fill='%23111b33' d='M0 220V150h40v-40h30v40h20V90h45v60h25v-30h35V70h40v80h30v-50h25v50h40V60h20V40h30v20h20v90h35v-70h45v70h25v-40h30v40h40V80h35v70h20v-30h40v30h30V50h45v100h25v-60h35v60h30v-35h40v35h20V75h40v75h35v-50h30v50h25V95h45v55h30v-25h35v25h40V70h30v80h20v-40h40v40h30V100h40v120z'/%3E%3C/svg%3E");
-  --luzes: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 220' preserveAspectRatio='none'%3E%3Cg fill='%23f2cf7a'%3E%3Crect x='100' y='100' width='6' height='8'/%3E%3Crect x='112' y='120' width='6' height='8'/%3E%3Crect x='215' y='85' width='6' height='8'/%3E%3Crect x='227' y='105' width='6' height='8'/%3E%3Crect x='395' y='70' width='6' height='8'/%3E%3Crect x='395' y='95' width='6' height='8'/%3E%3Crect x='407' y='120' width='6' height='8'/%3E%3Crect x='610' y='95' width='6' height='8'/%3E%3Crect x='622' y='120' width='6' height='8'/%3E%3Crect x='740' y='110' width='6' height='8'/%3E%3Crect x='830' y='65' width='6' height='8'/%3E%3Crect x='842' y='90' width='6' height='8'/%3E%3Crect x='960' y='105' width='6' height='8'/%3E%3Crect x='1060' y='85' width='6' height='8'/%3E%3Crect x='1072' y='110' width='6' height='8'/%3E%3C/g%3E%3C/svg%3E");
-}
-body {
-  background:
-    var(--luzes-vis, none) bottom / 100% 30% no-repeat,
-    var(--skyline) bottom / 100% 30% no-repeat,
-    linear-gradient(180deg, var(--ceu-topo) 0%, var(--ceu-base) 75%);
-}
-body.noite { --luzes-vis: var(--luzes); }
+/* v1.80: céu que segue a hora do dia; v2.64: a cidade é desenhada em js/ceu.js, num canvas atrás de tudo */
+:root { --ceu-topo: #63aeea; --ceu-base: #e6f4fb; }
+body { background: linear-gradient(180deg, var(--ceu-topo) 0%, var(--ceu-base) 75%); }
+#ceu { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+#ceu canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ceu i { position: absolute; left: -45vmin; top: -45vmin; width: 90vmin; height: 90vmin; will-change: transform;
+  background: radial-gradient(circle, #fff3c9 0 6%, rgba(255, 236, 178, .62) 6.6%, rgba(255, 226, 160, .28) 24%, rgba(255, 220, 150, 0) 50%); }
 
 /* ---------- ícones (js/icones.js): traço mais grosso, combina com a fonte ---------- */
 .ic { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -.18em; flex: none; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
@@ -285,12 +278,6 @@ body.noite { --luzes-vis: var(--luzes); }
 @media (max-width: 700px) { .entregas { left: .5rem; right: auto; bottom: 7.4rem; } }
 .loja-item, .entrega { text-align: left; }
 
-/* v1.87: de dia a cidade é clara e distante; escurece só à noite */
-body.noite { background:
-    var(--luzes-vis, none) bottom / 100% 30% no-repeat,
-    var(--skyline-noite) bottom / 100% 30% no-repeat,
-    linear-gradient(180deg, var(--ceu-topo) 0%, var(--ceu-base) 75%); }
-:root { --ceu-topo: #7fb5e8; --ceu-base: #e3f0f8; }
 /* v1.87: moeda premium = barras de ouro (pílula dourada) */
 .bolha-diamante { --cor-bolha: #e8b52e; }
 .bolha-diamante strong { color: #fff1bf; }
@@ -845,7 +832,7 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 /* v2.50: cartões curtos do primeiro ramo e encomenda de amanhã */
 .grade-inicio { grid-template-columns: minmax(0, 1fr); gap: .55rem; }
 .cartao.cartao-curto { display: flex; flex-direction: row; align-items: center; gap: .7rem; padding: .55rem .75rem; text-align: left; }
-.cartao-curto .cartao-icone { flex: none; width: 2.1rem; text-align: center; }
+.cartao-curto .cartao-icone { flex: none; width: 2.8rem; text-align: center; }
 .curto-txt { flex: 1 1 0; min-width: 0; display: grid; gap: .12rem; }
 .curto-txt strong { font-size: 1rem; line-height: 1.2; }
 .curto-txt small { color: var(--tinta-2); font-size: var(--fs-peq); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -938,3 +925,22 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
   .card-escolha { max-width: 680px; }
   .card-escolha .grade-inicio { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* v2.64: ícones das janelas em medalhas coloridas (antes uns eram traço preto e outros emoji, na mesma lista).
+   A cor diz o assunto: dourado = dinheiro e prêmio, verde = crescer, laranja = obra e produto, roxo = divulgação, vermelho = alerta, azul = o resto */
+.ic[data-ic="moedas"], .ic[data-ic="dinheiro"], .ic[data-ic="diamante"], .ic[data-ic="estrela"], .ic[data-ic="coroa"], .ic[data-ic="trofeu"], .ic[data-ic="medalha"], .ic[data-ic="taca"], .ic[data-ic="banco"], .ic[data-ic="brilho"] { --tom: #f5b82e; --tom-traco: #4a3000; }
+.ic[data-ic="acordo"], .ic[data-ic="sobe"], .ic[data-ic="check"], .ic[data-ic="planta"], .ic[data-ic="salada"], .ic[data-ic="arvore"], .ic[data-ic="foguete"], .ic[data-ic="cesto"] { --tom: #35a866; }
+.ic[data-ic="martelo"], .ic[data-ic="ferramenta"], .ic[data-ic="vassoura"], .ic[data-ic="cafe"], .ic[data-ic="sol"], .ic[data-ic="caixa"], .ic[data-ic="lampada"], .ic[data-ic="pata"], .ic[data-ic="caminhao"] { --tom: #ee8428; }
+.ic[data-ic="megafone"], .ic[data-ic="raio"], .ic[data-ic="festa"], .ic[data-ic="presente"], .ic[data-ic="microfone"], .ic[data-ic="tesoura"], .ic[data-ic="capelo"], .ic[data-ic="fogos"], .ic[data-ic="mascara"] { --tom: #8b5bd6; }
+.ic[data-ic="alerta"], .ic[data-ic="coracao"], .ic[data-ic="desce"], .ic[data-ic="fogo"], .ic[data-ic="fechar"], .ic[data-ic="espadas"], .ic[data-ic="peso"], .ic[data-ic="aovivo"] { --tom: #e0503f; }
+:is(.cartao-icone, .enc-icone, .card-emoji, .obj-icone, .tut-icone, .pista-icone, .degrau-icone, .mkt-icone, .rv-icone, .reparo-icone, .filial-icone, .dif-icone, .detalhe-icone, .grupo-op-ic, .ben-icone) .ic:not([class*="med-"]) {
+  box-sizing: border-box; width: 1.6em; height: 1.6em; padding: .32em; border-radius: 50%; vertical-align: middle;
+  color: var(--tom-traco, #fff); stroke-width: 2.6; background: var(--tom, #3f72dc); border: 2px solid var(--traco); box-shadow: inset 0 -.13em 0 rgba(10, 20, 50, .22), inset 0 .1em 0 rgba(255, 255, 255, .28);
+}
+.obj-icone .ic { border-width: 1.5px; }
+.cartao .nota { gap: .3rem; }
+.cartao .stats { column-gap: .5rem; }
+.cartao .nota i { width: 9px; }   /* "muito alto" saía para fora do cartão no notebook */
+.objetivos:not([open]) { padding-bottom: .2rem; }
+.objetivos:not([open]) ul { display: none; }
+.obj.feito .obj-icone .ic { filter: saturate(.35); }

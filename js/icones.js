@@ -113,6 +113,11 @@ const ICONES = {
   cartola: 'M7.5 16V5h9v11M3 16.5c2.5 1.7 5.5 2.5 9 2.5s6.5-.8 9-2.5M7.5 12.5h9',
   jornal: 'M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 8.5h7M7 12h3M7 15.5h3M12.5 12H14v3.5h-1.5z',
   barbatana: 'M4 17C6 10 10 5.5 17 4c-2 4-1.500 9 1.500 13M2.500 20c1.600 0 1.600-1.200 3.200-1.200S7.300 20 8.900 20s1.600-1.200 3.200-1.200 1.600 1.200 3.200 1.200 1.600-1.200 3.200-1.200 1.600 1.200 3 1.200',
+  salada: 'M3 11.500h18c0 4.500-3.500 8-9 8s-9-3.500-9-8zM8 21.500h8M5.500 11.500c-.8-3 1.500-5 4-4 .5-2.500 4-3 5-.5 2.500-.8 4.500 1.500 3.500 4.500',   // v2.64
+  pata: 'M12 12.500c2.500 0 4.800 2.200 4.800 4.600 0 1.800-1.400 2.700-2.800 2.400-1.300-.3-2.700-.3-4 0-1.400.3-2.800-.6-2.800-2.400 0-2.400 2.300-4.600 4.800-4.600zM5 11.500a1.400 1.900 0 1 0 0-.1M9 6.800a1.500 2 0 1 0 0-.1M13.500 6.800a1.500 2 0 1 0 0-.1M17 11.500a1.400 1.900 0 1 0 0-.1',
+  microfone: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M8.500 21h7',
+  cesto: 'M3 10h18l-2 10.500H5zM7 10l3.500-6M17 10l-3.500-6M9 13.500v3.500M12 13.500v3.500M15 13.500v3.500',
+  cracha: 'M3 6h18v13H3zM8.500 12.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.500 16c.4-1.500 1.500-2.300 3-2.300s2.600.8 3 2.300M14.500 10h4M14.500 13.500h4',
   gorro: 'M4 17.5h14v3H4zM6 17.5C6 11 9 6.5 14.5 6.5l4 4.5M19.5 12.5a1.5 1.5 0 1 0 0-.01',
 };
 
@@ -123,7 +128,7 @@ const EMOJI_ICONE = {};
   ['banco', '🏦 🏛️'], ['lua', '😴 💤 🌙'], ['pessoas', '👥 🧑‍🤝‍🧑'], ['acordo', '🤝'], ['megafone', '📣 📢'],
   ['predios', '🏙️ 🏢 🏬 🏪 🏘️ 🌆 🏗️'], ['globo', '🌎 🌍 🌐 🗺️'], ['espadas', '🥊 ⚔️'], ['foguete', '🚀'],
   ['trofeu', '🏆 🏅 🎖️'], ['medalha', '🥇 🥈 🥉'], ['coroa', '👑'], ['estrela', '⭐ ★ 🌟'], ['brilho', '✨'],
-  ['raio', '⚡ 🔋'], ['diamante', '💎'], ['gema', '💠'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁'], ['gorro', '🎅 🤶'], ['boneco', '⛄ ☃️'], ['guirlanda', '🎀'], ['treno', '🛷'], ['taca', '🥂'], ['tesoura', '✂️'], ['aviao', '✈️ 🛩️'], ['garrafa', '🍾'], ['fogos', '🎆 🎇'], ['rena', '🦌'], ['brilho', '❄️'], ['arvore', '🎄'],
+  ['raio', '⚡ 🔋'], ['diamante', '💎'], ['gema', '💠'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁'], ['gorro', '🎅 🤶'], ['boneco', '⛄ ☃️'], ['guirlanda', '🎀'], ['treno', '🛷'], ['taca', '🥂'], ['tesoura', '✂️ 💇'], ['salada', '🥗'], ['pata', '🐶 🐾'], ['microfone', '🎙️ 🎤'], ['cesto', '🧺'], ['cracha', '🪪'], ['aviao', '✈️ 🛩️'], ['garrafa', '🍾'], ['fogos', '🎆 🎇'], ['rena', '🦌'], ['brilho', '❄️'], ['arvore', '🎄'],
   ['alerta', '⚠️ 🚨'], ['vassoura', '🧹 🧽'], ['etiqueta', '🏷️ 🪧'], ['notebook', '💻 🖥️ 🧑‍💻'], ['moedas', '💰'], ['dinheiro', '💵 💸 💳'],
   ['festa', '🎉 🥳'], ['balao', '🎈'], ['check', '✅ ✔️'], ['fechar', '✕ ❌ 🚫'], ['ponto', '🔴 🟢 🟠 🟡'], ['prancheta', '📋 📝 📄 📑 🧾 📒 📘'],
   ['casa', '🏠 🏡'], ['calendario', '📅 🗓️'], ['coracao', '❤️ 💛 💚 💜 🩷'], ['cafe', '☕'], ['celular', '📱 📲 📳 🤳'],
@@ -139,7 +144,7 @@ const EMOJI_ICONE = {};
 // v2.25: ouro, prata e bronze com a cor de cada um (antes as três medalhas eram iguais)
 const COR_MEDALHA = { '🥇': 'med-ouro', '🥈': 'med-prata', '🥉': 'med-bronze' };
 const svgIcone = (nome, classe = '') => ICONES[nome]
-  ? `<svg class="ic ${classe}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[nome]}"/></svg>` : '';
+  ? `<svg class="ic ${classe}" data-ic="${nome}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONES[nome]}"/></svg>` : '';
 
 // ---------- troca automática na interface ----------
 // fica de fora: diálogo da história, celular, retratos, campos de texto e a cena

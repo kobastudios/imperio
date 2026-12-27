@@ -93,6 +93,17 @@ const Iso3D = (() => {
     return m;
   }
   const corDeTom = (c, k) => "#" + new T3.Color(c).multiplyScalar(k).getHexString();
+  // v2.64: a curva de cinema (ACES) apaga um pouco as cores vivas. Aqui verdes e azuis (folhas, carros, roupas) recuperam a cor;
+  // madeira, pele e paredes ficam como estavam.
+  function tomDeCor() {
+    const nada = 'vec3 CustomToneMapping( vec3 color ) { return color; }', bloco = T3.ShaderChunk.tonemapping_pars_fragment;
+    if (bloco.includes(nada)) T3.ShaderChunk.tonemapping_pars_fragment = bloco.replace(nada, `vec3 CustomToneMapping( vec3 color ) {
+      vec3 c = ACESFilmicToneMapping( color );
+      float frio = clamp( ( max( c.g, c.b ) - c.r ) * 5.0, 0.0, 1.0 );
+      return clamp( mix( vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), c, 1.05 + 0.25 * frio ), 0.0, 1.0 );
+    }`);
+    return T3.CustomToneMapping;
+  }
   function novoToon(p) { return prepararToon(new T3.MeshToonMaterial({ gradientMap: gradToon(), ...p })); }
 
   // contorno: casca de faces de trás, empurrada na tela em pixels (largura igual de perto e de longe)
@@ -7887,7 +7898,7 @@ const Iso3D = (() => {
     renderer.setClearColor(0x000000, 0);
     // fluxo de cor "físico": cores em sRGB, cálculo de luz linear e tone mapping de cinema
     renderer.outputEncoding = T3.sRGBEncoding;
-    renderer.toneMapping = T3.ACESFilmicToneMapping; renderer.toneMappingExposure = CLARO ? 1.06 : 0.95;
+    renderer.toneMapping = tomDeCor(); renderer.toneMappingExposure = CLARO ? 1.06 : 0.95;
     renderer.physicallyCorrectLights = false;
     scene = new T3.Scene();
     scene.environment = criarAmbiente();
@@ -8062,7 +8073,7 @@ const Iso3D = (() => {
   // ponto, quanto ele está "fechado" pelos vizinhos (embaixo da mesa, entre cadeiras, no vão da estante);
   // (3) escurece a tela multiplicando por esse valor, com um desfoque que respeita as bordas.
   // Só na qualidade Alta em computador: no celular o custo não compensa.
-  const PEN = { raio: 1.0, forca: 3.0, amostras: 12 };
+  const PEN = { raio: 0.8, forca: 2.3, amostras: 12 };
   let pen = null;
   const QUAD_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
   const PEN_COMUM = `
@@ -8139,7 +8150,7 @@ const Iso3D = (() => {
       vertexShader: QUAD_VS, depthTest: false, depthWrite: false, transparent: true,
       blending: T3.CustomBlending, blendEquation: T3.AddEquation, blendSrc: T3.DstColorFactor, blendDst: T3.ZeroFactor,
       blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor,
-      fragmentShader: 'uniform sampler2D tAO; varying vec2 vUv; void main() { gl_FragColor = vec4(vec3(texture2D(tAO, vUv).x), 1.0); }',
+      fragmentShader: 'uniform sampler2D tAO; varying vec2 vUv; void main() { gl_FragColor = vec4(mix(vec3(0.33, 0.3, 0.28), vec3(1.0), texture2D(tAO, vUv).x), 1.0); }',   // v2.64: sombra quente no lugar do cinza, que parecia sujeira
     });
     const quad = new T3.Mesh(new T3.PlaneGeometry(2, 2), matAO); quad.frustumCulled = false;
     const cenaQuad = new T3.Scene(); cenaQuad.add(quad);
@@ -8217,7 +8228,7 @@ const Iso3D = (() => {
   const JOGADOR_PADRAO = { pele: '#f1c27d', cabelo: '#3d2817', estilo: 'curto', camisa: '#e8833a', calca: '#2f3b52', roupa: 'camiseta' };
   function retrato(canvas) {
     const r = new T3.WebGLRenderer({ canvas, antialias: true, alpha: true });
-    r.outputEncoding = T3.sRGBEncoding; r.toneMapping = T3.ACESFilmicToneMapping; r.toneMappingExposure = 1;
+    r.outputEncoding = T3.sRGBEncoding; r.toneMapping = tomDeCor(); r.toneMappingExposure = 1;
     r.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     const cena = new T3.Scene();
     cena.add(new T3.HemisphereLight(0xfff1dc, 0x6b5a48, 0.7));
@@ -8261,7 +8272,7 @@ const Iso3D = (() => {
       if (!MINI.r) {
         const cv = document.createElement('canvas'); cv.width = cv.height = 160;
         MINI.r = new T3.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, preserveDrawingBuffer: true });
-        MINI.r.outputEncoding = T3.sRGBEncoding; MINI.r.toneMapping = T3.ACESFilmicToneMapping; MINI.r.toneMappingExposure = 1.05;
+        MINI.r.outputEncoding = T3.sRGBEncoding; MINI.r.toneMapping = tomDeCor(); MINI.r.toneMappingExposure = 1.05;
         MINI.r.setSize(160, 160, false); MINI.r.setClearColor(0x000000, 0);
         MINI.cena = new T3.Scene();
         MINI.cena.add(new T3.HemisphereLight(0xfff6ea, 0xc9b598, 0.85));

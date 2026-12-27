@@ -331,7 +331,7 @@ function objetivoCarreira() {
   if (!prox) return '<li class="obj ativo"><span class="obj-icone">👑</span><div><strong>Império construído!</strong><small>Modo livre: até onde você consegue chegar?</small></div></li>';
   const falta = prox.req.filter(r => !reqOk(r));
   return `<li class="obj ativo"><span class="obj-icone">${prox.icone}</span><div><strong>Rumo a: ${prox.nome}</strong>
-    <small>${falta.length ? 'Falta: ' + falta.map(r => r.texto.toLowerCase()).join(' · ') : 'Tudo pronto! O nível sobe em instantes.'}</small></div></li>`;
+    <small>${falta.length ? 'Falta: ' + falta.map(r => r.texto.replace(/^[A-ZÀ-Ý](?=[a-zà-ý])/, l => l.toLowerCase())).join(' · ') : 'Tudo pronto! O nível sobe em instantes.'}</small></div></li>`;
 }
 
 function renderObjetivos() {
