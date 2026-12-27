@@ -62,7 +62,7 @@ Tranquilo para relaxar e decorar, Normal para o desafio equilibrado ou Desafiado
 • Seu negócio continua rendendo enquanto você está fora
 • Gratuito: anúncios só se você quiser, em troca de prêmios
 • Pacote Fundador opcional, sem vantagem paga
-• Seu progresso fica só no seu aparelho
+• Seu progresso fica no seu aparelho e, se você entrar com uma conta, também numa cópia na nuvem
 • Backup do progresso para trocar de celular
 • Trilha sonora relaxante e efeitos sonoros
 
@@ -92,4 +92,4 @@ Comece do zero hoje. Seu império está esperando!
 |---|---|
 | Ícone 512 × 512 | `loja/icone-512.png` |
 | Recurso gráfico 1024 × 500 | `loja/arte-destaque-1024x500.png` |
-| Capturas de tela do celular (2 a 8) | `loja/capturas/01` a `06` (1080 × 1920), refeitas em 22/12 com o visual da v2.42 |
+| Capturas de tela do celular (2 a 8) | `loja/capturas/01` a `06` (1080 × 1920), refeitas em 27/12 com o visual da v2.65 |

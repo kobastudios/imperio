@@ -20,9 +20,9 @@
     { "src": "icones/icone-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "loja/capturas/01-sala-movimentada.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Sua loja cheia de clientes" },
-    { "src": "loja/capturas/02-equipe.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Contrate e cuide da equipe" },
-    { "src": "loja/capturas/04-expansao.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Mude de ponto e abra filiais" },
-    { "src": "loja/capturas/05-metas.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Suba de nível até o império" }
+    { "src": "loja/capturas/02-cafe.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Abra as portas e receba clientes" },
+    { "src": "loja/capturas/03-escritorio.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Monte o escritório dos seus sonhos" },
+    { "src": "loja/capturas/04-reforma.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Reforme e decore com mais de 160 móveis" },
+    { "src": "loja/capturas/06-metas.png", "sizes": "1080x1920", "type": "image/png", "form_factor": "narrow", "label": "Suba de nível e ganhe prêmios" }
   ]
 }
