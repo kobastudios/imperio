@@ -54,7 +54,9 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   placaComeco: 0.06, trofeuInauguracao: 0.07,   // v2.29
   // v2.39 · sortimento
   tecladoSintetizador: 0.05, recepcao: 0.05, tapeteListrado: 0.05, tapeteGrande: 0.06, passadeira: 0.04,
-  quadroAbstrato: 0.04, prateleiraParede: 0.03, tvParede: 0.04, diplomaParede: 0.03 };
+  quadroAbstrato: 0.04, prateleiraParede: 0.03, tvParede: 0.04, diplomaParede: 0.03,
+  // v2.65
+  jardineira: 0.05, ficusLira: 0.04, suportePlantas: 0.05, carrinhoFlores: 0.06, cadeiraSuspensa: 0.05, namoradeira: 0.06, abajurLateral: 0.04, luminariaTripe: 0.04, tapetePelo: 0.05, espelhoRedondo: 0.03, jardimParede: 0.05, relogioParede: 0.03 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };

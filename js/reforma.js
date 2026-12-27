@@ -431,7 +431,7 @@ function htmlConjuntos(cartao) {
 function amostras(r, lista, sel) {
   return `<div class="variantes">${lista.filter(v => !(v.retirado && varianteBloqueada(r.variantes, v.id) && v.id !== sel)).map(v => `
     <button class="amostra ${v.id === sel ? 'sel' : ''} ${v.diamante ? 'amostra-dm' : ''} ${typeof varianteBloqueada === 'function' && varianteBloqueada(r.variantes, v.id) ? 'amostra-trava' : ''}" data-para="${r.id}" data-variante="${v.id}" title="${v.nome}"
-      style="background:${r.variantes === 'parede' ? `linear-gradient(135deg, ${v.dir} 50%, ${v.esq} 50%)` : `repeating-conic-gradient(${v.a} 0 25%, ${v.b} 0 50%) 0 0 / 14px 14px`}"></button>`).join('')}
+      style="background:${r.variantes === 'parede' ? `${v.base ? `linear-gradient(0deg, ${v.base} 45%, transparent 45%), ` : ""}linear-gradient(135deg, ${v.dir} 50%, ${v.esq} 50%)` : `repeating-conic-gradient(${v.a} 0 25%, ${v.b} 0 50%) 0 0 / 14px 14px`}"></button>`).join('')}
     <span class="variante-nome">${lista.find(v => v.id === sel).nome}${varianteBloqueada(r.variantes, sel) ? ' · <b class="dm-aviso">💎 exclusivo: desbloqueie na Loja</b>' : ''}</span></div>`;
 }
 // trocar a cor ou o piso depois de pronto: custa o serviço profissional, sem ganhar conservação de novo

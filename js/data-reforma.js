@@ -60,6 +60,12 @@ const CORES_PAREDE = [
   { id: 'preto', nome: 'Preto fosco', dir: '#45454b', esq: '#36363b' },
   { id: 'ripado', nome: 'Ripado de madeira', dir: '#b98a5a', esq: '#a07548', padrao: 'ripado' },
   { id: 'bicolor', nome: 'Meia parede azul e branca', dir: '#f1f2f4', esq: '#dcdfe4', padrao: 'bicolor', base: '#4f6d8f' },
+  // v2.65: azulejo, papel de ramos e lambri
+  { id: 'azulejo', nome: 'Azulejo de metrô branco', dir: '#d3dfd6', esq: '#bccbc1', padrao: 'azulejo', base: '#f7f5ef' },
+  { id: 'azulejoVerde', nome: 'Azulejo de metrô verde', dir: '#f3ecdc', esq: '#dfd5c0', padrao: 'azulejo', base: '#3f8a72' },
+  { id: 'folhagem', nome: 'Papel de parede de ramos', dir: '#c6d6bd', esq: '#aebfa5', padrao: 'folhagem' },
+  { id: 'folhagemNoite', nome: 'Papel de ramos azul-noite', dir: '#48618a', esq: '#3a5073', padrao: 'folhagem' },
+  { id: 'lambri', nome: 'Lambri branco com terracota', dir: '#e0a585', esq: '#c98d6d', padrao: 'lambri', base: '#f6f1e7' },
   // v1.86 · exclusivas de diamante
   { id: 'imperial', nome: 'Imperial (marinho e dourado)', dir: '#33456e', esq: '#283858', padrao: 'bicolor', base: '#c9a24a', diamante: 70, retirado: true },
   { id: 'esmeralda', nome: 'Esmeralda listrada', dir: '#2f7a5c', esq: '#256149', padrao: 'listras', diamante: 60 },
@@ -80,6 +86,10 @@ const PISOS = [
   { id: 'marmore', nome: 'Mármore', a: '#f3f1ed', b: '#e4e1db', tipo: 'marmore' },
   { id: 'carpete', nome: 'Carpete corporativo', a: '#56627a', b: '#4a556b', tipo: 'carpete' },
   { id: 'lajota', nome: 'Lajota de barro', a: '#c8744b', b: '#b8663f', tipo: 'lajota' },
+  // v2.65
+  { id: 'granilite', nome: 'Granilite com latão', a: '#ebe4d8', b: '#c98468', c: '#5f8a80', tipo: 'granilite' },
+  { id: 'hexagonal', nome: 'Hexagonal com flores', a: '#efe9dc', b: '#3d5a73', tipo: 'hexagonal' },
+  { id: 'demolicao', nome: 'Madeira de demolição', a: '#a97c54', b: '#8d6a4c', c: '#b5946c', tipo: 'demolicao' },
   // v1.86 · exclusivos de diamante
   { id: 'marmoreNegro', nome: 'Mármore negro', a: '#3c3d44', b: '#303138', tipo: 'marmore', diamante: 80 },
   { id: 'xadrezImperial', nome: 'Xadrez imperial', a: '#f1dfa6', b: '#2f3f66', diamante: 60, retirado: true },
@@ -320,6 +330,19 @@ const MOVEIS = [
   { id: 'prateleiraParede', nome: 'Prateleira suspensa', icone: '📚', preco: 260, w: 1, d: 1, piso: true, naParede: true, segs: [] },
   { id: 'tvParede', nome: 'TV de parede', icone: '📺', preco: 1100, w: 2, d: 1, piso: true, naParede: true, segs: ['consultoria', 'marketing', 'software', 'coworking'] },
   { id: 'diplomaParede', nome: 'Quadro de diplomas', icone: '🎓', preco: 220, w: 1, d: 1, piso: true, naParede: true, segs: ['consultoria', 'educacao'] },
+  // v2.65 · doze itens novos: jardim, descanso, luz e parede
+  { id: 'jardineira', nome: 'Jardineira de lavanda', icone: '🌿', preco: 420, w: 2, d: 1, segs: [] },
+  { id: 'ficusLira', nome: 'Figueira-lira no cesto', icone: '🪴', preco: 360, w: 1, d: 1, segs: [] },
+  { id: 'suportePlantas', nome: 'Escadinha de plantas', icone: '🌿', preco: 480, w: 1, d: 1, segs: [] },
+  { id: 'carrinhoFlores', nome: 'Carrinho de flores', icone: '🌸', preco: 950, w: 1, d: 1, segs: [] },
+  { id: 'cadeiraSuspensa', nome: 'Cadeira suspensa de vime', icone: '🪑', preco: 890, w: 1, d: 1, segs: [] },
+  { id: 'namoradeira', nome: 'Namoradeira de veludo', icone: '🛋️', preco: 1250, w: 2, d: 1, segs: [] },
+  { id: 'abajurLateral', nome: 'Mesinha com abajur', icone: '💡', preco: 390, w: 1, d: 1, segs: [] },
+  { id: 'luminariaTripe', nome: 'Luminária de tripé', icone: '💡', preco: 340, w: 1, d: 1, segs: [] },
+  { id: 'tapetePelo', nome: 'Tapete felpudo', icone: '🟫', preco: 320, w: 2, d: 2, piso: true, segs: [] },
+  { id: 'espelhoRedondo', nome: 'Espelho de sol', icone: '🪞', preco: 290, w: 1, d: 1, piso: true, naParede: true, segs: [] },
+  { id: 'jardimParede', nome: 'Jardim de parede', icone: '🌿', preco: 680, w: 2, d: 1, piso: true, naParede: true, segs: [] },
+  { id: 'relogioParede', nome: 'Relógio de estação', icone: '🕛', preco: 240, w: 1, d: 1, piso: true, naParede: true, segs: [] },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
@@ -344,6 +367,7 @@ const CONJUNTOS = [
   { id: 'moderno', nome: 'Moderno', icone: '🖼️', desc: 'Arte e linhas limpas', itens: ['escultura', 'espelhoChao', 'cavalete', 'luminariaGlobos', 'cactos'] },
   { id: 'executivo', nome: 'Executivo', icone: '💼', desc: 'Couro, mármore e coleção', itens: ['chesterfield', 'mesaMarmore', 'globo', 'cristaleira', 'relogio'] },
   { id: 'jardim', nome: 'Jardim interno', icone: '🌿', desc: 'Muito verde dentro da sala', itens: ['jardim', 'oliveira', 'orquidea', 'vasosCeramica', 'monstera'] },
+  { id: 'varanda', nome: 'Varanda florida', icone: '🌸', desc: 'Lavanda, vime e flores', itens: ['cadeiraSuspensa', 'jardineira', 'carrinhoFlores', 'suportePlantas', 'tapetePelo'] },
   { id: 'zen', nome: 'Zen', icone: '🎍', desc: 'Calma, água e pedra', itens: ['bonsai', 'lanternaPedra', 'biombo', 'cerejeira', 'fonteZen'] },
 ];
 const conjuntoDoMovel = id => CONJUNTOS.find(c => c.itens.includes(id)) || null;
@@ -370,6 +394,10 @@ const CORES_MOVEL = {
     { nome: 'Vermelha', amostra: '#a83a3a', troca: { '#33508a': '#a83a3a', '#2e6fd8': '#c04444' } },
     { nome: 'Verde', amostra: '#3f7a5a', troca: { '#33508a': '#3f7a5a', '#2e6fd8': '#4f9a70' } },
     { nome: 'Preta', amostra: '#2f3136', troca: { '#33508a': '#2f3136', '#2e6fd8': '#3a3d44' } }],
+  namoradeira: [{ nome: 'Verde-petróleo', amostra: '#2f7a6d' },
+    { nome: 'Vinho', amostra: '#8e3045', troca: { '#2f7a6d': '#8e3045', '#27685d': '#752638', '#34867a': '#9c3a50' } },
+    { nome: 'Rosa', amostra: '#d98aa0', troca: { '#2f7a6d': '#d98aa0', '#27685d': '#c27389', '#34867a': '#e299ad' } },
+    { nome: 'Azul', amostra: '#3d64a8', troca: { '#2f7a6d': '#3d64a8', '#27685d': '#32548e', '#34867a': '#4a72b6' } }],
   tapeteRedondo: [{ nome: 'Terracota', amostra: '#c9744a' },
     { nome: 'Azul', amostra: '#3d64a8', troca: { '#c9744a': '#3d64a8', '#b0603a': '#2c4c82', '#e0a54a': '#7fa6d8', '#c98a36': '#5f86bc', '#2b7a78': '#e0a54a', '#22625f': '#c98a36' } },
     { nome: 'Rosa', amostra: '#c86a86', troca: { '#c9744a': '#c86a86', '#b0603a': '#a8526c', '#e0a54a': '#e8b0b8', '#c98a36': '#d0949e', '#2b7a78': '#6a8f6a', '#22625f': '#557555' } }],

@@ -487,6 +487,43 @@ const Iso3D = (() => {
         g.restore();
         g.fillStyle = 'rgba(70,60,48,.32)'; g.fillRect(x, y, U, 1); g.fillRect(x, y, 1, U);
       });
+    } else if (p.tipo === 'granilite') {   // v2.65: granilite polido, com lascas de pedra de três cores e juntas de latão
+      g.fillStyle = p.a; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      cada(U, (x, y, i, j, v) => {
+        const s = i * 73 + j * 151; mancha(g, x + rnd(s) * U, y + rnd(s + 1) * U, 34 + v * 30, v < 0.5 ? 'rgba(90,80,70,.06)' : 'rgba(255,255,255,.16)');
+        for (let k = 0; k < 34; k++) {
+          const px = x + rnd(s * 3 + k) * U, py = y + rnd(s * 3 + k + 60) * U, r = 1 + Math.pow(rnd(s + k + 120), 2.4) * 4.2, n = 4 + k % 3, a0 = rnd(s + k + 7) * 6.3;
+          g.fillStyle = [p.b, p.c, '#8f8a83', '#ffffff'][k % 4]; g.globalAlpha = 0.72; g.beginPath();
+          for (let q = 0; q < n; q++) { const a = a0 + q / n * 6.283, d = r * (0.7 + rnd(s + k * 5 + q) * 0.5); q ? g.lineTo(px + Math.cos(a) * d, py + Math.sin(a) * d) : g.moveTo(px + Math.cos(a) * d, py + Math.sin(a) * d); }
+          g.fill(); g.globalAlpha = 1;
+        }
+      });
+      cada(U * 2, (x, y) => { g.fillStyle = '#b8965a'; g.fillRect(x, y, U * 2, 1.4); g.fillRect(x, y, 1.4, U * 2); g.fillStyle = 'rgba(255,240,200,.5)'; g.fillRect(x, y + 1.4, U * 2, 0.6); });
+    } else if (p.tipo === 'hexagonal') {   // v2.65: placas sextavadas com três tons e florzinha de peças escuras
+      const R = 15, lx = R * Math.sqrt(3), ly = R * 1.5;
+      g.fillStyle = tomDe(p.a, 0.72); g.fillRect(x0, y0, x1 - x0, y1 - y0);
+      for (let j = Math.floor(y0 / ly) - 1; j * ly < y1 + R; j++) for (let i = Math.floor(x0 / lx) - 1; i * lx < x1 + lx; i++) {
+        const cx = i * lx + (Math.abs(j) % 2) * lx / 2, cy = j * ly, s = i * 41 + j * 89, q = ((i % 3) + 3) % 3, l = ((j % 4) + 4) % 4, flor = l % 2 === 0 && q === (l === 0 ? 0 : 1);
+        g.fillStyle = tomDe(flor ? p.b : p.a, 0.95 + rnd(s) * 0.08); g.beginPath();
+        for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; k ? g.lineTo(cx + Math.cos(a) * (R - 0.9), cy + Math.sin(a) * (R - 0.9)) : g.moveTo(cx + Math.cos(a) * (R - 0.9), cy + Math.sin(a) * (R - 0.9)); }
+        g.fill(); mancha(g, cx - 3, cy - 4, 9, flor ? 'rgba(255,255,255,.14)' : 'rgba(255,255,255,.3)');
+        g.strokeStyle = 'rgba(255,255,255,.45)'; g.lineWidth = 0.8; g.beginPath(); g.moveTo(cx - lx / 2 + 1.6, cy - R / 2 + 0.6); g.lineTo(cx, cy - R + 1.7); g.lineTo(cx + lx / 2 - 1.6, cy - R / 2 + 0.6); g.stroke();
+      }
+    } else if (p.tipo === 'demolicao') {   // v2.65: tábuas largas de demolição: tons misturados, frestas, nós e furos de prego
+      const h = 21, L = 190;
+      for (let r = Math.floor(y0 / h); r * h < y1; r++) {
+        const des = rnd(r * 23 + 5) * L;
+        for (let k = Math.floor((x0 - des) / L); k * L + des < x1; k++) {
+          const s = r * 61 + k * 37, x = k * L + des, y = r * h;
+          g.save(); g.beginPath(); g.rect(x, y, L, h); g.clip();
+          g.fillStyle = tomDe([p.a, p.b, p.c, p.a][Math.floor(rnd(s) * 4)], 0.88 + rnd(s + 1) * 0.24); g.fillRect(x, y, L, h);
+          for (let q = 0; q < 9; q++) { g.strokeStyle = q % 3 ? 'rgba(52,30,14,.2)' : 'rgba(255,232,200,.16)'; g.lineWidth = 0.6 + rnd(s + q) * 0.8; const yy = y + 1.5 + q * 2.2; g.beginPath(); g.moveTo(x, yy); g.bezierCurveTo(x + L * 0.3, yy + (rnd(s + q + 9) - 0.5) * 5, x + L * 0.6, yy + (rnd(s + q + 19) - 0.5) * 5, x + L, yy); g.stroke(); }
+          if (rnd(s + 4) < 0.5) { const nx = x + 20 + rnd(s + 5) * (L - 40), ny = y + 5 + rnd(s + 6) * 11; g.fillStyle = 'rgba(48,26,12,.55)'; g.beginPath(); g.ellipse(nx, ny, 4, 2.4, 0.2, 0, 7); g.fill(); g.strokeStyle = 'rgba(48,26,12,.3)'; g.lineWidth = 0.9; g.beginPath(); g.ellipse(nx, ny, 7.5, 4.2, 0.2, 0, 7); g.stroke(); }
+          [5, L - 5].forEach(a => [4.5, h - 5].forEach(b => { g.fillStyle = 'rgba(30,20,14,.65)'; g.beginPath(); g.arc(x + a, y + b, 0.95, 0, 7); g.fill(); }));
+          g.restore();
+          g.fillStyle = 'rgba(34,18,8,.62)'; g.fillRect(x, y + h - 1.5, L, 1.5); g.fillRect(x, y, 1.5, h); g.fillStyle = 'rgba(255,234,204,.2)'; g.fillRect(x + 1.5, y, L, 0.9);
+        }
+      }
     } else if (p.tipo === 'carpete') {   // placas de carpete: fibra em sentidos alternados e fios de outro tom
       cada(U, (x, y, i, j, v) => {
         const vert = (i + j) % 2 !== 0, s = i * 61 + j * 43;
@@ -521,7 +558,7 @@ const Iso3D = (() => {
   }
   // o sol e o clareamento da imagem "lavam" as cores claras: cada piso recebe um tom que segura o contraste
   const tomPiso = p => { if (!p) return '#ffffff'; const n = parseInt(p.a.slice(1), 16), l = (0.3 * (n >> 16 & 255) + 0.59 * (n >> 8 & 255) + 0.11 * (n & 255)) / 255; return p.tipo === 'ladrilho' ? '#d3cfc8' : l > 0.85 ? '#cdc9c3' : l > 0.7 ? '#cfcdca' : l < 0.3 ? '#dcdce2' : l < 0.48 ? '#dedad8' : '#e0dad4'; };
-  const brilhoPiso = p => !p ? 0.8 : p.tipo === 'carpete' ? 1 : p.tipo === 'marmore' ? 0.34 : p.id === 'porcelanato' ? 0.3 : p.tipo === 'madeira' || p.tipo === 'espinha' ? 0.55 : p.tipo === 'lajota' ? 0.75 : p.id === 'cimento' ? 0.5 : 0.42;
+  const brilhoPiso = p => !p ? 0.8 : p.tipo === 'carpete' ? 1 : p.tipo === 'marmore' ? 0.34 : p.id === 'porcelanato' ? 0.3 : p.tipo === 'granilite' ? 0.32 : p.tipo === 'demolicao' ? 0.7 : p.tipo === 'madeira' || p.tipo === 'espinha' ? 0.55 : p.tipo === 'lajota' ? 0.75 : p.id === 'cimento' ? 0.5 : 0.42;
   const nitidez = area => (window.matchMedia('(pointer: coarse)').matches ? 1.25 : area > 260 ? 1.25 : 1.75);   // pontos por unidade do desenho
   // v2.58: piso e paredes ficam guardados entre uma montagem da sala e outra; só redesenha o que mudou
   const desenhosSala = new Map(); let montagem = 0;
@@ -620,13 +657,41 @@ const Iso3D = (() => {
       g.fillStyle = lado === 'dir' ? base : 'rgba(0,0,0,0)'; if (lado === 'dir') g.fillRect(0, topo, c.width, c.height - topo);
       if (lado !== 'dir') { g.fillStyle = base; g.fillRect(0, topo, c.width, c.height - topo); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(0, topo, c.width, c.height - topo); }
       g.fillStyle = '#fbf8f2'; g.fillRect(0, topo - 4, c.width, 6);
+    } else if (padrao === 'azulejo') {   // v2.65: meia parede de azulejo de metrô, com brilho em cada peça e friso de acabamento
+      const topo = 1.32, a = 0.12, l = 0.24, base = st.corParede.base || '#f7f5ef';
+      g.fillStyle = tomDe(base, 0.8); g.fillRect(0, Z(topo), c.width, topo * PX);
+      for (let z = 0, row = 0; z < topo - 0.01; z += a, row++) for (let u = -(row % 2) * l / 2; u < comprimento; u += l) {
+        const s = row * 31 + Math.round(u * 50) + (lado === 'dir' ? 0 : 500), x = U(u) + 1, y = Z(z + a) + 1, w = l * PX - 2, h = a * PX - 2;
+        g.fillStyle = tomDe(base, 0.95 + rnd(s) * 0.07); g.fillRect(x, y, w, h);
+        g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x, y, w, 1.1); g.fillStyle = 'rgba(40,40,50,.13)'; g.fillRect(x, y + h - 1.1, w, 1.1);
+        g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.moveTo(x + w * 0.12, y + h); g.lineTo(x + w * 0.3, y); g.lineTo(x + w * 0.44, y); g.lineTo(x + w * 0.26, y + h); g.fill();
+      }
+      g.fillStyle = tomDe(base, 0.86); g.fillRect(0, Z(topo + 0.05), c.width, 0.05 * PX); g.fillStyle = 'rgba(255,255,255,.55)'; g.fillRect(0, Z(topo + 0.05), c.width, 1.2); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, Z(topo), c.width, 1.4);
+    } else if (padrao === 'folhagem') {   // v2.65: papel de parede com ramos em dois tons da própria cor
+      const tons = [tomDe(cor, 0.86), tomDe(cor, 1.1), tomDe(cor, 0.93)];
+      for (let u = 0, k = 0; u < comprimento + 0.4; u += 0.42, k++) for (let z = (k % 2) * 0.35 - 0.2, q = 0; z < H; z += 0.7, q++) {
+        const s = k * 17 + q * 5, vira = (k + q) % 2 ? 1 : -1, x = U(u), y = Z(z);
+        g.save(); g.translate(x, y); g.rotate(vira * (0.25 + rnd(s) * 0.25)); g.strokeStyle = tons[s % 3]; g.fillStyle = tons[s % 3]; g.lineWidth = 1.4;
+        g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(6, -18, 0, -40); g.stroke();
+        for (let f = 0; f < 5; f++) [-1, 1].forEach(e => { g.save(); g.translate(2, -5 - f * 7.4); g.rotate(e * 0.95); g.beginPath(); g.ellipse(0, -6.5 + f * 0.4, 2.7 - f * 0.2, 7 - f * 0.6, 0, 0, 7); g.fill(); g.restore(); });
+        g.beginPath(); g.ellipse(0, -43, 2.2, 5.5, 0, 0, 7); g.fill(); g.restore();
+      }
+    } else if (padrao === 'lambri') {   // v2.65: lambri de tábuas em pé até a altura da cadeira, com cantoneira
+      const topo = 1.2, base = st.corParede.base || '#f4efe4';
+      g.fillStyle = base; g.fillRect(0, Z(topo), c.width, topo * PX);
+      for (let u = 0, k = 0; u < comprimento; u += 0.14, k++) { g.fillStyle = `rgba(60,40,20,${rnd(k * 3 + 7) * 0.05})`; g.fillRect(U(u), Z(topo), 0.14 * PX, topo * PX); g.fillStyle = 'rgba(50,34,18,.34)'; g.fillRect(U(u), Z(topo), 1.3, topo * PX); g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(U(u) + 1.3, Z(topo), 1, topo * PX); }
+      g.fillStyle = tomDe(base, 1.03); g.fillRect(0, Z(topo + 0.075), c.width, 0.075 * PX); g.fillStyle = 'rgba(255,255,255,.6)'; g.fillRect(0, Z(topo + 0.075), c.width, 1.3); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, Z(topo), c.width, 2);
     } else if (padrao === 'listras') {
       for (let u = 0; u < comprimento; u += 0.5) { g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(U(u), 0, 0.25 * PX, c.height); }
       for (let u = 0.25; u < comprimento; u += 0.5) { g.fillStyle = 'rgba(150,120,70,.18)'; g.fillRect(U(u) + 0.11 * PX, 0, 3, c.height); }
     }
     if (!rep('pintura')) ruido(g, c.width, c.height, comprimento * 400, 'rgba(0,0,0,.035)', 2);
-    else if (!padrao || padrao === 'bicolor' || padrao === 'listras' || padrao === 'boiserie') {   // v2.58: pintura de rolo, em nuvens largas e quase invisíveis (os pontos pretos de antes pareciam mofo)
+    else if (!padrao || padrao !== 'tijolo' && padrao !== 'ripado') {   // v2.58: pintura de rolo, em nuvens largas e quase invisíveis (os pontos pretos de antes pareciam mofo)
       for (let i = 0; i < comprimento * 3; i++) mancha(g, rnd(i * 5 + 1) * c.width, rnd(i * 5 + 2) * c.height, 26 + rnd(i * 5 + 3) * 44, i % 2 ? 'rgba(255,255,255,.07)' : 'rgba(60,40,20,.028)');
+    }
+    if (rep('pintura')) {
+      const gr = g.createLinearGradient(0, 0, 0, c.height); gr.addColorStop(0, 'rgba(70,44,18,.13)'); gr.addColorStop(0.16, 'rgba(70,44,18,0)'); gr.addColorStop(0.6, 'rgba(70,44,18,0)'); gr.addColorStop(1, 'rgba(70,44,18,.1)');
+      g.fillStyle = gr; g.fillRect(0, 0, c.width, c.height);
     }
     if (!rep('paredes')) {
       const manchas = lado === 'dir' ? [[8.1, 2.9, 0.6], [4.0, 0.45, 0.5], [0.4, 3.1, 0.5]] : [[0.8, 0.5, 0.8], [6.5, 2.9, 0.5]];
@@ -936,7 +1001,7 @@ const Iso3D = (() => {
     if (CLARO) { caixa(gD, -ESP - 0.03, -ESP - 0.03, H, W + ESP + 0.03, ESP + 0.1, 0.11, madeiraClara, { sombra: false, rough: 0.5 }); caixa(gE, -ESP - 0.03, 0.07, H, ESP + 0.1, D - 0.07, 0.11, '#c97c3d', { sombra: false, rough: 0.5 }); } else {
     caixa(gD, -ESP, -ESP, H, W + ESP, ESP, 0.02, '#efe6d3', { sombra: false });
     caixa(gE, -ESP, 0, H, ESP, D, 0.02, '#e4dac4', { sombra: false }); }
-    const temRelevo = rep('pintura') && st.corParede && /tijolo|ripado|boiserie/.test(st.corParede.padrao || '');
+    const temRelevo = rep('pintura') && st.corParede && /tijolo|ripado|boiserie|azulejo|lambri/.test(st.corParede.padrao || '');
     const paredeMat = (tex, luz = 0) => { const m = new T3.MeshStandardMaterial({ map: tex, roughness: 0.92 }); if (temRelevo || !rep('pintura')) { m.bumpMap = tex; m.bumpScale = 0.006; } if (luz) { m.emissive.set(0xffffff); m.emissiveMap = tex; m.emissiveIntensity = luz; paredeClara.push(m); } return m; };
     paredeClara = [];
     planoParede(gD, 'dir', 0, W, 0, H, paredeMat(texParede(W, cp.dir, 'dir'), 0.13));
@@ -971,6 +1036,13 @@ const Iso3D = (() => {
     if (D > p1) caixa(gE, 0, p1, 0, 0.035, D - p1, 0.18, corRodape, semSombra);
     caixa(gD, 0, 0, H - 0.1, W, 0.045, 0.1, '#f6f1e6', semSombra);
     caixa(gE, 0, 0, H - 0.1, 0.045, D, 0.1, '#f6f1e6', semSombra);
+    if (rep('pintura')) {   // v2.65: rodapé com filete e sanca em dois degraus
+      const fil = '#e2d9c8', fD = new T3.Group(), fE = new T3.Group(); gD.add(fD); gE.add(fE);
+      caixa(fD, 0, 0, 0.18, W, 0.022, 0.026, '#fbf8f1', semSombra); caixa(fE, 0, 0, 0.18, 0.022, p0 - 0.1, 0.026, '#fbf8f1', semSombra); if (D > p1 + 0.1) caixa(fE, 0, p1 + 0.1, 0.18, 0.022, D - p1 - 0.1, 0.026, '#fbf8f1', semSombra);
+      caixa(fD, 0, 0, 0.012, W, 0.05, 0.022, fil, semSombra); caixa(fE, 0, 0, 0.012, 0.05, p0 - 0.1, 0.022, fil, semSombra); if (D > p1 + 0.1) caixa(fE, 0, p1 + 0.1, 0.012, 0.05, D - p1 - 0.1, 0.022, fil, semSombra);
+      caixa(fD, 0, 0, H - 0.05, W, 0.085, 0.05, '#fbf8f1', semSombra); caixa(fE, 0, 0, H - 0.05, 0.085, D, 0.05, '#fbf8f1', semSombra);
+      caixa(fD, 0, 0, H - 0.145, W, 0.022, 0.02, fil, semSombra); caixa(fE, 0, 0, H - 0.145, 0.022, D, 0.02, fil, semSombra); fundir(fD); fundir(fE);
+    }
 
     // janelas
     // v2.38: o que já ocupa cada parede (para os detalhes novos não ficarem em cima de janela, porta ou quadro)
@@ -1013,11 +1085,12 @@ const Iso3D = (() => {
       geo.setIndex([0, 1, 2, 0, 2, 3]);
       geo.setAttribute('uv', new T3.Float32BufferAttribute([0, 1, 1, 1, 1, 0, 0, 0], 2));
       const m = new T3.Mesh(geo, new T3.MeshBasicMaterial({ color: 0xfff1c8, alphaMap: texSolJanela(), transparent: true, opacity: op, depthWrite: false, side: T3.DoubleSide, blending: T3.AdditiveBlending }));
-      gD.add(m);
+      gD.add(m); salaViva.push(ciclo => { m.material.opacity = op * (1 - ciclo.noite * 0.9) * (1 + ciclo.dourado * 0.7); m.material.color.setRGB(1, 0.94 - ciclo.dourado * 0.16, 0.78 - ciclo.dourado * 0.3); });
     };
     quad([[5.1, 0.1, 0.01], [7.1, 0.1, 0.01], [7.9, 2.6, 0.01], [5.9, 2.6, 0.01]], fx * 0.8);
     quad([[5.1, 0.08, 2.6], [7.1, 0.08, 2.6], [7.9, 2.6, 0.02], [5.9, 2.6, 0.02]], fx * 0.25);
     if (rep('janelas')) quad([[1.6, 0.1, 0.01], [3.2, 0.1, 0.01], [4.0, 2.7, 0.01], [2.4, 2.7, 0.01]], fx * 0.6);
+    if (rep('janelas')) [[9.4, 11.4, 12], [12.6, 14.4, 15]].forEach(([a, b, minimo]) => { if (W >= minimo) quad([[a + 0.1, 0.1, 0.01], [b - 0.1, 0.1, 0.01], [Math.min(W - 0.1, b + 0.7), 2.6, 0.01], [a + 0.9, 2.6, 0.01]], fx * 0.65); });   // v2.65
 
     // paredes estragadas: pôster rasgado / reformadas: quadro. Se a porta mudou para cima deles, vão para depois dela
     const gDeco = new T3.Group(); gE.add(gDeco);
@@ -1131,6 +1204,12 @@ const Iso3D = (() => {
       luz.position.copy(V(pos[0], pos[1] + 0.2, pos[2]));
       g.add(luz);
       luzesParede.push({ luz, bulbo });
+      // v2.65: clarão quente na parede (em volta da cúpula e para baixo) e no chão, que cresce quando anoitece
+      const posC = [], uv = [], cl = [], ind = [];
+      [[2.6, 2.3, 0.012, 2.36, false, 1], [1.0, 0.8, 0.014, 2.6, false, 0.5], [2.8, 2.2, 1.0, 0.013, true, 0.65]].forEach(([w, h, y, z, deitado, k]) => { const b = posC.length / 3; [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([p, q]) => { posC.push(p * w / 2, deitado ? z : z + q * h / 2, deitado ? y - q * h / 2 : y); uv.push((p + 1) / 2, (q + 1) / 2); cl.push(k, k, k); }); ind.push(b, b + 1, b + 2, b, b + 2, b + 3); });
+      const gc = new T3.BufferGeometry(); gc.setAttribute('position', new T3.Float32BufferAttribute(posC, 3)); gc.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); gc.setAttribute('color', new T3.Float32BufferAttribute(cl, 3)); gc.setIndex(ind);
+      const mc = new T3.Mesh(gc, new T3.MeshBasicMaterial({ color: 0xffbf73, vertexColors: true, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending })); mc.renderOrder = 1; mc.raycast = () => {}; gq.add(mc);
+      salaViva.push(ciclo => { mc.material.opacity = 0.4 * (0.12 + ciclo.noite * 0.88) * (rep('eletrica') ? 1 : 0.4); });
     };
     arandela('dir', 4.2);
     const yArandela = 3.6 > py - 0.85 && 3.4 < py + 1.25 ? (py - 1.25 >= 0.6 ? py - 1.25 : py + 1.6) : 3.5;
@@ -1712,7 +1791,9 @@ const Iso3D = (() => {
       sh.fragmentShader = 'uniform vec3 uRimCor;\nuniform float uRimForca;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         float rimK = 1.0 - clamp(dot(normalize(normal), vec3(0.0, 0.0, 1.0)), 0.0, 1.0);
-        totalEmissiveRadiance += uRimCor * (uRimForca * ${forca.toFixed(3)} * pow(rimK, ${expo.toFixed(1)}));`);
+        // v2.65: superfície escura recebe menos contorno (cabelo preto e calça escura pareciam congelados)
+        float rimL = 0.22 + 0.78 * clamp(dot(diffuseColor.rgb, vec3(0.3, 0.59, 0.11)) * 1.6, 0.0, 1.0);
+        totalEmissiveRadiance += uRimCor * (rimL * uRimForca * ${forca.toFixed(3)} * pow(rimK, ${expo.toFixed(1)}));`);
     };
     mat.customProgramCacheKey = () => 'rim' + forca + expo;
   }
@@ -2134,29 +2215,15 @@ const Iso3D = (() => {
       B(0.47, 0.43, 0.81, 0.06, 0.02, 0.02, '#e84a5f', { emis: 0xe84a5f, emisI: 1 });   // luz "no ar"
       C(0.25, 0.65, 0.77, 0.04, 0.09, '#ff9f1c', { rough: 0.35 });
     },
-    planta({ C, S }) {
-      C(0.5, 0.5, 0, 0.2, 0.4, '#e07a5f', { geo: GEO.cone });
-      C(0.5, 0.5, 0.39, 0.17, 0.02, '#4b3826');
-      C(0.5, 0.5, 0.36, 0.205, 0.05, '#c9654b', { geo: GEO.cone });   // borda do vaso
-      C(0.5, 0.5, 0.16, 0.185, 0.05, '#f2e6d0', { geo: GEO.cone });   // v1.84: faixa clara no vaso
-      [[0.42, 0.45], [0.57, 0.55], [0.5, 0.38], [0.6, 0.42]].forEach(([u, v], i) => S(u, v, 0.41, 0.022, i % 2 ? '#d8d2c4' : '#b9b1a1', { sombra: false }));
-      // folhas compridas abrindo em leque a partir do caule (tipo costela-de-adão)
-      const VERDES = ['#2f8f43', '#3fa34d', '#4bb459', '#57c065', '#62cc70'], folhas = [];
-      for (let i = 0; i < 11; i++) {
-        const a = i * 2.4, tilt = 0.25 + (i % 3) * 0.28, comp = 0.22 + (i % 4) * 0.03;
-        const f = S(0.5, 0.5, 0.4, 1, VERDES[i % VERDES.length], { rough: 0.5 });
-        f.scale.set(0.075, comp, 0.018);
-        f.rotation.order = 'YXZ'; f.rotation.set(tilt, a, 0);
-        f.position.x += Math.sin(a) * Math.sin(tilt) * comp; f.position.z += Math.cos(a) * Math.sin(tilt) * comp; f.position.y += Math.cos(tilt) * comp + 0.04;
-        folhas.push(f);
-      }
-      // a copa inteira vira uma malha só e balança junto (bem mais leve que folha por folha)
-      const copa = new T3.Group(), centro = new T3.Vector3(0.5, 0.4, 0.5);   // centro do vaso (igual com ou sem giro)
-      const g = folhas[0].parent; copa.position.copy(centro); g.add(copa);
-      folhas.forEach(f => { f.userData.anima = true; g.remove(f); f.position.sub(centro); copa.add(f); f.userData.anima = false; });
-      fundir(copa);
-      const seed = Math.random() * 6;
-      animar.push(() => { copa.rotation.z = Math.sin(t * 1.2 + seed) * 0.03; copa.rotation.x = Math.sin(t * 0.9 + seed) * 0.03; });
+    planta({ C, S }) {   // v2.65: espada-de-são-jorge em vaso de barro com faixa: folhas em lança com borda clara e listras
+      vasoTorno(S, [[0, 0], [0.15, 0], [0.165, 0.03], [0.2, 0.32], [0.205, 0.34], [0.225, 0.345], [0.228, 0.41], [0.205, 0.415], [0.19, 0.37]], '#d9714f', { rough: 0.85 });
+      S(0.5, 0.5, 0, 1, '#f2e6d0', { rough: 0.85, geo: new T3.LatheGeometry([[0.1815, 0.15], [0.186, 0.152], [0.1925, 0.208], [0.189, 0.21]].map(([r, y]) => new T3.Vector2(r, y)), 26) });
+      C(0.5, 0.5, 0.36, 0.195, 0.02, '#4b3826'); [[0.4, 0.62], [0.62, 0.62], [0.52, 0.66], [0.36, 0.48], [0.65, 0.46]].forEach(([u, v], i) => S(u, v, 0.385, 0.02, i % 2 ? '#d8d2c4' : '#b9b1a1', { sombra: false, geo: GEO.esferaLow }));
+      const lanca = (larg, k) => forma('lanca' + k, () => { const g = new T3.PlaneGeometry(2, 1, 4, 9), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) + 0.5, w = larg * (0.62 + 0.9 * y - 0.6 * y * y) * Math.pow(Math.max(0, 1 - Math.pow(y, 3.2)), 0.6), x = p.getX(i), gi = y * 0.7; p.setXYZ(i, x * w * Math.cos(gi), y, x * w * Math.sin(gi) + x * x * w * 0.35); } const n = g.index.array.length, v2 = new Uint16Array(n * 2); v2.set(g.index.array); for (let i = 0; i < n; i += 3) { v2[n + i] = g.index.array[i]; v2[n + i + 1] = g.index.array[i + 2]; v2[n + i + 2] = g.index.array[i + 1]; } g.setIndex(new T3.BufferAttribute(v2, 1)); g.computeVertexNormals(); const q = g.attributes.normal; for (let i = 0; i < q.count; i++) q.setXYZ(i, p.getX(i) * 3, 0.55, 0.8); return compartilhar(g); });
+      const folha = quadroVivo('folhaEspada', 64, 256, c => { c.fillStyle = '#ffe98f'; c.fillRect(0, 0, 64, 256); c.fillStyle = '#57a860'; c.fillRect(8, 0, 48, 256); for (let y = 0; y < 256; y += 9) { c.strokeStyle = y % 2 ? '#2f7d42' : '#83c67e'; c.lineWidth = 3.4; c.beginPath(); c.moveTo(8, y); c.quadraticCurveTo(20, y - 7, 32, y); c.quadraticCurveTo(44, y + 7, 56, y - 2); c.stroke(); } });
+      [[0, 0, 0.86, 0.02], [0.7, 0.07, 0.7, 0.16], [2, 0.08, 0.78, 0.15], [3.2, 0.08, 0.62, 0.2], [4.3, 0.075, 0.74, 0.17], [5.4, 0.085, 0.56, 0.24], [1.3, 0.12, 0.46, 0.34], [2.7, 0.12, 0.42, 0.36], [4.9, 0.12, 0.4, 0.38], [3.8, 0.11, 0.5, 0.3]].forEach(([a, r, h, inc], i) => {
+        const f = folha(S(0.5 + Math.sin(a) * r, 0.5 + Math.cos(a) * r, 0.38, 1, '#ffffff', { rough: 0.5, geo: lanca(0.066, 0) })); f.scale.set(1, h, 1); f.rotation.order = 'YXZ'; f.rotation.set(inc, a, 0);
+      });
     },
     luminaria({ C, S }) {   // v2.57: base em dois níveis, haste com anéis, cúpula de tecido plissado com vivos dourados, interruptor de corrente e fio
       const ouro = { metal: 0.8, rough: 0.25 };
@@ -2179,18 +2246,27 @@ const Iso3D = (() => {
       C(0.5, 0.5, 1.1, 0.176, 0.22, '#5fbdf0', { opac: 0.45, rough: 0.05, depthWrite: false, ...sem }); [[0.44, 1.2], [0.55, 1.26], [0.5, 1.16]].forEach(([u, z]) => S(u, 0.56, z, 0.014, '#ffffff', { opac: 0.7, depthWrite: false, ...sem }));   // água e bolhas
       C(0.79, 0.5, 0.5, 0.045, 0.36, '#dfe8ef', { opac: 0.55, rough: 0.1 }); [0, 1, 2, 3, 4].forEach(i => Cb(0.79, 0.5, 0.52 + i * 0.05, 0.036, 0.042, '#ffffff', { rough: 0.6, ...sem })); B(0.745, 0.47, 0.84, 0.09, 0.06, 0.03, '#c5ccd5', br);   // porta-copos
     },
-    tapete({ B, L, D: P }) {   // v2.35: tapete com franjas nas pontas
-      B(0.1, 0.18, 0, L - 0.2, P - 0.36, 0.025, '#ffffff', { map: texTapete(), sombra: false, rough: 1 });
-      for (let u = 0.13; u < L - 0.12; u += 0.055) { B(u, 0.08, 0, 0.016, 0.1, 0.008, '#f4ead6', { sombra: false }); B(u, P - 0.18, 0, 0.016, 0.1, 0.008, '#f4ead6', { sombra: false }); }
+    tapete({ B, L, D: P }) {   // v2.65: kilim de losangos em três cores, com barra de triângulos, cordão e franja
+      B(0.1, 0.16, 0, L - 0.2, P - 0.32, 0.016, '#b4533a', { sombra: false, rough: 1 });
+      quadroVivo('tapeteKilim', 512, 448, c => {
+        const W = 512, H = 448, los = (x, y, a, b, k) => { c.fillStyle = k; c.beginPath(); c.moveTo(x, y - b); c.lineTo(x + a, y); c.lineTo(x, y + b); c.lineTo(x - a, y); c.fill(); };
+        c.fillStyle = '#f3e6cd'; c.fillRect(0, 0, W, H); c.fillStyle = '#c4593c'; c.fillRect(0, 0, W, 50); c.fillRect(0, H - 50, W, 50);
+        for (let x = 0; x < W; x += 32) [[50, -1], [H - 50, 1]].forEach(([y, s]) => { c.fillStyle = '#f3e6cd'; c.beginPath(); c.moveTo(x, y); c.lineTo(x + 16, y + s * 24); c.lineTo(x + 32, y); c.fill(); });
+        c.fillStyle = '#e3a645'; c.fillRect(0, 8, W, 7); c.fillRect(0, H - 15, W, 7); c.fillStyle = '#2f6d6b'; c.fillRect(0, 58, W, 6); c.fillRect(0, H - 64, W, 6);
+        for (let j = 0; j < 3; j++) for (let i = 0; i <= 4; i++) { const x = i * 128 + (j % 2 ? 64 : 0), y = 122 + j * 102; los(x, y, 62, 50, ['#2f6d6b', '#c4593c', '#2f6d6b'][j]); los(x, y, 46, 37, '#f3e6cd'); los(x, y, 33, 27, '#e3a645'); los(x, y, 17, 14, '#8e3a2a'); los(x + 64, y, 10, 8, '#c4593c'); }
+        for (let y = 0; y < H; y += 3) { c.fillStyle = y % 2 ? 'rgba(60,30,10,.09)' : 'rgba(255,255,255,.09)'; c.fillRect(0, y, W, 1.3); } ruido(c, W, H, 6000, 'rgba(60,30,10,.06)', 1.5);
+      })(B(0.115, 0.17, 0.004, L - 0.23, P - 0.34, 0.021, '#ffffff', { sombra: false, rough: 1 }));
+      for (let u = 0.125, i = 0; u < L - 0.12; u += 0.05, i++) [0.075, P - 0.17].forEach(v => B(u, v, 0, 0.02, 0.095, 0.01, i % 2 ? '#f4ead6' : '#e9dabd', { sombra: false }));
     },
     // ---- bem-estar da equipe ----
-    puff({ S }) {   // v2.35: pufe cilíndrico de tricô, abaulado, com vivo em cima e embaixo e botão no meio (antes parecia abóbora)
-      const tx = texTecido(), cor = '#5f8f8a', vivo = '#3f6763';   // verde-acinzentado de tecido: o laranja lembrava abóbora
-      const perfil = [[0, 0.015], [0.27, 0.015], [0.3, 0.05], [0.323, 0.14], [0.33, 0.22], [0.323, 0.3], [0.3, 0.375], [0.25, 0.4], [0.13, 0.412], [0, 0.408]];
-      S(0.5, 0.5, 0, 1, cor, { geo: new T3.LatheGeometry(perfil.map(([r, y]) => new T3.Vector2(r, y)), 30), map: tx, rough: 0.95 });
-      S(0.5, 0.5, 0.38, 1, vivo, { geo: aroDeitado(0.296, 0.015, 6, 40), rough: 0.9 });
-      S(0.5, 0.5, 0.05, 1, vivo, { geo: aroDeitado(0.298, 0.015, 6, 40), rough: 0.9 });
-      S(0.5, 0.5, 0.412, 0.03, vivo, { geo: GEO.esferaMed, sz: 0.45, sombra: false });
+    puff({ S }) {   // v2.65: pufe de tricô: gomos em pé trançados, vivo em cima e embaixo, tampo com pregas e botão
+      const cor = '#5f8f8a', vivo = '#3f6763', perfil = [[0, 0.015], [0.26, 0.015], [0.3, 0.05], [0.322, 0.13], [0.33, 0.21], [0.322, 0.29], [0.3, 0.36], [0.255, 0.4], [0.17, 0.416], [0.08, 0.41], [0, 0.4]];
+      const g = new T3.LatheGeometry(perfil.map(([r, y]) => new T3.Vector2(r, y)), 72), q = g.attributes.position;
+      for (let i = 0; i < q.count; i++) { const x = q.getX(i), z = q.getZ(i), y = q.getY(i), a = Math.atan2(z, x), r = Math.hypot(x, z); if (r < 0.01) continue; const k = 1 + 0.028 * Math.cos(a * 18) * (y > 0.4 ? 0.35 : 1); q.setX(i, x * k); q.setZ(i, z * k); if (y > 0.395) q.setY(i, y + 0.006 * Math.cos(a * 18)); }
+      g.computeVertexNormals(); S(0.5, 0.5, 0, 1, cor, { geo: g, map: texTecido(), rough: 0.95 });
+      S(0.5, 0.5, 0.375, 1, vivo, { geo: aroDeitado(0.3, 0.013, 6, 44), rough: 0.9 }); S(0.5, 0.5, 0.045, 1, vivo, { geo: aroDeitado(0.3, 0.015, 6, 44), rough: 0.9 });
+      S(0.5, 0.5, 0.408, 0.034, vivo, { geo: GEO.esferaMed, sz: 0.5, sombra: false });
+      tubo(S, [[0.79, 0.6, 0.3], [0.845, 0.62, 0.27], [0.83, 0.63, 0.22]], 0.012, '#8a5a34', { rough: 0.6 }, 0.012, 8);   // alça de couro
     },
     frigobar({ B, C, S }) {   // v2.49: frigobar retrô: porta com puxador cromado, dobradiças, ímãs e bebidas em cima
       const cromo = { metal: 0.85, rough: 0.2 };
@@ -4582,10 +4658,10 @@ const Iso3D = (() => {
       vidroEspelho(peca(arco(0.302, 0.048, 1.58), 0.006, 0.022, '#ffffff', { rough: 0.12, sombra: false }));
       [0.3, 0.7].forEach(u => tubo(S, [[u, 0.2, 0.012], [u, 0.5, 1.25]], 0.016, '#a9832f', ouro, 0.016, 1)); tubo(S, [[0.3, 0.3, 0.42], [0.7, 0.3, 0.42]], 0.012, '#a9832f', ouro, 0.012, 1);
     },
-    tapeteRedondo({ C, S, L, D }) {   // v2.35: tapete redondo trançado: anéis coloridos com cordões
-      const t = { map: texTecido(), rough: 1, sombra: false }, cx = L / 2, cy = D / 2;
-      [[0.95, '#e8d6b4'], [0.8, '#c9744a'], [0.66, '#f3e7c9'], [0.5, '#e0a54a'], [0.36, '#2b7a78'], [0.16, '#f3e7c9']].forEach(([r, c], i) => C(cx, cy, i * 0.004, r, 0.02, c, t));
-      [[0.95, 0.012, '#d4bf98'], [0.8, 0.024, '#b0603a'], [0.5, 0.032, '#c98a36'], [0.36, 0.036, '#22625f']].forEach(([r, z, c]) => S(cx, cy, z, 1, c, { geo: aroDeitado(r, 0.013, 5, 64), rough: 1, sombra: false }));
+    tapeteRedondo({ S, L, D }) {   // v2.65: tapete de cordão enrolado: cada volta é um gomo, com faixas de cor e borda de alças
+      const faixas = [['#2b7a78', 0, 3], ['#f3e7c9', 3, 5], ['#e0a54a', 5, 8], ['#f3e7c9', 8, 10], ['#c9744a', 10, 14], ['#e8d6b4', 14, 17]], p = 0.054;
+      faixas.forEach(([c, a, b]) => { const pts = []; for (let k = b - 1; k >= a; k--) { if (k === b - 1) pts.push([(k + 1) * p, 0.004]); pts.push([(k + 0.82) * p, 0.02], [(k + 0.5) * p, 0.027], [(k + 0.18) * p, 0.02], [k * p, 0.011]); } S(L / 2, D / 2, 0, 1, c, { rough: 1, sombra: false, geo: new T3.LatheGeometry(pts.map(([r, y]) => new T3.Vector2(r, y)), 44) }); });
+      const n = 30; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, m = S(L / 2 + Math.sin(a) * 0.925, D / 2 + Math.cos(a) * 0.925, 0.012, 1, i % 2 ? '#c9744a' : '#e8d6b4', { rough: 1, sombra: false, geo: GEO.tacha }); m.scale.set(0.05, 0.012, 0.042); m.rotation.y = a; }
     },
     // ---------- v2.39: itens de parede (a parede fica em v = 0; não ocupam o chão) ----------
     quadroAbstrato({ B }) {   // tela grande com moldura de madeira clara, manchas de cor e luz de galeria em cima
@@ -4643,6 +4719,117 @@ const Iso3D = (() => {
         if (i === 2) B(u + w / 2 - 0.03, 0.04, z - 0.02, 0.06, 0.01, 0.04, '#c9a046', { metal: 0.7, rough: 0.3 });
       });
     },
+    // ---------- v2.65: itens novos ----------
+    jardineira({ B, S, L }) {   // floreira comprida de ripas com lavanda e capim
+      const mad = { map: texMadeira(), rough: 0.6 };
+      [0.14, L - 0.2].forEach(u => [0.3, 0.64].forEach(v => B(u, v, 0, 0.06, 0.06, 0.1, '#33363b', { metal: 0.4 })));
+      for (let i = 0; i < 4; i++) { const z = 0.09 + i * 0.105, c = i % 2 ? '#b98350' : '#a97343'; [0.24, 0.72].forEach(v => B(0.1, v, z, L - 0.2, 0.04, 0.095, c, { ...mad, quina: 0.01 })); [0.1, L - 0.14].forEach(u => B(u, 0.26, z, 0.04, 0.48, 0.095, c, { ...mad, quina: 0.01 })); }
+      [0.085, L - 0.145].forEach(u => [0.225, 0.715].forEach(v => B(u, v, 0.07, 0.06, 0.06, 0.46, '#8a5a34', mad))); B(0.14, 0.27, 0.42, L - 0.28, 0.46, 0.03, '#4b3826');
+      const tufos = []; for (let u = 0.3, i = 0; u < L - 0.2; u += 0.235, i++) tufos.push([u, 0.42 + (i % 2) * 0.16, 0.5, 0.13]);
+      copaFolhas(S, tufos, { miolo: '#5f8560', cores: ['#7fa678', '#8fb588', '#6c9468'], n: 20, comp: 0.075, larg: 0.018, seed: 23 });
+      const p = S(0.5, 0.5, 0.45, 0.01, '#4b3826', { sombra: false });
+      tufos.forEach(([u, v], i) => { for (let k = 0; k < 9; k++) { const a = k * 2.4 + i, r = 0.02 + k * 0.012, h = 0.26 + ((k * 7 + i * 3) % 5) * 0.022, x = u + Math.sin(a) * r, y = v + Math.cos(a) * r, x1 = x + Math.sin(a) * r * 0.9, y1 = y + Math.cos(a) * r * 0.9;
+        tubo(S, [[x, y, 0.5], [x1, y1, 0.5 + h]], 0.006, '#7f9f68', { sombra: false }, 0.005, 1); [0, 1, 2].forEach(q => S(x1, y1, 0.5 + h + q * 0.032, 0.02 - q * 0.004, ['#8468cc', '#9c82de', '#6f54b8'][(k + q) % 3], { geo: GEO.tacha, sz: 1.2, sombra: false })); } });
+      copaBalanca(p, 0.46, 0.45, 0.012);
+    },
+    ficusLira({ C, S }) {   // figueira-lira: tronco fino, folhas largas em espiral, cesto trançado
+      const cesto = vasoTorno(S, [[0, 0], [0.19, 0], [0.225, 0.08], [0.24, 0.2], [0.232, 0.33], [0.215, 0.38], [0.2, 0.38], [0.195, 0.33]], '#d6ab6c', { map: texTecido(), rough: 0.95 });
+      [0.05, 0.13, 0.21, 0.29].forEach((z, i) => S(0.5, 0.5, z, 1, i % 2 ? '#f0dcb4' : '#b98a4c', { geo: aroDeitado([0.215, 0.236, 0.242, 0.238][i], 0.012, 5, 30), rough: 0.95 }));
+      [0, Math.PI].forEach(a => { const s = Math.cos(a); tubo(S, [[0.5 + s * 0.225, 0.42, 0.3], [0.5 + s * 0.29, 0.5, 0.36], [0.5 + s * 0.225, 0.58, 0.3]], 0.014, '#b98a4c', { rough: 0.95 }, 0.014, 10); });
+      C(0.5, 0.5, 0.33, 0.2, 0.02, '#4b3826'); tubo(S, [[0.5, 0.5, 0.33], [0.47, 0.51, 0.7], [0.52, 0.49, 1.05], [0.5, 0.5, 1.5]], 0.026, '#7a5c3e', { rough: 0.9 }, 0.014); tubo(S, [[0.51, 0.49, 0.95], [0.6, 0.55, 1.15], [0.64, 0.58, 1.34]], 0.017, '#7a5c3e', { rough: 0.9 }, 0.01);
+      const lira = forma('folhaLira', () => { const f = new T3.Shape(); f.moveTo(0, 0); f.bezierCurveTo(0.3, 0.05, 0.16, 0.36, 0.32, 0.55); f.bezierCurveTo(0.46, 0.85, 0.2, 1.02, 0, 0.98); f.bezierCurveTo(-0.2, 1.02, -0.46, 0.85, -0.32, 0.55); f.bezierCurveTo(-0.16, 0.36, -0.3, 0.05, 0, 0); const g = new T3.ExtrudeGeometry(f, { depth: 0.03, bevelEnabled: false, curveSegments: 5 }), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setZ(i, p.getZ(i) + 0.4 * y * y - 0.5 * Math.abs(x) + 0.05 * Math.sin(y * 14)); } g.rotateX(Math.PI / 2); g.computeVertexNormals(); return compartilhar(g); });
+      for (let i = 0; i < 23; i++) { const ramo = i > 17, k = ramo ? (i - 18) / 5 : i / 18, a = i * 2.4, z = ramo ? 1.12 + k * 0.24 : 0.72 + k * 0.8, u = ramo ? 0.6 + k * 0.04 : 0.5, v = ramo ? 0.55 + k * 0.03 : 0.5, f = S(u + Math.sin(a) * 0.03, v + Math.cos(a) * 0.03, z, 1, ['#3f8f45', '#4fa552', '#357c3e', '#62b660'][i % 4], { rough: 0.45, geo: lira }); f.scale.setScalar(ramo ? 0.24 : 0.33 - k * 0.09); f.rotation.order = 'YXZ'; f.rotation.set(0.1 - k * 0.85, a, 0); }
+      copaBalanca(cesto, 0.6, 0.4, 0.018);
+    },
+    suportePlantas({ B, C, S }) {   // escadinha de três degraus com vasos variados
+      const mad = { map: texMadeira(), rough: 0.55 };
+      [0.12, 0.82].forEach(u => { [[0.12, 1.02], [0.4, 0.68], [0.68, 0.34]].forEach(([v, h]) => B(u, v, 0, 0.045, 0.045, h, '#8a5a34', mad)); B(u, 0.12, 0.08, 0.045, 0.6, 0.04, '#8a5a34', mad); });
+      [[0.06, 1.0], [0.34, 0.66], [0.62, 0.32]].forEach(([v, z]) => { [0, 0.095, 0.19].forEach(k => B(0.08, v + k, z, 0.84, 0.085, 0.03, k ? '#c28d58' : '#b5804c', { ...mad, quina: 0.01 })); });
+      const vaso = (u, v, z, r, h, cor) => { S(u, v, z, 1, cor, { rough: 0.6, geo: new T3.LatheGeometry([[0, 0], [r * 0.7, 0], [r, h * 0.9], [r * 1.08, h * 0.9], [r * 1.08, h], [r * 0.9, h]].map(([a, b]) => new T3.Vector2(a, b)), 18) }); C(u, v, z + h * 0.88, r * 0.92, 0.012, '#4b3826', { sombra: false }); };
+      vaso(0.27, 0.2, 1.03, 0.085, 0.13, '#f2efe8'); vaso(0.7, 0.2, 1.03, 0.095, 0.15, '#3f8f9a'); vaso(0.3, 0.48, 0.69, 0.095, 0.14, '#d9714f'); vaso(0.73, 0.48, 0.69, 0.08, 0.12, '#e3a645'); vaso(0.26, 0.76, 0.35, 0.08, 0.11, '#7b9bb5'); vaso(0.68, 0.76, 0.35, 0.1, 0.14, '#f2efe8');
+      copaFolhas(S, [[0.27, 0.2, 1.24, 0.1], [0.73, 0.48, 0.87, 0.085]], { miolo: '#2f6b38', cores: ['#3fa34d', '#57c065', '#7cc46a'], n: 26, comp: 0.055, larg: 0.026, seed: 9 });
+      for (let i = 0; i < 9; i++) { const a = i * 0.7; tubo(S, [[0.7, 0.2, 1.16], [0.7 + Math.sin(a) * 0.09, 0.2 + Math.cos(a) * 0.09, 1.34 + (i % 3) * 0.05], [0.7 + Math.sin(a) * 0.2, 0.2 + Math.cos(a) * 0.17, 1.26 + (i % 3) * 0.05]], 0.012, i % 2 ? '#6fbf62' : '#4fa552', { rough: 0.6 }, 0.003, 8); }
+      for (let i = 0; i < 7; i++) { const a = i * 0.9 - 0.4, l = 0.16 + (i % 3) * 0.06; tubo(S, [[0.3, 0.48, 0.83], [0.3 + Math.sin(a) * 0.11, 0.48 + Math.abs(Math.cos(a)) * 0.12, 0.84], [0.3 + Math.sin(a) * 0.13, 0.49 + Math.abs(Math.cos(a)) * 0.15, 0.84 - l]], 0.006, '#5f9a50', {}, 0.004, 6); [0.3, 0.55, 0.8, 1].forEach(k => S(0.3 + Math.sin(a) * 0.13, 0.49 + Math.abs(Math.cos(a)) * 0.15, 0.85 - l * k, 0.022, k % 0.5 ? '#7cc46a' : '#5fae58', { geo: GEO.esferaLow })); }
+      copaFolhas(S, [[0.68, 0.76, 0.55, 0.11]], { miolo: '#3a7a3f', cores: ['#4fa552', '#6fbf62'], n: 18, comp: 0.05, larg: 0.03, seed: 4 }); for (let i = 0; i < 8; i++) { const a = i * 2.4, r = 0.03 + i * 0.009; S(0.68 + Math.sin(a) * r, 0.76 + Math.cos(a) * r, 0.655 - r * 0.45, 0.026, i % 2 ? '#e84a7f' : '#f58ab0', { geo: GEO.esferaLow, sombra: false }); }
+      for (let i = 0; i < 6; i++) { const m = S(0.26 + Math.sin(i * 1.05) * 0.04, 0.76 + Math.cos(i * 1.05) * 0.04, 0.485, 0.04, '#8fc3a5', { geo: GEO.esferaLow, sz: 1.3 }); m.rotation.set(Math.cos(i * 1.05) * 0.7, 0, -Math.sin(i * 1.05) * 0.7); } S(0.26, 0.76, 0.5, 0.036, '#a8d6ba', { geo: GEO.esferaLow, sz: 1.3 });
+    },
+    carrinhoFlores({ B, C, S }) {   // carrinho de florista: toldo listrado, baldes com buquês e duas rodas de raios
+      const mad = { map: texMadeira(), rough: 0.55 }, ferro = { metal: 0.5, rough: 0.4 };
+      B(0.12, 0.2, 0.4, 0.76, 0.56, 0.05, '#4f9a84'); B(0.12, 0.74, 0.28, 0.76, 0.03, 0.17, '#5fae97'); B(0.12, 0.19, 0.28, 0.76, 0.03, 0.17, '#5fae97'); [0.12, 0.85].forEach(u => B(u, 0.2, 0.28, 0.03, 0.56, 0.17, '#4f9a84')); for (let i = 0; i < 5; i++) S(0.2 + i * 0.15, 0.775, 0.36, 0.022, '#f7f0de', { geo: GEO.esferaLow, sy: 0.3, sombra: false });
+      [0.13, 0.86].forEach(u => { S(u + (u < 0.5 ? -0.03 : 0.03), 0.5, 0.21, 1, '#7a5233', { geo: forma('rodaFlor', () => { const g = new T3.TorusGeometry(0.19, 0.018, 7, 28); g.rotateY(Math.PI / 2); return compartilhar(g); }) }); const x = u + (u < 0.5 ? -0.03 : 0.03); for (let k = 0; k < 4; k++) { const a = k * Math.PI / 4; tubo(S, [[x, 0.5 - Math.cos(a) * 0.18, 0.21 - Math.sin(a) * 0.18], [x, 0.5 + Math.cos(a) * 0.18, 0.21 + Math.sin(a) * 0.18]], 0.009, '#a5713f', {}, 0.009, 1); } S(x, 0.5, 0.21, 0.035, '#c9a24a', { geo: GEO.esferaLow, metal: 0.6 }); });
+      [0.18, 0.8].forEach(u => { B(u, 0.22, 0.45, 0.025, 0.025, 1.12, '#f7f0de'); B(u, 0.7, 0.45, 0.025, 0.025, 0.98, '#f7f0de'); }); [0.25, 0.75].forEach(u => tubo(S, [[u, 0.2, 0.36], [u, 0.08, 0.42], [u, 0.02, 0.56]], 0.016, '#7a5233', {}, 0.016, 6)); B(0.22, 0.01, 0.55, 0.56, 0.03, 0.03, '#7a5233', mad);
+      const toldo = []; for (let i = 0; i < 7; i++) { const w = 0.88 / 7; toldo.push(B(0.06 + i * w, 0, -0.012, w + 0.001, 0.72, 0.024, i % 2 ? '#fff7ea' : '#e8708a', { quina: 0.005 })); toldo.push(B(0.06 + i * w, 0.7, -0.09, w + 0.001, 0.018, 0.09, i % 2 ? '#fff7ea' : '#e8708a', { quina: 0.005 })); } fixo(pivo(toldo, 0, 1.58, 0.14, 0.2));
+      const balde = (u, v, z, r, h, cor) => { S(u, v, z, 1, cor, { rough: 0.45, metal: 0.25, geo: new T3.LatheGeometry([[0, 0], [r * 0.78, 0], [r, h], [r * 1.06, h], [r * 1.06, h + 0.012], [r * 0.9, h]].map(([a, b]) => new T3.Vector2(a, b)), 16) }); };
+      [[0.28, 0.34, 0.6, ['#e84a5f', '#ff8a94'], '#c9d3d6'], [0.52, 0.32, 0.64, ['#f7c948', '#ffe08a'], '#9fc0c8'], [0.74, 0.35, 0.6, ['#9c82de', '#c2b0f0'], '#c9d3d6'], [0.3, 0.6, 0.5, ['#ffffff', '#ffe9f0'], '#9fc0c8'], [0.54, 0.61, 0.52, ['#ff9f5a', '#ffc08a'], '#c9d3d6'], [0.75, 0.6, 0.48, ['#f58ab0', '#e85a90'], '#9fc0c8']].forEach(([u, v, z, cs, cb], q) => {
+        balde(u, v, 0.45, 0.085, 0.16, cb); copaFolhas(S, [[u, v, z + 0.06, 0.1]], { miolo: '#3a7a3f', cores: ['#4fa552', '#6fbf62'], n: 9, comp: 0.06, larg: 0.028, seed: 3 + q });
+        for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.018 + i * 0.011; const f = S(u + Math.sin(a) * r, v + Math.cos(a) * r, z + 0.16 - r * 0.55, 0.036, cs[i % 2], { geo: GEO.esferaLow, sz: 0.75 }); S(f.position.x, f.position.z, f.position.y + 0.022, 0.012, i % 2 ? '#fff3b0' : '#e0a030', { geo: GEO.tacha, sombra: false }); } });
+    },
+    cadeiraSuspensa({ C, S }) {   // cadeira-ovo de vime pendurada num arco, com almofada
+      const vime = { rough: 0.85 }, fe = { metal: 0.5, rough: 0.4 };
+      S(0.5, 0.47, 0.03, 1, '#33363b', { ...fe, geo: aroDeitado(0.36, 0.022, 8, 40) }); tubo(S, [[0.5, 0.11, 0.03], [0.5, 0.03, 0.5], [0.5, 0.03, 1.25], [0.5, 0.14, 1.78], [0.5, 0.36, 1.98], [0.5, 0.5, 1.9]], 0.026, '#33363b', fe, 0.022, 28); tubo(S, [[0.18, 0.31, 0.03], [0.4, 0.13, 0.05], [0.5, 0.1, 0.1]], 0.018, '#33363b', fe, 0.016, 8); tubo(S, [[0.82, 0.31, 0.03], [0.6, 0.13, 0.05], [0.5, 0.1, 0.1]], 0.018, '#33363b', fe, 0.016, 8);
+      tubo(S, [[0.5, 0.5, 1.92], [0.5, 0.5, 1.7]], 0.01, '#c9a24a', fe, 0.01, 1); S(0.5, 0.5, 1.9, 0.03, '#c9a24a', { ...fe, geo: GEO.esferaLow });
+      const cz = 1.02, ry = 0.7, rx = 0.45, abre = 1.3, pt = (a, h) => { const y = Math.cos(h), k = Math.sin(h) * rx * (1 + 0.12 * -y); return [0.5 + Math.sin(a) * k, 0.5 + Math.cos(a) * k * 0.92, cz + y * ry]; };
+      const largura = h => { const y = Math.cos(h); return y > 0.8 ? 0 : y < -0.72 ? 0 : abre; };   // a boca do ovo fica virada para a frente
+      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, pts = []; const f = Math.abs(a > Math.PI ? a - Math.PI * 2 : a); for (let k = 0; k <= 12; k++) { const h = 0.05 + k / 12 * 3.04; if (f >= largura(h)) pts.push(pt(a, h)); else if (pts.length > 1) { tubo(S, pts, 0.0095, i % 2 ? '#d6ab6c' : '#c79857', vime, 0.0095, pts.length * 2); pts.length = 0; } else pts.length = 0; } if (pts.length > 1) tubo(S, pts, 0.0095, i % 2 ? '#d6ab6c' : '#c79857', vime, 0.0095, pts.length * 2); }
+      for (let k = 1; k < 12; k++) { const h = 0.05 + k / 12 * 3.04, l = largura(h), pts = []; for (let q = 0; q <= 14; q++) pts.push(pt(l + (Math.PI * 2 - 2 * l) * q / 14, h)); tubo(S, pts, 0.0085, '#c08d4c', vime, 0.0085, 24); }
+      const boca = []; for (let q = 0; q <= 20; q++) { const h = 0.64 + (2.375 - 0.64) * (q <= 10 ? q / 10 : (20 - q) / 10), s = q <= 10 ? 1 : -1, w = abre * Math.pow(Math.sin(Math.PI * (q <= 10 ? q / 10 : (20 - q) / 10)), 0.35); boca.push(pt(s * w, h)); } tubo(S, boca, 0.021, '#b17f42', vime, 0.021, 54);
+      const f = S(0.5, 0.52, 0.45, 1, '#f3ead8', { map: texTecido(), rough: 0.95, geo: almofadaGeo() }); f.scale.set(0.31, 0.075, 0.29); const e = S(0.5, 0.24, 0.82, 1, '#f3ead8', { map: texTecido(), rough: 0.95, geo: almofadaGeo() }); e.scale.set(0.25, 0.06, 0.28); e.rotation.x = Math.PI / 2 - 0.12; const al = S(0.68, 0.38, 0.62, 1, '#4f9a84', { map: texTecido(), rough: 0.95, geo: almofadaGeo() }); al.scale.set(0.13, 0.045, 0.12); al.rotation.set(Math.PI / 2 - 0.4, 0, 0.2);
+    },
+    namoradeira({ C, S, L }) {   // sofá de dois lugares em veludo, encosto em concha com gomos e pés dourados
+      const vel = { rough: 0.85, map: texTecido() }, cor = '#2f7a6d', esc = '#27685d', ouro = { metal: 0.7, rough: 0.3 };
+      [[0.3, 0.3], [L - 0.3, 0.3], [0.32, 0.74], [L - 0.32, 0.74]].forEach(([u, v]) => { C(u, v, 0, 0.022, 0.17, '#c9a24a', ouro); });
+      const base = new T3.Shape(), r = 0.3; base.moveTo(0.14 + r, 0.14); base.lineTo(L - 0.14 - r, 0.14); base.quadraticCurveTo(L - 0.12, 0.14, L - 0.12, 0.14 + r); base.lineTo(L - 0.12, 0.7); base.quadraticCurveTo(L - 0.12, 0.88, L - 0.32, 0.88); base.lineTo(0.32, 0.88); base.quadraticCurveTo(0.12, 0.88, 0.12, 0.7); base.lineTo(0.12, 0.14 + r); base.quadraticCurveTo(0.12, 0.14, 0.14 + r, 0.14);
+      const chapa = (h, bis) => { const g = new T3.ExtrudeGeometry(base, { depth: h, bevelEnabled: true, bevelSize: -bis, bevelThickness: bis, bevelSegments: 3, curveSegments: 8 }); g.rotateX(Math.PI / 2); g.translate(0, h, 0); return g; };
+      S(0, 0, 0.17, 1, esc, { ...vel, geo: chapa(0.15, 0.02) }); const as = S(L * 0.04, 0.045, 0.335, 1, cor, { ...vel, geo: chapa(0.09, 0.035) }); as.scale.set(0.92, 1, 0.92);
+      const n = 23, am = []; { const cv = q => [q * (L / 2 - 0.17), Math.pow(Math.abs(q), 5) * 0.42]; let t0 = 0, ant = cv(-1); for (let i = 0; i <= 400; i++) { const q = i / 200 - 1, p = cv(q); t0 += Math.hypot(p[0] - ant[0], p[1] - ant[1]); am.push([t0, q]); ant = p; } }
+      const borda = k => { const alvo = am[400][0] * k / (n - 1), q = (am.find(x => x[0] >= alvo - 1e-6) || am[400])[1], x = q * (L / 2 - 0.17), a = Math.pow(Math.abs(q), 5); return [L / 2 + x, 0.2 + a * 0.42, 0.93 - Math.pow(Math.abs(q), 2.6) * 0.26]; };
+      for (let k = 0; k < n; k++) { const [u, v, z] = borda(k), h = z - 0.3, m = S(u, v, 0.3 + h / 2, 1, k % 2 ? cor : '#34867a', { ...vel, geo: GEO.esferaMed }); m.scale.set(0.06, h / 2 + 0.03, 0.066); }
+      { const pos = [], idx = [], N = 44; for (let i = 0; i <= N; i++) { const [u, v, z] = borda(i / N * (n - 1)), e = u < L / 2 ? -1 : 1, dv = Math.min(1, Math.abs(u - L / 2) / (L / 2 - 0.17)) ** 6; pos.push(u + e * dv * 0.045, 0.19, v - 0.045 * (1 - dv), u + e * dv * 0.045, z - 0.03, v - 0.045 * (1 - dv)); if (i < N) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2, a, a + 2, a + 1, a + 1, a + 2, a + 3); } } const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(0).map((_, i) => i % 2 ? (i >> 1) % 2 : (i >> 2) / 8), 2)); g.setAttribute('normal', new T3.Float32BufferAttribute(new Array(pos.length).fill(0).map((_, i) => [0, 0.4, -0.9][i % 3]), 3)); g.setIndex(idx); S(0, 0, 0, 1, cor, { ...vel, geo: g }); }   // forro das costas
+      const topo = []; for (let k = 0; k < n; k++) { const [u, v, z] = borda(k); topo.push([u, v - 0.035, z - 0.02]); } tubo(S, topo, 0.03, esc, vel, 0.03, 40);
+      const costas = []; for (let k = 0; k < n; k++) { const [u, v] = borda(k); costas.push([u, v - 0.055, 0.3]); } tubo(S, costas, 0.022, '#c9a24a', ouro, 0.022, 40);
+      [[0.42, '#e3a645', 0.25], [L - 0.42, '#f0dfc4', -0.25]].forEach(([u, c, g]) => { const a = S(u, 0.42, 0.56, 1, c, { map: texTecido(), rough: 0.95, geo: almofadaGeo() }); a.scale.set(0.15, 0.05, 0.14); a.rotation.set(Math.PI / 2 - 0.3, 0, g); });
+    },
+    abajurLateral({ B, C, S }) {   // mesinha redonda com gaveta, abajur de cúpula plissada, livros e xícara
+      const mad = { map: texMadeira(), rough: 0.5 }, ouro = { metal: 0.75, rough: 0.3 };
+      for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; tubo(S, [[0.5 + Math.sin(a) * 0.17, 0.5 + Math.cos(a) * 0.17, 0.5], [0.5 + Math.sin(a) * 0.27, 0.5 + Math.cos(a) * 0.27, 0]], 0.024, '#8a5a34', mad, 0.013, 1); }
+      C(0.5, 0.5, 0.42, 0.27, 0.12, '#b5804c', mad); C(0.5, 0.5, 0.54, 0.31, 0.03, '#c28d58', mad); S(0.5, 0.5, 0.555, 1, '#a06d3c', { geo: aroDeitado(0.31, 0.015, 6, 36) }); B(0.38, 0.742, 0.445, 0.24, 0.03, 0.075, '#d6a26a', mad); S(0.5, 0.782, 0.482, 0.015, '#c9a24a', { ...ouro, geo: GEO.esferaLow });
+      S(0.43, 0.42, 0.57, 1, '#e8825a', { rough: 0.35, geo: new T3.LatheGeometry([[0, 0], [0.07, 0], [0.075, 0.015], [0.05, 0.03], [0.095, 0.1], [0.1, 0.15], [0.07, 0.22], [0.025, 0.26], [0.02, 0.3]].map(([r, y]) => new T3.Vector2(r, y)), 24) }); C(0.43, 0.42, 0.86, 0.012, 0.1, '#c9a24a', ouro);
+      const g = new T3.CylinderGeometry(0.13, 0.215, 0.27, 60, 1, true), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.025 * Math.cos(a * 30); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); S(0.43, 0.42, 1.03, 1, '#fff0cf', { geo: g, emis: 0xffd08a, emisI: 0.5, rough: 0.9 }); C(0.43, 0.42, 1.155, 0.128, 0.008, '#ffe9bd', { emis: 0xffd08a, emisI: 0.8 }); [[0.215, 0.895], [0.131, 1.163]].forEach(([r, z]) => S(0.43, 0.42, z, 1, '#c98a4a', { geo: aroDeitado(r, 0.007, 5, 40) })); S(0.43, 0.42, 1.185, 0.018, '#c9a24a', { ...ouro, geo: GEO.esferaLow });
+      B(0.58, 0.46, 0.57, 0.17, 0.12, 0.03, '#2f6d8f'); B(0.59, 0.465, 0.6, 0.15, 0.115, 0.025, '#e84a5f'); C(0.56, 0.68, 0.57, 0.05, 0.008, '#f7f5ef'); C(0.56, 0.68, 0.578, 0.032, 0.05, '#f7f5ef', { rough: 0.3 }); C(0.56, 0.68, 0.622, 0.027, 0.007, '#6b4226', { sombra: false });
+    },
+    luminariaTripe({ C, S }) {   // tripé de madeira com cúpula larga de linho
+      const mad = { map: texMadeira(), rough: 0.5 }, ouro = { metal: 0.75, rough: 0.3 };
+      for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.3; tubo(S, [[0.5 + Math.sin(a) * 0.045, 0.5 + Math.cos(a) * 0.045, 1.18], [0.5 + Math.sin(a) * 0.34, 0.5 + Math.cos(a) * 0.34, 0.01]], 0.026, '#b5804c', mad, 0.017, 1); S(0.5 + Math.sin(a) * 0.336, 0.5 + Math.cos(a) * 0.336, 0.025, 0.021, '#c9a24a', { ...ouro, geo: GEO.esferaLow, sz: 1.4 }); tubo(S, [[0.5, 0.5, 0.56], [0.5 + Math.sin(a) * 0.195, 0.5 + Math.cos(a) * 0.195, 0.6]], 0.008, '#c9a24a', ouro, 0.008, 1); }
+      C(0.5, 0.5, 1.14, 0.07, 0.07, '#c9a24a', ouro); C(0.5, 0.5, 1.2, 0.016, 0.16, '#c9a24a', ouro); S(0.5, 0.5, 0.56, 0.028, '#c9a24a', { ...ouro, geo: GEO.esferaLow });
+      S(0.5, 0.5, 1.47, 1, '#fff1d6', { geo: new T3.CylinderGeometry(0.23, 0.275, 0.34, 40, 1, true), emis: 0xffd08a, emisI: 0.45, rough: 0.95 }); C(0.5, 0.5, 1.632, 0.228, 0.008, '#ffe9bd', { emis: 0xffd08a, emisI: 0.8 }); [[0.275, 1.302], [0.231, 1.64]].forEach(([r, z]) => S(0.5, 0.5, z, 1, '#a5713f', { geo: aroDeitado(r, 0.009, 5, 40) }));
+      tubo(S, [[0.52, 0.72, 1.3], [0.52, 0.72, 1.1]], 0.004, '#c9a24a', ouro, 0.004, 1); S(0.52, 0.72, 1.09, 0.014, '#c9a24a', { ...ouro, geo: GEO.esferaLow });
+    },
+    espelhoRedondo({ S }) {   // espelho de sol: disco com raios de madeira e aro dourado
+      const deita = g => { g.translate(0.5, 1.66, 0); return g; }, ouro = { metal: 0.75, rough: 0.28 };
+      for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, r = i % 2 ? 0.43 : 0.36; tubo(S, [[0.5 + Math.cos(a) * 0.25, 0.028, 1.66 + Math.sin(a) * 0.25], [0.5 + Math.cos(a) * r, 0.02, 1.66 + Math.sin(a) * r]], 0.013, i % 2 ? '#b5804c' : '#d6a26a', { map: texMadeira(), rough: 0.5 }, 0.008, 1); S(0.5 + Math.cos(a) * r, 0.022, 1.66 + Math.sin(a) * r, 0.014, '#c9a24a', { ...ouro, geo: GEO.tacha }); }
+      S(0, 0.045, 0, 1, '#c9a24a', { ...ouro, geo: deita(new T3.TorusGeometry(0.265, 0.024, 8, 44)) }); S(0, 0.05, 0, 1, '#ecd08a', { ...ouro, geo: deita(new T3.TorusGeometry(0.24, 0.009, 6, 44)) });
+      vidroEspelho(S(0, 0.052, 0, 1, '#ffffff', { rough: 0.12, sombra: false, geo: deita(new T3.CircleGeometry(0.245, 40)) })); S(0, 0.03, 0, 1, '#6b4a2f', { geo: deita(new T3.CircleGeometry(0.265, 24)) });
+    },
+    jardimParede({ B, S, L }) {   // quadro vivo de musgo e folhagens com moldura de madeira
+      const mad = { map: texMadeira(), rough: 0.55 }, z0 = 1.08, z1 = 2.12; let sem = 77; const ac = () => (sem = sem * 16807 % 2147483647) / 2147483647;
+      B(0.12, 0.004, z0, L - 0.24, 0.05, z1 - z0, '#3f7a3f', { rough: 1 }); [[0.08, z0 - 0.04, L - 0.16, 0.06], [0.08, z1 - 0.02, L - 0.16, 0.06]].forEach(([u, z, w, h]) => B(u, 0.002, z, w, 0.11, h, '#a5713f', mad)); [0.08, L - 0.14].forEach(u => B(u, 0.002, z0, 0.06, 0.11, z1 - z0, '#b5804c', mad));
+      for (let i = 0; i < 90; i++) { const m = S(0.18 + ac() * (L - 0.36), 0.045, z0 + 0.08 + ac() * (z1 - z0 - 0.16), 0.032 + ac() * 0.045, ['#4f8f3e', '#5f9f48', '#3f7f3a', '#6fae50', '#356f35'][i % 5], { geo: GEO.esferaLow, sy: 0.9, rough: 1 }); m.rotation.z = ac() * 3; }
+      for (let i = 0; i < 84; i++) { const f = S(0.2 + ac() * (L - 0.4), 0.09, z0 + 0.12 + ac() * (z1 - z0 - 0.24), 1, ['#57b35a', '#3f9a4a', '#8fd07a', '#2f7d42'][i % 4], { geo: GEO.folha, rough: 0.6 }); f.scale.set(0.036, 0.07 + ac() * 0.035, 0.012); f.rotation.order = 'YXZ'; f.rotation.set(0.7 + ac() * 0.3, (ac() - 0.5) * 1.6, (ac() - 0.5) * 2.4); }
+      [[0.45, 1.8], [1.5, 1.38], [1.12, 1.9], [0.62, 1.3], [1.62, 1.86], [0.95, 1.52]].forEach(([u, z], i) => { const c = ['#f58ab0', '#fff3e0', '#f7c948'][i % 3]; for (let k = 0; k < 5; k++) S(u + Math.cos(k * 1.257) * 0.034, 0.13, z + Math.sin(k * 1.257) * 0.034, 0.027, c, { geo: GEO.esferaLow, sy: 0.5, sombra: false }); S(u, 0.145, z, 0.018, '#e0902f', { geo: GEO.tacha, sombra: false }); });
+      for (let i = 0; i < 7; i++) { const u = 0.3 + i * (L - 0.6) / 6, l = 0.14 + ac() * 0.2; tubo(S, [[u, 0.09, z0 + 0.06], [u + 0.02, 0.135, z0 - 0.02], [u + (ac() - 0.5) * 0.08, 0.12, z0 - l]], 0.006, '#4f9447', {}, 0.004, 6); for (let k = 1; k < 5; k++) S(u + (k % 2 ? 0.022 : -0.018), 0.13, z0 - l * k / 4.4, 0.024, '#7cc46a', { geo: GEO.esferaLow, sy: 0.4, sz: 1.3, sombra: false }); }
+    },
+    relogioParede({ S }) {   // relógio grande de estação, com numeração e aro de madeira
+      const z = 1.72, no = g => { g.translate(0.5, z, 0); return g; };
+      const caixa3 = new T3.CylinderGeometry(0.36, 0.36, 0.05, 44); caixa3.rotateX(Math.PI / 2); S(0, 0.028, 0, 1, '#4a3222', { geo: no(caixa3) }); S(0, 0.055, 0, 1, '#a5713f', { rough: 0.45, geo: no(new T3.TorusGeometry(0.345, 0.028, 8, 48)) }); S(0, 0.062, 0, 1, '#d9b06a', { metal: 0.6, rough: 0.3, geo: no(new T3.TorusGeometry(0.316, 0.008, 6, 48)) });
+      quadroVivo('relogioParedeTex', 320, 320, c => { c.fillStyle = '#fbf5e6'; c.fillRect(0, 0, 320, 320); c.translate(160, 160); for (let i = 0; i < 60; i++) { c.save(); c.rotate(i * Math.PI / 30); c.fillStyle = '#2b2d31'; c.fillRect(i % 5 ? -1 : -2.5, -150, i % 5 ? 2 : 5, i % 5 ? 7 : 13); c.restore(); } c.fillStyle = '#2b2d31'; c.font = '800 38px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; for (let i = 1; i <= 12; i++) c.fillText(i, Math.sin(i * Math.PI / 6) * 112, -Math.cos(i * Math.PI / 6) * 112 + 2); c.font = '700 15px Nunito, sans-serif'; c.fillStyle = '#a5713f'; c.fillText('KRONA', 0, 48); })(S(0, 0.056, 0, 1, '#ffffff', { sombra: false, rough: 0.6, geo: no(new T3.CircleGeometry(0.318, 44)) }));
+      [[-1.05, 0.15, 0.013], [1.05, 0.235, 0.009]].forEach(([a, l, e], i) => tubo(S, [[0.5 - Math.sin(a) * 0.04, 0.066 + i * 0.006, z - Math.cos(a) * 0.04], [0.5 + Math.sin(a) * l, 0.066 + i * 0.006, z + Math.cos(a) * l]], e, '#23252a', { sombra: false }, e * 0.6, 1)); S(0.5, 0.075, z, 0.02, '#c0392b', { geo: GEO.esferaLow, sy: 0.5, sombra: false });
+    },
+    tapetePelo({ S, L, D }) {   // tapete felpudo redondo, com mechas e barra mais escura
+      const cx = L / 2, cy = D / 2; let sem = 31; const ac = () => (sem = sem * 16807 % 2147483647) / 2147483647, raio = a => 0.86 + 0.022 * Math.sin(a * 3 + 0.5) + 0.016 * Math.sin(a * 5);
+      const f = new T3.Shape(); for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI * 2, r = raio(a); i ? f.lineTo(Math.cos(a) * r, Math.sin(a) * r) : f.moveTo(r, 0); }
+      const g = new T3.ExtrudeGeometry(f, { depth: 0.022, bevelEnabled: false }); g.rotateX(-Math.PI / 2); S(cx, cy, 0.002, 1, '#e8d8be', { geo: g, rough: 1, sombra: false });
+      for (let i = 0; i < 330; i++) { const a = i * 2.39996, k = Math.sqrt((i + 0.5) / 330), r = raio(-a) * k * 0.985, m = S(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 0.026, 1, (k > 0.86 ? ['#e6d3b5', '#ead9bf', '#e1ccab', '#eddec6'] : ['#fbf4e8', '#f1e6d5', '#fffaf1', '#eadcc8'])[Math.floor(ac() * 4)], { geo: GEO.tacha, rough: 1, sombra: false }); m.scale.set(0.05 + ac() * 0.02, 0.02 + ac() * 0.012, 0.022 + ac() * 0.01); m.rotation.y = ac() * 3.1; }
+    },
     // ---------- v2.39: tapetes ----------
     tapeteListrado({ B, L, D: P }) {   // listras largas em tons de areia, terracota e verde, com franja
       const t = { map: texTecido(), rough: 1, sombra: false };
@@ -4653,20 +4840,21 @@ const Iso3D = (() => {
     },
     tapeteGrande({ B, L, D: P }) {   // v2.40: tapete de pelo baixo cinza-azulado com moldura dupla, treliça suave e medalhão no meio
       const tex = quadroVivo('tapeteGrandeTex', 512, 320, c => {
-        c.fillStyle = '#6f7685'; c.fillRect(0, 0, 512, 320);
-        c.fillStyle = '#d8d3c7'; c.fillRect(14, 14, 484, 292); c.fillStyle = '#6f7685'; c.fillRect(24, 24, 464, 272);
+        c.fillStyle = '#3f5a78'; c.fillRect(0, 0, 512, 320);
+        c.fillStyle = '#efe5cf'; c.fillRect(12, 12, 488, 296); c.fillStyle = '#c98a4a'; c.fillRect(18, 18, 476, 284); c.fillStyle = '#48678a'; c.fillRect(24, 24, 464, 272);
         c.strokeStyle = '#c9c2b2'; c.lineWidth = 3; c.strokeRect(40, 40, 432, 240);
         c.save(); c.beginPath(); c.rect(44, 44, 424, 232); c.clip();
-        c.strokeStyle = 'rgba(216,211,199,.35)'; c.lineWidth = 2;
+        for (let i = 0; i < 13; i++) for (let j = 0; j < 7; j++) { const x = 61 + i * 34, y = 58 + j * 34; c.fillStyle = (i + j) % 2 ? '#5b7ea4' : '#d9b98a'; c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, r = k % 2 ? 3.5 : 9; c.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); } c.fill(); }   // v2.65
+        c.strokeStyle = 'rgba(239,229,207,.42)'; c.lineWidth = 2;
         for (let k = -320; k < 512; k += 34) { c.beginPath(); c.moveTo(k, 44); c.lineTo(k + 232, 276); c.stroke(); c.beginPath(); c.moveTo(k + 232, 44); c.lineTo(k, 276); c.stroke(); }
         c.restore();
         c.fillStyle = '#d8d3c7'; c.beginPath(); c.moveTo(256, 110); c.lineTo(316, 160); c.lineTo(256, 210); c.lineTo(196, 160); c.closePath(); c.fill();
         c.fillStyle = '#c98a4a'; c.beginPath(); c.moveTo(256, 128); c.lineTo(294, 160); c.lineTo(256, 192); c.lineTo(218, 160); c.closePath(); c.fill();
-        c.fillStyle = '#6f7685'; c.beginPath(); c.arc(256, 160, 9, 0, 7); c.fill();
+        c.fillStyle = '#48678a'; c.beginPath(); c.arc(256, 160, 9, 0, 7); c.fill();
         [[60, 60], [452, 60], [60, 260], [452, 260]].forEach(([x, y]) => { c.fillStyle = '#c98a4a'; c.fillRect(x - 7, y - 7, 14, 14); });
         ruido(c, 512, 320, 7000, 'rgba(0,0,0,.05)', 1);
       });
-      B(0.08, 0.08, 0, L - 0.16, P - 0.16, 0.02, '#4f5562', { rough: 1, sombra: false });   // debrum
+      B(0.08, 0.08, 0, L - 0.16, P - 0.16, 0.02, '#2f4660', { rough: 1, sombra: false });   // debrum
       tex(B(0.1, 0.1, 0.004, L - 0.2, P - 0.2, 0.022, '#ffffff', { rough: 1, sombra: false, arred: false }));
     },
     passadeira({ B, L, D: P }) {   // v2.40: passadeira estilo kilim, com barras e losangos tecidos e franja nas pontas
@@ -4936,7 +5124,8 @@ const Iso3D = (() => {
     mureta({ B, S, L }) {   // v1.35: em cima da borda de trás, como as outras divisórias (v2.24: floreira com folhas e flores)
       const cor = (st.corParede || { dir: '#b9c7b9' }).dir;
       B(0, -0.2, 0, L, 0.4, 0.85, cor);
-      B(-0.02, -0.22, 0.85, L + 0.04, 0.44, 0.05, '#efe6d3');
+      B(-0.02, -0.22, 0.85, L + 0.04, 0.44, 0.05, '#efe6d3'); B(-0.012, -0.214, 0, L + 0.024, 0.428, 0.1, '#efe6d3');   // v2.65: rodapé e almofadas em relevo
+      for (let k = 0, n = Math.max(1, Math.round(L / 1)); k < n; k++) [-1, 1].forEach(s => { const w = L / n; B(k * w + 0.1, s > 0 ? 0.192 : -0.214, 0.2, w - 0.2, 0.022, 0.54, corDeTom(cor, 0.88), { sombra: false }); B(k * w + 0.135, s > 0 ? 0.196 : -0.22, 0.235, w - 0.27, 0.024, 0.47, corDeTom(cor, 1.04), { sombra: false }); });
       B(0.06, -0.16, 0.9, L - 0.12, 0.32, 0.18, '#7a5a3c', { map: texMadeira() });   // floreira
       B(0.1, -0.12, 1.06, L - 0.2, 0.24, 0.03, '#4b3826');
       const tufos = []; for (let u = 0.2, i = 0; u < L - 0.1; u += 0.2, i++) tufos.push([u, Math.sin(u * 7) * 0.03, 1.15 + (i % 3) * 0.02, 0.115 + (i % 2) * 0.02]);
@@ -5202,7 +5391,7 @@ const Iso3D = (() => {
     interno.rotation.y = rot * Math.PI / 2;
     interno.position.set(rot === 2 ? L : rot === 3 ? D : 0, 0, rot === 1 ? L : rot === 2 ? D : 0);
   }
-  const PLANTAS_MURCHAM = new Set(['planta', 'costela', 'monstera', 'bonsai', 'jardim', 'oliveira', 'orquidea', 'cerejeira', 'vasosCeramica', 'gaiola', 'cactos']);
+  const PLANTAS_MURCHAM = new Set(['jardineira', 'ficusLira', 'suportePlantas', 'jardimParede', 'costela', 'monstera', 'bonsai', 'jardim', 'oliveira', 'orquidea', 'cerejeira', 'vasosCeramica', 'gaiola', 'cactos']);
   // v2.44: painel de vendas ao vivo na TV de apresentação (faturamento do dia, clientes, reputação e meses)
   let painelTela = null;
   function desenharPainel() {
@@ -5346,7 +5535,9 @@ const Iso3D = (() => {
     // braço afinado até o punho (antes era um palito da mesma grossura)
     braco: compartilhar(new T3.LatheGeometry(perfil([[0, -0.195], [0.03, -0.19], [0.036, -0.17], [0.038, -0.1], [0.04, -0.06], [0.042, -0.02], [0.0445, 0.025], [0.047, 0.07], [0.05, 0.14], [0.046, 0.18], [0, 0.196]]), 14)),
     // manga que nasce do ombro: cobre o alto do braço e se abre um pouco na barra (antes era uma cápsula solta, parecia ombreira)
-    manga: compartilhar(new T3.LatheGeometry(perfil([[0.058, -0.085], [0.064, -0.075], [0.066, -0.04], [0.066, 0.01], [0.063, 0.05], [0.052, 0.085], [0.03, 0.105], [0, 0.112]]), 16)),
+    manga: compartilhar(new T3.LatheGeometry(perfil([[0.058, -0.085], [0.064, -0.075], [0.066, -0.04], [0.066, 0.01], [0.0635, 0.04], [0.056, 0.066], [0.04, 0.084], [0.02, 0.093], [0, 0.095]]), 16)),
+    // v2.65: ombros: peça que desce do pescoço até a manga e fecha o vão que deixava a manga solta do corpo
+    ombros: compartilhar((() => { const g = new T3.SphereGeometry(1, 16, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setY(i, y * (1 - 0.18 * x * x)); p.setZ(i, p.getZ(i) * (1 - 0.2 * Math.abs(x))); } g.computeVertexNormals(); return g; })()),
     mangaBarra: compartilhar(new T3.LatheGeometry(perfil([[0.057, -0.088], [0.066, -0.078], [0.0685, -0.058], [0.064, -0.054]]), 16)),
     // aba de trás do paletó: contorna o quadril e fica aberta na frente
     paleto: compartilhar(new T3.LatheGeometry(perfil([[0.182, -0.37], [0.184, -0.33], [0.18, -0.27], [0.172, -0.21], [0.166, -0.15]]), 22, 0.42, Math.PI * 2 - 0.84)),
@@ -5566,11 +5757,12 @@ const Iso3D = (() => {
       const bolso = malha(GEO.box, material('#' + new T3.Color(corAv).multiplyScalar(0.9).getHexString(), fosco), saiaAv); bolso.scale.set(0.16 * corpo, 0.07, 0.01); bolso.position.set(0, -0.15, 0.172 * prof + 0.01 - 0.1);
       if (o.crachaCor) { const c = malha(GEO.box, material(o.crachaCor), g); c.scale.set(0.05, 0.034, 0.01); c.position.set(0.075 * corpo, 1.09, frente + 0.012); c.rotation.x = -0.12; }
     }
+    { const om = malha(GEO_P.ombros, casacoMat || (regata ? pele : roupa), g); om.scale.set(0.222 * corpo + 0.012, 0.088, 0.112 * Math.min(1.25, corpo) * (casacoMat ? 1.1 : 1)); om.position.y = OMBRO - 0.028; if (regata) om.visible = false; }   // v2.65
     const bracos = [-1, 1].map(s => {
       // v2.18: ombro um pouco para dentro (a manga encosta no tronco), braço afinado e mão com palma e polegar
-      const piv = new T3.Group(); piv.position.set(s * (0.165 * corpo + 0.03), OMBRO, 0); g.add(piv);
+      const piv = new T3.Group(); piv.position.set(s * (0.165 * corpo + 0.024), OMBRO, 0); g.add(piv);
       const gordo = o.casaco === 'puffer' ? 1.22 : o.casaco ? 1.08 : 1;
-      const manga = malha(GEO_P.manga, casacoMat || (regata ? pele : roupa), piv); manga.position.y = -0.07; manga.scale.set(Math.min(1.2, corpo) * gordo, 1, Math.min(1.2, corpo) * gordo);     // manga curta (regata: ombro de fora)
+      const manga = malha(GEO_P.manga, casacoMat || (regata ? pele : roupa), piv); manga.position.y = -0.07; manga.scale.set(Math.min(1.2, corpo) * gordo * (regata ? 0.86 : 1), 1, Math.min(1.2, corpo) * gordo * (regata ? 0.86 : 1));     // manga curta (regata: ombro de fora)
       if (!regata && !casacoMat && !mangaLonga) { const pu = malha(GEO_P.mangaBarra, material(corDe(o.camisa, 0.8), fosco), piv, false); pu.position.y = -0.07; pu.scale.set(Math.min(1.2, corpo), 1, Math.min(1.2, corpo)); }   // v2.57
       const b = malha(GEO_P.braco, casacoMat || (mangaLonga ? roupa : pele), piv); b.position.y = -0.25; if (casacoMat) b.scale.set(gordo * 1.08, 1, gordo * 1.08);   // v1.77: terno e moletom têm manga comprida
       if (mangaLonga || casacoMat) { const punho = malha(GEO.cil, material(casacoMat ? corDe(o.corCasaco || '#5b4a3a', 0.8) : tipoRoupa === 'terno' ? '#f7f4ee' : corDe(o.camisa, 0.85), fosco), piv); punho.scale.set(0.041, 0.03, 0.041); punho.position.y = -0.425; }
@@ -5617,9 +5809,9 @@ const Iso3D = (() => {
     const olheira = material(corDeTom(o.pele, 0.72), { opac: 0.5, depthWrite: false });
     const olheiras = [-1, 1].map(s => { const b = malha(GEO_P.esf, olheira, cabeca, false); b.scale.set(0.03, 0.01, 0.006); naPele(b, s * 0.072, -0.038, 0); b.visible = false; b.layers.set(CAMADA_DETALHE); return b; });
     const labio = material('#7a3e36', { rough: 0.5 });
-    const bocaFeliz = malha(GEO.sorriso, labio, cabeca, false); naPele(bocaFeliz, 0, -0.072, 0.002); bocaFeliz.rotation.z = Math.PI; bocaFeliz.scale.set(0.5, 0.42, 0.6);
+    const bocaFeliz = malha(GEO.sorriso, labio, cabeca, false); naPele(bocaFeliz, 0, -0.068, 0.002); bocaFeliz.rotation.z = Math.PI; bocaFeliz.scale.set(0.5, 0.42, 0.6);
     const bocaTriste = malha(GEO.sorriso, labio, cabeca, false); naPele(bocaTriste, 0, -0.1, 0.002); bocaTriste.scale.set(0.42, 0.32, 0.6);
-    const bocaReta = malha(GEO.sorriso, labio, cabeca, false); naPele(bocaReta, 0, -0.078, 0.002); bocaReta.rotation.z = Math.PI; bocaReta.scale.set(0.4, 0.17, 0.5);   // v2.49: neutro com um meio sorriso
+    const bocaReta = malha(GEO.sorriso, labio, cabeca, false); naPele(bocaReta, 0, -0.078, 0.002); bocaReta.rotation.z = Math.PI; bocaReta.scale.set(0.56, 0.44, 0.55);   // v2.65: sorriso leve que se lê de cima (reta, a curva do rosto fazia parecer triste)   // v2.49: neutro com um meio sorriso
     const bocaO = malha(GEO_P.esf, material('#5a2420', { rough: 0.5 }), cabeca, false); bocaO.scale.set(0.024, 0.03, 0.008); naPele(bocaO, 0, -0.088, 0); bocaO.visible = false;   // v1.92
     const corado = material('#ef7d7d', { opac: 0.32, depthWrite: false });
     const bochechas = [-1, 1].map(s => {
@@ -6012,7 +6204,7 @@ const Iso3D = (() => {
         m.humorAtual = h;
         const o2 = h === 'surpreso' || h === 'comemorando';
         bocaFeliz.visible = h === 'feliz'; bocaTriste.visible = h === 'bravo' || h === 'cansado'; bocaO.visible = o2;
-        bocaFeliz.scale.set(0.62, 0.52, 0.6);   // v1.92: sorriso maior, para ler de longe
+        bocaFeliz.scale.set(0.74, 0.74, 0.65);   // v1.92: sorriso maior, para ler de longe
         bocaReta.visible = !bocaFeliz.visible && !bocaTriste.visible && !o2;
         sobrancelhas.forEach((b, i) => {
           b.rotation.z = (i ? 1 : -1) * (h === 'bravo' ? 0.45 : h === 'cansado' ? -0.5 : h === 'focado' ? -0.06 : o2 ? -0.32 : h === 'feliz' ? -0.3 : -0.24);   // v2.49: a curva do rosto inclina a sobrancelha para dentro; sem compensar, o neutro parecia bravo
@@ -6310,6 +6502,13 @@ const Iso3D = (() => {
   // v2.34: entorno refeito — postes de verdade que acendem à noite, árvores e cerca viva de copa cheia, grama com
   // tufos e flores, calçada em ladrilho com banco, lixeira, hidrante e placa, carros novos e um carro passando na rua
   const GEO_TUFO = compartilhar(new T3.ConeGeometry(1, 1, 5));
+  // gota de 8 faces (pétala), haste de 3 lados e bolinha de 20 faces, com luz suave
+  const suave = g => { const p = g.attributes.position, n = g.attributes.normal; for (let i = 0; i < p.count; i++) { const l = Math.hypot(p.getX(i), p.getY(i), p.getZ(i)) || 1; n.setXYZ(i, p.getX(i) / l, p.getY(i) / l, p.getZ(i) / l); } return compartilhar(g); };
+  const GEO_GOTA = suave(new T3.OctahedronGeometry(1, 0)), GEO_BOLINHA = suave(new T3.IcosahedronGeometry(1, 0)), GEO_HASTE = compartilhar(new T3.ConeGeometry(1, 1, 3, 1, true));
+  // v2.65: folha solta (losango dobrado, 4 faces), copa com ondulações e pedra irregular
+  const GEO_FOLHINHA = (() => { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute([0, 0, 0, 0.36, 0.1, 0.5, 0, 0, 1, -0.36, 0.1, 0.5], 3)); g.setAttribute('uv', new T3.Float32BufferAttribute([0.5, 0, 1, 0.5, 0.5, 1, 0, 0.5], 2)); g.setIndex([0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]); g.setAttribute('normal', new T3.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); return compartilhar(g); })();
+  const GEO_COPA = (() => { const g = new T3.SphereGeometry(1, 13, 9), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.055 * Math.sin(x * 7 + 1) * Math.sin(y * 6 + 2) + 0.05 * Math.sin(z * 8) * Math.cos(x * 5 + y * 4); p.setXYZ(i, x * k, y * k, z * k); uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 1.6); } g.computeVertexNormals(); const n = g.attributes.normal; for (let j = 0; j <= 9; j++) { const a = j * 14, b = a + 13; n.setXYZ(b, n.getX(a), n.getY(a), n.getZ(a)); } return compartilhar(g); })();
+  const GEO_PEDRA = (() => { const g = new T3.CylinderGeometry(1, 1.06, 1, 11), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.13 * Math.sin(a * 2 + 0.6) + 0.07 * Math.sin(a * 5); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return compartilhar(g); })();
   // v2.58: texturas do lado de fora, desenhadas uma vez e repetidas por metro
   function texRua(tipo) {
     if (TX[tipo]) return TX[tipo];
@@ -6332,6 +6531,9 @@ const Iso3D = (() => {
       g.fillStyle = '#e9efe2'; g.fillRect(0, 0, N, N);
       for (let i = 0; i < 22; i++) nuvem(i * 5, 22 + R(i + 80) * 34, i % 2 ? 'rgba(40,84,20,.17)' : 'rgba(255,255,196,.28)');
       for (let i = 0; i < 1500; i++) { const x = R(i) * N, y = R(i + 4000) * N; g.strokeStyle = i % 2 ? 'rgba(34,80,18,.22)' : 'rgba(250,255,206,.34)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (R(i + 8000) - 0.5) * 5, y - 3 - R(i + 9000) * 5); g.stroke(); }
+    } else if (tipo === 'ruaFolha') {   // v2.65: folhas miúdas em camadas, para sebes, arbustos e copas
+      g.fillStyle = '#8f9a86'; g.fillRect(0, 0, N, N);
+      for (let i = 0; i < 900; i++) { const v = i / 900, a = R(i + 3000) * 6.3, t = 6 + R(i + 5000) * 5; volta(R(i) * N, R(i + 1500) * N, () => { g.rotate(a); g.fillStyle = tomDe('#ffffff', 0.62 + v * 0.3 + R(i + 7000) * 0.08); g.beginPath(); g.moveTo(-t, 0); g.quadraticCurveTo(0, -t * 0.62, t, 0); g.quadraticCurveTo(0, t * 0.62, -t, 0); g.fill(); g.strokeStyle = 'rgba(40,60,30,.2)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(-t, 0); g.lineTo(t, 0); g.stroke(); }); }
     } else {   // corte da terra: camadas, raízes e pedrinhas (só na lateral da maquete)
       const gr = g.createLinearGradient(0, 0, 0, N); gr.addColorStop(0, '#c9a98a'); gr.addColorStop(0.16, '#f4e2cf'); gr.addColorStop(0.55, '#ead2ba'); gr.addColorStop(1, '#bd9c80'); g.fillStyle = gr; g.fillRect(0, 0, N, N);
       [[0.2, 8, 'rgba(92,54,28,.3)'], [0.46, 10, 'rgba(255,238,214,.34)'], [0.7, 9, 'rgba(84,50,28,.26)']].forEach(([h, e, cor], q) => { g.strokeStyle = cor; g.lineWidth = e; g.beginPath(); for (let x = -8; x <= N + 8; x += 8) { const y = h * N + Math.sin(x / N * Math.PI * 4 + q * 2) * 7 + Math.sin(x / N * Math.PI * 10 + q) * 3; x < 0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); });
@@ -6364,9 +6566,48 @@ const Iso3D = (() => {
     // folhagem (árvores, sebes, arbustos) num grupo próprio: facetada e juntada à parte
     // (o que faz sombra fica num grupo e o resto em outro: a malha juntada só projeta sombra se alguma peça projetar)
     const verde = new T3.Group(), verdeSem = new T3.Group(); g.add(verde); g.add(verdeSem);
+    // v2.65: peças miúdas (folha, pétala, haste) escritas direto numa malha só por grupo, sem criar um objeto para cada uma.
+    // mini() devolve sempre o mesmo objeto de apoio: posição, giro e tamanho valem até a próxima chamada
+    const lotes = new Map(), apoio = new T3.Object3D(), coresMini = new Map(); let pendente = null;
+    const gravaMini = () => {
+      if (!pendente) return; const { geo, cor, L } = pendente; pendente = null; apoio.updateMatrix();
+      const e = apoio.matrix.elements, p = geo.attributes.position.array, n = geo.attributes.normal.array, q = geo.index ? geo.index.array : null, b = L.pos.length / 3, { x: sx, y: sy, z: sz } = apoio.scale;
+      for (let i = 0; i < p.length; i += 3) {
+        const x = p[i], y = p[i + 1], z = p[i + 2], a = n[i] / (sx * sx), o = n[i + 1] / (sy * sy), d = n[i + 2] / (sz * sz);
+        L.pos.push(e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]);
+        const nx = e[0] * a + e[4] * o + e[8] * d, ny = e[1] * a + e[5] * o + e[9] * d, nz = e[2] * a + e[6] * o + e[10] * d, l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
+        L.nor.push(nx / l, ny / l, nz / l); L.cor.push(cor.r, cor.g, cor.b);
+      }
+      if (q) for (let i = 0; i < q.length; i++) L.ind.push(q[i] + b); else for (let i = 0; i < p.length / 3; i++) L.ind.push(i + b);
+    };
+    const mini = (geo, cor, pai = verdeSem) => {
+      gravaMini(); if (!lotes.has(pai)) lotes.set(pai, { pos: [], nor: [], cor: [], ind: [] });
+      if (!coresMini.has(cor)) { const m = material(cor, {}); coresMini.set(cor, m.color.clone()); m.dispose(); }
+      pendente = { geo, cor: coresMini.get(cor), L: lotes.get(pai) };
+      apoio.position.set(0, 0, 0); apoio.rotation.order = 'XYZ'; apoio.rotation.set(0, 0, 0); apoio.scale.set(1, 1, 1); return apoio;
+    };
+    const fechaMini = () => {
+      gravaMini(); lotes.forEach((L, pai) => {
+        const geo = new T3.BufferGeometry(); geo.setAttribute('position', new T3.Float32BufferAttribute(L.pos, 3)); geo.setAttribute('normal', new T3.Float32BufferAttribute(L.nor, 3)); geo.setAttribute('color', new T3.Float32BufferAttribute(L.cor, 3));
+        geo.setIndex(L.pos.length / 3 > 65535 ? new T3.Uint32BufferAttribute(L.ind, 1) : new T3.Uint16BufferAttribute(L.ind, 1)); geo.computeBoundingSphere();
+        const m = new T3.Mesh(geo, new T3.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })); m.receiveShadow = true; pai.add(m);
+      }); lotes.clear();
+    };
+    // v2.65: folhas que saem da superfície de um volume (raios rx, ry, rz), para a borda não ser uma bola lisa
+    const folhasSoltas = (x, y, z, rx, ry, rz, cor, n, pai) => {
+      const tons = [corDeTom(cor, 0.86), corDeTom(cor, 1.08), corDeTom(cor, 1.24)];
+      for (let i = 0; i < n; i++) {
+        const h = -0.25 + 1.2 * (i + 0.5) / n, a = i * 2.39996 + acaso(), c = Math.sqrt(Math.max(0, 1 - h * h));
+        const l = 0.075 + acaso() * 0.045, m = mini(GEO_FOLHINHA, tons[i % 3], pai);
+        m.position.set(x + Math.sin(a) * c * rx * 0.96, y + h * ry * 0.96, z + Math.cos(a) * c * rz * 0.96); m.scale.set(l, l, l * 1.15);
+        m.rotation.order = 'YXZ'; m.rotation.set(-0.35 - h * 0.7 + (acaso() - 0.5) * 0.7, a + (acaso() - 0.5) * 0.9, (acaso() - 0.5) * 0.8);
+      }
+    };
     const folhagem = (x, y, z, r, cor, achata = 0.9, sombra = true, alvo = null) => {
-      const m = malha(GEO.esferaLow, material(cor, { rough: 0.85, flat: true }), alvo ? alvo[sombra ? 0 : 1] : sombra ? verde : verdeSem, sombra);
-      m.scale.set(r, r * achata, r); m.position.set(x, y, z); m.rotation.set(acaso() * 3, acaso() * 3, 0);
+      const pai = alvo ? alvo[sombra ? 0 : 1] : sombra ? verde : verdeSem;
+      const m = malha(GEO_COPA, material(cor, { rough: 0.9, map: texRua('ruaFolha') }), pai, sombra);
+      m.scale.set(r, r * achata, r); m.position.set(x, y, z); m.rotation.set((acaso() - 0.5) * 0.7, acaso() * 6, (acaso() - 0.5) * 0.7);
+      folhasSoltas(x, y, z, r, r * achata, r, cor, Math.round(6 + r * 34), alvo ? alvo[1] : verdeSem);
       return m;
     };
     caixa(g, ix0, iz0, -0.8, ix1 - ix0, iz1 - iz0, 0.74, '#8a6646', sem);                     // terra (miolo)
@@ -6418,14 +6659,31 @@ const Iso3D = (() => {
       caixa(g, x, zr + 0.13, -0.024, 0.4, 0.16, 0.004, '#3a3f47', sem);
       for (let i = 1; i < 6; i++) caixa(g, x + i * 0.066, zr + 0.15, -0.0195, 0.02, 0.12, 0.002, '#6c727c', sem);
     });
-    // sebes: base baixa e uma fileira de "moitas" por cima (folhagem cheia em vez de um bloco liso)
+    // v2.65: sebe aparada (bloco de folhas com o alto arredondado, folhas soltas na borda e uma flor branca aqui e ali)
     const sebe = (x, z, w, d) => {
-      caixa(g, x, z, -0.05, w, d, 0.24, '#4f8a3c', { rough: 0.9 });
-      const n = Math.max(1, Math.round(Math.max(w, d) / 0.36)), passo = Math.max(w, d) / n;
-      for (let i = 0; i < n; i++) {
-        const px = w > d ? x + passo * (i + 0.5) : x + w / 2, pz = w > d ? z + d / 2 : z + passo * (i + 0.5);
-        folhagem(px, 0.28 + acaso() * 0.04, pz, 0.27 + acaso() * 0.04, ['#5d9a46', '#6cad52', '#54903f'][i % 3], 0.85, false);
+      const L = Math.max(w, d), e = Math.min(w, d), alt = 0.5, f = new T3.Shape(), q = 0.11;
+      f.moveTo(-e / 2, -0.05); f.lineTo(-e / 2 - 0.015, alt - q); f.quadraticCurveTo(-e / 2 - 0.01, alt, -e / 2 + q, alt + 0.01); f.lineTo(e / 2 - q, alt + 0.01); f.quadraticCurveTo(e / 2 + 0.01, alt, e / 2 + 0.015, alt - q); f.lineTo(e / 2, -0.05); f.closePath();
+      const geo = new T3.ExtrudeGeometry(f, { depth: L, steps: Math.max(2, Math.round(L / 0.3)), bevelEnabled: false, curveSegments: 4 }), p = geo.attributes.position, uv = geo.attributes.uv, nn = geo.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        const lado = Math.abs(nn.getX(i)) > Math.abs(nn.getY(i)), px = p.getX(i), py = p.getY(i), pz = p.getZ(i);
+        if (Math.abs(nn.getZ(i)) > 0.9) uv.setXY(i, px / 0.85, py / 0.85); else uv.setXY(i, pz / 0.85, (lado ? py : px + 0.4) / 0.85);
+        const o = 0.016 * Math.sin(pz * 9 + py * 5) + 0.012 * Math.sin(pz * 4.3 + px * 11); if (py > 0) { p.setX(i, px + (px > 0 ? o : -o)); p.setY(i, py + o * 0.9); }
       }
+      geo.computeVertexNormals();
+      const m = malha(geo, material('#64a24a', { rough: 0.9, map: texRua('ruaFolha') }), verde, true);
+      if (w > d) { m.rotation.y = Math.PI / 2; m.position.set(x, 0, z + d / 2); } else m.position.set(x + w / 2, 0, z);
+      const n = Math.round(L * 15), tons = ['#5d9a46', '#76b85a', '#8aca68', '#54903f'];
+      for (let i = 0; i < n; i++) {
+        const k = acaso() * L, t2 = (acaso() - 0.5) * e, borda = acaso() < 0.4, s2 = acaso() < 0.5 ? -1 : 1, px = borda ? s2 * (e / 2 + 0.005) : t2, py = borda ? 0.08 + acaso() * 0.36 : alt + 0.01, l = 0.07 + acaso() * 0.045;
+        const fl = mini(GEO_FOLHINHA, tons[i % 4]); fl.scale.set(l, l, l * 1.1);
+        fl.position.set(w > d ? x + k : x + w / 2 + px, py, w > d ? z + d / 2 + px : z + k); fl.rotation.order = 'YXZ'; fl.rotation.set(borda ? -0.2 : -0.75 + acaso() * 0.5, borda ? (w > d ? (s2 > 0 ? 0 : Math.PI) : s2 * Math.PI / 2) + (acaso() - 0.5) : acaso() * 6.3, 0);
+        if (i % 13 === 5 && !borda) flor5(fl.position.x, py + 0.045, fl.position.z, '#fbfbf4', '#f2c84b', 0.024);
+      }
+    };
+    // flor de cinco pétalas vista de cima
+    const flor5 = (x, y, z, cor, miolo, r) => {
+      for (let k = 0; k < 5; k++) { const p = mini(GEO_GOTA, cor); p.scale.set(r, r * 0.5, r); p.position.set(x + Math.cos(k * 1.257) * r * 1.05, y, z + Math.sin(k * 1.257) * r * 1.05); }
+      const m = mini(GEO_GOTA, miolo); m.scale.setScalar(r * 0.7); m.position.set(x, y + r * 0.3, z);
     };
     sebe(ix0 + 0.25, iz0 + 0.25, ix1 - ix0 - 0.5, 0.45);
     sebe(ix1 - 0.7, iz0 + 0.7, 0.45, zc - iz0 - 0.95);
@@ -6448,23 +6706,59 @@ const Iso3D = (() => {
     const arbusto = (x, z, s = 1) => [[0, 0, 0.26, '#5a9845'], [0.2, 0.08, 0.2, '#62a24c'], [-0.16, 0.1, 0.19, '#6cad52'], [0.04, -0.14, 0.17, '#76b85a']]
       .forEach(([dx, dz, r, cor]) => folhagem(x + dx * s, r * s * 0.55 - 0.05, z + dz * s, r * s, cor, 0.8, false));
     arvore(ix0 + 0.9, iz0 + 1.1, 1.9); arvore(ix1 - 1.1, iz0 + 1.1, 1.8); arvore(ix0 + 0.9, (pz0 + iz0) / 2 + 0.6, 1.7);   // longe o bastante das paredes   // v2.41: 3,5 a 4 m (antes da altura de uma pessoa)
-    arbusto(x1 + 0.9, z0 + 1.2); arbusto(x1 + 0.9, (z0 + z1) / 2 + 0.6, 0.9); arbusto((x0 + x1) / 2, z0 - 1.0, 0.9); arbusto(x0 - 2.25, pz1 + 0.9, 0.8);   // v2.23: na grama, fora do caminho de quem c
+    arbusto(x0 - 2.25, pz1 + 0.9, 0.8);   // v2.23: na grama, fora do caminho de quem c
     // grama com tufos e florzinhas (só nas faixas de grama, longe dos caminhos)
     const flores = ['#ffffff', '#ffd84a', '#f28ab2', '#b48cf0', '#ff9a52'];
     const espalhar = (xa, za, xb, zb, n) => {
       if (xb - xa < 0.3 || zb - za < 0.3) return;
       for (let i = 0; i < n; i++) {
         const x = xa + acaso() * (xb - xa), z = za + acaso() * (zb - za);
-        if (acaso() < 0.72) for (let k = 0; k < 3; k++) {
-          const f = malha(GEO_TUFO, material(['#7cb85a', '#6aa94e', '#88c364'][k], { rough: 0.9 }), verdeSem, false);
-          const h = 0.09 + acaso() * 0.07; f.scale.set(0.035, h, 0.035); f.position.set(x + (k - 1) * 0.04, -0.04 + h / 2, z + (acaso() - 0.5) * 0.05); f.rotation.set((acaso() - 0.5) * 0.5, 0, (k - 1) * 0.35);
+        if (acaso() < 0.6) for (let k = 0; k < 5; k++) {
+          const f = mini(GEO_HASTE, ['#7cb85a', '#6aa94e', '#88c364'][k % 3]);
+          const h = 0.09 + acaso() * 0.07; f.scale.set(0.013, h, 0.013); f.position.set(x + (k - 2) * 0.022, -0.04 + h / 2, z + (acaso() - 0.5) * 0.05); f.rotation.set((acaso() - 0.5) * 0.7, 0, (2 - k) * 0.24);
         }
-        else { const f = malha(GEO.tacha, material(flores[Math.floor(acaso() * flores.length)], { rough: 0.7 }), verdeSem, false); f.scale.setScalar(0.035); f.position.set(x, 0.0, z); }
+        else flor5(x, 0.005, z, flores[Math.floor(acaso() * flores.length)], '#ffd23e', 0.024);
       }
     };
     espalhar(x1 + ESP + 0.65, iz0 + 0.9, ix1 - 0.8, zc - 0.15, 26);       // lateral direita
     espalhar(x0 - ESP + 0.2, iz0 + 0.8, x1 + ESP - 0.2, z0 - ESP - 0.65, 22);   // fundos
     espalhar(ix0 + 0.8, pz1 + 0.1, x0 - 2.0, zc - 0.15, 10);               // canto do caminho
+    // v2.65: canteiros de terra coberta de casca, com lavanda, hortênsia, capim e forração; pedras de passagem e luz baixa de jardim
+    const capim = (x, z, e = 1, cores = ['#8fb95a', '#a9c86c', '#739f48']) => { for (let k = 0; k < 11; k++) { const a = k * 2.4 + acaso(), inc = 0.2 + acaso() * 0.55, h = (0.24 + acaso() * 0.14) * e, f = mini(GEO_HASTE, cores[k % 3]); f.scale.set(0.012 * e, h, 0.012 * e); f.position.set(x + Math.sin(a) * inc * h * 0.5, h / 2 * Math.cos(inc) - 0.03, z + Math.cos(a) * inc * h * 0.5); f.rotation.set(Math.cos(a) * inc, 0, -Math.sin(a) * inc); } };
+    const lavanda = (x, z) => {
+      folhagem(x, 0.07, z, 0.13, '#7c9c72', 0.75, false);
+      for (let k = 0; k < 11; k++) { const a = k * 2.4, r = 0.03 + (k / 11) * 0.12, inc = r * 2.2, h = 0.2 + acaso() * 0.09, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r;
+        const h1 = mini(GEO_HASTE, '#7f9f68'); h1.scale.set(0.007, h, 0.007); h1.position.set(px, 0.1 + h / 2, pz); h1.rotation.set(Math.cos(a) * inc, 0, -Math.sin(a) * inc);
+        const f = mini(GEO_GOTA, ['#8a6fd1', '#a187e0', '#7459bd'][k % 3]); f.scale.set(0.021, 0.062, 0.021); f.position.set(px + Math.sin(a) * inc * h * 0.55, 0.12 + h, pz + Math.cos(a) * inc * h * 0.55); f.rotation.set(Math.cos(a) * inc, 0, -Math.sin(a) * inc); }
+    };
+    const hortensia = (x, z, cores) => {
+      folhagem(x, 0.13, z, 0.25, '#4f8f45', 0.8, false);
+      for (let k = 0; k < 7; k++) { const a = k * 0.9 + 0.3, r = k ? 0.17 : 0, px = x + Math.sin(a) * r, pz = z + Math.cos(a) * r, y = k ? 0.27 : 0.36; const b = mini(GEO_BOLINHA, cores[k % cores.length]); b.scale.set(0.085, 0.066, 0.085); b.position.set(px, y, pz);
+        for (let q = 0; q < 8; q++) { const t2 = q * 2.4, h = 0.25 + 0.7 * (q / 8), c2 = Math.sqrt(1 - h * h), p = mini(GEO_GOTA, corDeTom(cores[k % cores.length], q % 2 ? 1.14 : 0.94)); p.scale.set(0.025, 0.014, 0.025); p.position.set(px + Math.sin(t2) * c2 * 0.08, y + h * 0.064, pz + Math.cos(t2) * c2 * 0.08); } }
+    };
+    const luzJardim = (x, z) => {
+      cilindro(g, x, z, -0.05, 0.022, 0.36, '#3a4240', { rough: 0.45, metal: 0.4 }); cilindro(g, x, z, 0.36, 0.07, 0.022, '#3a4240', { rough: 0.45, metal: 0.4 });
+      luzesChao.push([x, z]);
+    };
+    const luzesChao = [], juntaLuz = () => {   // os clarões e as lentes de todas as luzes do jardim numa malha cada
+      if (!luzesChao.length) return; const plano = new T3.PlaneGeometry(1.5, 1.5), lente = new T3.CylinderGeometry(0.034, 0.034, 0.06, 12); plano.rotateX(-Math.PI / 2);
+      const junta = (q, y) => { const pos = [], nor = [], uv = [], ind = [], P = q.attributes; luzesChao.forEach(([x, z]) => { const b = pos.length / 3; for (let i = 0; i < P.position.count; i++) { pos.push(P.position.getX(i) + x, P.position.getY(i) + y, P.position.getZ(i) + z); nor.push(P.normal.getX(i), P.normal.getY(i), P.normal.getZ(i)); uv.push(P.uv.getX(i), P.uv.getY(i)); } q.index.array.forEach(i => ind.push(i + b)); }); const o = new T3.BufferGeometry(); o.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); o.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); o.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); o.setIndex(ind); return o; };
+      const cone = malha(junta(lente, 0.33), material('#fff2cf', { emis: 0xffd98a, emisI: 0.5 }), g, false);
+      const brilho = new T3.Mesh(junta(plano, 0.02), new T3.MeshBasicMaterial({ color: 0xffc77a, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneFactor, blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor }));
+      brilho.renderOrder = 1; brilho.raycast = () => {}; g.add(brilho); luminarias.push({ brilho, cone });
+    };
+    const canteiroChao = (x, z, w, d, plantas) => {   // terra, bordadura de pedrinhas e plantas ao longo do lado maior
+      const emX = w > d, L = Math.max(w, d), e = Math.min(w, d);
+      chaoRua(g, x, z, -0.016, w, d, '#7a5236', 'ruaTerra', 0.9);
+      const n = Math.floor(L / 0.17); for (let i = 0; i <= n; i++) [0, 1].forEach(l => { const p = malha(GEO_PEDRA, material(['#aaa294', '#958d7e', '#bcb4a5'][(i + l) % 3], { rough: 0.95 }), g, false), k = i / n * L; p.scale.set(0.075 + acaso() * 0.02, 0.07, 0.055 + acaso() * 0.015); p.position.set(emX ? x + k : x + l * w, -0.005, emX ? z + l * d : z + k); p.rotation.y = acaso() * 3; });
+      for (let k = 0.26, i = 0; k < L - 0.15; k += 0.4, i++) { const t2 = e / 2 + (i % 2 ? 0.05 : -0.05), px = emX ? x + k : x + t2, pz = emX ? z + t2 : z + k; plantas(i, px, pz); }
+    };
+    const mistura3 = (i, x, z) => [() => hortensia(x, z, ['#e58fb6', '#f0aecb', '#d873a2']), () => lavanda(x, z), () => capim(x, z, 1.15), () => lavanda(x, z), () => hortensia(x, z, ['#7fa4e0', '#9bbbee', '#6b8fd0']), () => capim(x, z, 1)][i % 6]();
+    const latZ0 = z0 + 0.4, latZ1 = zc - 0.5, xCant = ix1 - 1.28;
+    if (latZ1 - latZ0 > 1) canteiroChao(xCant, latZ0, 0.46, latZ1 - latZ0, mistura3);                                 // lateral direita, junto da sebe
+    canteiroChao(x0 + 0.6, iz0 + 0.86, Math.max(1.2, x1 - x0 - 1.2), 0.46, (i, x, z) => mistura3(i + 2, x, z));        // fundos
+    const xPed = x1 + ESP + 0.85; for (let z = z0 + 0.5, i = 0; z < zc - 0.4; z += 0.56, i++) { const p = malha(GEO_PEDRA, material(['#a39b8c', '#938b7c', '#b0a899'][i % 3], { rough: 0.95 }), g, false); p.scale.set(0.2, 0.03, 0.17); p.position.set(xPed + (i % 2 ? 0.07 : -0.05), -0.024, z); p.rotation.y = acaso() * 3; }
+    [0.2, 0.5, 0.8].forEach(k => luzJardim(xCant - 0.13, latZ0 + (latZ1 - latZ0) * k)); luzJardim(x0 + 0.5, iz0 + 1.45); luzJardim(x1 - 0.5, iz0 + 1.45);
     // canteiros com árvore e flores na calçada da frente
     const canteiro = (x) => {
       caixa(g, x - 0.38, zc + 0.27, -0.06, 0.76, 0.76, 0.1, '#9c8f7a', sem); caixa(g, x - 0.32, zc + 0.33, -0.06, 0.64, 0.64, 0.115, '#6b4a33', sem);
@@ -6472,8 +6766,8 @@ const Iso3D = (() => {
         const a = i / 9 * Math.PI * 2 + acaso() * 0.3, r = 0.2 + acaso() * 0.05, px = x + Math.cos(a) * r, pz = zc + 0.65 + Math.sin(a) * r;
         folhagem(px, 0.07, pz, 0.075 + acaso() * 0.02, ['#5a9845', '#6cad52', '#4e8a3c'][i % 3], 0.8, false);
         const cf = ['#f06fa4', '#ffcf3a', '#fbfbf6', '#a678ea'][i % 4];
-        for (let k = 0; k < 5; k++) { const p = malha(GEO.tacha, material(cf, { rough: 0.7 }), verdeSem, false); p.scale.set(0.021, 0.012, 0.021); p.position.set(px + Math.cos(k * 1.257) * 0.022, 0.142, pz + Math.sin(k * 1.257) * 0.022); }
-        const m = malha(GEO.tacha, material(i % 4 === 1 ? '#c9702a' : '#ffd23e', { rough: 0.7 }), verdeSem, false); m.scale.setScalar(0.014); m.position.set(px, 0.15, pz);
+        for (let k = 0; k < 5; k++) { const p = mini(GEO_GOTA, cf); p.scale.set(0.021, 0.012, 0.021); p.position.set(px + Math.cos(k * 1.257) * 0.022, 0.142, pz + Math.sin(k * 1.257) * 0.022); }
+        const m = mini(GEO_GOTA, i % 4 === 1 ? '#c9702a' : '#ffd23e'); m.scale.setScalar(0.014); m.position.set(px, 0.15, pz);
       }
       arvore(x, zc + 0.65, 1.55);   // v2.41: ~2,9 m
     };
@@ -6605,7 +6899,7 @@ const Iso3D = (() => {
         m.andar(s0 * VEL * 4 + n); if (m.piscar) m.piscar(t, n * 3.1);
       });
     });
-    fundir(verde); fundir(verdeSem);
+    fechaMini(); fundir(verde); fundir(verdeSem); juntaLuz();
     fundir(g);
     pai.add(g);
   }
@@ -6685,11 +6979,12 @@ const Iso3D = (() => {
       if (def && !def.piso && !def.divisoria) {   // parede já tem sombra própria (fica na borda, não no meio)
       const [w, d] = tamanho(def, mv.rot); g.add(sombraContato(w / 2, d / 2, w + 0.35, d + 0.35, 0.5)); }
       let lum = null;
-      if (mv.tipo === 'luminaria') {   // acende de verdade no fim do dia
+      const LUZ_NOITE = { luminaria: 3.4, arco: 3, luminariaArco: 3, luminariaGlobos: 3.6, posteJardim: 3.4, aparadorAbajur: 2.8, lanternaPedra: 2.4, lareira: 3.2, abajurLateral: 2.8, luminariaTripe: 3.4 };   // v2.65: antes só a luminária de pé clareava o chão
+      if (LUZ_NOITE[mv.tipo]) {   // acende de verdade no fim do dia
         // v1.96: em vez de uma luz de verdade (que obriga o 3D a recompilar todos os materiais, um travamento de segundos),
         // uma mancha de luz quente no chão em volta, que acende à noite
         const brilho = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0xffc77a, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.AdditiveBlending }));
-        brilho.rotation.x = -Math.PI / 2; brilho.scale.set(3.4, 3.4, 1); brilho.position.set(0.5, 0.012, 0.5); brilho.renderOrder = 1; brilho.raycast = () => {};
+        brilho.rotation.x = -Math.PI / 2; const [lw, ld] = def ? tamanho(def, mv.rot) : [1, 1]; brilho.scale.set(LUZ_NOITE[mv.tipo], LUZ_NOITE[mv.tipo], 1); brilho.position.set(lw / 2, 0.012, ld / 2); brilho.renderOrder = 1; brilho.raycast = () => {};
         g.add(brilho);
         lum = { brilho, cone: g.children[0].children.find(c => c.geometry === GEO.cone) }; luminarias.push(lum);
       }

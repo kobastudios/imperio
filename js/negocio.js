@@ -508,6 +508,7 @@ const ASSENTOS = {
   sofa: { h: 0.46, pts: [[0.5, 0.7], [1.5, 0.7]] },
   cadeira: { h: 0.5, lado: true, pts: [[0.5, 0.42, Math.PI]] },
   poltrona: { h: 0.42, pts: [[0.5, 0.64]] },
+  cadeiraSuspensa: { h: 0.49, pts: [[0.5, 0.58]] }, namoradeira: { h: 0.45, pts: [[0.62, 0.64], [1.38, 0.64]] },   // v2.65
   poltronaChefe: { h: 0.46, pts: [[0.5, 0.56]] },
   poltronaNoel: { h: 0.47, pts: [[0.5, 0.64]] },
   massagem: { h: 0.5, pts: [[0.5, 0.7]] },

@@ -22,6 +22,9 @@ const BEM_ESTAR = [
   .forEach(([id, tipos]) => BEM_ESTAR.find(c => c.id === id).tipos.push(...tipos));
 // v2.39: tapetes e itens de parede novos também contam como capricho na decoração
 BEM_ESTAR.find(c => c.id === 'arte').tipos.push('tapeteListrado', 'tapeteGrande', 'passadeira', 'quadroAbstrato', 'prateleiraParede', 'tvParede', 'diplomaParede', 'recepcao');
+// v2.65: doze itens novos
+[['descanso', ['cadeiraSuspensa', 'namoradeira']], ['verde', ['jardineira', 'ficusLira', 'suportePlantas', 'carrinhoFlores', 'jardimParede']], ['luz', ['abajurLateral', 'luminariaTripe']], ['arte', ['tapetePelo', 'espelhoRedondo', 'relogioParede']]]
+  .forEach(([id, tipos]) => BEM_ESTAR.find(c => c.id === id).tipos.push(...tipos));
 const categoriaBem = tipo => BEM_ESTAR.find(c => c.tipos.includes(tipo));
 
 // 0 a 100. Móvel que já é posto de atendimento do segmento (ex.: a geladeira da cafeteria) não conta:
