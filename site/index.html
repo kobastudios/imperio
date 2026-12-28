@@ -11,12 +11,15 @@
   <meta property="og:locale" content="pt_BR">
   <meta property="og:title" content="Do Zero ao Império: jogo de gerenciamento grátis">
   <meta property="og:description" content="Comece com US$ 10 mil e uma sala abandonada. Reforme, contrate e construa seu império de negócios. Grátis, no navegador.">
-  <meta property="og:image" content="https://kobastudios.github.io/imperio/loja/arte-destaque-1024x500.png">
-  <link rel="icon" type="image/png" href="../icones/icone-192.png">
+  <meta property="og:image" content="https://kobastudios.github.io/imperio/site/img/compartilhar-jogo.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="../icones/icone-192.png">
   <link rel="preload" href="../fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="site.css">
 </head>
-<body>
+<body class="jogo-pg">
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <header class="topo">
   <a class="marca" href="./"><img src="../icones/icone-192.png" alt="" width="38" height="38">Do Zero ao Império</a>
@@ -24,19 +27,28 @@
   <a class="botao" href="../">Jogar grátis</a>
 </header>
 <main id="conteudo">
-<section class="abertura">
-  <div class="abertura-texto">
+<section class="capa">
+  <div class="capa-arte"><picture><source media="(max-width: 700px)" srcset="img/capa-jogo-m.webp" width="1000" height="1136"><img src="img/capa-jogo.webp" srcset="img/capa-jogo-md.webp 1500w, img/capa-jogo.webp 2560w" sizes="100vw" width="2560" height="1230" alt="O dono do negócio e a equipe em uma avenida: à esquerda, uma sala para alugar; ao fundo, um prédio com uma coroa no topo" fetchpriority="high"></picture><img class="capa-logo" src="img/logo-jogo.webp" width="900" height="504" alt="Do Zero ao Império"></div>
+  <div class="capa-texto">
     <h1>Você tem US$&nbsp;10&nbsp;mil e uma sala abandonada</h1>
-    <p>Reforme, contrate e abra as portas. Do Zero ao Império é um jogo de gerenciamento em que cada decisão muda o rumo do seu negócio.</p>
-    <div class="acao"><a class="botao grande" href="../">Jogar grátis</a><span>Direto no navegador, sem baixar nada</span></div>
-  </div>
-  <div class="cena">
-    <img src="img/cena-zero.webp" srcset="img/cena-zero-m.webp 860w, img/cena-zero.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="zero" alt="A sala no começo do jogo: paredes rachadas, janela com tábuas, caixas e um notebook">
-    <img src="img/cena-dia.webp" srcset="img/cena-dia-m.webp 860w, img/cena-dia.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="dia" alt="O mesmo negócio como cafeteria cheia, com clientes nas mesas e fila no balcão" class="visivel">
-    <img src="img/cena-noite.webp" srcset="img/cena-noite-m.webp 860w, img/cena-noite.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="noite" alt="A cafeteria à noite, com as luzes acesas" loading="lazy">
-    <div class="tempo" role="group" aria-label="Ver a sala em outro momento"><button type="button" data-ver="zero" aria-pressed="false">Dia 1</button><button type="button" data-ver="dia" aria-pressed="true">Dia 220</button><button type="button" data-ver="noite" aria-pressed="false">À noite</button></div>
+    <p>Reforme, contrate e construa o seu império de negócios.</p>
+    <a class="botao grande" href="../">Jogar grátis</a>
+    <span>No navegador, sem baixar nada</span>
   </div>
 </section>
+
+<section class="faixa virada"><div>
+  <div>
+    <h2>Um dia, essa sala vira o ponto mais cheio da cidade</h2>
+    <p>Compare o primeiro dia com o dia 220. O caminho entre os dois é você quem faz.</p>
+    <div class="tempo" role="group" aria-label="Ver a sala em outro momento"><button type="button" data-ver="zero" aria-pressed="false">Dia 1</button><button type="button" data-ver="dia" aria-pressed="true">Dia 220</button><button type="button" data-ver="noite" aria-pressed="false">À noite</button></div>
+  </div>
+  <div class="cena">
+    <img src="img/cena-zero.webp" srcset="img/cena-zero-m.webp 860w, img/cena-zero.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="zero" alt="A sala no começo do jogo: paredes rachadas, janela com tábuas, caixas e um notebook" loading="lazy">
+    <img src="img/cena-dia.webp" srcset="img/cena-dia-m.webp 860w, img/cena-dia.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="dia" alt="O mesmo negócio como cafeteria cheia, com clientes nas mesas e fila no balcão" class="visivel" loading="lazy">
+    <img src="img/cena-noite.webp" srcset="img/cena-noite-m.webp 860w, img/cena-noite.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="noite" alt="A cafeteria à noite, com as luzes acesas" loading="lazy">
+  </div>
+</div></section>
 
 <section class="faixa" id="negocios">
   <h2>Qual negócio você abriria?</h2>

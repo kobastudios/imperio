@@ -10,12 +10,15 @@
   };
   let mexeu = false;
   tempos.forEach(b => b.addEventListener('click', () => { mexeu = true; verCena(b.dataset.ver); }));
-  // abre na sala vazia e mostra uma vez em que ela pode se transformar
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  // quando a cena aparece, comeca na sala vazia e mostra uma vez em que ela pode se transformar
+  const palco = document.querySelector('.cena');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver((vistos, olho) => {
+    if (!vistos.some(v => v.isIntersecting)) return;
+    olho.disconnect(); if (mexeu) return;
     verCena('zero');
     const dia = cenas.find(i => i.dataset.cena === 'dia');
     Promise.all([dia.decode().catch(() => {}), new Promise(r => setTimeout(r, 2200))]).then(() => { if (!mexeu) verCena('dia'); });
-  }
+  }, { threshold: .5 }).observe(palco);
 
   const negocios = $$('[data-neg]'), foto = document.getElementById('neg-foto');
   negocios.forEach(b => b.addEventListener('click', () => {
