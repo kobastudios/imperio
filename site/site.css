@@ -1,0 +1,115 @@
+@font-face { font-family: 'Lilita One'; font-display: swap; src: url('../fonts/lilita-one.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito'; font-weight: 200 1000; font-display: swap; src: url('../fonts/nunito.woff2') format('woff2'); }
+:root {
+  color-scheme: light;
+  --noite: #1c2452; --noite-2: #283269; --ceu: #e6f0fb; --laranja: #ffa630; --laranja-2: #e98a0c;
+  --azulejo: #17714f; --tinta: #1c2452; --suave: #4d5680; --linha: #c5d5ea; --branco: #fff;
+  --margem: max(clamp(1.25rem, 5vw, 4rem), calc((100vw - 1180px) / 2));
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 500 1.0625rem/1.6 Nunito, system-ui, sans-serif; color: var(--tinta); background: var(--ceu); }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2 { font-family: 'Lilita One', Nunito, sans-serif; font-weight: 400; line-height: 1.08; margin: 0; text-wrap: balance; }
+h2 { font-size: clamp(1.9rem, 1.3rem + 2.4vw, 3rem); }
+h3 { font-size: 1.2rem; font-weight: 800; line-height: 1.3; margin: 0; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--laranja); outline-offset: 3px; border-radius: 6px; }
+[hidden] { display: none !important; }
+.pular { position: absolute; left: -999px; }
+.pular:focus { left: 1rem; top: 1rem; z-index: 9; background: #fff; color: var(--noite); padding: .6rem 1rem; }
+
+.topo { display: flex; align-items: center; gap: 1.75rem; padding: .85rem var(--margem); background: var(--noite); color: #fff; }
+.marca { display: flex; align-items: center; gap: .65rem; margin-right: auto; min-height: 44px; font: 400 1.2rem/1.1 'Lilita One', sans-serif; text-decoration: none; }
+.marca img { width: 38px; height: 38px; border-radius: 10px; }
+.topo nav { display: flex; gap: 1.5rem; }
+.topo nav a { font-weight: 700; text-decoration: none; padding: .6rem 0; }
+.topo nav a:hover, .rodape a:hover { text-decoration: underline; text-underline-offset: .3em; }
+
+.botao { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: .7rem 1.5rem; border-radius: 14px; background: var(--laranja); color: var(--noite); font-weight: 900; text-decoration: none; box-shadow: 0 4px 0 var(--laranja-2); transition: transform .12s, box-shadow .12s; white-space: nowrap; }
+.botao:hover { transform: translateY(-1px); box-shadow: 0 5px 0 var(--laranja-2); }
+.botao:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--laranja-2); }
+.botao.grande { font-size: 1.2rem; min-height: 58px; padding-inline: 2.2rem; }
+.topo .botao { min-height: 44px; padding: .5rem 1.1rem; }
+
+/* abertura: a sala vazia vira a loja cheia */
+.abertura { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); min-height: min(780px, calc(100vh - 68px)); background: var(--noite); color: #fff; }
+.abertura-texto { align-self: center; padding: 3rem clamp(1.5rem, 4vw, 4rem) 3rem var(--margem); }
+.abertura h1 { font-size: clamp(2.4rem, 1.3rem + 3vw, 4.1rem); }
+.abertura-texto > p { margin-top: 1.25rem; max-width: 34em; font-size: 1.15rem; color: #d5dcf5; }
+.acao { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.4rem; margin-top: 2rem; }
+.acao span { color: #d5dcf5; }
+.cena { position: relative; min-height: 420px; overflow: hidden; background: #6ba7e5; }
+.cena img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%; opacity: 0; transition: opacity 1.1s ease; }
+.cena img.visivel { opacity: 1; }
+.tempo { position: absolute; left: 50%; bottom: 1.25rem; transform: translateX(-50%); display: flex; gap: .25rem; padding: .3rem; border-radius: 16px; background: var(--noite); }
+.tempo button { min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 12px; background: none; color: #fff; font: 800 1rem Nunito, sans-serif; cursor: pointer; white-space: nowrap; }
+.tempo button:hover { background: var(--noite-2); }
+.tempo button[aria-pressed="true"] { background: var(--laranja); color: var(--noite); }
+
+.faixa { padding: clamp(3.5rem, 8vw, 6.5rem) var(--margem); }
+.faixa > * { max-width: 1180px; margin-inline: auto; }
+.intro { margin-top: .9rem; font-size: 1.1rem; color: var(--suave); }
+.intro span { display: block; max-width: 40em; }
+
+/* os 15 negocios */
+.negocios { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 2.25rem; align-items: stretch; }
+.lista { display: flex; flex-wrap: wrap; gap: .6rem; align-content: flex-start; }
+.lista button { min-height: 48px; padding: 0 1.05rem; border: 2px solid var(--linha); border-radius: 12px; background: #fff; color: var(--tinta); font: 700 1rem Nunito, sans-serif; cursor: pointer; }
+.lista button:hover { border-color: var(--azulejo); }
+.lista button[aria-pressed="true"] { background: var(--azulejo); border-color: var(--azulejo); color: #fff; }
+.ficha { display: grid; grid-template-rows: 1fr auto; background: #fff; border-radius: 22px; overflow: hidden; min-height: 400px; }
+.ficha-foto { display: grid; place-items: center; background: #bcd8f3; }
+.ficha-foto img { width: min(270px, 74%); }
+.ficha-texto { padding: 1.4rem 1.5rem 1.6rem; min-height: 7.9rem; }
+.ficha-texto p { margin-top: .4rem; color: var(--suave); }
+
+/* como se joga */
+.jogo { background: #fff; }
+.passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.5rem, 4vw, 3.5rem); margin-top: 2.75rem; padding: 0; list-style: none; }
+.passos img { width: 100%; max-width: 300px; aspect-ratio: 640 / 1076; object-fit: cover; object-position: top; border-radius: 26px; border: 7px solid var(--noite); }
+.passos h3 { margin-top: 1.3rem; }
+.passos p { margin-top: .35rem; color: var(--suave); max-width: 24em; }
+
+/* lancamento */
+.lancamento { background: var(--azulejo); color: #fff; }
+.lancamento > div { display: flex; align-items: center; justify-content: space-between; gap: 2rem 4rem; }
+.lancamento p { margin-top: .9rem; max-width: 38em; font-size: 1.1rem; }
+
+.duvidas { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: 2rem 4rem; }
+details { border-bottom: 2px solid var(--linha); }
+summary { cursor: pointer; padding: 1.05rem 0; font-weight: 800; font-size: 1.1rem; }
+details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
+
+.rodape { padding: 2.5rem var(--margem); background: var(--noite); color: #fff; }
+.rodape > div { max-width: 1180px; margin: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2.5rem; }
+.rodape nav { display: flex; flex-wrap: wrap; gap: .25rem 1.6rem; }
+.rodape nav a { text-decoration: none; padding: .55rem 0; }
+
+/* pagina do estudio */
+.estudio { background: var(--noite); color: #fff; }
+.estudio h1 { font-size: clamp(2.6rem, 1.6rem + 4vw, 5rem); }
+.estudio p { margin-top: 1.4rem; padding-right: max(0px, calc(100% - 36em)); font-size: 1.15rem; color: #d5dcf5; }
+.projeto { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 2rem clamp(1.5rem, 5vw, 4rem); align-items: center; }
+.projeto img { width: 100%; height: clamp(300px, 40vw, 480px); object-fit: cover; object-position: 50% 48%; border-radius: 22px; }
+.projeto p { margin: 1rem 0 1.6rem; color: var(--suave); font-size: 1.1rem; }
+
+@media (max-width: 860px) {
+  .topo nav { display: none; }
+  .abertura { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+  .abertura-texto { padding: 2.25rem var(--margem) 2rem; }
+  .cena { height: 118vw; max-height: 620px; min-height: 0; }
+  .negocios, .duvidas, .projeto { grid-template-columns: minmax(0, 1fr); }
+  .ficha { order: -1; min-height: 0; }
+  .ficha-foto { padding: .5rem; }
+  .ficha-foto img { width: 190px; }
+  .lista { gap: .5rem; }
+  .lista button { padding: 0 .85rem; }
+  .passos { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
+  .passos li { display: grid; justify-items: center; text-align: center; }
+  .passos img { max-width: 250px; }
+  .lancamento > div { flex-direction: column; align-items: flex-start; }
+}
+@media (max-width: 380px) { .marca { font-size: 1.05rem; } .tempo button { padding: 0 .8rem; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } * { transition: none !important; } }

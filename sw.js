@@ -46,6 +46,7 @@ self.addEventListener('fetch', e => {
   if (url.origin !== self.location.origin) return;   // nunca intercepta nem guarda nada de fora
   // a dashboard (métricas) não faz parte do jogo: sempre da rede, para nunca ficar presa numa versão velha
   if (/\/(metricas\.html|js\/ga\.js|js\/metricas\.js|css\/metricas\.css)$/.test(url.pathname)) return;
+  if (url.pathname.includes('/site/')) return;   // o site de apresentação também vem sempre da rede
   // em desenvolvimento (localhost) busca sempre a versão nova e só usa o cache sem internet
   if (self.location.hostname === 'localhost') {
     e.respondWith(fetch(req).then(resp => {
