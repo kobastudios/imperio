@@ -14,17 +14,32 @@ Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
 
 ---
 
+## O caminho (decidido em 28/12/2026)
+
+Publicar com **conta de empresa** (CNPJ), usando o número **D-U-N-S grátis**. A ordem é:
+
+1. pedir o D-U-N-S grátis (até 30 dias úteis);
+2. ter o site no endereço definitivo;
+3. criar e verificar a conta de empresa;
+4. gerar o pacote, enviar e publicar.
+
+---
+
 ## Passo 1: conta de desenvolvedor (você)
 
 1. Acesse **play.google.com/console** e crie a conta (taxa única de US$ 25).
-2. Escolha conta **pessoal**, a não ser que você tenha empresa com CNPJ (conta de organização pede o número D-U-N-S).
-3. Conclua a **verificação de identidade** (documento com foto). Pode levar alguns dias.
+2. Escolha conta de **organização**. Você vai precisar do D-U-N-S, do documento da empresa, do site e de um telefone de contato.
+   Nome e endereço precisam estar **iguais** no CNPJ, no D-U-N-S e no perfil de pagamentos.
+   A loja mostra ao público a razão social, o endereço, o telefone e o e-mail da empresa.
+3. Conclua a **verificação** (documento com foto, documento da empresa, site e telefone). Pode levar alguns dias.
 
-> ⚠️ **Regra para contas pessoais novas:** antes de liberar o app para todo mundo, o Google exige
-> um **teste fechado com pelo menos 12 testadores por 14 dias seguidos**. Vá juntando amigos e
-> familiares com Android desde já (eles só precisam de uma conta Google e aceitar o convite).
+> A regra do Google de **12 testadores por 14 dias** vale para contas pessoais novas. Para conta de empresa ela não é exigida,
+> mas um teste fechado com 15 a 20 pessoas continua recomendado.
 
 ## Passo 2: gerar o pacote Android (PWABuilder)
+
+> ⚠️ **Decida o endereço do site antes deste passo.** O pacote fica preso ao endereço. Mudar depois exige outro pacote,
+> e quem joga sem conta perde o progresso.
 
 1. Abra **www.pwabuilder.com**, cole `https://kobastudios.github.io/imperio/` e clique em **Start**.
 2. Ele vai dar nota ao app (manifest, service worker, ícones: tudo já está configurado).
@@ -35,7 +50,7 @@ Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
    | Package ID | `com.studiokrona.imperio` (não dá para mudar depois!) |
    | App name | `Do Zero ao Império` |
    | Short name | `Império` |
-   | Version name / code | `2.61.0` / `1` |
+   | Version name / code | a versão atual do jogo (ex.: `2.65.0`) / `1` |
    | Start URL | `/imperio/?origem=play` (faz o app da loja esconder o selo BETA e o botão de feedback do beta) |
    | Display mode | `Fullscreen` |
    | Status bar / Nav bar color | `#FF9F1C` / `#FBF3E1` |
@@ -66,7 +81,7 @@ Tudo o que a loja pede já está pronto na pasta [`loja/`](loja/):
      - v1.67: **Outros conteúdos gerados pelo usuário** (o jogo salvo na conta, para continuar em outro aparelho): coletado, não compartilhado, **opcional** (só quem entra com a conta), para **funcionalidade do app**;
      - **Interações no app**, **registros de falhas**, **diagnóstico** e **IDs do dispositivo** (estatísticas anônimas, ligadas por padrão depois do aceite dos Termos, com opção de desligar em Configurações): coletados, não compartilhados, para **análise**. Em "a coleta é obrigatória?", marque **opcional** (o jogador pode desligar), e use o link da política, que explica o legítimo interesse;
 4. Em **Testes → Teste fechado**, crie uma faixa, envie o `app-release.aab` e adicione os e-mails dos testadores.
-5. Depois dos 14 dias com 12+ testadores, peça **acesso à produção** e publique.
+5. Depois do teste, publique em **Produção**. Reserve pelo menos uma semana para a análise do Google.
 
 ## Passo 4: tirar a barra de endereço (Digital Asset Links)
 

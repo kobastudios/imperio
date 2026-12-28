@@ -79,10 +79,10 @@ const EVENTOS_SAZONAIS = [
     ],
     maxPontos: 2000,
   },
-  {   // v2.29: lançamento do jogo, das 18h de 15/01 até o fim de janeiro
+  {   // v2.29: lançamento do jogo (v2.66: das 18h de 25/02 até 14/03)
     id: 'lancamento2027', tema: 'lancamento', icone: '🎉', nome: 'Grande Inauguração', moeda: '🎈', moedaNome: 'balões',
     curto: 'Estreia', art: 'a', missaoDe: 'da Inauguração', brindeTexto: 'a Placa "Estive no começo"', resumo: '✂️ Troféu de inauguração', podioTexto: 'troféus que só existem na Inauguração', clima: '🛍️ Clima de estreia',
-    inicio: Date.UTC(2027, 0, 15, 21), fim: Date.UTC(2027, 1, 1, 3),      // 15/01 às 18h até 31/01, 23h59 (Brasília)
+    inicio: Date.UTC(2027, 1, 25, 21), fim: Date.UTC(2027, 2, 15, 3),      // 25/02 às 18h até 14/03, 23h59 (Brasília)
     procura: 0.12, diario: 10, porClientes: 5, tetoClientesDia: 30,
     brinde: 'placaComeco',
     missoes: [

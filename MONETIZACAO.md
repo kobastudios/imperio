@@ -1,6 +1,20 @@
 # Como ligar a monetização do Do Zero ao Império
 
-O código já está pronto no jogo (v1.8). Falta só o lado das contas, que precisa ser feito
+## A ordem (decidida em 28/12/2026)
+
+1. **Endereço próprio e site no ar**, porque o AdSense analisa o site.
+2. **Anúncios:** AdSense com o CNPJ e, depois, o programa de jogos. A análise do site pode levar de 2 a 4 semanas.
+3. **Vendas:** com a conta de empresa verificada e o servidor que confirma as compras.
+
+Nenhum dos dois segura o lançamento: se atrasarem, o jogo sai grátis e a receita entra depois.
+
+> ⚠️ **O Pacote Fundador ainda não pode ser vendido.** O navegador perdeu a função que confirmava a compra (Digital Goods API 2.0).
+> Agora a confirmação precisa vir de um servidor nosso. Sem ela, a Google devolve o dinheiro e cancela a compra em 3 dias.
+> Não ative o produto no Play Console antes de o servidor estar pronto e testado.
+
+---
+
+O código dos anúncios está pronto no jogo (v1.8). Falta o lado das contas, que precisa ser feito
 por você com o login e os dados da empresa (CNPJ). Este guia mostra o que fazer em cada
 serviço e o que me mandar para eu terminar.
 
@@ -16,7 +30,7 @@ aparecem, e a tela do Pacote Fundador avisa que a compra é feita pelo app da Go
 
 ## Parte 1: Pacote Fundador (Google Play)
 
-Faça isso junto com a publicação do app ([PUBLICAR-GOOGLE-PLAY.md](PUBLICAR-GOOGLE-PLAY.md)).
+Faça isso com a conta de empresa já verificada ([PUBLICAR-GOOGLE-PLAY.md](PUBLICAR-GOOGLE-PLAY.md)).
 
 1. **Perfil de pagamentos (conta de comerciante).** No Play Console: **Configuração → Perfil de
    pagamentos**. Cadastre como **empresa**, com o CNPJ e a conta bancária do Studio Krona. Sem
@@ -73,10 +87,10 @@ Faça isso junto com a publicação do app ([PUBLICAR-GOOGLE-PLAY.md](PUBLICAR-G
 
 **Antes de ligar os anúncios** (só o Pacote Fundador):
 
-- O app coleta dados? **Não**.
+- Use as respostas do Passo 3 do [guia de publicação](PUBLICAR-GOOGLE-PLAY.md) (o app **coleta** dados: conta, jogo salvo e estatísticas).
 - As compras são processadas pela própria Google Play e não entram no formulário.
 
-**Depois de ligar os anúncios**, refaça o formulário assim:
+**Depois de ligar os anúncios**, acrescente ao formulário:
 
 | Pergunta | Resposta |
 |---|---|

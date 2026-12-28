@@ -16,7 +16,7 @@ const TROFEU_TIPOS = {
 const TROFEUS_CFG = {
   nivelImperio: 20,                       // o ramo vira império aqui
   multiImperio: 3,                        // impérios na mesma temporada (mês) para o Multi-Império
-  veteranoAte: Date.UTC(2027, 1, 1),      // temporada 1: conta criada antes de 1º/fev/2027
+  veteranoAte: Date.UTC(2027, 1, 25, 21),   // v2.66: quem começou antes da Grande Inauguração (25/02/2027, 18h de Brasília)
   ptsPorNivel: 100,
 };
 // conquistas que já existiam viram troféus (o resto é prata)
@@ -44,7 +44,7 @@ const TROFEUS = [
     desc: `Zerar o ramo ${s.nome}: chegar ao nível ${TROFEUS_CFG.nivelImperio} com ele`, ok: () => !!conta().imperios[s.id] })),
   { id: 'multi_imperio', tipo: 'ouro', icone: '🌟', nome: 'Multi-Império', desc: `Conquistar ${TROFEUS_CFG.multiImperio} impérios de ramos diferentes na mesma temporada`,
     ok: () => Object.values(conta().porTemporada).some(l => l.length >= TROFEUS_CFG.multiImperio) },
-  { id: 'veterano', tipo: 'prata', icone: '🕰️', nome: 'Veterano', desc: 'Jogar desde a temporada 1', ok: () => conta().criada < TROFEUS_CFG.veteranoAte },
+  { id: 'veterano', tipo: 'prata', icone: '🕰️', nome: 'Veterano', desc: 'Começar a jogar antes da Grande Inauguração', ok: () => conta().criada < TROFEUS_CFG.veteranoAte },
 ];
 const TROFEU_PLATINA = { id: 'platina', tipo: 'platina', icone: '🏆', nome: 'Imperador Absoluto', desc: 'Conquistar todos os outros troféus',
   ok: () => TROFEUS.every(t => conta().trofeus[t.id]) };
