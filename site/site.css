@@ -80,7 +80,7 @@ a { color: inherit; }
 .intro span { display: block; max-width: 40em; }
 
 /* os 15 negocios: a cor, a cena e a fala mudam com a escolha */
-.vitrine { --cor: #f4b57c; background: var(--cor); transition: background-color .45s ease; overflow: hidden; }
+.vitrine { --cor: #f4b57c; background: #fff; overflow: hidden; }
 .rua { position: relative; background: #ffd28a; }
 .rua picture img { width: 100%; }
 .rua h2 { position: absolute; z-index: 1; inset: 5.6vw 0 auto; padding-inline: var(--margem); text-align: center; font-size: clamp(2rem, 4.2vw, 5rem); }
@@ -99,10 +99,9 @@ a { color: inherit; }
 .vitrine[data-cor="solar"] { --cor: #ffd662; }
 .vitrine[data-cor="coworking"] { --cor: #8ad3e1; }
 .vitrine[data-cor="lavanderia"] { --cor: #aac7f6; }
-.vitrine-palco { padding-block: clamp(1.5rem, 4vw, 3.5rem); display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr); gap: 1.5rem clamp(1rem, 3vw, 3rem); align-items: center; padding-inline: var(--margem); }
-.vitrine h3 { margin-top: 1.4rem; font: 400 clamp(2.4rem, 1.4rem + 2.8vw, 3.7rem)/1 'Lilita One', Nunito, sans-serif; text-wrap: balance; }
-.neg-info { min-height: 20.5rem; display: flex; flex-direction: column; justify-content: flex-start; }
-.neg-info p { margin-top: 1rem; font-size: 1.15rem; font-weight: 600; max-width: 26em; }
+.vitrine-palco { margin: clamp(1.75rem, 3.5vw, 4rem) var(--margem) 0; padding: clamp(1.25rem, 2vw, 2.25rem) clamp(1.25rem, 4vw, 5rem); border-radius: 32px; background: var(--cor); transition: background-color .45s ease; display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.35fr); gap: 1.5rem clamp(1rem, 3vw, 3rem); align-items: center; }
+.vitrine h3 { font: 400 clamp(2.4rem, 1.4rem + 2.8vw, 3.7rem)/1 'Lilita One', Nunito, sans-serif; text-wrap: balance; }
+.neg-info p { margin-top: 1rem; font-size: 1.2rem; font-weight: 600; max-width: 21em; min-height: 3.2em; }
 .neg-info dl { display: flex; flex-wrap: wrap; gap: .9rem 2rem; margin: 1.5rem 0 0; }
 .neg-info dt { font-weight: 700; font-size: .95rem; }
 .neg-info dd { margin: .2rem 0 0; font-weight: 900; font-size: 1.15rem; line-height: 1.5rem; }
@@ -110,16 +109,17 @@ a { color: inherit; }
 .nota::after { content: ''; position: absolute; inset: 0 0 0 auto; background: var(--cor); opacity: .74; transition: background-color .45s ease; }
 .nota[data-n="1"]::after { width: 80%; } .nota[data-n="2"]::after { width: 60%; } .nota[data-n="3"]::after { width: 40%; } .nota[data-n="4"]::after { width: 20%; } .nota[data-n="5"]::after { width: 0; }
 .nota span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.vitrine-texto .botao { margin-top: .5rem; background: var(--noite); color: #fff; box-shadow: 0 4px 0 rgb(28 36 82 / .35); }
-.neg-cena { position: relative; padding-top: 3.2rem; }
+.vitrine-texto .botao { margin-top: 2rem; background: var(--noite); color: #fff; box-shadow: 0 4px 0 rgb(28 36 82 / .35); }
+.neg-cena { position: relative; justify-self: center; width: min(100%, max(420px, (100vh - 27.5rem) * 1.45)); padding-top: 3rem; }
 .neg-cena img { width: 100%; transform-origin: 50% 90%; }
-.balao { position: absolute; z-index: 1; top: 0; left: 52%; width: max-content; max-width: min(20rem, 47%); padding: .95rem 1.25rem; border-radius: 20px; background: #fff; font-weight: 800; font-size: clamp(1rem, 1.35vw, 1.2rem); line-height: 1.35; text-wrap: balance; transform-origin: 20% 100%; }
-.balao::after { content: ''; position: absolute; left: 2.2rem; top: calc(100% - 1px); border: 13px solid transparent; border-top-color: #fff; border-left-color: #fff; border-bottom-width: 9px; }
+.balao { position: absolute; z-index: 1; top: 0; left: 59%; translate: -50% 0; width: max-content; max-width: min(21rem, 78%); padding: .95rem 1.25rem; border-radius: 20px; background: #fff; font-weight: 800; font-size: clamp(1rem, 1.35vw, 1.2rem); line-height: 1.35; text-wrap: balance; transform-origin: 20% 100%; }
+.balao::after { content: ''; position: absolute; left: 50%; top: calc(100% - 1px); border: 13px solid transparent; border-top-color: #fff; border-left-color: #fff; border-bottom-width: 9px; }
 .trocou .neg-cena img { animation: chega .45s cubic-bezier(.2, .9, .3, 1); }
 .trocou .balao { animation: fala .35s .16s cubic-bezier(.2, .9, .3, 1) backwards; }
 @keyframes chega { from { opacity: 0; transform: translateX(3.5%) scale(.96); } }
 @keyframes fala { from { opacity: 0; transform: scale(.7); } }
-.elenco { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: .4rem; padding: 1.4rem var(--margem) 1.6rem; background: #fff; }
+.elenco { display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: .4rem; padding: .9rem var(--margem) clamp(2rem, 4vw, 4rem); }
+.convite { margin-top: 1.5rem; text-align: center; font-weight: 800; }
 .elenco button { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: .55rem; min-width: 0; padding: .3rem 0; border: 0; background: none; color: var(--tinta); font: 700 .82rem/1.2 Nunito, sans-serif; cursor: pointer; }
 .elenco img { width: min(100%, 5.6rem); border-radius: 18px; background: #dfe9f7; outline: 3px solid transparent; outline-offset: 2px; transition: transform .18s ease; }
 .elenco button:hover img { transform: translateY(-4px); }
@@ -185,12 +185,17 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
   .final-texto { padding-top: 2.75rem; }
   .final p { max-width: 34em; }
 }
-/* tablet deitado: os 15 negocios em duas filas */
-@media (min-width: 861px) and (max-width: 1240px) {
-  .elenco { display: flex; flex-wrap: wrap; justify-content: center; gap: .9rem .4rem; }
-  .elenco button { width: calc(12.5% - .4rem); }
-}
+/* tablet deitado e janela menor: os 15 negocios continuam em uma fila so */
+@media (min-width: 1001px) and (max-width: 1240px) { .elenco { gap: .1rem; } .elenco button { font-size: .72rem; } .elenco img { width: 88%; } }
+/* tela larga e baixa */
+@media (min-width: 861px) and (max-height: 760px) { .vitrine h3 { font-size: 2.3rem; } .convite { margin-top: 1rem; } .vitrine-palco { padding-block: 1rem; } .vitrine-texto .botao { margin-top: 1.3rem; min-height: 50px; } }
 @media (max-width: 1040px) { .topo nav { display: none; } .topo nav + .botao { margin-left: auto; } }
+@media (max-width: 1000px) {
+  /* no celular os personagens ficam em uma fileira que corre de lado, logo abaixo da cena */
+  .elenco { display: flex; gap: .35rem; padding: .7rem 1.25rem 1rem; margin-bottom: 1.25rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; }
+  .elenco button { flex: 0 0 4.75rem; font-size: .78rem; }
+  .elenco img { width: 58px; }
+}
 @media (max-width: 860px) {
   .topo { padding-block: .5rem; }
   .virada > div { grid-template-columns: minmax(0, 1fr); }
@@ -201,19 +206,17 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
   .duvidas img { display: none; }
   .vitrine-palco { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .vitrine-texto { display: contents; }
-  .neg-cena { order: 1; margin: 1rem -.75rem 0; padding-top: 3.9rem; }
-  .neg-info { order: 2; min-height: 15.7rem; }
+  .vitrine-palco { margin-inline: 1.25rem; padding: 1rem 1.25rem 1.5rem; border-radius: 26px; }
+  .neg-cena { order: 1; width: auto; justify-self: stretch; margin: 0 -.75rem; padding-top: 3.9rem; }
+  .neg-info { order: 2; }
   .vitrine h3 { margin-top: .9rem; font-size: clamp(2rem, 9.4vw, 2.8rem); }
-  .neg-info p { margin-top: .6rem; font-size: 1.0625rem; }
+  .neg-info p { margin-top: .6rem; font-size: 1.0625rem; min-height: 4.8em; }
   .neg-info dl { margin-top: 1rem; flex-wrap: nowrap; gap: 1.1rem; justify-content: space-between; }
   .neg-info dt { white-space: nowrap; }
   .nota { width: 5.4rem; background-size: 1.08rem 100%; background-position: -.06rem 0; }
   .vitrine-texto .botao { order: 3; margin-top: 1rem; }
-  .balao { left: auto; right: 1.25rem; max-width: 17.5rem; padding: .75rem 1rem; }
-  .balao::after { left: auto; right: calc(34vw - 1.6rem); }
-  .elenco { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .7rem .3rem; padding: 1.3rem .75rem 1.5rem; }
-  .elenco button { font-size: .78rem; }
-  .elenco img { width: 58px; }
+  .balao { left: 50%; max-width: min(17.5rem, 94%); padding: .75rem 1rem; }
+  .balao::after { left: 56%; }
   .passos { grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
   .passos li { max-width: 440px; margin-inline: auto; }
 }
@@ -231,8 +234,7 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
   .palco picture img { min-height: 0; margin-top: .5rem; }
 }
 @media (max-width: 480px) { .marca { font-size: 1.08rem; gap: .5rem; } .topo { gap: 1rem; } .marca img { width: 38px; height: 38px; } }
-@media (max-width: 380px) { .marca { font-size: 1.02rem; } .topo { gap: .75rem; } .topo .botao { padding-inline: .9rem; } .tempo button { padding: 0 .8rem; } }
-@media (max-width: 340px) { .elenco button { font-size: .7rem; } }
+@media (max-width: 380px) { .vitrine-palco { margin-inline: .75rem; padding-inline: 1rem; } .neg-info dl { gap: .4rem; } .neg-info dt { font-size: .85rem; } .marca { font-size: 1.02rem; } .topo { gap: .75rem; } .topo .botao { padding-inline: .9rem; } .tempo button { padding: 0 .8rem; } }
 /* celular deitado: texto e cena lado a lado, e topo mais baixo */
 @media (max-height: 500px) and (min-width: 560px) {
   .topo { padding-block: .2rem; }
@@ -241,6 +243,12 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
   .virada p { margin: .6rem 0 1rem; font-size: 1rem; }
   .tempo button { padding: 0 .75rem; }
   .cena { height: calc(100vh - 5.5rem); min-height: 240px; }
+  .vitrine-palco { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 1rem; }
+  .vitrine-texto { display: block; }
+  .vitrine h3 { margin-top: 0; font-size: 1.8rem; }
+  .neg-info p { min-height: 0; font-size: 1rem; }
+  .neg-info dl { flex-wrap: wrap; justify-content: flex-start; gap: .4rem 1rem; }
+  .neg-cena { margin: 0; padding-top: 3.2rem; }
   .capa-logo { width: min(40vw, 260px); }
   .capa-texto { padding-block: .75rem 1rem; }
   .capa .botao { margin-top: .8rem; }

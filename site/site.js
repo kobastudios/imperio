@@ -34,12 +34,14 @@
   const vitrine = document.getElementById('negocios'), negocios = $$('[data-neg]'), foto = document.getElementById('neg-foto');
   const cena = id => 'img/neg-' + id + '.webp', texto = (id, t) => { document.getElementById(id).textContent = t; };
   const nota = (id, n) => { const e = document.getElementById(id); e.dataset.n = n; e.firstElementChild.textContent = n + ' de 5'; };
+  const elenco = document.querySelector('.elenco');
   let pedido = 0;
   negocios.forEach(b => {
     const d = b.dataset, adianta = () => { new Image().src = cena(d.neg); };
     b.addEventListener('pointerenter', adianta); b.addEventListener('focus', adianta);
     b.addEventListener('click', async () => {
       const vez = ++pedido; marca(negocios, b);
+      elenco.scrollTo({ left: b.offsetLeft - (elenco.clientWidth - b.offsetWidth) / 2, behavior: calmo ? 'auto' : 'smooth' });
       const nova = new Image(); nova.src = cena(d.neg); await nova.decode().catch(() => {});
       if (vez !== pedido) return;   // a pessoa ja escolheu outro
       foto.src = nova.src; vitrine.dataset.cor = d.neg;
