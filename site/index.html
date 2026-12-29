@@ -28,47 +28,29 @@
 </header>
 <main id="conteudo">
 <section class="capa">
-  <div class="capa-arte"><picture><source media="(max-width: 700px)" srcset="img/capa-jogo-m.webp" width="1000" height="1136"><img src="img/capa-jogo.webp" srcset="img/capa-jogo-md.webp 1500w, img/capa-jogo.webp 2560w" sizes="100vw" width="2560" height="1230" alt="O dono do negócio e a equipe em uma avenida: à esquerda, uma sala para alugar; ao fundo, um prédio com uma coroa no topo" fetchpriority="high"></picture><img class="capa-logo" src="img/logo-jogo.webp" width="900" height="504" alt="Do Zero ao Império"></div>
+  <picture><source media="(max-width: 700px)" srcset="img/arte-capa-m.webp" width="1000" height="948"><img src="img/arte-capa.webp" srcset="img/arte-capa-md.webp 1486w, img/arte-capa.webp 2200w" sizes="100vw" width="2200" height="939" alt="O dono do negócio e a equipe acenam em uma avenida: à esquerda, uma sala para alugar; ao fundo, um prédio com uma coroa no topo" fetchpriority="high"></picture>
   <div class="capa-texto">
-    <h1>Você tem US$&nbsp;10&nbsp;mil e uma sala abandonada</h1>
-    <p>Reforme, contrate e construa o seu império de negócios.</p>
+    <p class="apresenta"><b>Studio Krona</b> apresenta</p>
+    <img class="capa-logo" src="img/logo-jogo.webp" width="900" height="504" alt="Do Zero ao Império">
+    <h1>Você tem <b>US$&nbsp;10&nbsp;mil</b> e uma sala vazia. Consegue construir o maior império de negócios da cidade?</h1>
     <a class="botao grande" href="../">Jogar grátis</a>
-    <span>No navegador, sem baixar nada</span>
+    <p class="onde">No celular ou no computador, sem baixar nada</p>
   </div>
 </section>
 
-<section class="faixa virada"><div>
-  <div>
-    <h2>Um dia, essa sala vira o ponto mais cheio da cidade</h2>
-    <p>Compare o primeiro dia com o dia 220. O caminho entre os dois é você quem faz.</p>
-    <div class="tempo" role="group" aria-label="Ver a sala em outro momento"><button type="button" data-ver="zero" aria-pressed="false">Dia 1</button><button type="button" data-ver="dia" aria-pressed="true">Dia 220</button><button type="button" data-ver="noite" aria-pressed="false">À noite</button></div>
-  </div>
-  <div class="cena">
-    <img src="img/cena-zero.webp" srcset="img/cena-zero-m.webp 860w, img/cena-zero.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="zero" alt="A sala no começo do jogo: paredes rachadas, janela com tábuas, caixas e um notebook" loading="lazy">
-    <img src="img/cena-dia.webp" srcset="img/cena-dia-m.webp 860w, img/cena-dia.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="dia" alt="O mesmo negócio como cafeteria cheia, com clientes nas mesas e fila no balcão" class="visivel" loading="lazy">
-    <img src="img/cena-noite.webp" srcset="img/cena-noite-m.webp 860w, img/cena-noite.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="noite" alt="A cafeteria à noite, com as luzes acesas" loading="lazy">
-  </div>
-</div></section>
+<section class="jornada">
+  <h2>Do primeiro café ao maior império da cidade</h2>
+  <ol role="list">
+    <li><img src="img/arte-jornada-1.webp" alt="Uma sala velha com placa de aluga-se e o dono varrendo a calçada" width="744" height="861" loading="lazy"><div><h3>Comece do zero</h3><p>Dia 1</p></div></li>
+    <li><img src="img/arte-jornada-2.webp" alt="A sala virou uma cafeteria com clientes nas mesas" width="744" height="861" loading="lazy"><div><h3>Evolua seu negócio</h3><p>Dia 100</p></div></li>
+    <li><img src="img/arte-jornada-3.webp" alt="Uma avenida cheia de lojas suas e um prédio com uma coroa" width="744" height="861" loading="lazy"><div><h3>Construa seu império</h3><p>Dia 365</p></div></li>
+  </ol>
+</section>
 
 <section class="vitrine" id="negocios" data-cor="cafeteria">
-  <div class="vitrine-palco">
-    <div class="vitrine-texto">
-      <h2>Qual negócio você abriria?</h2>
-      <div class="neg-info" aria-live="polite">
-        <h3 id="neg-nome">Cafeteria</h3>
-        <p id="neg-texto">Cafés especiais, ambiente aconchegante e público fiel.</p>
-        <dl>
-          <div><dt>Potencial</dt><dd id="neg-pot" class="nota" data-n="3"><span>3 de 5</span></dd></div>
-          <div><dt>Dificuldade</dt><dd id="neg-dif" class="nota" data-n="4"><span>4 de 5</span></dd></div>
-          <div><dt>Venda média</dt><dd>US$&nbsp;<b id="neg-venda">9</b></dd></div>
-        </dl>
-      </div>
-      <a class="botao grande" href="../">Abrir o meu negócio</a>
-    </div>
-    <div class="neg-cena">
-      <p class="balao" id="neg-fala">Um café sem açúcar, sem espuma e, se der, sem fila.</p>
-      <img id="neg-foto" src="img/neg-cafeteria.webp" alt="" width="1160" height="800">
-    </div>
+  <div class="rua">
+    <h2>Qual negócio você vai criar?</h2>
+    <picture><source media="(max-width: 700px)" srcset="img/arte-negocios-m.webp" width="1000" height="721"><img src="img/arte-negocios.webp" width="2000" height="951" alt="Uma esquina com cafeteria, pet shop, barbearia, academia e loja de celulares, e oito personagens na frente" loading="lazy"></picture>
   </div>
   <div class="elenco" role="group" aria-label="Escolha um dos 15 negócios">
     <button type="button" data-neg="cafeteria" data-nome="Cafeteria" data-texto="Cafés especiais, ambiente aconchegante e público fiel." data-fala="Um café sem açúcar, sem espuma e, se der, sem fila." data-pot="3" data-dif="4" data-venda="9" aria-pressed="true"><img src="img/rosto-cafeteria.webp" alt="" width="160" height="160" loading="lazy"><span>Cafeteria</span></button>
@@ -87,26 +69,59 @@
     <button type="button" data-neg="coworking" data-nome="Coworking" data-texto="Mesas compartilhadas para autônomos e pequenas equipes." data-fala="Vim pelo café. Fiquei pela internet." data-pot="3" data-dif="3" data-venda="18" aria-pressed="false"><img src="img/rosto-coworking.webp" alt="" width="160" height="160" loading="lazy"><span>Coworking</span></button>
     <button type="button" data-neg="lavanderia" data-nome="Lavanderia" data-texto="Máquinas automáticas e pouca mão de obra." data-fala="Essa roupa era branca. Eu juro." data-pot="4" data-dif="2" data-venda="9" aria-pressed="false"><img src="img/rosto-lavanderia.webp" alt="" width="160" height="160" loading="lazy"><span>Lavanderia</span></button>
   </div>
+  <div class="vitrine-palco">
+    <div class="vitrine-texto">
+      <div class="neg-info" aria-live="polite">
+        <h3 id="neg-nome">Cafeteria</h3>
+        <p id="neg-texto">Cafés especiais, ambiente aconchegante e público fiel.</p>
+        <dl>
+          <div><dt>Potencial</dt><dd id="neg-pot" class="nota" data-n="3"><span>3 de 5</span></dd></div>
+          <div><dt>Dificuldade</dt><dd id="neg-dif" class="nota" data-n="4"><span>4 de 5</span></dd></div>
+          <div><dt>Venda média</dt><dd>US$&nbsp;<b id="neg-venda">9</b></dd></div>
+        </dl>
+      </div>
+      <a class="botao grande" href="../">Abrir o meu negócio</a>
+    </div>
+    <div class="neg-cena">
+      <p class="balao" id="neg-fala">Um café sem açúcar, sem espuma e, se der, sem fila.</p>
+      <img id="neg-foto" src="img/neg-cafeteria.webp" alt="" width="1160" height="800">
+    </div>
+  </div>
 </section>
 
 <section class="faixa jogo" id="jogo">
   <h2>Seu dia como dono do negócio</h2>
+  <p class="intro">Tome decisões, treine a equipe, pague as contas e vença a concorrência.</p>
   <ul class="passos" role="list">
-    <li class="p-reforma"><div class="quadro"><img src="img/tela-reforma.webp" alt="Tela do jogo com o catálogo de móveis aberto" width="640" height="1138" loading="lazy"><img class="apoio" src="img/apoio-reforma.webp" alt="" width="420" height="675" loading="lazy"></div><div><h3>Monte a sala do seu jeito</h3><p>São mais de 160 móveis. Uma sala bonita atrai mais clientes.</p></div></li>
-    <li class="p-contas"><div class="quadro"><img src="img/tela-cafe.webp" alt="Tela do jogo com a cafeteria cheia de clientes" width="640" height="1076" loading="lazy"><img class="apoio" src="img/apoio-contas.webp" alt="" width="420" height="675" loading="lazy"></div><div><h3>Cuide da equipe e das contas</h3><p>Contrate, treine e feche o mês no azul. O imposto não esquece de você.</p></div></li>
-    <li class="p-rivais"><div class="quadro"><img src="img/tela-rivais.webp" alt="Tela do jogo com o placar contra os rivais da cidade" width="640" height="1138" loading="lazy"><img class="apoio" src="img/apoio-rivais.webp" alt="" width="420" height="675" loading="lazy"></div><div><h3>Vença os rivais da cidade</h3><p>Eles copiam sua vitrine e disputam seus clientes. Você decide como responder.</p></div></li>
+    <li><img src="img/arte-montar.webp" alt="Cafeteria sendo montada, com a planta da sala ao lado" width="776" height="836" loading="lazy"><h3>Monte do seu jeito</h3><p>São mais de 160 móveis. Uma sala bonita atrai mais clientes.</p></li>
+    <li><img src="img/arte-equipe.webp" alt="Dono com uma prancheta enquanto a equipe atende no balcão" width="776" height="836" loading="lazy"><h3>Cuide da equipe e das contas</h3><p>Contrate, treine e feche o mês no azul. O imposto não esquece de você.</p></li>
+    <li><img src="img/arte-rivais.webp" alt="Rua movimentada com lojas e um rival observando de binóculos" width="776" height="836" loading="lazy"><h3>Supere a concorrência</h3><p>Os rivais copiam sua vitrine e disputam seus clientes. Você decide como responder.</p></li>
   </ul>
 </section>
 
-<section class="faixa lancamento"><div>
-  <div class="lanc-texto">
-  <div id="antes"><h2>Lançamento em 25 de fevereiro</h2><p>O jogo já está aberto. Quem começar antes das 18h do dia 25 ganha o troféu Veterano, que não volta depois.</p></div>
-  <div id="festa" hidden><h2>A Grande Inauguração começou</h2><p>O evento de lançamento vai até 14 de março, com prêmios só para quem participar.</p></div>
-  <div id="depois" hidden><h2>Sua sala está esperando</h2><p>Abra o seu primeiro negócio hoje e veja até onde ele chega.</p></div>
-  <a class="botao grande" href="../">Começar agora</a>
+<section class="faixa virada"><div>
+  <div>
+    <h2>Veja dentro do jogo</h2>
+    <p>Estas são cenas do jogo de verdade: a mesma sala no primeiro dia e no dia 220. O caminho entre os dois é você quem faz.</p>
+    <div class="tempo" role="group" aria-label="Ver a sala em outro momento"><button type="button" data-ver="zero" aria-pressed="false">Dia 1</button><button type="button" data-ver="dia" aria-pressed="true">Dia 220</button><button type="button" data-ver="noite" aria-pressed="false">À noite</button></div>
   </div>
-  <img src="img/apoio-festa.webp" alt="" width="1000" height="600" loading="lazy">
+  <div class="cena">
+    <img src="img/cena-zero.webp" srcset="img/cena-zero-m.webp 860w, img/cena-zero.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="zero" alt="A sala no começo do jogo: paredes rachadas, janela com tábuas, caixas e um notebook" loading="lazy">
+    <img src="img/cena-dia.webp" srcset="img/cena-dia-m.webp 860w, img/cena-dia.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="dia" alt="O mesmo negócio como cafeteria cheia, com clientes nas mesas e fila no balcão" class="visivel" loading="lazy">
+    <img src="img/cena-noite.webp" srcset="img/cena-noite-m.webp 860w, img/cena-noite.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="noite" alt="A cafeteria à noite, com as luzes acesas" loading="lazy">
+  </div>
 </div></section>
+
+<section class="final">
+  <picture><source media="(max-width: 700px)" srcset="img/arte-final-m.webp" width="1000" height="756"><img src="img/arte-final.webp" width="2200" height="944" alt="A equipe comemora em volta de um troféu, moedas e notas" loading="lazy"></picture>
+  <div class="final-texto">
+    <h2>Pronto para construir seu império?</h2>
+    <p id="antes">O jogo já está aberto e o lançamento é em <b>25&nbsp;de&nbsp;fevereiro</b>. Quem começar antes das 18h desse dia ganha o troféu Veterano, que não volta depois.</p>
+    <p id="festa" hidden>A Grande Inauguração começou! O evento vai até <b>14&nbsp;de&nbsp;março</b>, com prêmios só para quem participar.</p>
+    <p id="depois" hidden>Abra o seu primeiro negócio hoje e veja até onde ele chega.</p>
+    <a class="botao grande" href="../">Jogar grátis agora</a>
+  </div>
+</section>
 
 <section class="faixa" id="duvidas"><div class="duvidas">
   <div><h2>Dúvidas comuns</h2><img src="img/apoio-duvida.webp" alt="" width="420" height="540" loading="lazy"></div>
