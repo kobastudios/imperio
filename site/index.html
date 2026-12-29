@@ -23,7 +23,7 @@
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
 <header class="topo">
   <a class="marca" href="./"><img src="../icones/icone-192.png" alt="" width="38" height="38">Do Zero ao Império</a>
-  <nav aria-label="Principal"><a href="#negocios">Negócios</a><a href="#jogo">Como se joga</a><a href="#duvidas">Dúvidas</a><a href="estudio.html">Estúdio</a></nav>
+  <nav aria-label="Principal"><a href="#dentro">O jogo</a><a href="#negocios">Negócios</a><a href="#jogo">Como se joga</a><a href="#duvidas">Dúvidas</a><a href="estudio.html">Estúdio</a></nav>
   <a class="botao" href="../">Jogar grátis</a>
 </header>
 <main id="conteudo">
@@ -38,14 +38,19 @@
   </div>
 </section>
 
-<section class="jornada">
-  <h2>Do primeiro café ao maior império da cidade</h2>
-  <ol role="list">
-    <li><img src="img/arte-jornada-1.webp" alt="Uma sala velha com placa de aluga-se e o dono varrendo a calçada" width="744" height="861" loading="lazy"><div><h3>Comece do zero</h3><p>Dia 1</p></div></li>
-    <li><img src="img/arte-jornada-2.webp" alt="A sala virou uma cafeteria com clientes nas mesas" width="744" height="861" loading="lazy"><div><h3>Evolua seu negócio</h3><p>Dia 100</p></div></li>
-    <li><img src="img/arte-jornada-3.webp" alt="Uma avenida cheia de lojas suas e um prédio com uma coroa" width="744" height="861" loading="lazy"><div><h3>Construa seu império</h3><p>Dia 365</p></div></li>
-  </ol>
-</section>
+<section class="faixa virada" id="dentro"><div>
+  <div>
+    <h2>Veja dentro do jogo</h2>
+    <p>Nada de ilustração aqui: é o jogo de verdade. A mesma sala no primeiro dia e no dia 220. O caminho entre os dois é você quem faz.</p>
+    <div class="tempo" role="group" aria-label="Ver a sala em outro momento"><button type="button" data-ver="zero" aria-pressed="false">Dia 1</button><button type="button" data-ver="dia" aria-pressed="true">Dia 220</button><button type="button" data-ver="noite" aria-pressed="false">À noite</button></div>
+  </div>
+  <div class="cena">
+    <img src="img/cena-zero.webp" srcset="img/cena-zero-m.webp 860w, img/cena-zero.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="zero" alt="A sala no começo do jogo: paredes rachadas, janela com tábuas, caixas e um notebook" loading="lazy">
+    <video data-cena="dia" class="visivel" src="img/cafe.mp4" poster="img/cafe.webp" width="960" height="960" muted loop playsinline preload="none" aria-label="Cena do jogo: a sala virou uma cafeteria, com clientes entrando, sentando às mesas e sendo atendidos"></video>
+    <img src="img/cena-noite.webp" srcset="img/cena-noite-m.webp 860w, img/cena-noite.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="noite" alt="A cafeteria à noite, com as luzes acesas" loading="lazy">
+    <button type="button" class="pausa" id="pausa" aria-label="Pausar o vídeo"></button>
+  </div>
+</div></section>
 
 <section class="vitrine" id="negocios" data-cor="cafeteria">
   <div class="rua">
@@ -99,28 +104,13 @@
   </ul>
 </section>
 
-<section class="faixa virada"><div>
-  <div>
-    <h2>Veja dentro do jogo</h2>
-    <p>Estas são cenas do jogo de verdade: a mesma sala no primeiro dia e no dia 220. O caminho entre os dois é você quem faz.</p>
-    <div class="tempo" role="group" aria-label="Ver a sala em outro momento"><button type="button" data-ver="zero" aria-pressed="false">Dia 1</button><button type="button" data-ver="dia" aria-pressed="true">Dia 220</button><button type="button" data-ver="noite" aria-pressed="false">À noite</button></div>
-  </div>
-  <div class="cena">
-    <img src="img/cena-zero.webp" srcset="img/cena-zero-m.webp 860w, img/cena-zero.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="zero" alt="A sala no começo do jogo: paredes rachadas, janela com tábuas, caixas e um notebook" loading="lazy">
-    <img src="img/cena-dia.webp" srcset="img/cena-dia-m.webp 860w, img/cena-dia.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="dia" alt="O mesmo negócio como cafeteria cheia, com clientes nas mesas e fila no balcão" class="visivel" loading="lazy">
-    <img src="img/cena-noite.webp" srcset="img/cena-noite-m.webp 860w, img/cena-noite.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="noite" alt="A cafeteria à noite, com as luzes acesas" loading="lazy">
-  </div>
-</div></section>
-
-<section class="final">
-  <picture><source media="(max-width: 700px)" srcset="img/arte-final-m.webp" width="1000" height="756"><img src="img/arte-final.webp" width="2200" height="944" alt="A equipe comemora em volta de um troféu, moedas e notas" loading="lazy"></picture>
-  <div class="final-texto">
-    <h2>Pronto para construir seu império?</h2>
-    <p id="antes">O jogo já está aberto e o lançamento é em <b>25&nbsp;de&nbsp;fevereiro</b>. Quem começar antes das 18h desse dia ganha o troféu Veterano, que não volta depois.</p>
-    <p id="festa" hidden>A Grande Inauguração começou! O evento vai até <b>14&nbsp;de&nbsp;março</b>, com prêmios só para quem participar.</p>
-    <p id="depois" hidden>Abra o seu primeiro negócio hoje e veja até onde ele chega.</p>
-    <a class="botao grande" href="../">Jogar grátis agora</a>
-  </div>
+<section class="jornada">
+  <h2>Do primeiro café ao maior império da cidade</h2>
+  <ol role="list">
+    <li><img src="img/arte-jornada-1.webp" alt="Uma sala velha com placa de aluga-se e o dono varrendo a calçada" width="744" height="861" loading="lazy"><div><h3>Comece do zero</h3><p>Dia 1</p></div></li>
+    <li><img src="img/arte-jornada-2.webp" alt="A sala virou uma cafeteria com clientes nas mesas" width="744" height="861" loading="lazy"><div><h3>Evolua seu negócio</h3><p>Dia 100</p></div></li>
+    <li><img src="img/arte-jornada-3.webp" alt="Uma avenida cheia de lojas suas e um prédio com uma coroa" width="744" height="861" loading="lazy"><div><h3>Construa seu império</h3><p>Dia 365</p></div></li>
+  </ol>
 </section>
 
 <section class="faixa" id="duvidas"><div class="duvidas">
@@ -134,6 +124,17 @@
     <details><summary>Qual é a idade indicada?</summary><p>A partir de 13 anos.</p></details>
   </div>
 </div></section>
+
+<section class="final">
+  <picture><source media="(max-width: 700px)" srcset="img/arte-final-m.webp" width="1000" height="756"><img src="img/arte-final.webp" width="2200" height="944" alt="A equipe comemora em volta de um troféu, moedas e notas" loading="lazy"></picture>
+  <div class="final-texto">
+    <h2>Pronto para construir seu império?</h2>
+    <p id="antes">O jogo já está aberto e o lançamento é em <b>25&nbsp;de&nbsp;fevereiro</b>. Quem começar antes das 18h desse dia ganha o troféu Veterano, que não volta depois.</p>
+    <p id="festa" hidden>A Grande Inauguração começou! O evento vai até <b>14&nbsp;de&nbsp;março</b>, com prêmios só para quem participar.</p>
+    <p id="depois" hidden>Abra o seu primeiro negócio hoje e veja até onde ele chega.</p>
+    <a class="botao grande" href="../">Jogar grátis agora</a>
+  </div>
+</section>
 </main>
 <script src="site.js" defer></script>
 <footer class="rodape"><div>

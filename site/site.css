@@ -7,7 +7,7 @@
   --margem: max(clamp(1.25rem, 5vw, 4rem), calc((100vw - 1180px) / 2));
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
 body { margin: 0; font: 500 1.0625rem/1.6 Nunito, system-ui, sans-serif; color: var(--tinta); background: var(--ceu); }
 img { display: block; max-width: 100%; height: auto; }
 h1, h2 { font-family: 'Lilita One', Nunito, sans-serif; font-weight: 400; line-height: 1.08; margin: 0; text-wrap: balance; }
@@ -20,6 +20,7 @@ a { color: inherit; }
 .pular { position: absolute; left: -999px; }
 .pular:focus { left: 1rem; top: 1rem; z-index: 9; background: #fff; color: var(--noite); padding: .6rem 1rem; }
 
+.jogo-pg .topo { position: sticky; top: 0; z-index: 5; }
 .topo { display: flex; align-items: center; gap: 1.75rem; padding: .85rem var(--margem); background: var(--noite); color: #fff; }
 .marca { display: flex; align-items: center; gap: .65rem; margin-right: auto; min-height: 44px; font: 400 1.2rem/1.1 'Lilita One', sans-serif; text-decoration: none; }
 .marca img { width: 38px; height: 38px; border-radius: 10px; }
@@ -59,8 +60,11 @@ a { color: inherit; }
 .virada > div { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); gap: 2rem clamp(1.5rem, 5vw, 4.5rem); align-items: center; }
 .virada p { margin: 1.1rem 0 1.8rem; font-size: 1.1rem; color: var(--suave); }
 .cena { position: relative; height: clamp(360px, 44vw, 560px); overflow: hidden; border-radius: 24px; background: #6ba7e5; }
-.cena img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%; opacity: 0; transition: opacity 1.1s ease; }
-.cena img.visivel { opacity: 1; }
+.cena img, .cena video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%; opacity: 0; transition: opacity 1.1s ease; }
+.cena .visivel { opacity: 1; }
+.pausa { position: absolute; right: .9rem; bottom: .9rem; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--noite); cursor: pointer; display: grid; place-items: center; }
+.pausa::before { content: ''; width: 14px; height: 16px; background: linear-gradient(90deg, #fff 36%, transparent 36% 64%, #fff 64%); }
+.pausa.parado::before { width: 16px; height: 18px; margin-left: 3px; background: #fff; clip-path: polygon(0 0, 100% 50%, 0 100%); }
 .tempo { display: inline-flex; gap: .25rem; padding: .3rem; border-radius: 16px; background: var(--noite); }
 .tempo button { min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 12px; background: none; color: #fff; font: 800 1rem Nunito, sans-serif; cursor: pointer; white-space: nowrap; }
 .tempo button:hover { background: var(--noite-2); }
@@ -179,6 +183,7 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
 }
 @media (max-width: 860px) {
   .topo nav { display: none; }
+  .topo { padding-block: .5rem; }
   .virada > div { grid-template-columns: minmax(0, 1fr); }
   .cena { height: 104vw; max-height: 560px; }
   .nosso-texto { flex-direction: column; align-items: flex-start; }

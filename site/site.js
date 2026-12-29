@@ -6,18 +6,29 @@
   const cenas = $$('[data-cena]'), tempos = $$('[data-ver]');
   const verCena = qual => {
     cenas.forEach(i => { if (i.dataset.cena === qual) i.loading = 'eager'; i.classList.toggle('visivel', i.dataset.cena === qual); });
-    marca(tempos, tempos.find(b => b.dataset.ver === qual));
+    marca(tempos, tempos.find(b => b.dataset.ver === qual)); toca();
   };
+  // o video so carrega e roda quando esta na tela, e para quando sai dela
+  const video = document.querySelector('video[data-cena]'), pausa = document.getElementById('pausa');
+  const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let naTela = false, parou = calmo;
+  const toca = () => {
+    const visivel = video.classList.contains('visivel');
+    pausa.hidden = !visivel; pausa.classList.toggle('parado', parou); pausa.setAttribute('aria-label', parou ? 'Rodar o vídeo' : 'Pausar o vídeo');
+    if (visivel && naTela && !parou) video.play().catch(e => { if (e.name === 'AbortError') return; parou = true; pausa.classList.add('parado'); pausa.setAttribute('aria-label', 'Rodar o vídeo'); }); else video.pause();
+  };
+  pausa.addEventListener('click', () => { parou = !parou; toca(); });
+  new IntersectionObserver(v => { naTela = v[v.length - 1].isIntersecting; toca(); }, { threshold: .25 }).observe(video);
   let mexeu = false;
   tempos.forEach(b => b.addEventListener('click', () => { mexeu = true; verCena(b.dataset.ver); }));
   // quando a cena aparece, comeca na sala vazia e mostra uma vez em que ela pode se transformar
   const palco = document.querySelector('.cena');
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) new IntersectionObserver((vistos, olho) => {
+  if (!calmo) new IntersectionObserver((vistos, olho) => {
     if (!vistos.some(v => v.isIntersecting)) return;
     olho.disconnect(); if (mexeu) return;
     verCena('zero');
-    const dia = cenas.find(i => i.dataset.cena === 'dia');
-    Promise.all([dia.decode().catch(() => {}), new Promise(r => setTimeout(r, 2200))]).then(() => { if (!mexeu) verCena('dia'); });
+    video.preload = 'auto';
+    setTimeout(() => { if (!mexeu) verCena('dia'); }, 2200);
   }, { threshold: .5 }).observe(palco);
 
   const vitrine = document.getElementById('negocios'), negocios = $$('[data-neg]'), foto = document.getElementById('neg-foto');
