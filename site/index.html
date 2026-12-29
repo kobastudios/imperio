@@ -17,7 +17,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="../icones/icone-192.png">
   <link rel="preload" href="../fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="site.css">
+  <link rel="stylesheet" href="site.css?v=6">
 </head>
 <body class="jogo-pg">
 <a class="pular" href="#conteudo">Ir para o conteúdo</a>
@@ -45,9 +45,9 @@
     <div class="tempo" role="group" aria-label="Ver a sala em outro momento"><button type="button" data-ver="zero" aria-pressed="false">Dia 1</button><button type="button" data-ver="dia" aria-pressed="true">Dia 220</button><button type="button" data-ver="noite" aria-pressed="false">À noite</button></div>
   </div>
   <div class="cena">
-    <img src="img/cena-zero.webp" srcset="img/cena-zero-m.webp 860w, img/cena-zero.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="zero" alt="A sala no começo do jogo: paredes rachadas, janela com tábuas, caixas e um notebook" loading="lazy">
-    <video data-cena="dia" class="visivel" src="img/cafe.mp4" poster="img/cafe.webp" width="960" height="960" muted loop playsinline preload="none" aria-label="Cena do jogo: a sala virou uma cafeteria, com clientes entrando, sentando às mesas e sendo atendidos"></video>
-    <img src="img/cena-noite.webp" srcset="img/cena-noite-m.webp 860w, img/cena-noite.webp 1580w" sizes="(max-width: 860px) 100vw, 55vw" width="1580" height="2000" data-cena="noite" alt="A cafeteria à noite, com as luzes acesas" loading="lazy">
+    <img data-src="img/cena-zero-g.webp" data-src-m="img/cena-zero-p.webp" data-cena="zero" alt="A sala no começo do jogo: paredes rachadas, janela com tábuas, caixas e um notebook">
+    <video data-cena="dia" class="visivel" data-src="img/cafe.mp4" data-src-m="img/cafe-m.mp4" data-poster="img/cafe.webp" data-poster-m="img/cafe-m.webp" width="960" height="960" muted loop playsinline preload="none" aria-label="Cena do jogo: a sala virou uma cafeteria, com clientes entrando, sentando às mesas e sendo atendidos"></video>
+    <img data-src="img/cena-noite-g.webp" data-src-m="img/cena-noite-p.webp" data-cena="noite" alt="A cafeteria à noite, com as luzes acesas">
     <button type="button" class="pausa" id="pausa" aria-label="Pausar o vídeo"></button>
   </div>
 </div></section>
@@ -55,7 +55,7 @@
 <section class="vitrine" id="negocios" data-cor="cafeteria">
   <div class="rua">
     <h2>Qual negócio você vai criar?</h2>
-    <picture><source media="(max-width: 700px)" srcset="img/arte-negocios-m.webp" width="1000" height="721"><img src="img/arte-negocios.webp" width="2000" height="951" alt="Uma esquina com cafeteria, pet shop, barbearia, academia e loja de celulares, e oito personagens na frente" loading="lazy"></picture>
+    <picture><source media="(max-width: 700px)" srcset="img/arte-negocios-m.webp" width="1000" height="721"><img fetchpriority="low" src="img/arte-negocios.webp" width="2000" height="951" alt="Uma esquina com cafeteria, pet shop, barbearia, academia e loja de celulares, e oito personagens na frente" loading="lazy"></picture>
   </div>
   <div class="vitrine-palco">
     <div class="vitrine-texto">
@@ -72,7 +72,7 @@
     </div>
     <div class="neg-cena">
       <p class="balao" id="neg-fala">Um café sem açúcar, sem espuma e, se der, sem fila.</p>
-      <img id="neg-foto" src="img/neg-cafeteria.webp" alt="" width="1160" height="800">
+      <img id="neg-foto" src="img/neg-cafeteria.webp" alt="" width="1160" height="800" loading="lazy" fetchpriority="low">
     </div>
   </div>
   <p class="convite" id="convite">Veja os outros negócios</p>
@@ -137,7 +137,7 @@
   </div>
 </section>
 </main>
-<script src="site.js" defer></script>
+<script src="site.js?v=6" defer></script>
 <footer class="rodape"><div>
   <p>© 2027 Studio Krona</p>
   <nav aria-label="Rodapé"><a href="./">O jogo</a><a href="estudio.html">O estúdio</a><a href="../termos.html">Termos de uso</a><a href="../politica-privacidade.html">Privacidade</a></nav>

@@ -59,12 +59,12 @@ a { color: inherit; }
 .jornada p { margin-top: .25rem; font-weight: 700; color: var(--suave); }
 
 /* a mesma sala em tres momentos */
-.virada { padding-block: clamp(3rem, 5vw, 6rem); }
+.virada { padding-block: clamp(3rem, 3.4vw, 4.5rem); }
 .virada > div { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: 2rem clamp(1.5rem, 5vw, 4.5rem); align-items: center; }
 .virada h2 { font-size: clamp(1.9rem, 1.2rem + 3vw, 4.4rem); }
 .virada p { margin: 1.1rem 0 1.8rem; max-width: 30em; font-size: 1.2rem; color: var(--suave); }
 .cena { position: relative; height: clamp(360px, min(44vw, 100vh - 8rem), 900px); overflow: hidden; border-radius: 24px; background: #6ba7e5; }
-.cena img, .cena video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%; opacity: 0; transition: opacity 1.1s ease; }
+.cena img, .cena video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1.1s ease; }
 .cena .visivel { opacity: 1; }
 .pausa { position: absolute; right: .9rem; bottom: .9rem; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--noite); cursor: pointer; display: grid; place-items: center; }
 .pausa::before { content: ''; width: 14px; height: 16px; background: linear-gradient(90deg, #fff 36%, transparent 36% 64%, #fff 64%); }
@@ -129,7 +129,8 @@ a { color: inherit; }
 /* como se joga */
 .jogo { background: #e9f3fc; }
 .jogo h2, .jogo .intro { text-align: center; }
-.passos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.25rem, 2.5vw, 2rem); margin-top: 2.5rem; padding: 0; list-style: none; }
+.jogo .intro { font-size: 1.25rem; }
+.passos { max-width: min(100%, max(56rem, (100vh - 26rem) * 2.75)); margin-inline: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(1.25rem, 2.5vw, 2rem); margin-top: 2.5rem; padding: 0; list-style: none; }
 .passos img { width: 100%; border-radius: 24px; border: 5px solid #fff; }
 .passos h3 { margin-top: 1.1rem; font: 400 1.5rem/1.15 'Lilita One', sans-serif; }
 .passos p { margin-top: .4rem; color: var(--suave); max-width: 26em; }
@@ -140,16 +141,22 @@ a { color: inherit; }
 .final picture img { width: 100%; height: clamp(480px, min(42.9vw, max(37vw, 100vh - 5rem)), 1200px); object-fit: cover; object-position: 100% 60%; }
 .final-texto { position: absolute; inset: 0 auto 0 var(--borda); width: 37vw; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; }
 .final h2 { font-size: clamp(2.2rem, 3.6vw, 4.2rem); }
+.final .botao { background: var(--noite); color: #fff; box-shadow: 0 4px 0 rgb(28 36 82 / .35); }
 .final p { margin: 1.1rem 0 1.7rem; font-size: clamp(1.05rem, 1.35vw, 1.45rem); }
 
-.duvidas { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.4fr); gap: 2rem 4rem; }
-.duvidas img { width: min(16rem, 80%); margin-top: 1.5rem; }
-details { border-bottom: 2px solid var(--linha); }
-summary { cursor: pointer; padding: 1.05rem 0; font-weight: 800; font-size: 1.1rem; }
-details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
+.duvidas { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.4fr); gap: 2rem 4rem; align-items: start; }
+.duvidas h2 { font-size: clamp(1.9rem, 1.2rem + 3vw, 4.2rem); }
+.duvidas img { width: min(19rem, 70%); margin: 1rem auto 0; }
+details { margin-bottom: .8rem; border-radius: 18px; background: #fff; }
+summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.05rem 1.4rem; font-weight: 800; font-size: 1.15rem; line-height: 1.35; cursor: pointer; list-style: none; }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: ''; flex: none; width: .7rem; height: .7rem; margin-right: .2rem; border: solid var(--laranja-2); border-width: 0 3px 3px 0; transform: translateY(-.15rem) rotate(45deg); transition: transform .2s; }
+details[open] summary::after { transform: translateY(.15rem) rotate(225deg); }
+summary:hover { color: #3a4690; }
+details p { margin-top: -.2rem; padding: 0 1.4rem 1.25rem; color: var(--suave); font-size: 1.1rem; max-width: 44em; }
 
-.rodape { padding: 2.5rem var(--margem); background: var(--noite); color: #fff; }
-.rodape > div { max-width: var(--largo); margin: auto; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 2.5rem; }
+.rodape { padding: 2rem var(--margem); background: var(--noite); color: #fff; }
+.rodape > div { max-width: var(--largo); margin: auto; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 2.5rem; }
 .rodape nav { display: flex; flex-wrap: wrap; gap: .25rem 1.6rem; }
 .rodape nav a { text-decoration: none; padding: .55rem 0; }
 
@@ -159,7 +166,7 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
 .palco h1 { display: grid; justify-content: center; padding: clamp(1.5rem, 3.5vw, 3rem) var(--margem) 0; }
 .palco h1 span { justify-self: start; margin: 0 0 .9rem .15em; font: 900 clamp(1rem, 1.9vw, 1.7rem)/1 Nunito, sans-serif; letter-spacing: .42em; text-transform: uppercase; }
 .palco h1 img { width: clamp(270px, 42vw, 46rem); }
-.palco > p { margin: 1.5rem 0 0; font-size: clamp(1.1rem, 1.6vw, 1.4rem); font-weight: 700; padding-inline: var(--margem); }
+.palco > p { text-wrap: balance; margin: 1.5rem 0 0; font-size: clamp(1.1rem, 1.6vw, 1.4rem); font-weight: 700; padding-inline: var(--margem); }
 .palco picture img { width: 100%; min-height: 300px; margin-top: 1rem; object-fit: cover; object-position: 50% 100%; }
 .cartaz { position: relative; display: block; margin-top: 2rem; border-radius: 26px; overflow: hidden; }
 .cartaz picture img { width: 100%; height: clamp(300px, 40vw, 720px); object-fit: cover; object-position: 100% 25%; transition: transform .5s ease; }
@@ -170,8 +177,8 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
 .jeito { background: #fff; }
 .jeito dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 4vw, 3.5rem); margin: 2.25rem 0 0; }
 .jeito dl div { border-top: 4px solid #2457f5; padding-top: 1.1rem; }
-.jeito dt { font-size: 1.25rem; font-weight: 900; }
-.jeito dd { margin: .4rem 0 0; color: var(--suave); }
+.jeito dt { font-size: 1.45rem; font-weight: 900; }
+.jeito dd { margin: .4rem 0 0; font-size: 1.15rem; color: var(--suave); }
 
 @media (max-width: 1180px) {
   .capa, .final { display: flex; flex-direction: column-reverse; }
@@ -224,7 +231,7 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
   .capa picture img, .final picture img { height: auto; }
   .jornada h2 { position: static; width: auto; padding: 2.5rem 1.25rem 1.5rem; text-align: center; }
   .jornada ol { grid-template-columns: minmax(0, 1fr); }
-  .jornada li img { height: 82vw; object-fit: cover; object-position: 50% 100%; }
+  .jornada li img { height: 68vw; object-fit: cover; object-position: 50% 100%; }
   .jornada li:last-child img { height: auto; }
   .jornada li div { padding: 1rem 1rem 1.6rem; }
   .rua h2 { position: static; padding: 2.5rem 1.25rem 1.25rem; }
@@ -233,7 +240,7 @@ details p { padding: 0 0 1.2rem; color: var(--suave); max-width: 42em; }
   .cartaz { background: #fff; padding-bottom: 1.25rem; }
   .palco picture img { min-height: 0; margin-top: .5rem; }
 }
-@media (max-width: 480px) { .marca { font-size: 1.08rem; gap: .5rem; } .topo { gap: 1rem; } .marca img { width: 38px; height: 38px; } }
+@media (max-width: 480px) { .rodape nav { gap: .1rem 1rem; font-size: .95rem; } .rodape p { font-size: .95rem; } .passos { gap: 2rem; } .marca { font-size: 1.08rem; gap: .5rem; } .topo { gap: 1rem; } .marca img { width: 38px; height: 38px; } }
 @media (max-width: 380px) { .vitrine-palco { margin-inline: .75rem; padding-inline: 1rem; } .neg-info dl { gap: .4rem; } .neg-info dt { font-size: .85rem; } .marca { font-size: 1.02rem; } .topo { gap: .75rem; } .topo .botao { padding-inline: .9rem; } .tempo button { padding: 0 .8rem; } }
 /* celular deitado: texto e cena lado a lado, e topo mais baixo */
 @media (max-height: 500px) and (min-width: 560px) {

@@ -4,14 +4,23 @@
   const marca = (botoes, ativo) => botoes.forEach(b => b.setAttribute('aria-pressed', String(b === ativo)));
 
   const cenas = $$('[data-cena]'), tempos = $$('[data-ver]');
+  // imagens e video da cena: a versao menor no celular, e so quando faz falta
+  const pequena = matchMedia('(max-width: 860px)').matches;
+  const carrega = e => {
+    const d = e.dataset;
+    if (e.src || !d.src) return;
+    if (d.poster) e.poster = pequena ? d.posterM : d.poster;
+    e.src = pequena ? d.srcM : d.src;
+  };
   const verCena = qual => {
-    cenas.forEach(i => { if (i.dataset.cena === qual) i.loading = 'eager'; i.classList.toggle('visivel', i.dataset.cena === qual); });
+    cenas.forEach(i => { if (i.dataset.cena === qual) carrega(i); i.classList.toggle('visivel', i.dataset.cena === qual); });
     marca(tempos, tempos.find(b => b.dataset.ver === qual)); toca();
   };
   // o video so carrega e roda quando esta na tela, e para quando sai dela
   const video = document.querySelector('video[data-cena]'), pausa = document.getElementById('pausa');
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let naTela = false, parou = calmo;
+  const poupa = !!(navigator.connection && navigator.connection.saveData);   // economia de dados ligada: o video espera o toque
+  let naTela = false, parou = calmo || poupa;
   const toca = () => {
     const visivel = video.classList.contains('visivel');
     pausa.hidden = !visivel; pausa.classList.toggle('parado', parou); pausa.setAttribute('aria-label', parou ? 'Rodar o vídeo' : 'Pausar o vídeo');
@@ -23,11 +32,15 @@
   tempos.forEach(b => b.addEventListener('click', () => { mexeu = true; verCena(b.dataset.ver); }));
   // quando a cena aparece, comeca na sala vazia e mostra uma vez em que ela pode se transformar
   const palco = document.querySelector('.cena');
+  new IntersectionObserver((vistos, olho) => {
+    if (!vistos.some(v => v.isIntersecting)) return;
+    olho.disconnect(); cenas.filter(i => i.dataset.cena !== 'noite').forEach(carrega);
+  }, { rootMargin: '500px' }).observe(palco);
   if (!calmo) new IntersectionObserver((vistos, olho) => {
     if (!vistos.some(v => v.isIntersecting)) return;
     olho.disconnect(); if (mexeu) return;
     verCena('zero');
-    video.preload = 'auto';
+    if (!poupa) video.preload = 'auto';
     setTimeout(() => { if (!mexeu) verCena('dia'); }, 2200);
   }, { threshold: .5 }).observe(palco);
 
