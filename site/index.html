@@ -50,52 +50,66 @@
   </div>
 </div></section>
 
-<section class="faixa" id="negocios">
-  <h2>Qual negócio você abriria?</h2>
-  <p class="intro"><span>São 15, e cada um tem clientes, móveis e estratégias diferentes.</span></p>
-  <div class="negocios">
-    <div class="lista" role="group" aria-label="Escolha um negócio">
-      <button type="button" data-neg="cafeteria" data-texto="Cafés especiais, ambiente aconchegante e público fiel." aria-pressed="true">Cafeteria</button>
-      <button type="button" data-neg="petshop" data-texto="Produtos, banho e tosa para os clientes mais fofos da cidade." aria-pressed="false">Pet shop</button>
-      <button type="button" data-neg="estetica" data-texto="Corte e cuidado com hora marcada, em uma sala moderna." aria-pressed="false">Barbearia</button>
-      <button type="button" data-neg="academia" data-texto="Treinos em pequenos grupos, com acompanhamento de perto." aria-pressed="false">Studio de treino</button>
-      <button type="button" data-neg="marmitas" data-texto="Refeições vendidas por assinatura e por aplicativos de entrega." aria-pressed="false">Marmitas saudáveis</button>
-      <button type="button" data-neg="assistencia" data-texto="Conserto de celulares e notebooks. Sempre tem alguém com a tela quebrada." aria-pressed="false">Assistência de celulares</button>
-      <button type="button" data-neg="ecommerce" data-texto="Venda pela internet e transforme a sala em estoque e central de envios." aria-pressed="false">Loja online</button>
-      <button type="button" data-neg="marketing" data-texto="Redes sociais, anúncios e campanhas para as empresas da região." aria-pressed="false">Agência de marketing</button>
-      <button type="button" data-neg="software" data-texto="Um sistema por assinatura que resolve um problema de verdade." aria-pressed="false">Software</button>
-      <button type="button" data-neg="educacao" data-texto="Transforme o que você sabe em cursos, comunidades e mentorias." aria-pressed="false">Cursos e mentoria</button>
-      <button type="button" data-neg="consultoria" data-texto="Ajude empresas a organizar as contas, os impostos e o crescimento." aria-pressed="false">Consultoria financeira</button>
-      <button type="button" data-neg="estudio" data-texto="Alugue o estúdio por hora e produza conteúdo para marcas e criadores." aria-pressed="false">Estúdio de podcast</button>
-      <button type="button" data-neg="solar" data-texto="Projetos e instalação de painéis para casas e empresas." aria-pressed="false">Energia solar</button>
-      <button type="button" data-neg="coworking" data-texto="Mesas compartilhadas para autônomos e pequenas equipes." aria-pressed="false">Coworking</button>
-      <button type="button" data-neg="lavanderia" data-texto="Máquinas automáticas e pouca mão de obra." aria-pressed="false">Lavanderia</button>
+<section class="vitrine" id="negocios" data-cor="cafeteria">
+  <div class="vitrine-palco">
+    <div class="vitrine-texto">
+      <h2>Qual negócio você abriria?</h2>
+      <div class="neg-info" aria-live="polite">
+        <h3 id="neg-nome">Cafeteria</h3>
+        <p id="neg-texto">Cafés especiais, ambiente aconchegante e público fiel.</p>
+        <dl>
+          <div><dt>Potencial</dt><dd id="neg-pot" class="nota" data-n="3"><span>3 de 5</span></dd></div>
+          <div><dt>Dificuldade</dt><dd id="neg-dif" class="nota" data-n="4"><span>4 de 5</span></dd></div>
+          <div><dt>Venda média</dt><dd>US$&nbsp;<b id="neg-venda">9</b></dd></div>
+        </dl>
+      </div>
+      <a class="botao grande" href="../">Abrir o meu negócio</a>
     </div>
-    <div class="ficha" aria-live="polite">
-      <div class="ficha-foto"><img id="neg-foto" src="img/neg-cafeteria.webp" alt="" width="480" height="480"></div>
-      <div class="ficha-texto"><h3 id="neg-nome">Cafeteria</h3><p id="neg-texto">Cafés especiais, ambiente aconchegante e público fiel.</p></div>
+    <div class="neg-cena">
+      <p class="balao" id="neg-fala">Um café sem açúcar, sem espuma e, se der, sem fila.</p>
+      <img id="neg-foto" src="img/neg-cafeteria.webp" alt="" width="1160" height="800">
     </div>
+  </div>
+  <div class="elenco" role="group" aria-label="Escolha um dos 15 negócios">
+    <button type="button" data-neg="cafeteria" data-nome="Cafeteria" data-texto="Cafés especiais, ambiente aconchegante e público fiel." data-fala="Um café sem açúcar, sem espuma e, se der, sem fila." data-pot="3" data-dif="4" data-venda="9" aria-pressed="true"><img src="img/rosto-cafeteria.webp" alt="" width="160" height="160" loading="lazy"><span>Cafeteria</span></button>
+    <button type="button" data-neg="petshop" data-nome="Pet shop" data-texto="Produtos, banho e tosa para os clientes mais fofos da cidade." data-fala="Ele é bonzinho. Só não gosta de água, secador e tesoura." data-pot="4" data-dif="3" data-venda="30" aria-pressed="false"><img src="img/rosto-petshop.webp" alt="" width="160" height="160" loading="lazy"><span>Pet shop</span></button>
+    <button type="button" data-neg="estetica" data-nome="Barbearia" data-texto="Corte e cuidado com hora marcada, em uma sala moderna." data-fala="Pode cortar só as pontas. As do moicano." data-pot="3" data-dif="3" data-venda="28" aria-pressed="false"><img src="img/rosto-estetica.webp" alt="" width="160" height="160" loading="lazy"><span>Barbearia</span></button>
+    <button type="button" data-neg="academia" data-nome="Studio de treino" data-texto="Treinos em pequenos grupos, com acompanhamento de perto." data-fala="Hoje é dia de perna. Amanhã eu não desço escada." data-pot="4" data-dif="4" data-venda="15" aria-pressed="false"><img src="img/rosto-academia.webp" alt="" width="160" height="160" loading="lazy"><span>Treino</span></button>
+    <button type="button" data-neg="marmitas" data-nome="Marmitas saudáveis" data-texto="Refeições vendidas por assinatura e por aplicativos de entrega." data-fala="São quarenta marmitas e uma moto. Eu gosto de desafio." data-pot="4" data-dif="3" data-venda="12" aria-pressed="false"><img src="img/rosto-marmitas.webp" alt="" width="160" height="160" loading="lazy"><span>Marmitas</span></button>
+    <button type="button" data-neg="assistencia" data-nome="Assistência de celulares" data-texto="Conserto de celulares e notebooks. Sempre tem alguém com a tela quebrada." data-fala="Caiu só um pouquinho. Do terceiro andar." data-pot="3" data-dif="3" data-venda="40" aria-pressed="false"><img src="img/rosto-assistencia.webp" alt="" width="160" height="160" loading="lazy"><span>Celulares</span></button>
+    <button type="button" data-neg="ecommerce" data-nome="Loja online" data-texto="Venda pela internet e transforme a sala em estoque e central de envios." data-fala="Vendeu enquanto a gente dormia! Onde cabe mais uma caixa?" data-pot="5" data-dif="3" data-venda="35" aria-pressed="false"><img src="img/rosto-ecommerce.webp" alt="" width="160" height="160" loading="lazy"><span>Loja online</span></button>
+    <button type="button" data-neg="marketing" data-nome="Agência de marketing" data-texto="Redes sociais, anúncios e campanhas para as empresas da região." data-fala="Quero viralizar até sexta. Hoje já é quinta?" data-pot="4" data-dif="3" data-venda="70" aria-pressed="false"><img src="img/rosto-marketing.webp" alt="" width="160" height="160" loading="lazy"><span>Marketing</span></button>
+    <button type="button" data-neg="software" data-nome="Software" data-texto="Um sistema por assinatura que resolve um problema de verdade." data-fala="Funcionou de primeira. Estou com medo." data-pot="5" data-dif="5" data-venda="120" aria-pressed="false"><img src="img/rosto-software.webp" alt="" width="160" height="160" loading="lazy"><span>Software</span></button>
+    <button type="button" data-neg="educacao" data-nome="Cursos e mentoria" data-texto="Transforme o que você sabe em cursos, comunidades e mentorias." data-fala="Entendi tudo. Só não entendi a parte do lucro." data-pot="5" data-dif="3" data-venda="45" aria-pressed="false"><img src="img/rosto-educacao.webp" alt="" width="160" height="160" loading="lazy"><span>Cursos</span></button>
+    <button type="button" data-neg="consultoria" data-nome="Consultoria financeira" data-texto="Ajude empresas a organizar as contas, os impostos e o crescimento." data-fala="Eu guardo todas as notas fiscais. Só não lembro onde." data-pot="3" data-dif="4" data-venda="90" aria-pressed="false"><img src="img/rosto-consultoria.webp" alt="" width="160" height="160" loading="lazy"><span>Finanças</span></button>
+    <button type="button" data-neg="estudio" data-nome="Estúdio de podcast" data-texto="Alugue o estúdio por hora e produza conteúdo para marcas e criadores." data-fala="Era para durar vinte minutos. Já estamos na parte três!" data-pot="4" data-dif="3" data-venda="70" aria-pressed="false"><img src="img/rosto-estudio.webp" alt="" width="160" height="160" loading="lazy"><span>Podcast</span></button>
+    <button type="button" data-neg="solar" data-nome="Energia solar" data-texto="Projetos e instalação de painéis para casas e empresas." data-fala="E quando chove, eu vejo a novela como?" data-pot="5" data-dif="4" data-venda="1.100" aria-pressed="false"><img src="img/rosto-solar.webp" alt="" width="160" height="160" loading="lazy"><span>Solar</span></button>
+    <button type="button" data-neg="coworking" data-nome="Coworking" data-texto="Mesas compartilhadas para autônomos e pequenas equipes." data-fala="Vim pelo café. Fiquei pela internet." data-pot="3" data-dif="3" data-venda="18" aria-pressed="false"><img src="img/rosto-coworking.webp" alt="" width="160" height="160" loading="lazy"><span>Coworking</span></button>
+    <button type="button" data-neg="lavanderia" data-nome="Lavanderia" data-texto="Máquinas automáticas e pouca mão de obra." data-fala="Essa roupa era branca. Eu juro." data-pot="4" data-dif="2" data-venda="9" aria-pressed="false"><img src="img/rosto-lavanderia.webp" alt="" width="160" height="160" loading="lazy"><span>Lavanderia</span></button>
   </div>
 </section>
 
 <section class="faixa jogo" id="jogo">
   <h2>Seu dia como dono do negócio</h2>
   <ul class="passos" role="list">
-    <li><img src="img/tela-reforma.webp" alt="Tela do jogo com o catálogo de móveis aberto" width="640" height="1138" loading="lazy"><div><h3>Monte a sala do seu jeito</h3><p>São mais de 160 móveis. Uma sala bonita atrai mais clientes.</p></div></li>
-    <li><img src="img/tela-cafe.webp" alt="Tela do jogo com a cafeteria cheia de clientes" width="640" height="1076" loading="lazy"><div><h3>Cuide da equipe e das contas</h3><p>Contrate, treine e feche o mês no azul. O imposto não esquece de você.</p></div></li>
-    <li><img src="img/tela-rivais.webp" alt="Tela do jogo com o placar contra os rivais da cidade" width="640" height="1138" loading="lazy"><div><h3>Vença os rivais da cidade</h3><p>Eles copiam sua vitrine e disputam seus clientes. Você decide como responder.</p></div></li>
+    <li class="p-reforma"><div class="quadro"><img src="img/tela-reforma.webp" alt="Tela do jogo com o catálogo de móveis aberto" width="640" height="1138" loading="lazy"><img class="apoio" src="img/apoio-reforma.webp" alt="" width="420" height="675" loading="lazy"></div><div><h3>Monte a sala do seu jeito</h3><p>São mais de 160 móveis. Uma sala bonita atrai mais clientes.</p></div></li>
+    <li class="p-contas"><div class="quadro"><img src="img/tela-cafe.webp" alt="Tela do jogo com a cafeteria cheia de clientes" width="640" height="1076" loading="lazy"><img class="apoio" src="img/apoio-contas.webp" alt="" width="420" height="675" loading="lazy"></div><div><h3>Cuide da equipe e das contas</h3><p>Contrate, treine e feche o mês no azul. O imposto não esquece de você.</p></div></li>
+    <li class="p-rivais"><div class="quadro"><img src="img/tela-rivais.webp" alt="Tela do jogo com o placar contra os rivais da cidade" width="640" height="1138" loading="lazy"><img class="apoio" src="img/apoio-rivais.webp" alt="" width="420" height="675" loading="lazy"></div><div><h3>Vença os rivais da cidade</h3><p>Eles copiam sua vitrine e disputam seus clientes. Você decide como responder.</p></div></li>
   </ul>
 </section>
 
 <section class="faixa lancamento"><div>
+  <div class="lanc-texto">
   <div id="antes"><h2>Lançamento em 25 de fevereiro</h2><p>O jogo já está aberto. Quem começar antes das 18h do dia 25 ganha o troféu Veterano, que não volta depois.</p></div>
   <div id="festa" hidden><h2>A Grande Inauguração começou</h2><p>O evento de lançamento vai até 14 de março, com prêmios só para quem participar.</p></div>
   <div id="depois" hidden><h2>Sua sala está esperando</h2><p>Abra o seu primeiro negócio hoje e veja até onde ele chega.</p></div>
   <a class="botao grande" href="../">Começar agora</a>
+  </div>
+  <img src="img/apoio-festa.webp" alt="" width="1000" height="600" loading="lazy">
 </div></section>
 
 <section class="faixa" id="duvidas"><div class="duvidas">
-  <h2>Dúvidas comuns</h2>
+  <div><h2>Dúvidas comuns</h2><img src="img/apoio-duvida.webp" alt="" width="420" height="540" loading="lazy"></div>
   <div>
     <details open><summary>O jogo é grátis mesmo?</summary><p>É. Você joga sem pagar e sem cadastro. Anúncios, quando houver, só aparecem se você escolher assistir a um em troca de um prêmio.</p></details>
     <details><summary>Preciso baixar alguma coisa?</summary><p>Não. O jogo abre no navegador do celular ou do computador. Se quiser, dá para colocar um atalho na tela inicial e jogar em tela cheia.</p></details>
