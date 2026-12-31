@@ -85,6 +85,7 @@ async function buscar(P, plat) {
     /* 21 */ d.motivo ? R([d.motivo], ['eventCount'], { dimensionFilter: F(ev('recomecar')) }) : null,
     /* 22 */ porDim(d.ramo, 'inaugurar'),
     /* 23 */ porDim(d.ramo, 'falencia'),
+    /* 24 */ d.description && d.versao ? R([d.description, d.versao], ['eventCount'], { dimensionFilter: F(ev('exception')), limit: 200 }) : null,   // em que versão cada erro aconteceu
   ];
   // v2.17: primeiros minutos por dia de entrada (pedido separado: se a API recusar, o resto do painel não cai junto)
   const pedEntrada = R(['firstSessionDate', 'eventName'], ['totalUsers'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['first_visit', 'tutorial_begin', 'inicio_tocou', 'escolher_ramo', 'inicio_reforma', 'inicio_movel', 'inicio_empresa', 'inaugurar'] } } }), limit: 500 });
@@ -120,6 +121,8 @@ async function buscar(P, plat) {
   D.eventos = Object.fromEntries(L(rep[3]).map(l => [l.d[0], { n: l.m[0], u: l.m[1] }]));
   const pares = i => rep[i] ? L(rep[i]).filter(l => l.d[0] && l.d[0] !== '(not set)').map(l => [l.d[0], l.m[0]]) : null;
   D.niveis = pares(4); D.ramos = pares(5); D.dif = pares(6); D.inv = pares(7); D.erros = pares(8); D.platLista = pares(9);
+  D.erroVersoes = Object.create(null);   // texto do erro -> [[versão, vezes]]
+  if (rep[24]) L(rep[24]).forEach(l => (D.erroVersoes[l.d[0]] = D.erroVersoes[l.d[0]] || []).push([l.d[1], l.m[0]]));
   D.total = L(rep[10])[0] ? L(rep[10])[0].m[0] : 0;
   D.mau = L(rep[11])[0] ? L(rep[11])[0].m[0] : 0;
   if (rep[12]) {
@@ -169,6 +172,7 @@ function exemplo(P) {
     platLista: [['play', 61], ['web', 34], ['app', 14]],
     inv: [['roubou', 25], ['pego', 16]],
     erros: [['Cannot read properties of undefined (reading \'x\') @iso3d.js:2210', 5], ['Failed to fetch @visita.js:88', 2], ['NetworkError @ranking.js:140', 1]],
+    erroVersoes: { 'Cannot read properties of undefined (reading \'x\') @iso3d.js:2210': [['1.42', 3], ['1.41', 2]], 'Failed to fetch @visita.js:88': [[VERSAO_APP, 1], ['1.42', 1]], 'NetworkError @ranking.js:140': [['(not set)', 1]] },
     ret: { 1: { base: 100, volta: 46 }, 7: { base: 100, volta: 22 }, 30: { base: 100, volta: 9 } },
     versoes: [['1.43', 64, 1], ['1.42', 51, 4], ['1.41', 12, 3], ['1.40.1', 6, 2]],
     estados: [['State of São Paulo', 48], ['State of Minas Gerais', 17], ['State of Rio de Janeiro', 14], ['State of Paraná', 9], ['State of Bahia', 6], ['State of Rio Grande do Sul', 5]],
@@ -220,6 +224,13 @@ function barras(lista, { cor = 'var(--s2)', rotulo = k => esc(k), pct = false, v
 }
 const nomeRamo = id => { const s = (typeof SEGMENTOS !== 'undefined' ? SEGMENTOS : []).find(x => x.id === id); return s ? `${s.icone} ${esc(s.nome)}` : esc(id); };
 const nomeEstado = s => esc(String(s).replace(/^State of /, '').replace(/^Federal District$/, 'Distrito Federal'));
+// de qual versão veio o erro: separa o que ainda acontece do que já foi corrigido e só continua no período
+function ondeErro(D, texto) {
+  const lista = ((D.erroVersoes || {})[texto] || []).filter(([v]) => v && v !== '(not set)').sort((a, b) => b[0].localeCompare(a[0], 'pt-BR', { numeric: true }));
+  if (!lista.length) return { nova: 0, texto: 'Sem versão registrada' };
+  const atual = typeof VERSAO_APP !== 'undefined' ? lista.find(([v]) => v === VERSAO_APP) : null, nomes = lista.slice(0, 3).map(([v]) => 'v' + esc(v)).join(', ') + (lista.length > 3 ? ' e outras' : '');
+  return atual ? { nova: atual[1], texto: `Na versão no ar: ${fmtN(atual[1])} ${atual[1] === 1 ? 'vez' : 'vezes'}` } : { nova: 0, texto: `Só em versões antigas: ${nomes}` };
+}
 const ev = (D, e) => D.eventos[e] || { n: 0, u: 0 };
 const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 
@@ -312,8 +323,9 @@ function desenharPainel() {
     + (D.motivos && D.motivos.length ? `<p class="mt-letra">Recomeços: ${D.motivos.map(([k, v]) => `${k === 'apagou' ? 'apagou o progresso' : k === 'novo_jogo' ? 'começou outro jogo' : esc(k)} ${fmtN(v)}`).join(' · ')}</p>` : '');
   $m('mt-plat-bloco').innerHTML = D.platLista ? barras(D.platLista, { cor: 'var(--s2)', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semCampo('plataforma');
   desenharVersoes(D); desenharNotas(D);
+  const errosTela = (D.erros || []).map(([t, n]) => [t, n, ondeErro(D, t)]).sort((a, b) => b[2].nova - a[2].nova || b[1] - a[1]);   // os da versão no ar vêm primeiro
   $m('mt-erros').innerHTML = !D.erros ? semCampo('description') : D.erros.length
-    ? `<ul class="mt-erros">${D.erros.slice(0, 6).map(([t, n]) => `<li><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
+    ? `<ul class="mt-erros">${errosTela.slice(0, 6).map(([t, n, o]) => `<li class="${o.nova ? '' : 'antigo'}"><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span><small>${o.texto}</small></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
   desenharFirebase(D);
   desenharSeguranca(D);
   desenharContagem(D, P);
