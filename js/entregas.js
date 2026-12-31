@@ -105,6 +105,7 @@ function tickEntregas(forcar = false) {
   if (mudou || forcar) render();
   if (mudou) atualizarAbertura();   // v2.04: reparo pronto com o painel aberto
   desenharEntregas();
+  convidarRegistro();   // v2.68
 }
 
 let entregasAbertas = false;

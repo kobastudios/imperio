@@ -961,3 +961,11 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 .func-vendas { display: block; margin-top: .45rem; color: var(--tinta-2); font-size: var(--fs-mini); }
 .func-vendas b { color: var(--tinta); }
 .cel-respostas small { color: var(--tinta-2); font-size: var(--fs-mini); }
+
+/* v2.68: tela curta de registro da empresa */
+.card-registro { position: relative; text-align: center; }
+.card-registro .nav-fechar.canto { position: absolute; top: .7rem; right: .7rem; margin: 0; }
+.card-registro .linha-form { margin: 0 0 .8rem; }
+.card-registro .linha-form input { flex: 1; min-width: 0; min-height: 48px; text-align: center; font-size: 1.05rem; font-weight: 700; }
+.card-registro small { display: block; margin-top: .6rem; color: var(--tinta-2); font-size: var(--fs-mini); }
+.card.card-registro > h2 { padding: 0 2.2rem; }

@@ -19,7 +19,7 @@ const PASSOS_TUTORIAL = [
     quando: () => (passoAbertura() || {}).id === 'reforma', feito: () => !!estado.segmento && limpezaPrevista() >= CONSERVACAO_ABRIR, alvo: '#b-reforma' },
   { id: 'movel', guia: true, botao: 'Comprar', ir: () => { const p = passoAbertura(); abaObra = 'moveis'; abrirObra(); if (p && p.alvo) iniciarColocacao(p.alvo); }, icone: '🛋️', texto: () => { const p = passoAbertura(); return `Agora o equipamento: em 🚀 Abertura, toque em ${p && p.alvo ? defMovel(p.alvo).nome : 'comprar'} e escolha o lugar na sala.`; },
     quando: () => (passoAbertura() || {}).id === 'movel', feito: () => !!estado.segmento && !kitQueFalta().length, alvo: '#b-abertura' },
-  { id: 'empresa', guia: true, botao: 'Ver a papelada', ir: () => abrirAbertura(), icone: '📝', texto: () => 'Falta a papelada: em 🚀 Abertura, dê um nome à empresa e abra o CNPJ.',
+  { id: 'empresa', guia: true, botao: 'Registrar', ir: () => abrirRegistro(), icone: '📝', texto: () => 'Falta só registrar a empresa para poder inaugurar.',
     quando: () => (passoAbertura() || {}).id === 'empresa', feito: () => !!estado.empresa.cnpj, alvo: '#b-abertura' },
   { id: 'abertura', guia: true, botao: 'Ir para a inauguração', ir: () => abrirAbertura(), icone: '🚀', texto: () => 'Tudo pronto! Abra 🚀 Abertura e toque em Inaugurar.',
     quando: () => (passoAbertura() || {}).id === 'abertura', feito: () => estado.negocio.aberto, alvo: '#b-abertura' },

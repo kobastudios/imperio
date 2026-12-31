@@ -841,20 +841,62 @@ function abrirAbertura() {
   };
   const c = $('ab-cnpj');
   if (c) c.onclick = () => {
-    // v2.05: usa o nome digitado (mesmo sem tocar em Salvar) ou a sugestão
-    estado.empresa.nome = $('nome-empresa').value.trim() || estado.empresa.nome || sugestaoEmpresa(s);
-    estado.dinheiro -= CNPJ.custo;
-    passarDias(CNPJ.dias);
-    estado.empresa.cnpj = true;
-    registrar(`CNPJ da ${estado.empresa.nome} aberto.`);
-    toast(`CNPJ aberto: −${fmt(CNPJ.custo)} e ${pl(CNPJ.dias, 'dia')} no calendário. Hoje é dia ${estado.dia}.`, '📝');
-    salvar(); render(); abrirAbertura();
+    registrarEmpresa($('nome-empresa').value);
+    abrirAbertura();
   };
   $('inaugurar').onclick = inaugurar;
 }
 
 // v2.63: quem ainda não escolheu o próprio nome não batiza a empresa com o nome provisório
 const sugestaoEmpresa = s => `${s.nome.split(' ')[0]} ${estado.inicio === 'personagem' ? 'Império' : estado.nome}`.slice(0, 28);
+
+// usa o nome digitado (mesmo sem tocar em Salvar) ou a sugestão
+function registrarEmpresa(nome) {
+  if (estado.empresa.cnpj || estado.dinheiro < CNPJ.custo) return false;
+  estado.empresa.nome = String(nome || '').trim() || estado.empresa.nome || sugestaoEmpresa(segAtual());
+  estado.dinheiro -= CNPJ.custo;
+  passarDias(CNPJ.dias);
+  estado.empresa.cnpj = true;
+  registrar(`CNPJ da ${estado.empresa.nome} aberto.`);
+  toast(`CNPJ aberto: −${fmt(CNPJ.custo)} e ${pl(CNPJ.dias, 'dia')} no calendário. Hoje é dia ${estado.dia}.`, '📝');
+  salvar(); render();
+  return true;
+}
+
+// v2.68: tela curta para registrar a empresa. Abre sozinha (uma vez) quando o equipamento fica pronto: antes a pessoa
+// precisava achar a Abertura e entender uma lista de cinco itens, e parte dos novos parava aí, a um passo de inaugurar
+function abrirRegistro() {
+  if (!emJogo() || !estado.segmento || estado.negocio.aberto) return;
+  const emp = estado.empresa;
+  if (!emp.cnpj && estado.dinheiro < CNPJ.custo) return abrirAbertura();   // sem dinheiro: a lista completa tem o banco
+  estado.registroVisto = true;
+  const pronto = prontoParaInaugurar();
+  abrirOverlay(`
+    <div class="card card-escolha card-registro">
+      <button class="nav-fechar canto" id="reg-fechar" aria-label="Fechar">✕</button>
+      ${emp.cnpj ? `<h2>Empresa registrada!</h2>
+      <p>${pronto ? `<b>${esc(emp.nome)}</b> já existe no papel, a sala está limpa e o equipamento chegou. Agora é abrir as portas.` : `<b>${esc(emp.nome)}</b> já existe no papel. Falta só terminar o que está em andamento na sala.`}</p>
+      <div class="acoes"><button class="btn btn-primario btn-grande" id="reg-ok" ${pronto ? '' : 'disabled'}>${pronto ? 'Inaugurar a loja' : 'Terminando a sala…'}</button></div>`
+    : `<h2>Que nome vai na fachada?</h2>
+      <p>É o último passo antes de inaugurar. Você pode mudar o nome depois.</p>
+      <form id="reg-form">
+        <div class="linha-form"><input id="reg-nome" maxlength="28" aria-label="Nome da empresa" value="${esc(emp.nome || sugestaoEmpresa(segAtual()))}" autocomplete="off"></div>
+        <div class="acoes"><button class="btn btn-primario btn-grande" type="submit">Registrar a empresa</button></div>
+        <small>O contador cobra ${fmt(CNPJ.custo)} e leva ${pl(CNPJ.dias, 'dia')} do calendário.</small>
+      </form>`}
+    </div>`, 'fechavel');
+  $('reg-fechar').onclick = fecharOverlay;
+  if ($('reg-ok')) $('reg-ok').onclick = inaugurar;
+  if ($('reg-form')) $('reg-form').onsubmit = e => { e.preventDefault(); if (registrarEmpresa($('reg-nome').value)) abrirRegistro(); };
+}
+// chamada a cada segundo: espera qualquer janela fechar e não interrompe quem está colocando um móvel
+function convidarRegistro() {
+  if (!emJogo() || !estado.segmento || estado.negocio.aberto) return;
+  if (ui.overlay.querySelector('#reg-ok:disabled') && prontoParaInaugurar()) return abrirRegistro();   // a sala ficou pronta com a tela aberta
+  if (estado.registroVisto || estado.empresa.cnpj || !kitCompleto() || limpezaPrevista() < CONSERVACAO_ABRIR || estado.dinheiro < CNPJ.custo || ocupado() || colocando) return;
+  if (obraAberta) fecharObra();
+  abrirRegistro();
+}
 
 function inaugurar() {
   if (!prontoParaInaugurar()) return;

@@ -17,7 +17,7 @@ function passoAbertura() {
   }
   const falta = kitQueFalta()[0];
   if (falta) { const d = defMovel(falta); return { id: 'movel', n: 2, alvo: falta, texto: `Compre o equipamento que falta: <b>${d.nome}</b> (${fmt(precoMovel(d))}).`, botao: 'Comprar' }; }
-  if (!estado.empresa.cnpj) return { id: 'empresa', n: 3, texto: 'Dê um nome à empresa e abra o <b>CNPJ</b>.', botao: 'Abrir CNPJ' };
+  if (!estado.empresa.cnpj) return { id: 'empresa', n: 3, texto: 'Falta só <b>registrar a empresa</b> para inaugurar.', botao: 'Registrar' };
   if (prontoParaInaugurar()) return { id: 'abertura', n: 4, texto: '<b>Tudo pronto!</b> Já dá para inaugurar.', botao: 'Inaugurar' };
   return { id: 'espera', n: 4, texto: 'Quase lá! Assim que a limpeza e a entrega terminarem, é só inaugurar.' };
 }
@@ -35,6 +35,6 @@ function ligarGuia() {
     const p = passoAbertura(); if (!p) return;
     if (p.id === 'reforma') { abaObra = 'reparos'; renderObra(); }
     else if (p.id === 'movel') { abaObra = 'moveis'; iniciarColocacao(p.alvo); }
-    else { fecharObra(); abrirAbertura(); }
+    else { fecharObra(); p.id === 'empresa' ? abrirRegistro() : abrirAbertura(); }
   };
 }
