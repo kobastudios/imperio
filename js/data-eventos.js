@@ -110,7 +110,7 @@ const EVENTOS = [
       const o = op(), qtd = Math.max(4, Math.round(o.demanda * 0.6)), valor = Math.round(qtd * o.ticket);
       return { qtd, valor, custo: Math.round(valor * o.custoVar) };
     },
-    texto: ({ qtd, valor }) => `Uma empresa da região quer fechar um pacote de ${qtd} ${op().venda} para um evento e paga ${fmt(valor)} à vista. Mas vai dar trabalho dobrado.`,
+    texto: ({ qtd, valor }) => `Uma empresa da região quer fechar um pacote de ${qtd} atendimentos para um evento e paga ${fmt(valor)} à vista. Mas vai dar trabalho dobrado.`,
     escolhas: ({ valor, custo }) => [
       { rotulo: 'Aceitar o pedido', dica: `+${fmt(valor - custo)} de lucro · −20 de energia${equipe().length ? ' · equipe −10 de satisfação' : ''}`,
         fazer: () => {
@@ -325,7 +325,7 @@ const EVENTOS = [
     id: 'investidor', icone: '🤵', titulo: 'Proposta de investidor', peso: 2, repetirApos: 200,
     cond: () => estado.metas.nivel >= 5 && estado.negocio.historico.length >= 3 && !(evs().obrigacoes || []).length,
     preparar: () => {
-      const ult = estado.negocio.historico.slice(-3), media = ult.reduce((s, h) => s + h.lucro, 0) / ult.length;
+      const ult = estado.negocio.historico.slice(-3), media = ult.reduce((s, h) => s + h.lucro, 0) / (ult.length || 1);
       return { valor: Math.max(6000, Math.round(media * 2.5 / 500) * 500) };
     },
     texto: ({ valor }) => `Uma investidora quer entrar como sócia: oferece ${fmt(valor)} agora em troca de 20% do lucro dos próximos 6 fechamentos.`,

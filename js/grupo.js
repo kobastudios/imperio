@@ -212,7 +212,7 @@ function treinarGerenteGrupo(i) {
   if (!e || e.ger >= 5 || estado.dinheiro < custoTreinoGerente(e)) return;
   estado.dinheiro -= custoTreinoGerente(e);
   e.ger++;
-  toast(`Gerente da ${e.nome} treinado(a): ${e.ger}★`, '🎓');
+  toast(`Treinamento feito: gerente da ${e.nome} agora com ${e.ger}★`, '🎓');
   salvar(); render(); abrirImperio();
 }
 function venderEmpresa(i) {
@@ -235,7 +235,7 @@ function comprarSede() {
   confirmandoGrupo = null;
   estado.dinheiro -= s.custo;
   grp().sede = s.id;
-  registrar(`${s.icone} ${nomeGrupo()}: ${s.nome} conquistado(a) (${fmt(s.custo)}).`);
+  registrar(`${s.icone} ${nomeGrupo()}: nova conquista, ${s.nome} (${fmt(s.custo)}).`);
   toast(`${nomeGrupo()} agora tem ${s.nome.toLowerCase()}!`, s.icone);
   som('nivel'); confete(80, 1800);
   salvar(); render(); abrirImperio();

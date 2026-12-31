@@ -84,6 +84,7 @@ function garantirConta() {
   if (velho.curtiu) novo.curtiu = { ...velho.curtiu, ...(novo.curtiu || {}) };
   if (velho.segredos && typeof velho.segredos === 'object') novo.segredos = { ...velho.segredos, ...(novo.segredos && typeof novo.segredos === 'object' ? novo.segredos : {}) };   // v2.51
   novo.legado = juntarLegado(a.legado, b.legado);   // v2.55
+  const hs = juntarHistoria(a.historia, b.historia); if (hs) novo.historia = hs;   // v2.67
   Object.entries(velho.eventos).forEach(([k, v]) => { if (!novo.eventos[k]) novo.eventos[k] = v; });
   estado.conta = novo;
   try { localStorage.setItem(CONTA_KEY, JSON.stringify(novo)); } catch (e) {}
@@ -153,7 +154,7 @@ function mostrarChegadaTrofeus(novos, diam) {
       <div class="card card-evento">
         <div class="card-emoji evento-emoji">🏆</div>
         <h2>Seus troféus chegaram!</h2>
-        <p>Agora o jogo tem troféus da conta. Eles ficam com você mesmo quando começa um jogo novo, e cada um rende 💎 barras de ouro.</p>
+        <p>Agora o jogo tem troféus da conta. Eles ficam com você mesmo quando começa um jogo novo, e cada um rende barras de ouro.</p>
         <div class="tr-resumo"><span>🥉 ${conta3('bronze')}</span><span>🥈 ${conta3('prata')}</span><span>🥇 ${conta3('ouro')}</span><span>🏆 ${conta3('platina')}</span></div>
         <p class="bd-valor">+<strong class="ok">${diam} 💎</strong></p>
         <div class="acoes"><button class="btn" id="tr-ver">Ver troféus</button><button class="btn btn-primario" id="tr-ok">Continuar</button></div>

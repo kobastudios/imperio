@@ -64,21 +64,35 @@ function sanearSave(s) {
   // campos principais precisam ter o tipo certo; o que faltar vem do estado inicial
   for (const k of Object.keys(base)) {
     const esperado = Array.isArray(base[k]) ? 'array' : base[k] === null ? 'qualquer' : typeof base[k];
-    const tem = Array.isArray(o[k]) ? 'array' : typeof o[k];
+    const tem = Array.isArray(o[k]) ? 'array' : o[k] === null ? 'nulo' : typeof o[k];
     if (esperado !== 'qualquer' && k in o && tem !== esperado) o[k] = base[k];
+    // v2.67: listas e grupos de dentro (histórico, equipe, campanhas...) que vieram estragados voltam ao valor inicial
+    if (esperado === 'object' && o[k]) for (const j of Object.keys(base[k])) {
+      const b = base[k][j], v = o[k][j];
+      if (b && typeof b === 'object' && (!v || typeof v !== 'object' || Array.isArray(v) !== Array.isArray(b))) o[k][j] = b;
+    }
   }
   // referências a coisas que não existem no jogo derrubariam a tela: descarta
   if (o.segmento != null && !SEGMENTOS.some(x => x.id === o.segmento)) o.segmento = null;
   if (Array.isArray(o.moveis)) o.moveis = o.moveis.filter(m => m && MOVEIS.some(x => x.id === m.tipo) && Number.isFinite(m.x) && Number.isFinite(m.y));
+  if (o.metas && !Number.isFinite(o.metas.nivel)) o.metas.nivel = 0;
+  if (!o.segmento && o.negocio && o.negocio.aberto) o.negocio.aberto = false;   // v2.67: sem ramo não há o que atender; o jogador escolhe de novo e continua com o caixa
+  if (o.lives && !Array.isArray(o.lives.feitas)) o.lives.feitas = [];
+  if (o.semanais && !Array.isArray(o.semanais.metas)) o.semanais.metas = [];
   o.dinheiro = Math.max(-1e9, Math.min(1e12, o.dinheiro));
   return { ...base, ...o };
 }
 function carregar() {
   try { const s = localStorage.getItem(SAVE_KEY); return s ? sanearSave(JSON.parse(s)) : null; } catch (e) { return null; }
 }
+// v2.67: o móvel que está sendo movido fica fora da sala até ser colocado; o jogo salvo sempre o inclui (antes, fechar o app nessa hora apagava o móvel)
+function estadoCompleto() {
+  const c = typeof colocando !== 'undefined' ? colocando : null;
+  return c && c.original && c.dono === estado ? { ...estado, moveis: [...estado.moveis, c.original] } : estado;
+}
 function salvar() {
   if (estado.etapa === 'jogo' && !naTitulo) estado.ultimaVisita = Date.now();   // base dos ganhos enquanto fora
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify(estado)); } catch (e) {}
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(estadoCompleto())); } catch (e) {}
 }
 
 // v2.07: existe jogo de verdade? (salvamento parado na história, sem nome, não conta)
@@ -88,7 +102,7 @@ let estado = carregar() || estadoInicial();
 // completa campos que faltam (saves antigos e estados recém-criados)
 function garantirTudo() {
   garantirEstadoReforma(); garantirEstadoNegocio(); garantirEstadoEquipe(); garantirEstadoDificuldade(); garantirEstadoImpostos(); garantirEstadoConforto(); garantirEstadoBonus(); garantirEstadoGestao(); garantirEstadoMarketing(); garantirEstadoLives(); garantirEstadoFreelas(); garantirEstadoGrupo(); if (typeof garantirEstadoBolsa === 'function') garantirEstadoBolsa(); if (typeof garantirEstadoPvp === 'function') garantirEstadoPvp(); if (typeof garantirEstadoVisitas === 'function') garantirEstadoVisitas();   // invasao.js carrega depois do game.js
-  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoRivais(); garantirEstadoMetas(); if (typeof garantirConta === "function") garantirConta(); garantirEstadoPersonagem(); garantirEstadoSemanais(); garantirEstadoLegado(); garantirEstadoProblemas();
+  garantirEstadoEventos(); garantirEstadoExpansao(); garantirEstadoImperio(); garantirEstadoRivais(); garantirEstadoMetas(); if (typeof garantirConta === "function") garantirConta(); garantirEstadoPersonagem(); garantirEstadoSemanais(); garantirEstadoLegado(); garantirEstadoProblemas(); garantirEstadoContratos();
 }
 garantirTudo();
 let naTitulo = true;
@@ -352,6 +366,7 @@ function renderObjetivos() {
     (feitos.length ? `<li class="obj feito resumo"><span class="obj-icone">✅</span><div><strong>${feitos.length} de ${OBJETIVOS.length} concluídos</strong></div></li>` : '') +
     pendentes.slice(0, 3).map((o, i) => li(o, i === 0 ? 'ativo' : 'bloqueado')).join('') +
     (pendentes.length ? '' : objetivoCarreira()) +
+    htmlHistoria() + htmlContratos() +   // v2.67
     (typeof htmlEncomenda === 'function' ? htmlEncomenda() : '') +
     (typeof htmlVolteAmanha === 'function' ? htmlVolteAmanha() : '') +
     htmlSemanais();
@@ -784,7 +799,7 @@ function telaLista() {
 const cartaoInicio = s => `
     <button class="cartao cartao-curto" data-id="${s.id}">
       <span class="cartao-icone">${s.icone}</span>
-      <span class="curto-txt"><strong>${NOME_INICIO[s.id] || s.nome}</strong><small>${FRASE_INICIO[s.id] || s.descricao}</small><b>Para abrir: ${fmt(s.investimento)}</b></span>
+      <span class="curto-txt"><strong>${NOME_INICIO[s.id] || s.nome}</strong><small>${FRASE_INICIO[s.id] || s.descricao}</small><b>Gasto até abrir: ${fmt(s.investimento)}</b></span>
     </button>`;
 
 function cartaoSegmento(s) {
@@ -817,7 +832,7 @@ function telaDetalhe(id) {
     </div>
     <p>${s.descricao}</p>
     <div class="detalhe-numeros">
-      <div><small>Investimento inicial</small><strong>${fmt(s.investimento)}</strong></div>
+      <div><small>Gasto estimado até abrir</small><strong>${fmt(s.investimento)}</strong></div>
       <div><small>Retorno estimado</small><strong>${s.retorno}</strong></div>
       <div><small>Reforma da sala</small>${barra(s.reforma, 'risco')}</div>
     </div>
@@ -833,7 +848,7 @@ function telaDetalhe(id) {
     </div>
     ${falta > 0
       ? `<div class="aviso">💡 Faltam <strong>${fmt(falta)}</strong> para abrir as portas. Você vai precisar de um empréstimo, um sócio ou começar menor.</div>`
-      : `<div class="aviso aviso-ok">✅ Seu caixa cobre o investimento inicial. Sobram <strong>${fmt(-falta)}</strong> de capital de giro.</div>`}
+      : `<div class="aviso aviso-ok">✅ Cabe no seu caixa de ${fmt(estado.dinheiro)}. Nada é cobrado agora: o dinheiro sai aos poucos, a cada reforma e compra. Pela estimativa, você abre com cerca de <strong>${fmt(-falta)}</strong>.</div>`}
     <div class="acoes" id="acoes-detalhe">
       <button class="btn btn-primario" id="escolher">Escolher este segmento</button>
     </div>`;
@@ -864,14 +879,14 @@ function escolherSegmento(s) {
   render();
   if (!primeira) toast(`Segmento escolhido: ${s.nome}`, s.icone);
   falar([
-    primeira ? { quem: 'Tio Ernesto', retrato: '👴', texto: `${NOME_INICIO[s.id] || s.nome}? Gostei! A sala é sua, sem aluguel por enquanto. Só dá um jeito nela antes de abrir as portas.` } :
+    primeira ? { quem: 'Tio Ernesto', retrato: '👴', texto: `${NOME_INICIO[s.id] || s.nome}? Gostei! A sala é sua, sem aluguel por enquanto. Seu dinheiro só sai quando você reformar ou comprar algo. Comece dando um jeito nela.` } :
     { quem: 'Narrador', retrato: s.icone, texto: `Decisão tomada: ${s.nome}! Agora é deixar a sala pronta e abrir as portas.` },
   ]);
 }
 
 function telaPainel() {
   const s = segAtual();
-  const falta = s.investimento - estado.dinheiro;
+  const falta = s.investimento - estado.dinheiro, n = estado.negocio, aberto = !!(n && n.aberto), o = n && n.ontem;   // v2.67: com a loja aberta, o painel fala do dia a dia
   $('lc').innerHTML = `
     <div class="site-cabeca"><div>
       <div class="site-marca">🏢 Painel do Negócio</div>
@@ -880,12 +895,15 @@ function telaPainel() {
     </div></div>
     <div class="detalhe-numeros">
       <div><small>Caixa</small><strong>${fmt(estado.dinheiro)}</strong></div>
-      <div><small>Para abrir as portas</small><strong>${fmt(s.investimento)}</strong></div>
-      <div><small>Situação</small><strong class="${falta > 0 ? 'alerta' : 'ok'}">${falta > 0 ? 'Faltam ' + fmt(falta) : 'Caixa suficiente'}</strong></div>
+      ${aberto ? `<div><small>Vendas de ontem</small><strong>${o && !o.fechado ? fmt(o.receita) : 'Loja fechada'}</strong></div>
+      <div><small>Clientes desde a inauguração</small><strong>${n.totalClientes.toLocaleString('pt-BR')}</strong></div>`
+    : `<div><small>Gasto estimado até abrir</small><strong>${fmt(s.investimento)}</strong></div>
+      <div><small>Situação</small><strong class="${falta > 0 ? 'alerta' : 'ok'}">${falta > 0 ? 'Faltam ' + fmt(falta) : 'Caixa suficiente'}</strong></div>`}
     </div>
     <h4>📒 Diário</h4>
     <ul class="diario">${estado.diario.map(d => `<li><b>Dia ${d.dia}</b> — ${esc(d.texto)}</li>`).join('')}</ul>
-    <div class="aviso aviso-info">🚧 Em breve aqui: loja de equipamentos, finanças, contratação e marketing.</div>`;
+    ${aberto ? '<div class="acoes"><button class="btn" id="lc-rel">📊 Relatórios</button><button class="btn" id="lc-metas">🏆 Metas</button></div>' : ''}`;
+  if (aberto) { $('lc-rel').onclick = () => abrirRelatorios(); $('lc-metas').onclick = () => abrirMetas(); }
 }
 
 // ---------- Celular ----------
@@ -907,6 +925,10 @@ const CONVERSAS = [
   { assunto: /bate-cabeça|ninguém sabe|quem cuida/i, opcoes: [
     ['Preciso organizar isso, né?', 'Precisa! Cada um com sua tarefa e alguém olhando o todo. Dá uma olhada na gestão.'],
     ['Eles vão se entender sozinhos.', 'Hmm… em trinta anos de comércio, nunca vi isso acontecer. 😅'],
+  ] },
+  { assunto: /prêmio de móvel|já está liberad/i, opcoes: [   // v2.67: antes caía na conversa da reforma da salinha
+    ['Oba, vou lá escolher o lugar!', 'Coloca onde todo cliente vê. Prêmio é para mostrar! 😄'],
+    ['Nem lembrava disso, valeu!', 'É para isso que tio serve: lembrar das coisas boas.'],
   ] },
   { assunto: /sala|reforma|dá um jeito|teia/i, opcoes: [
     ['Pode deixar, já tô arregaçando as mangas!', 'Esse é o espírito! Começa pela faxina que o resto vem. 🧹'],
@@ -932,7 +954,7 @@ const CONVERSA_PADRAO = [
 ];
 const doTio = m => !m.de || m.de === 'Tio Ernesto';
 const opcoesConversa = m => ((CONVERSAS.find(c => c.assunto.test(m.texto)) || {}).opcoes || CONVERSA_PADRAO).map(([eu, tio]) => [flex(eu), flex(tio)]);
-let tioDigitando = false;
+let tioDigitando = false, tioPensando = null;   // tioPensando: resposta já guardada, que aparece depois do "digitando"
 
 function abrirCelular() {
   estado.naoLidas = 0;
@@ -943,9 +965,9 @@ function abrirCelular() {
   const ultima = msgs.length && doTio(msgs[msgs.length - 1]) && !msgs[msgs.length - 1].resposta ? msgs[msgs.length - 1] : null;
   const opcoes = ultima ? opcoesConversa(ultima) : [];
   const html = msgs.map(m => `
-    <div class="msg">${doTio(m) ? '' : `<b class="msg-de">${esc(m.de)}</b>`}${esc(m.texto)}</div>
+    <div class="msg${m.minha ? ' msg-minha' : ''}">${doTio(m) || m.minha ? '' : `<b class="msg-de">${esc(m.de)}</b>`}${esc(m.texto)}</div>
     ${m.resposta ? `<div class="msg msg-minha">${esc(m.resposta)}</div>` : ''}
-    ${m.volta ? `<div class="msg">${esc(m.volta)}</div>` : ''}`).join('');
+    ${m.volta && m !== tioPensando ? `<div class="msg">${esc(m.volta)}</div>` : ''}`).join('');
   abrirOverlay(`
     <div class="celular-ui">
       <div class="cel-topo"><span>9:41</span><span>📶 🔋</span></div>
@@ -956,10 +978,20 @@ function abrirCelular() {
       </div>
       <div class="cel-msgs" id="cel-msgs">${html}${tioDigitando ? '<div class="msg msg-digitando"><i></i><i></i><i></i></div>' : ''}</div>
       ${opcoes.length && !tioDigitando ? `<div class="cel-respostas">${opcoes.map(([eu], i) => `<button class="cel-resposta" data-resp="${i}">${esc(eu)}</button>`).join('')}</div>` : ''}
+      ${!opcoes.length && !tioDigitando ? `<div class="cel-respostas"><small>Falar com o tio</small>${assuntosDoTio().map(a => `<button class="cel-resposta" data-assunto="${a.id}">${a.rotulo}</button>`).join('')}</div>` : ''}
       <div class="cel-barra"></div>
     </div>`, 'fechavel');
   const caixa = $('cel-msgs'); caixa.scrollTop = caixa.scrollHeight;   // conversa sempre aberta no fim
   $('fechar-cel').onclick = fecharOverlay;
+  ui.overlay.querySelectorAll('[data-assunto]').forEach(b => b.onclick = () => {   // v2.67: puxar conversa
+    tioPensando = puxarAssunto(b.dataset.assunto);
+    tioDigitando = true;
+    abrirCelular();
+    setTimeout(() => {
+      tioDigitando = false; tioPensando = null;
+      if (ui.overlay.querySelector('.celular-ui')) { abrirCelular(); som('notificacao'); }
+    }, 1100 + Math.random() * 600);
+  });
   ui.overlay.querySelectorAll('[data-resp]').forEach(b => b.onclick = () => {
     const [eu, tio] = opcoes[+b.dataset.resp];
     ultima.resposta = eu;

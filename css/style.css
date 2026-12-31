@@ -416,7 +416,7 @@ p { margin: 0 0 .8em; }
 /* ---------- Equipe ---------- */
 .card-equipe h4 { margin: 1rem 0 .5rem; }
 .card-equipe .detalhe-numeros { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
-.gargalo { font-size:.9rem; color: var(--vermelho); }
+.gargalo { display:inline-block; font-size:.9rem; color: var(--vermelho); }
 .gargalo.dica { color: #1f6aa5; }
 .gargalo.atencao { color: #a95f0c; }
 .lista-func, .lista-cand { display: grid; gap: .6rem; }
@@ -929,7 +929,7 @@ button { touch-action: manipulation; }
 .bd-dia.feito span { color: var(--verde); font-weight: 700; }
 .bd-dia.hoje { background: #fff3dc; border-color: var(--laranja); transform: scale(1.08); box-shadow: 0 3px 0 #e0870c; }
 .bd-valor { text-align: center; font-size: 1rem; margin: .3rem 0; }
-.bd-valor span { display: block; font-size: var(--fs-peq); color: var(--roxo); }
+.bd-valor strong { font-size: 1.25rem; }
 
 /* ---------- Império (regiões, franquias, investimentos) ---------- */
 .imp-camada { background: #fff; border: 2px solid #e2e5ee; border-radius: 14px; padding: .7rem .8rem; margin-bottom: .6rem; display: flex; flex-direction: column; gap: .45rem; }
@@ -1394,3 +1394,5 @@ body.modo-foto #cena { opacity: 0; }   /* nomes e "!" somem, mas o arrasto para 
 .den-erro { color: #c0392b; min-height: 1em; font-size: var(--fs-mini, 13px); }
 .rk-bloqueados { margin-top: 10px; font-size: var(--fs-mini, 13px); color: #6b6b6b; }
 .btn-link { background: none; border: 0; padding: 6px 2px; color: #c2551f; text-decoration: underline; font: inherit; cursor: pointer; min-height: 32px; }
+
+.gargalo::first-letter { text-transform: uppercase; }

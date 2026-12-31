@@ -20,7 +20,7 @@ const RIVAIS = [
     dica: 'Ele perde para loja caprichada: conservação, decoração e bom atendimento contam em dobro contra ele.',
     fraqueza: 'qualidade', cresce: 2, inicial: 1.15,
     chega: () => estado.negocio.totalClientes >= 80,
-    chegada: () => `Abriu um ${segAtual().nome} do Rui Barateiro a duas quadras daqui. Faixa gigante: "AQUI É MAIS BARATO". Ele passou na sua porta, sorriu e disse: "Boa sorte, vizinho!"`,
+    chegada: () => `O Rui Barateiro abriu um negócio igual ao seu a duas quadras daqui. Faixa gigante: "AQUI É MAIS BARATO". Ele passou na sua porta, sorriu e disse: "Boa sorte, vizinho!"`,
     derrota: 'Rui Barateiro baixou as portas. A faixa "AQUI É MAIS BARATO" virou "PASSA-SE O PONTO".',
     falas: ['Preço bom é preço baixo. O resto é enfeite!', 'Vi sua vitrine. Bonita. Cara, mas bonita.', 'Meus clientes nem lembram o seu nome.', 'Liquida tudo! Até a paciência do vizinho.'],
     jogadas: [
@@ -218,7 +218,8 @@ function chegadaRival(d) {
   rv.proxJogada = estado.dia + 10 + Math.floor(Math.random() * 10);
   mostrarEvento({
     id: 'rival_chegou_' + d.id, icone: d.icone, selo: 'Novo rival', titulo: `${d.nome}: ${d.apelido.toLowerCase()}`,
-    texto: d.chegada,
+    // v2.67: diz na hora o que muda para a loja, com o número de verdade
+    texto: () => `${d.chegada()} Enquanto durar a disputa, parte dos clientes vai para a concorrência: hoje, cerca de ${Math.max(1, Math.round(RIVAIS_CONFIG.impacto * (1 - fatiaMinha(rv)) * 100))}% da sua procura.`,
     escolhas: () => [{ rotulo: 'Aceito o desafio 🥊', dica: `Veja o placar em 🥊 Rivais. ${d.dica}`,
       fazer: () => { render(); return `${d.curto} vai disputar a sua freguesia. Fique 3 meses seguidos com ${Math.round(RIVAIS_CONFIG.frente * 100)}% ou mais da cidade e ${d.curto === 'Tubarão' ? 'o Tubarão vai embora' : `${d.curto} fecha as portas`}.`; } }],
   });
@@ -257,7 +258,7 @@ function mostrarVitoriaRival(rv) {
   rv.vence = false; rv.fechou = estado.dia;
   r.vitorias++;
   mudarRep(p.rep);
-  addMod({ id: 'rival_premio_' + d.id, tipo: 'procura', valor: p.procura, dias: p.dias, rotulo: `Clientes do ${d.curto}`, icone: '🏆' });
+  addMod({ id: 'rival_premio_' + d.id, tipo: 'procura', valor: p.procura, dias: p.dias, rotulo: `Clientes d${d.id === 'vitoria' ? 'a' : 'o'} ${d.curto}`, icone: '🏆' });
   registrar(`🏆 Você venceu ${d.nome} em ${rv.meses} meses! +${p.rep} de reputação e os clientes dele (+${Math.round(p.procura * 100)}% de procura por ${p.dias} dias).`);
   stat('eventos');
   som('nivel'); confete(120, 2400);

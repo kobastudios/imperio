@@ -172,7 +172,7 @@ function comprarDefesa(id) {
   estado.dinheiro -= d.preco;
   pvp().defesas[id] = true;
   registrar(`${d.icone} Defesa instalada: ${d.nome}.`);
-  toast(`${d.nome} instalado(a)!`, d.icone);
+  toast(`Defesa instalada: ${d.nome}!`, d.icone);
   salvar(); render(); abrirImperio();
   if (pvp().ativo && podeUsarPvp()) pulsoPerfil().catch(() => {});
 }
@@ -454,7 +454,7 @@ function mostrarInvasoesSofridas(linhas) {
     <div class="card card-invasao">
       <h2>🦹 Movimento suspeito na empresa</h2>
       <ul class="pvp-hist">${linhas.map(([ic, t]) => `<li>${ic} ${esc(t)}</li>`).join('')}</ul>
-      <p class="rk-letra">Reforce as defesas em 🌎 Império › 🦹 Invasões. ${pvp().ultimoRoubo && Date.now() - pvp().ultimoRoubo < PVP.protecaoH * 3600e3 ? `Você está protegido(a) pelas próximas ${PVP.protecaoH} h.` : ''}</p>
+      <p class="rk-letra">Reforce as defesas em 🌎 Império › 🦹 Invasões. ${pvp().ultimoRoubo && Date.now() - pvp().ultimoRoubo < PVP.protecaoH * 3600e3 ? flex(`Você está protegido(a) pelas próximas ${PVP.protecaoH} h.`) : ''}</p>
       <div class="acoes"><button class="btn btn-primario" id="inv-visto">Entendi</button></div>
     </div>`, 'fechavel');
   $('inv-visto').onclick = fecharOverlay;

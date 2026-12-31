@@ -62,6 +62,7 @@ function eventosDia(podeSortear) {
   if (!podeSortear || estado.negocio.totalClientes < EVENTOS_CONFIG.clientesMin) return;
   if (typeof rivaisDia === 'function' && rivaisDia()) return;   // v1.71: chegada, jogada ou derrota de um rival
   if (typeof problemasDia === 'function' && problemasDia()) return;   // v2.56: problemas na rede (problemas.js)
+  if (contratosDia()) return;   // v2.67: proposta de contrato (contratos.js)
   // datas do calendário (Natal, Black Friday...) acontecem sempre no dia marcado
   const datado = EVENTOS.find(ev => ev.data && ehData(...ev.data) && podeAcontecer(ev));
   if (datado) return mostrarEvento(datado);
@@ -109,10 +110,12 @@ function sortearEvento() {
 function chipsDica(dica) {
   return String(dica || '').split(' · ').filter(Boolean).map(p => {
     const t = p.trim(), forca = /força d/i.test(t);
-    const menos = /[−-]\s?\d/.test(t), mais = /\+\s?\d/.test(t);
+    const menos = /[−-]\s?\d/.test(t), mais = /\+\s?(US\$\s?)?\d/.test(t);
+    const gasto = /^(insumos|salário|imposto|aluguel|contas|juros)|na folha|encargos|^\+US\$[^·]*\/mês/i.test(t), sorte = /chance/i.test(t);   // v2.67: nestes, subir é ruim e cair é bom
     let tipo = 'neutro';
-    if (forca) tipo = menos ? 'bom' : mais ? 'ruim' : 'neutro';
-    else if (/^US\$/.test(t)) tipo = 'custo';
+    if (sorte) tipo = 'neutro';
+    else if (forca || gasto) tipo = menos ? 'bom' : mais ? 'ruim' : 'neutro';
+    else if (/^[−-]?US\$/.test(t)) tipo = 'custo';
     else if (menos) tipo = 'ruim';
     else if (mais || /^(resolve|recebe)/.test(t)) tipo = 'bom';
     return `<span class="ev-chip ev-${tipo}">${esc(t)}</span>`;

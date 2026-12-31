@@ -67,6 +67,24 @@ const Pwa = (() => {
       pediuAtualizar = false;
       return 'atual';
     },
+    // v2.67: convite na hora em que a pessoa deixa algo combinado para amanhã. No máximo 3 vezes, com 3 dias de intervalo.
+    convidar(motivo) {
+      const c = cfg.conviteApp && typeof cfg.conviteApp === 'object' ? cfg.conviteApp : { n: 0, quando: 0 };
+      if (!this.podeInstalar() || c.n >= 3 || Date.now() - c.quando < 3 * 864e5) return false;
+      cfg.conviteApp = { n: c.n + 1, quando: Date.now() }; salvarCfg();
+      evento('app_convite', { vez: c.n + 1 });
+      abrirOverlay(`
+        <div class="card card-instalar">
+          <div class="card-emoji">📲</div>
+          <h2>Combinado para amanhã!</h2>
+          <p>${esc(motivo)}</p>
+          <p class="sub-card">Coloque o jogo na tela inicial do celular ou do computador: fica fácil de achar e abre até sem internet.</p>
+          <div class="acoes coluna"><button class="btn btn-primario" id="cv-sim">Colocar na tela inicial</button><button class="btn" id="cv-nao">Agora não</button></div>
+        </div>`, '');
+      $('cv-nao').onclick = fecharOverlay;
+      $('cv-sim').onclick = () => { evento('app_convite_sim'); fecharOverlay(); Pwa.instalar(); };
+      return true;
+    },
     podeInstalar: () => !instalado() && !(typeof NO_APP_PLAY !== 'undefined' && NO_APP_PLAY) && (!!pedidoInstalar || ehIOS),   // v2.43: no app da Play nunca
     async instalar() {
       if (pedidoInstalar) {
@@ -76,14 +94,25 @@ const Pwa = (() => {
         if (naTitulo && document.querySelector('.card-home')) telaTitulo();
         return;
       }
-      if (ehIOS) abrirOverlay(`
-        <div class="card">
+      if (ehIOS) {
+        const voltar = naTitulo ? telaTitulo : fecharOverlay, temJogo = temJogoSalvo(), naNuvem = nuvemAtiva() && !nv.indisponivel;
+        abrirOverlay(`
+        <div class="card card-instalar">
           <div class="card-emoji">📲</div>
           <h2>Instalar no iPhone / iPad</h2>
-          <p>No Safari, toque em <strong>Compartilhar</strong> (o quadrado com a seta ⬆️) e depois em <strong>Adicionar à Tela de Início</strong>.</p>
-          <div class="acoes"><button class="btn btn-primario" id="ios-ok">Entendi</button></div>
+          <p>No Safari, toque em <strong>Compartilhar</strong> (o quadrado com uma seta para cima) e depois em <strong>Adicionar à Tela de Início</strong>.</p>
+          ${!temJogo ? '' : naNuvem ? '<div class="aviso aviso-info">No iPhone, o app abre sem o seu jogo. Entre nele com a mesma conta, e o progresso aparece.</div>'
+            : '<div class="aviso aviso-info">No iPhone, o app abre sem o seu jogo. <strong>Copie o código antes</strong> e, no app, cole em Configurações › Backup.</div>'}
+          <div class="acoes coluna">${temJogo && !naNuvem ? '<button class="btn btn-primario" id="ios-copiar">Copiar o código do meu jogo</button>' : ''}
+            <button class="btn ${temJogo && !naNuvem ? '' : 'btn-primario'}" id="ios-ok">Entendi</button></div>
         </div>`, '');
-      const ok = $('ios-ok'); if (ok) ok.onclick = telaTitulo;
+        $('ios-ok').onclick = voltar;
+        if ($('ios-copiar')) $('ios-copiar').onclick = async () => {
+          if (emJogo() && !naTitulo) salvar();
+          try { await navigator.clipboard.writeText(codificarSave(localStorage.getItem(SAVE_KEY))); $('ios-copiar').textContent = 'Código copiado'; som('moeda'); }
+          catch (e) { abrirBackup(naTitulo); }   // sem permissão para copiar: mostra o código na tela
+        };
+      }
     },
   };
 })();

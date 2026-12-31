@@ -52,10 +52,10 @@ const EXTRAS = {
   3: [{ texto: 'Ter pelo menos 1 funcionário', atual: () => equipe().length, alvo: 1 }, clientes(60)],   // v2.25: antes pedia fechar o mês, e o jogador ficava do dia 20 ao 47 sem subir
   4: [clientes(120), rep(10)],
   5: [{ texto: 'Fechar o primeiro mês', atual: () => estado.negocio.historico.length, alvo: 1 }, rep(15)],
-  6: [campanhas(1), fat('Faturar US$ 8.000 num mês', 8000)],
+  6: [campanhas(1), fat('Faturar US$ 6.500 num mês', 6500)],
   7: [equipeMin(3)],
-  8: [fat('Faturar US$ 15.000 num mês (somando filiais)', 15000), rep(50)],
-  9: [clientes(1000)],
+  8: [fat('Faturar US$ 11.000 num mês (somando filiais)', 11000), rep(40)],   // v2.67: 15 mil e reputação 50 foram para o nível 9 (antes o 8 demorava e o 9 e o 10 vinham juntos)
+  9: [clientes(1000), fat('Faturar US$ 15.000 num mês (somando filiais)', 15000), rep(50)],
   10: [filiais(1)],
   11: [campanhas(3)],
   12: [{ texto: 'Mudar para a Loja de rua', atual: () => PONTOS.indexOf(pontoAtual()), alvo: 1 }],
@@ -100,7 +100,7 @@ const EXTRAS = {
 };
 // prêmios: dinheiro em todo nível; vantagens e móveis em alguns
 const VANTAGENS = {
-  2: 'Móveis 10% mais baratos', 5: 'Candidatos melhores: ninguém de 1 estrela', 8: 'Libera investir em renda fixa (🌎 Império)',
+  2: 'Móveis 10% mais baratos', 5: 'Candidatos melhores: ninguém de 1 estrela · libera os contratos com empresas', 8: 'Libera investir em renda fixa (🌎 Império)',
   10: '+5% de procura todo dia · libera o 🏆 Ranking e as invasões', 12: 'Libera investir em imóveis', 14: 'Custos fixos das filiais 10% menores',
   15: 'Libera o fundo de ações', 18: 'Libera franquias (ou antes, ao abrir a 1ª filial)', 20: 'Libera expandir para cidades vizinhas',
   24: 'Libera abrir em capitais', 25: 'Royalties das franquias +20%', 30: 'Libera as metrópoles',

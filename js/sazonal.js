@@ -137,7 +137,7 @@ const diaEvento = () => { const d = new Date(agoraEvento() - 3 * 3600e3); return
 const multEventoSazonal = () => { const e = eventoAtivo(); return e && emJogo() ? 1 + e.procura : 1; };
 const temItemConta = id => !!(estado && estado.conta && estado.conta.itens.includes(id));
 const temMovelNoEscritorio = tipo => (estado.moveis || []).some(m => m.tipo === tipo);
-const rotuloTemaEvento = tema => { const e = EVENTOS_SAZONAIS.find(x => x.tema === tema); return e ? `${e.icone} ${e.curto}` : '🎁 Evento'; };   // etiqueta no catálogo
+const rotuloTemaEvento = tema => { if (tema === 'festa') return '🚩 Festa da rua'; const e = EVENTOS_SAZONAIS.find(x => x.tema === tema); return e ? `${e.icone} ${e.curto}` : '🎁 Evento'; };   // etiqueta no catálogo
 const enfeitesNoEscritorio = tema => new Set((estado.moveis || []).filter(m => { const d = defMovel(m.tipo); return d && d.evento === tema; }).map(m => m.tipo)).size;
 
 function estadoEvento(e) {
@@ -241,7 +241,7 @@ function mostrarChegadaEvento(e, ev) {
       <p>Até <b>${fim}</b>, junte ${e.moeda} ${e.moedaNome} atendendo clientes, voltando todo dia e cumprindo as missões ${e.missaoDe}.</p>
       <ul class="lista-sazonal">
         <li>${e.icone} <b>Presente de boas-vindas:</b> ${e.brindeTexto} no catálogo de móveis, que fica com você para sempre</li>
-        <li>${e.resumo} e 💎 barras de ouro pelo caminho</li>
+        <li>${e.resumo} e barras de ouro pelo caminho</li>
         <li>🥇🥈🥉 Pódio no placar do evento: até 500 💎 e ${e.podioTexto}</li>
         <li>${e.clima}: +${Math.round(e.procura * 100)}% de clientes durante o evento</li>
       </ul>

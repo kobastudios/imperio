@@ -85,10 +85,13 @@
       natal: abrirEvento, ranking: abrirRanking, sobre: abrirSobre, fundador: abrirFundador, feedback: abrirFeedback,
       energia: abrirEnergia, turbo: abrirTurbo, trocaRamo: abrirTrocaRamo, personagem: () => abrirCriacao(() => {}, true),
       bonus: mostrarBonusDiario,
-      problemas: () => abrirImperio('problemas'), problema: () => mostrarProblema(problemasAbertos()[0]),
+      problemas: () => abrirImperio('problemas'), problema: () => { const p = problemasAbertos()[0]; if (p) mostrarProblema(p); },
       legado: () => abrirMetas('legado'), legadoRegra: () => abrirLegado(0), legadoVantagens: () => abrirLegado(1), legadoConfirma: () => abrirLegado(2),
       ausencia: () => { ausenciaPendente = 5 * 3600000; mostrarAusencia(); },   // só aparece depois de horas fora: sem isto a varredura abria nada
       ausenciaBonus: () => { const u = estado.bonusDiario; estado.bonusDiario = { ultimo: '', seq: 3 }; ausenciaPendente = 5 * 3600000; mostrarAusencia(); estado.bonusDiario = u; },
+      historia: () => typeof abrirCapitulo === 'function' && abrirCapitulo(), contrato: () => typeof proporContrato === 'function' && proporContrato(),
+      encomenda: () => typeof abrirEscolhaEncomenda === 'function' && abrirEscolhaEncomenda(), misterio: () => abrirMisterio(), denuncia: () => abrirDenuncia('teste', 'Loja de Teste com Nome Grande'),
+      live: () => abrirLiveRapida(true), filial: () => { const b = (typeof BAIRROS !== 'undefined' ? BAIRROS : [])[0]; if (b) abrirFilial(b.id, 0); },
       reforma: abrirObra, abertura: abrirAbertura, telaFinal: mostrarTelaFinal,
       moveis: () => { if (estado.moveis && estado.moveis.length) abrirMenuMovel(0, innerWidth - 20, innerHeight / 2); },
       porta: () => abrirMenuPorta(innerWidth - 20, innerHeight / 2),
@@ -97,7 +100,7 @@
     if (rel) t.relatorioMes = () => mostrarRelatorioMes(rel, false);
     if (rel) t.falencia = () => mostrarFalencia(rel);
     if (rv) { t.jogadaRival = () => mostrarJogada(rv); t.vitoriaRival = () => mostrarVitoriaRival(rv); }
-    ev.forEach((e, i) => { if (i % 4 === 0) t['evento ' + e.id] = () => mostrarEvento(e); });
+    ev.forEach((e, i) => { if ((typeof VARRER_TODOS_EVENTOS !== 'undefined') || i % 4 === 0) t['evento ' + e.id] = () => { if (e.id !== 'investidor' || (estado.negocio.historico || []).length) mostrarEvento(e); }; });
     return t;
   };
 

@@ -56,7 +56,8 @@ function abrirEscolhaEncomenda() {
     registrar(`📦 Encomenda aceita: ${pedidoRamo(seg)}. Fica pronta amanhã.`);
     if (typeof evento === 'function') evento('encomenda_aceita', { tipo });
     som('conquista'); salvar(); fecharOverlay(); render();
-    toast(`Combinado! Volte amanhã para entregar e receber ${premioEncomenda(tipo, valores[tipo])}.`, '📦');
+    const premio = premioEncomenda(tipo, valores[tipo]);
+    if (!Pwa.convidar(`A encomenda fica pronta amanhã, e você recebe ${premio}.`)) toast(`Combinado! Volte amanhã para entregar e receber ${premio}.`, '📦');   // v2.67
   });
 }
 

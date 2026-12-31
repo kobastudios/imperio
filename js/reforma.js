@@ -189,6 +189,8 @@ function podeColocar(tx, ty, w, d) {
 function passarDias(n, energiaGasta = 0) {
   estado.dia += n;
   estado.energia = Math.max(0, Math.min(100, estado.energia + 15 * n) - energiaGasta);
+  // v2.67: antes de abrir, o calendário anda aos saltos: o dia e o caixa piscam no topo para ninguém perder a virada
+  setTimeout(() => ['hud-dia', 'hud-caixa'].forEach(id => { const el = $(id), b = el && el.closest('.bolha'); if (b) b.classList.add('bolha-mudou'); }), 30);
 }
 
 function descansar() {
@@ -446,7 +448,7 @@ function trocarVariante(id) {
   if (r.variantes === 'parede') estado.sala.parede = escolhaVariante[id];
   if (r.variantes === 'piso') estado.sala.piso = escolhaVariante[id];
   previaObra = null;
-  registrar(`Reforma: ${r.nome.toLowerCase()} trocado(a).`);
+  registrar(`Reforma: troca de ${r.nome.toLowerCase()}.`);
   salvar(); render(); renderObra();
   toast(`${r.nome}: troca concluída!`, r.icone);
 }
@@ -462,7 +464,7 @@ function executarReparo(id, iOpcao) {
   // v1.86: a obra leva um tempinho para ficar pronta (dá para agilizar com diamantes)
   const s = novaObra(id, iOpcao, o.dias, escolhaVariante[id]);
   previaObra = null;
-  toast(`${r.nome}: obra começou! Fica pronta em ${fmtEspera(s * 1000)}.`, r.icone);
+  toast(`${r.nome}: ${o.custo ? `−${fmt(o.custo)} e ` : ''}${pl(o.dias, 'dia')} no calendário. Hoje é dia ${estado.dia}. Fica pronta em ${fmtEspera(s * 1000)}.`, r.icone);   // v2.67: o gasto e os dias que passaram aparecem na hora
   salvar(); render(); renderObra();
 }
 function concluirReparo(id, iOpcao, variante) {
@@ -476,7 +478,7 @@ function concluirReparo(id, iOpcao, variante) {
   estado.sala.conservacao = Math.min(100, estado.sala.conservacao + r.ganho);
   registrar(`Reforma: ${r.nome} (${o.rotulo.toLowerCase()}).`);
   salvar(); render(); renderObra();
-  toast(`${r.nome} concluído! +${r.ganho}% · ${o.dias} dia${o.dias > 1 ? 's' : ''}`, r.icone);
+  toast(`Pronto: ${r.nome}! +${r.ganho}% na sala`, r.icone);
   if (reformaCompleta()) concluirReforma();
 }
 
@@ -501,7 +503,7 @@ function iniciarColocacao(tipo, original = null) {
   if (!original && !movelLiberado(def)) { toast(`Prêmio do nível ${def.nivel}: ${NIVEIS[def.nivel].nome}`, '🔒'); return; }
   if (!original && semGenteParaMovel(tipo)) { avisoSemGente(def); return; }
   if (!original && precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
-  colocando = { tipo, rot: original ? original.rot : 0, original };
+  colocando = { tipo, rot: original ? original.rot : 0, original, dono: estado };
   ui.menuMovel.classList.add('oculto');
   Iso.set({ fantasma: { tipo, rot: colocando.rot, estilo: original && original.estilo } });
   ui.dicaObra.innerHTML = `${def.icone} <b>${def.nome}</b>${original ? '' : ' · ' + fmt(precoMovel(def))}
@@ -571,7 +573,7 @@ function girarColocacao() {
   colocando.rot = ((colocando.rot || 0) + 1) % 4;
   Iso.set({ fantasma: { tipo: colocando.tipo, rot: colocando.rot, estilo: colocando.original && colocando.original.estilo } });
   const p = typeof Iso.previa === 'function' && Iso.previa();
-  if (p) previaColocacao(p);
+  if (p) Iso.mostrarPrevia(limitarPrevia(p));   // v2.67: continua à vista e dentro da sala depois de girar
 }
 // v2.00: no celular, o 1º toque só mostra onde o móvel fica; o ✓ (ou outro toque no mesmo lugar) confirma
 function previaColocacao(tile) {
@@ -585,7 +587,7 @@ function previaColocacao(tile) {
 
 function cancelarColocacao() {
   if (!colocando) return;
-  if (colocando.original) estado.moveis.push(colocando.original);   // devolve o móvel que estava sendo movido
+  if (colocando.original && colocando.dono === estado) estado.moveis.push(colocando.original);   // devolve o móvel que estava sendo movido
   colocando = null;
   Iso.set({ fantasma: null });
   ui.dicaObra.classList.add('oculto');
@@ -596,6 +598,7 @@ function cancelarColocacao() {
 
 function colocarMovel(tx, ty) {
   if (!colocando) return;
+  if (colocando.dono !== estado) return cancelarColocacao();   // v2.67: outro jogo foi carregado no meio do caminho
   const def = defMovel(colocando.tipo);
   if (def.naParede) colocando.rot = rotParede(tx, ty);   // v2.39: vira de frente para a sala sozinho
   const [w, d] = tamanhoMovel(def, colocando.rot);
@@ -610,11 +613,11 @@ function colocarMovel(tx, ty) {
   if (def.id === 'cadeira' && mt && lugarVoce(mt.x, mt.y, mt.rot).join() === [tx, ty].join()) colocando.rot = ((mt.rot || 0) + 1) % 4;
   const novo = { tipo: def.id, x: tx, y: ty, rot: colocando.rot, ...(colocando.original && colocando.original.estilo ? { estilo: colocando.original.estilo } : {}), ...(colocando.original && colocando.original.cor ? { cor: colocando.original.cor } : {}) };
   if (colocando.original || typeof novaEntrega !== 'function') estado.moveis.push(novo);
-  else { const s = novaEntrega(novo); toast(`Pedido feito! ${def.nome} chega em ${fmtEspera(s * 1000)}.`, '📦'); }   // v1.86: chega numa caixa
+  else { const s = novaEntrega(novo); toast(`${def.nome}: −${fmt(precoMovel(def))}. Chega em ${fmtEspera(s * 1000)}.`, '📦'); }   // v1.86: chega numa caixa
   // v1.36.1: qualquer peça (parede ou móvel) que isole o atendimento: avisa, porque móvel cercado não rende
   if (estado.segmento) {
     const isolados = estado.moveis.filter(m => op().servico[m.tipo] && movelBloqueado(m));
-    if (isolados.length) toast(isolados.length === 1 ? `Atenção: ${defMovel(isolados[0].tipo).nome} ficou cercado(a). Sem passagem a partir da porta, ninguém trabalha nele(a) e ele(a) não atende!`
+    if (isolados.length) toast(isolados.length === 1 ? `Atenção: ${defMovel(isolados[0].tipo).nome} ficou sem passagem até a porta. Desse jeito, ninguém trabalha nem é atendido ali!`
       : `Atenção: ${isolados.length} móveis de atendimento ficaram cercados. Sem passagem a partir da porta, eles não atendem!`, '🚧');
   }
   colocando = null;
@@ -666,7 +669,7 @@ function abrirMenuMovel(i, x, y) {
     estado.dinheiro += valor;
     ui.menuMovel.classList.add('oculto');
     salvar(); render(); renderObra();
-    toast(`${nomeMovel(m)} vendido(a) por ${fmt(valor)}`, '💰');
+    toast(`Venda feita: ${nomeMovel(m)} por ${fmt(valor)}`, '💰');
   };
 }
 

@@ -200,6 +200,7 @@ function chegadaCliente() {
   const total = Math.round((preco + extra + gorjeta) * (typeof multTurbo === "function" ? multTurbo() : 1));   // v1.76: turbo 2x
   d.atendidos++;
   d.receita += total;
+  creditarVenda(d, total);   // v2.67: quem da equipe atendeu
   d.gorjetas = (d.gorjetas || 0) + gorjeta;
   d.custo += o.ticket * o.custoVar * multCustoTraco() * (1 + (res.extra || 0));   // o insumo custa o mesmo, com ou sem desconto
   if (pagamentoAdiado()) n.aReceber = (n.aReceber || 0) + total;   // v1.58: assistência recebe no dia seguinte
@@ -252,6 +253,7 @@ function encerrarDia() {
     n.mes.gorjetas = (n.mes.gorjetas || 0) + (d.gorjetas || 0);
     estado.energia = Math.max(0, estado.energia - gastoEnergiaDia());
     n.ontem = { fechado: false, clientes: d.atendidos, perdidos: d.perdidos, receita: d.receita, insumos };
+    fecharVendasDia(d, n);
     if (d.perdidos > 0 && !n.avisouPerdidos) {
       n.avisouPerdidos = true;
       registrar(`${pl(d.perdidos, 'cliente')} foram embora sem atendimento.`);
@@ -277,6 +279,7 @@ function encerrarDia() {
   diaAtual = null; agenda = [];
   registrarDiaMetas();
   semanaisDia(d);
+  contratosFimDia(d);   // v2.67
   if (n.diasNoMes < 30) avisarCaixaDia();   // v2.04
   const fimDoMes = n.diasNoMes >= 30;
   if (fimDoMes) fecharMes();
@@ -312,6 +315,7 @@ function fecharMes() {
   if (typeof fecharMesBolsa === 'function') fecharMesBolsa(rel);   // v1.36: parte dos acionistas e cotação
   registrarMesMetas(rel);
   if (typeof rankingMes === 'function') rankingMes();   // atualiza o ranking online (se estiver conectado)
+  rel.destaque = fecharVendasMes();   // v2.67
   n.historico.push(rel);
   n.melhorMes = Math.max(n.melhorMes, m.receita);
   n.mes = { receita: 0, insumos: 0, salarios: 0, marketing: 0, clientes: 0, perdidos: 0, repInicio: estado.reputacao, tipos: {}, gorjetas: 0 };
@@ -336,7 +340,12 @@ function tilesLivres() {
 }
 function tilesAtendimento() {
   const postos = new Set(postosEquipe().map(p => p.join(','))), ativos = new Set(moveisEmOperacao().ativos);
-  const livres = tilesAtendimentoBase().filter(a => !postos.has(a.tile.join(',')));
+  let livres = tilesAtendimentoBase().filter(a => !postos.has(a.tile.join(',')));
+  const foraDaPorta = livres.filter(a => a.tile[0] !== 0 || a.tile[1] !== portaY());   // v2.67: ninguém é atendido no vão da porta, se houver outro lugar
+  if (foraDaPorta.length) livres = foraDaPorta;
+  // v2.67: só lugares com caminho livre desde a porta (com a loja lotada de móveis, o cliente era sorteado para um canto fechado e nem aparecia)
+  const chega = alcancaveis(PORTA(), tilesLivres()), comCaminho = livres.filter(a => chega.has(a.tile.join(',')));
+  if (comCaminho.length) livres = comCaminho;
   const comGente = livres.filter(a => ativos.has(a.movel));   // cliente vai até um móvel que tem alguém atendendo
   return comGente.length ? comGente : livres;
 }
@@ -444,17 +453,26 @@ const pontosDeSaida = () => typeof Iso.miniatura === 'function' ? [[-0.4, portaY
 // volta pelo mesmo caminho por dentro da sala e sai pela faixa de saída
 const caminhoDeVolta = a => [[a.x, a.y], ...a.pts.slice(a.fora || 0, a.i + 1).reverse(), ...pontosDeSaida()];
 // um de cada vez no vão da porta: quem chega espera do lado de fora quem está saindo; quem sai espera quem já está entrando
-function esperaNaPorta(a) {
-  const py = portaY() + 0.3;
-  if (a.estado === 'entrando') return a.x < -1.2 && a.y < portaY() + 1.25 && andantes.some(b => b !== a && b.estado === 'saindo' && b.x > -0.75 && b.x < 3 && Math.abs(b.y - py) < 1.6);
-  if (a.estado === 'saindo') return a.x > 1.05 && a.x < 1.9 && Math.abs(a.y - py) < 1 && andantes.some(b => b !== a && b.estado === 'entrando' && b.x > -1.2 && b.x < 1 && Math.abs(b.y - py) < 1 && !b.parou);
+// v2.67: a equipe que sai para almoçar segue a mesma regra dos clientes
+const passandoNaPorta = () => typeof rotinas === 'undefined' ? andantes
+  : [...andantes, ...rotinas.filter(r => (r.estado === 'indo' && r.tipo === 'fora') || (r.estado === 'voltando' && r.deFora)).map(comoPassante)];
+const comoPassante = r => ({ dono: r, estado: r.estado === 'indo' ? 'saindo' : 'entrando', x: r.x, y: r.y, parou: r.parou });
+function esperaNaPorta(a, dono = a) {
+  const py = portaY() + 0.3, gente = passandoNaPorta().filter(b => b !== a && b.dono !== dono);
+  // v2.67: na calçada, cada um para atrás de quem já está esperando (antes ficavam no mesmo ponto)
+  if (a.estado === 'entrando' && a.x < -1.1 && gente.some(b => b.estado === 'entrando' && b.x < -1.1 && a.y - b.y > 0.001 && a.y - b.y < 0.6)) return true;
+  if (a.estado === 'entrando') return a.x < -1.2 && a.y < portaY() + 1.25 && gente.some(b => b.estado === 'saindo' && b.x > -0.75 && b.x < 3 && Math.abs(b.y - py) < 1.6);
+  if (a.estado === 'saindo') return a.x > 1.05 && a.x < 1.9 && Math.abs(a.y - py) < 1 && gente.some(b => b.estado === 'entrando' && b.x > -1.2 && b.x < 1 && Math.abs(b.y - py) < 1 && !b.parou);
   return false;
 }
 // quem vem atrás, no mesmo rumo, não passa por dentro de quem está na frente
 function freioDaFila(a, ux, uy) {
   let f = 1;
-  for (const b of andantes) {
-    if (b === a || !b.rumo || b.levantando > 0) continue;
+  // v2.67: a equipe andando pela sala também entra na fila
+  const gente = typeof rotinas === 'undefined' ? andantes : [...andantes, ...rotinas.filter(r => r.rumo && (r.estado === 'indo' || r.estado === 'voltando'))
+    .map(r => ({ dono: r, estado: 'saindo', x: r.x, y: r.y, rumo: r.rumo, levantando: r.levantando, parou: r.parou }))];
+  for (const b of gente) {
+    if (b === a || b.dono === a || !b.rumo || b.levantando > 0) continue;
     const rx = b.x - a.x, ry = b.y - a.y, d = Math.hypot(rx, ry);
     if (b.estado === 'pensando' && a.estado === 'entrando' && d < 0.6 && d > 0.02 && rx * ux + ry * uy > d * 0.6) return 0;   // o indeciso parou na frente: espera ele decidir
     if (!['entrando', 'saindo', 'indoSentar'].includes(b.estado)) continue;
@@ -464,12 +482,21 @@ function freioDaFila(a, ux, uy) {
 }
 
 // v2.53: quem está parado sendo atendido conta como obstáculo para quem ainda vai escolher o caminho
-function comClientesParados(s) { andantes.forEach(a => { if (a.estado === 'atendido' || a.estado === 'pensando') s.add(`${Math.floor(a.x)},${Math.floor(a.y)}`); }); return s; }
+function comClientesParados(s) { andantes.forEach(a => { if (a.estado === 'atendido' || a.estado === 'pensando' || (a.estado === 'sentado' && a.lugar && a.lugar.tipo === 'cafe')) s.add(`${Math.floor(a.x)},${Math.floor(a.y)}`); }); return s; }
+// quadrados onde alguém está (ou vai ficar) em pé: equipe na pausa e clientes tomando café na mesinha
+function quadradosDePausa() {
+  const s = new Set();
+  if (typeof rotinas !== 'undefined') rotinas.forEach(r => { if (r.destino && !r.assento) s.add(r.destino.join(',')); });
+  andantes.forEach(a => { if (a.lugar && a.lugar.tipo === 'cafe') s.add(a.acesso.join(',')); });
+  return s;
+}
 function criarAndante(tipo = 'comum', res = {}, total = 0) {
   const alvos = tilesAtendimento();
   if (!alvos.length) return false;
   // v2.53: um cliente por quadrado (dois podiam ser atendidos no mesmo ponto)
   const tomados = new Set(andantes.filter(a => a.tile && (a.estado === 'entrando' || a.estado === 'pensando' || a.estado === 'atendido')).map(a => a.tile.join(',')));
+  if (typeof Iso.ondeVoce === 'function' && Iso.ondeVoce()) tomados.add(Iso.ondeVoce());   // v2.67: nem onde o jogador está parado
+  quadradosDePausa().forEach(k => tomados.add(k));   // v2.67: nem onde alguém da equipe está em pé na pausa, nem na mesinha ocupada
   const vagos = alvos.filter(a => !tomados.has(a.tile.join(',')));
   let alvo = sorteia(vagos.length ? vagos : alvos);
   if (!vagos.length) {   // todo mundo ocupado: espera na fila, num quadrado livre ao lado de quem está sendo atendido
@@ -483,7 +510,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
   // cada pessoa anda um pouco deslocada do centro do quadrado, para a fila não virar uma pilha
   const jx = (Math.random() - 0.5) * 0.3, jy = (Math.random() - 0.5) * 0.3;
   const fora = pontosDeFora();
-  if (fora.length > 1) fora[0][1] += 0.65 * andantes.filter(a => a.estado === 'entrando' && a.x < -0.9).length;   // v2.53: fila na calçada, um atrás do outro
+  if (fora.length > 1) fora[0][1] += 0.65 * passandoNaPorta().filter(a => a.estado === 'entrando' && a.x < -0.9).length;   // v2.53: fila na calçada, um atrás do outro
   const pts = [...fora, ...caminho.map(([x, y], i) => i === 0 ? [x + 0.5, y + 0.5] : [x + 0.5 + jx, y + 0.5 + jy])];
   andantes.push({
     pts, i: 0, fora: fora.length, tile: alvo.tile, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
@@ -580,8 +607,9 @@ function lugaresParaFicar() {
       });
     }
   });
-  const ocupados = assentosOcupados();
-  return lugares.filter(l => l.acesso.length && !ocupados.has(l.id));
+  const ocupados = assentosOcupados(), emPe = quadradosDePausa();
+  andantes.forEach(a => { if (a.tile && (a.estado === 'entrando' || a.estado === 'pensando' || a.estado === 'atendido')) emPe.add(a.tile.join(',')); });
+  return lugares.filter(l => l.acesso.length && !ocupados.has(l.id) && !(l.tipo === 'cafe' && emPe.has(l.acesso[0].join(','))));
 }
 
 function tentarFicar(a) {
@@ -603,7 +631,8 @@ function tentarFicar(a) {
 }
 
 function sairDoLugar(a) {
-  const base = tilesLivresBase(), cam = suavizarCaminho(caminhoBFS(a.acesso, PORTA(), base), base);
+  const cheio = comClientesParados(tilesLivres()), base = tilesLivresBase();
+  const cam = suavizarCaminho(caminhoBFS(a.acesso, PORTA(), cheio), cheio) || suavizarCaminho(caminhoBFS(a.acesso, PORTA(), base), base);   // v2.67: na saída também desvia de quem está parado
   if (a.assento && a.assento.tipo === 'sentar') { a.levantando = TEMPO_SENTAR; a.alturaSaida = a.assento.altura; }
   a.saiDe = a.assento && a.assento.pe ? a.assento : null;
   a.assento = null; a.lugar = null;
@@ -684,7 +713,7 @@ function atualizarBolhas(dt) {
   }
 }
 
-function limparAndantes() { andantes.length = 0; bolhas.length = 0; diaAtual = null; agenda = []; }
+function limparAndantes() { if (typeof rotinas !== 'undefined') rotinas.forEach(voltarJa); andantes.length = 0; bolhas.length = 0; diaAtual = null; agenda = []; }
 
 // ---------- relógio e velocidade ----------
 function renderRelogio() {
@@ -731,13 +760,14 @@ function atualizarRelogio() {
   $('rl-status').textContent = (n.velocidade === 0 ? '⏸ Pausado' : status) + (camp ? ` · 📣 ${pl(camp, 'campanha')}` : '') + rotLive + (rotuloDiaTraco() && diaAtual && !diaAtual.fechado ? ` · ${rotuloDiaTraco()}` : "") + (freelasHoje() && diaAtual && !diaAtual.fechado ? ` · 🧑‍💻 ${pl(freelasHoje(), 'freela')}` : '');
   const efeitos = estado.eventos ? evs().mods : [];
   const sinal = m => m.tipo === 'procura' ? ` ${m.valor > 0 ? '+' : '−'}${Math.round(Math.abs(m.valor) * 100)}%`
-    : m.tipo === 'insumos' ? ` insumos +${Math.round(m.valor * 100)}%` : '';
-  const chips = efeitos.map(m => `<span class="efeito ${m.tipo === 'procura' && m.valor > 0 ? 'bom' : 'ruim'}" title="${esc(m.rotulo)}">${m.icone} ${esc(m.rotulo)}${sinal(m)} · ${m.dias}d</span>`).join('') + chipCaixa();
+    : m.tipo === 'insumos' ? `${/insumos/i.test(m.rotulo) ? '' : ' insumos'} ${m.valor > 0 ? '+' : '−'}${Math.round(Math.abs(m.valor) * 100)}%` : '';
+  const efeitoBom = m => m.tipo === 'tema' || (m.tipo === 'insumos' ? m.valor < 0 : m.valor > 0 && m.tipo === 'procura');   // v2.67: decoração e custo menor são boas notícias
+  const chips = efeitos.map(m => `<span class="efeito ${efeitoBom(m) ? 'bom' : 'ruim'}" title="${esc(m.rotulo)}">${m.icone} ${esc(m.rotulo)}${sinal(m)} · ${m.dias}d</span>`).join('') + chipCaixa();
   const el = $('rl-efeitos');
   if (el.dataset.chips !== chips) { el.innerHTML = chips; el.dataset.chips = chips; const cx = el.querySelector('[data-caixa]'); if (cx) cx.onclick = () => { if (!ocupado()) abrirRelatorios(); }; }
   const o = n.ontem;
   $('rl-ontem').textContent = !o ? '' : o.fechado ? `Ontem: ${o.motivo}` :
-    `Ontem: ${pl(o.clientes, 'cliente')} · ${fmt(o.receita)}${o.perdidos ? ` · ${pl(o.perdidos, 'perdido')}` : ''}`;
+    `Ontem: ${pl(o.clientes, 'cliente')} · ${fmt(o.receita)}${o.equipe ? ` · equipe atendeu ${o.equipe}` : ''}${o.perdidos ? ` · ${pl(o.perdidos, 'perdido')}` : ''}`;
 }
 
 // ---------- abertura ----------
@@ -817,7 +847,7 @@ function abrirAbertura() {
     passarDias(CNPJ.dias);
     estado.empresa.cnpj = true;
     registrar(`CNPJ da ${estado.empresa.nome} aberto.`);
-    toast('CNPJ aberto! Empresa regularizada.', '📝');
+    toast(`CNPJ aberto: −${fmt(CNPJ.custo)} e ${pl(CNPJ.dias, 'dia')} no calendário. Hoje é dia ${estado.dia}.`, '📝');
     salvar(); render(); abrirAbertura();
   };
   $('inaugurar').onclick = inaugurar;
@@ -882,7 +912,7 @@ function abrirBanco() {
           <strong>${fmt(v)}</strong><span>${BANCO.meses}x de ${fmt(parcelaDe(v))}</span>
           <small>Total: ${fmt(parcelaDe(v) * BANCO.meses)}</small>
         </button>`).join('')}</div>
-      <p class="aviso aviso-info">💡 A parcela só começa a ser cobrada no fechamento do mês depois da inauguração.</p>`;
+      ${estado.negocio.aberto ? '' : '<p class="aviso aviso-info">💡 A parcela só começa a ser cobrada no fechamento do mês depois da inauguração.</p>'}`;
   }
   abrirOverlay(`
     <div class="card card-largo">
@@ -995,6 +1025,7 @@ function mostrarRelatorioMes(r, quitado) {
       ${quitado ? '<div class="aviso aviso-ok">🎉 Última parcela paga: empréstimo quitado!</div>' : ''}
       ${estado.dinheiro < 0 ? `<div class="aviso">⚠️ Caixa negativo (${fmt(estado.dinheiro)})! Abaixo de ${fmt(limiteFalencia())} a empresa vai à falência. Considere um empréstimo.</div>` : ''}
       ${previsaoCaixa().nivel !== 'ok' ? htmlCaixa() : ''}
+${r.destaque ? `<div class="aviso aviso-ok">🏅 Destaque da equipe: <b>${esc(r.destaque.nome)}</b> atendeu ${pl(r.destaque.n, 'cliente')} e vendeu ${fmt(r.destaque.r)}.</div>` : ''}
       <div class="aviso aviso-info">${dicaGestao(r.perdidos)}</div>
       <div class="acoes"><button class="btn btn-primario" id="rel-ok">Continuar</button></div>
     </div>`);

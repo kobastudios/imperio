@@ -26,6 +26,48 @@ const humorRende = f => f.satisfacao >= 80 ? 1.05 : f.satisfacao >= 50 ? 1 : f.s
 const capacidadeEquipe = () => estado.segmento ? equipe().reduce((s, f) => s + capFuncionario(f), 0) : 0;
 const folhaMensal = () => equipe().reduce((s, f) => s + f.salario, 0) + salarioFaxineira() + (estado.gestao ? salariosGestao() : 0);
 
+// ---------- v2.67: quem atendeu cada cliente ----------
+// Cada venda vai para quem está com menos trabalho em relação ao que consegue atender (você, a equipe ou os freelancers).
+// É só para mostrar o resultado de cada pessoa: não muda quanto a loja vende.
+function creditarVenda(d, total) {
+  const por = d.por = d.por || {}, quem = [['eu', op().soloMax], ...equipe().map(f => [f.id, capFuncionario(f)]), ...(freelasHoje() ? [['freela', freelasHoje() * capFreela()]] : [])];
+  let melhor = null, menor = Infinity;
+  quem.forEach(([id, cap]) => { const v = ((por[id] ? por[id].n : 0) + 1) / Math.max(0.1, cap); if (v < menor) { menor = v; melhor = id; } });
+  const r = por[melhor] = por[melhor] || { n: 0, r: 0 };
+  r.n++; r.r += total;
+  const f = equipe().find(x => x.id === melhor);
+  if (f && !f.vendeu) { f.vendeu = true; if (estado.dia - (f.desde || 0) > 5) return; toast(`Primeira venda de ${f.nome}: ${fmt(total)}!`, '🎉'); registrar(`${f.nome} fez a primeira venda: ${fmt(total)}.`); }
+}
+function fecharVendasDia(d, n) {
+  const por = d.por || {};
+  let time = 0, vendeu = 0;
+  equipe().forEach(f => {
+    const v = por[f.id] || { n: 0, r: 0 }, m = f.vendasMes || { n: 0, r: 0 };
+    f.vendasOntem = { n: v.n, r: Math.round(v.r) };
+    f.vendasMes = { n: m.n + v.n, r: Math.round(m.r + v.r) };
+    time += v.n; vendeu += v.r;
+  });
+  n.ontem.equipe = time; n.ontem.vendaEquipe = Math.round(vendeu); n.ontem.eu = por.eu ? por.eu.n : 0; n.ontem.freelas = por.freela ? por.freela.n : 0;
+}
+// zera a conta do mês e devolve quem mais vendeu
+function fecharVendasMes() {
+  const melhor = equipe().filter(f => f.vendasMes && f.vendasMes.n).sort((a, b) => b.vendasMes.r - a.vendasMes.r)[0];
+  const destaque = melhor ? { nome: melhor.nome, ...melhor.vendasMes } : null;
+  equipe().forEach(f => { f.vendasMes = { n: 0, r: 0 }; });
+  return destaque;
+}
+function htmlEntregaEquipe() {
+  const o = estado.negocio.ontem;
+  if (!equipe().length || !estado.negocio.aberto || !o || o.fechado || o.equipe === undefined) return '';
+  return `<div class="entrega-eq"><strong>📋 Ontem na loja</strong>
+      <p>A equipe atendeu <b>${pl(o.equipe, 'cliente')}</b> e vendeu <b>${fmt(o.vendaEquipe)}</b>. Você atendeu <b>${o.eu}</b>${o.freelas ? ` e os freelancers, <b>${o.freelas}</b>` : ''}.${o.perdidos ? ` Foram embora sem atendimento: <b>${o.perdidos}</b>.` : ''}</p></div>`;
+}
+function linhaVendas(f) {
+  const m = f.vendasMes;
+  if (!m) return estado.negocio.aberto && estado.dia - (f.desde || 0) <= 1 ? '<small class="func-vendas">Começou agora. O resultado aparece no fim do dia.</small>' : '';
+  return `<small class="func-vendas">${f.vendasOntem && !(estado.negocio.ontem || {}).fechado ? `Ontem: <b>${pl(f.vendasOntem.n, 'cliente')}</b> · ` : ''}No mês: <b>${pl(m.n, 'cliente')}</b>, <b>${fmt(m.r)}</b> em vendas</small>`;
+}
+
 // Efeitos das características (com teto)
 const multInsumos = () => 1 - Math.min(0.15, 0.05 * contaTraco('economico'));
 const multReputacao = () => Math.min(1.3, 1 + 0.1 * contaTraco('simpatico'));
@@ -62,24 +104,36 @@ function calcularPostos(total) {
   const base = tilesAtendimentoBase();
   const unicos = [...new Map(base.map(a => [a.tile.join(','), a.tile])).values()]
     .sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+  const naPassagem = t => t[0] === 1 && t[1] === PORTA()[1] ? 1 : 0;   // v2.67: logo na frente da porta, só se não houver outro lugar
+  unicos.sort((a, b) => naPassagem(a) - naPassagem(b));
   const livresBase = tilesLivresBase(), postos = [], paredes = typeof bordasParede === 'function' ? bordasParede() : new Set(), porta = PORTA();
   const cabe = t => {
     if (postos.some(p => p.tile === t)) return false;
+    if (t[0] === porta[0] && t[1] === porta[1]) return false;   // v2.67: ninguém trabalha em cima da entrada (os clientes passavam por dentro da pessoa)
     const teste = [...postos.map(p => p.tile), t];
     const alcance = alcancaveis(porta, new Set([...livresBase, ...teste.map(p => p.join(','))]), paredes);   // v2.32: uma busca por teste
     return unicos.some(u => !teste.includes(u) && alcance.has(u.join(',')));
+  };
+  // v2.67: um posto no meio da única passagem fazia todo mundo atravessar aquela pessoa; esses lugares ficam por último
+  const alcanceCom = lista => alcancaveis(porta, new Set([...livresBase, ...lista.map(p => p.join(','))]), paredes);
+  let atual = { n: -1, set: null };
+  const cortaPassagem = t => {
+    const tiles = postos.map(p => p.tile);
+    if (atual.n !== postos.length) atual = { n: postos.length, set: alcanceCom(tiles) };
+    const depois = alcanceCom([...tiles, t]);
+    return atual.set.size - depois.size > 1;   // isolou mais do que o próprio quadrado
   };
   const tileUnico = a => unicos.find(u => u[0] === a.tile[0] && u[1] === a.tile[1]);
   for (const m of moveisEmOperacao().operados) {
     if (postos.length >= total) break;
     // v2.09: em mesa com computador, senta do lado do teclado (antes podia ficar de costas para a tela)
     const op = base.filter(a => a.movel === m).map(a => ({ tile: tileUnico(a), centro: a.centro, movel: m.tipo, vizinho: a.vizinho }))
-      .sort((a, b) => ladoDaTela(m, b.tile) - ladoDaTela(m, a.tile)).find(a => cabe(a.tile));
-    if (op) postos.push(op);
+      .sort((a, b) => ladoDaTela(m, b.tile) - ladoDaTela(m, a.tile) || naPassagem(a.tile) - naPassagem(b.tile)).filter(a => cabe(a.tile));
+    if (op.length) postos.push(op.find(a => !cortaPassagem(a.tile)) || op[0]);
   }
-  for (const t of unicos) {
+  for (const vez of [0, 1]) for (const t of unicos) {   // 1ª volta: só onde não atrapalha a passagem
     if (postos.length >= total) break;
-    if (cabe(t)) { const a = base.find(a => a.tile[0] === t[0] && a.tile[1] === t[1]) || {}; postos.push({ tile: t, centro: a.centro, movel: a.movel && a.movel.tipo, vizinho: a.vizinho }); }
+    if (cabe(t) && (vez || !cortaPassagem(t))) { const a = base.find(a => a.tile[0] === t[0] && a.tile[1] === t[1]) || {}; postos.push({ tile: t, centro: a.centro, movel: a.movel && a.movel.tipo, vizinho: a.vizinho }); }
   }
   return postos;
 }
@@ -301,7 +355,7 @@ function abrirEquipe(manterConfirmacao = false) {
     : cap.moveis <= cap.pessoas && cap.parados ? [`${pl(cap.parados, 'móvel', 'móveis')} sem ninguém operando`, 'atencao']
     : cap.moveis <= cap.pessoas ? ['mais móveis de atendimento', 'atencao'] : ['mais gente para atender', 'atencao'];
   const corSat = s => s >= 60 ? 'verde' : s >= 30 ? 'laranja' : 'vermelho';
-  const chipTraco = t => `<span class="chip-traco" title="${TRACOS[t].desc}">${TRACOS[t].icone} ${TRACOS[t].nome}</span>`;
+  const chipTraco = (t, quem) => `<span class="chip-traco" title="${TRACOS[t].desc}">${TRACOS[t].icone} ${flexDe(quem, TRACOS[t].nome)}</span>`;   // v2.67: Econômica / Econômico conforme a pessoa
   const num = v => v.toFixed(1).replace('.', ',').replace(',0', '');
 
   const cards = equipe().map(f => {
@@ -313,10 +367,11 @@ function abrirEquipe(manterConfirmacao = false) {
           <div class="func-avatar" style="background:${f.camisa}">${c.icone}</div>
           <div class="func-info">
             <strong>${esc(f.nome)}</strong>
-            <small class="func-linha"><span class="func-cargo">${c.cargo} · </span><span class="estrelas">${estrelas(f.hab)}</span>${chipTraco(f.traco)}</small>
+            <small class="func-linha"><span class="func-cargo">${flexDe(f.nome, c.cargo)} · </span><span class="estrelas">${estrelas(f.hab)}</span>${chipTraco(f.traco, f.nome)}</small>
           </div>
           <div class="func-salario"><strong>${fmt(f.salario)}</strong><small>mercado ${fmt(mercado)}</small></div>
         </div>
+        ${linhaVendas(f)}
         <div class="func-sat">
           <small title="${motivosTeto(f).map(([n, ok, v]) => (ok ? '✅ ' : '⬜ ') + n + ' (+' + v + ')').join('\n')}">Satisfação ${Math.round(f.satisfacao)}% · máx. ${tetoSatisfacao(f)}%</small>
           <div class="sat-trilho"><div class="sat-${corSat(f.satisfacao)}" style="width:${f.satisfacao}%"></div></div>
@@ -336,7 +391,7 @@ function abrirEquipe(manterConfirmacao = false) {
       <div class="func-info">
         <strong>${esc(k.nome)}</strong>
         <small><span class="estrelas">${estrelas(k.hab)}</span> · atende\u00A0≈${num(capFuncionario(k))}/dia</small>
-        ${chipTraco(k.traco)}
+        ${chipTraco(k.traco, k.nome)}
       </div>
       <div class="func-salario"><strong>${fmt(k.salario)}</strong><small>por mês</small></div>
       ${conf ? `<div class="aviso aviso-risco">${avisoContratacao(k.salario, capFuncionario(k))}</div>` : ''}
@@ -363,6 +418,7 @@ function abrirEquipe(manterConfirmacao = false) {
         <div><small>Próximo passo</small><strong class="gargalo ${tomGargalo}">${gargalo}</strong></div>
       </div>
       <button class="btn-link ver-numeros" id="ver-numeros-eq">${numerosEqAbertos ? 'Esconder os números' : 'Ver todos os números'}</button>
+      ${htmlEntregaEquipe()}
       ${htmlCaixa()}
       ${htmlUniforme()}
       ${equipe().length ? `<h4 id="eq-time">Sua equipe</h4><div class="lista-func">${cards}</div>`

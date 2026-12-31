@@ -31,7 +31,7 @@ function resumoSave(s) {
 // ---------- enviar ----------
 async function enviarNuvem(saindo) {
   if (!nuvemAtiva() || nv.conferida !== rk.uid || nv.indisponivel || !estado || estado.etapa !== 'jogo') return false;
-  const texto = JSON.stringify(estado);
+  const texto = JSON.stringify(estadoCompleto());
   if (texto === nv.ultimoTexto || texto.length > NUVEM_MAX) return false;
   if (!saindo && Date.now() - nv.ultimoEnvio < NUVEM_INTERVALO) return false;
   const marca = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
@@ -75,7 +75,7 @@ async function aoEntrarNaConta() {
     let nuvem = null;
     try { nuvem = sanearSave(JSON.parse(valorCampo(f.dados) || 'null')); } catch (e) {}
     if (!nuvem) { nv.conferida = rk.uid; enviarNuvem(true); return; }
-    const local = estado && JSON.stringify(estado);
+    const local = estado && JSON.stringify(estadoCompleto());
     // o que está na nuvem foi o último envio deste aparelho (ou é igual): o daqui está em dia
     if ((marca && marca === rk.nuvemMarca) || local === JSON.stringify(nuvem)) { nv.conferida = rk.uid; nv.ultimoTexto = ''; enviarNuvem(true); return; }
     perguntarQualJogo(nuvem, valorCampo(f.atualizado));

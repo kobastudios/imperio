@@ -258,7 +258,7 @@ body { background: linear-gradient(180deg, var(--ceu-topo) 0%, var(--ceu-base) 7
 .loja-item .sem-ic { width: 34px; height: 34px; font-size: 1rem; }
 .loja-item .sem-corpo strong { font-family: var(--fonte-titulo); font-weight: 400; font-size:.9rem; color: var(--marinho); }
 .loja-preco { font-family: var(--fonte-titulo); font-size:.9rem; color: #0f4c5c; background: #bff1ff; border: 2px solid var(--traco); border-radius: 10px; padding: .3rem .55rem; cursor: pointer; white-space: nowrap; box-shadow: inset 0 -3px 0 #7fd3ea; }
-.loja-preco s { opacity: .55; font-size: var(--fs-mini); }
+.loja-preco s { opacity: .55; font-size: var(--fs-mini); margin-right: .3em; }
 .loja-preco[data-falta], .loja-preco:disabled { background: #e6e1d6; box-shadow: none; color: #8a8273; }
 .loja-preco:disabled { cursor: not-allowed; }
 .loja-desc { font-family: var(--fonte-titulo); font-size: var(--fs-mini); color: #fff; background: var(--vermelho); border: 1.5px solid var(--traco); border-radius: 8px; padding: .05rem .35rem; }
@@ -602,7 +602,7 @@ h3 { font-size: 1rem; }
 }
 .selo-titulo, .evento-selo, .rec { letter-spacing: .06em; }
 .objetivos summary { font-family: var(--fonte); font-weight: 800; letter-spacing: 0; }
-@media (max-width: 380px) { .atalhos-eq { gap: .3rem; } .atalhos-eq .atalho { padding: 0 .25rem; } }
+@media (max-width: 380px) { .atalhos-eq { gap: .3rem; } .atalhos-eq .atalho { padding: 0 .2rem; flex: 1 1 auto; min-width: 0; } .atalhos-eq .atalho .ic { display: none; } }   /* v2.67: a terceira aba saía da janela */
 .dm-mais { display: inline-grid; place-items: center; line-height: 1; }
 /* diálogo: "Pular introdução" e "toque para continuar" não cabem lado a lado no celular estreito; a dica desce de linha */
 .fala-rodape { flex-wrap: wrap; gap: .15rem .6rem; }
@@ -944,3 +944,20 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 .objetivos:not([open]) { padding-bottom: .2rem; }
 .objetivos:not([open]) ul { display: none; }
 .obj.feito .obj-icone .ic { filter: saturate(.35); }
+
+/* v2.67: A festa da rua (historia.js) e convite para instalar */
+.hist-ganho { justify-content: center; margin: .2rem 0 .7rem; }
+.obj.historia .btn-mini { min-height: 40px; min-width: 52px; flex: none; }
+.card-instalar .aviso { text-align: left; margin: .7rem 0; }
+
+/* v2.67: dia e caixa piscam quando uma reforma ou papelada avança o calendário */
+.bolha-mudou { animation: bolhaMudou .55s ease 3; }
+@keyframes bolhaMudou { 50% { transform: scale(1.12); box-shadow: 0 0 0 4px rgba(255, 194, 51, .75); } }
+@media (prefers-reduced-motion: reduce) { .bolha-mudou { animation: none; outline: 3px solid #ffc233; } }
+
+/* v2.67: resultado da equipe e conversa com o tio */
+.entrega-eq { margin: .7rem 0; padding: .65rem .85rem; border-radius: 14px; background: #eef7ff; border: 2px solid #b9dcf5; text-align: left; }
+.entrega-eq p { margin: .2rem 0 0; font-size: .9rem; }
+.func-vendas { display: block; margin-top: .45rem; color: var(--tinta-2); font-size: var(--fs-mini); }
+.func-vendas b { color: var(--tinta); }
+.cel-respostas small { color: var(--tinta-2); font-size: var(--fs-mini); }

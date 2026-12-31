@@ -214,7 +214,7 @@ async function processarConvitePendente() {
   try {
     const a = await adicionarAmigo(cod);
     localStorage.removeItem('dzi_amigo_pendente');
-    toast(`👥 ${a.apelido} agora é seu amigo(a) no jogo!`, '🤝');
+    toast(`👥 Você e ${a.apelido} agora têm amizade no jogo!`, '🤝');
   } catch (e) { if (!/fetch|network/i.test(String(e.message))) localStorage.removeItem('dzi_amigo_pendente'); }
   finally { conviteEmAndamento = false; }
 }
@@ -415,7 +415,7 @@ function htmlSocial() {
 function ligarSocial(reabrir) {
   const ativa = ui.overlay.querySelector('.abas-rolar .aba.ativa'); if (ativa) ativa.scrollIntoView({ inline: 'center', block: 'nearest' });
   const acao = (id, fn) => { const b = $(id); if (b) b.onclick = async () => { b.disabled = true; rkErro = ''; try { await fn(); } catch (e) { rkErro = e && e.message && !/^[A-Z_]+$/.test(e.message) ? e.message : erroFirebase(e); } reabrir(); }; };
-  acao('amg-add', async () => { const a = await adicionarAmigo($('amg-cod').value); toast(`👥 ${a.apelido} adicionado(a)!`, '🤝'); rkLista = null; });
+  acao('amg-add', async () => { const a = await adicionarAmigo($('amg-cod').value); toast(`👥 Amizade adicionada: ${a.apelido}!`, '🤝'); rkLista = null; });
   acao('amg-whats', async () => { await convidarWhatsApp(); });
   const pc = $('amg-pecas');
   if (pc) pc.onchange = async () => {

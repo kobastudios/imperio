@@ -185,7 +185,7 @@ function dispensarApoio(tipo) {
   confirmando = null;
   estado.dinheiro -= p.salario;
   g[tipo] = null;
-  registrar(`${p.nome} (${GESTAO[tipo].nome}) foi dispensado(a). Rescisão: ${fmt(p.salario)}.`);
+  registrar(`Dispensa: ${p.nome} (${flexDe(p.nome, GESTAO[tipo].nome)}). Rescisão: ${fmt(p.salario)}.`);
   salvar(); render(); abrirEquipe();
 }
 function fazerReuniao() {
@@ -218,7 +218,7 @@ function htmlGestaoEquipe() {
     const trava = def.minEquipe && n < def.minEquipe ? `a partir de ${def.minEquipe} funcionários` : '';
     if (p) return `<div class="ben-card ativo">
         <span class="ben-icone">${def.icone}</span>
-        <div class="ben-info"><strong>${esc(p.nome)} · ${def.nome}</strong><small>${def.desc}${extra} · ${fmt(p.salario)}/mês</small></div>
+        <div class="ben-info"><strong>${esc(p.nome)} · ${flexDe(p.nome, def.nome)}</strong><small>${def.desc}${extra} · ${fmt(p.salario)}/mês</small></div>
         <button class="btn-mini perigo ${conf ? 'confirmar' : ''}" data-dispensar-apoio="${tipo}">${conf ? `Confirmar? −${fmt(p.salario)}` : 'Dispensar'}</button>
       </div>`;
     const risco = confirmando === 'novo:' + tipo;

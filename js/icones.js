@@ -118,6 +118,16 @@ const ICONES = {
   microfone: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M8.500 21h7',
   cesto: 'M3 10h18l-2 10.500H5zM7 10l3.500-6M17 10l-3.500-6M9 13.500v3.500M12 13.500v3.500M15 13.500v3.500',
   cracha: 'M3 6h18v13H3zM8.500 12.500a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM5.500 16c.4-1.500 1.500-2.300 3-2.300s2.600.8 3 2.300M14.500 10h4M14.500 13.500h4',
+  // v2.67: botões que estavam sem ícone
+  musica: 'M9 18V5l11-2v13M9 18a3 2.500 0 1 1-6 0 3 2.500 0 0 1 6 0zM20 16a3 2.500 0 1 1-6 0 3 2.500 0 0 1 6 0zM9 9l11-2',
+  camisa: 'M8 4L3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c-.8 1.500-2.200 2.300-4 2.300S8.800 5.500 8 4z',
+  paleta: 'M12 3a9 9 0 0 0 0 18c1.600 0 2.200-1 1.800-2.200-.5-1.500.4-2.800 2-2.800H18a3 3 0 0 0 3-3C21 7 17 3 12 3zM7.500 12v.1M9.500 8v.1M14 7.500v.1M17.500 10.500v.1',
+  pasta: 'M3 6h6l2 2.500h10V19H3z',
+  mais: 'M12 5v14M5 12h14', menos: 'M5 12h14',
+  mover: 'M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4',
+  dado: 'M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1zM8.500 8.500v.1M15.500 8.500v.1M12 12v.1M8.500 15.500v.1M15.500 15.500v.1',
+  carta: 'M3 6h18v13H3zM3 7l9 6.500L21 7',
+  joia: 'M7 10.500V20H4v-9.500zM7 11l4-7.500c1.600 0 2.500 1.200 2.200 2.800L12.500 9.500H19a1.500 1.500 0 0 1 1.500 1.800l-1.400 7A2 2 0 0 1 17 20H7',
   gorro: 'M4 17.5h14v3H4zM6 17.5C6 11 9 6.5 14.5 6.5l4 4.5M19.5 12.5a1.5 1.5 0 1 0 0-.01',
 };
 
@@ -130,15 +140,15 @@ const EMOJI_ICONE = {};
   ['trofeu', '🏆 🏅 🎖️'], ['medalha', '🥇 🥈 🥉'], ['coroa', '👑'], ['estrela', '⭐ ★ 🌟'], ['brilho', '✨'],
   ['raio', '⚡ 🔋'], ['diamante', '💎'], ['gema', '💠'], ['cadeado', '🔒 🔐'], ['aberto', '🔓'], ['presente', '🎁'], ['gorro', '🎅 🤶'], ['boneco', '⛄ ☃️'], ['guirlanda', '🎀'], ['treno', '🛷'], ['taca', '🥂'], ['tesoura', '✂️ 💇'], ['salada', '🥗'], ['pata', '🐶 🐾'], ['microfone', '🎙️ 🎤'], ['cesto', '🧺'], ['cracha', '🪪'], ['aviao', '✈️ 🛩️'], ['garrafa', '🍾'], ['fogos', '🎆 🎇'], ['rena', '🦌'], ['brilho', '❄️'], ['arvore', '🎄'],
   ['alerta', '⚠️ 🚨'], ['vassoura', '🧹 🧽'], ['etiqueta', '🏷️ 🪧'], ['notebook', '💻 🖥️ 🧑‍💻'], ['moedas', '💰'], ['dinheiro', '💵 💸 💳'],
-  ['festa', '🎉 🥳'], ['balao', '🎈'], ['check', '✅ ✔️'], ['fechar', '✕ ❌ 🚫'], ['ponto', '🔴 🟢 🟠 🟡'], ['prancheta', '📋 📝 📄 📑 🧾 📒 📘'],
+  ['festa', '🎉 🥳'], ['balao', '🎈'], ['check', '✅ ✔️'], ['fechar', '✕ ❌ 🚫'], ['ponto', '🔴 🟢 🟠 🟡'], ['prancheta', '📋 📝 📄 📑 🧾 📒 📘 📜'],
   ['casa', '🏠 🏡'], ['calendario', '📅 🗓️'], ['coracao', '❤️ 💛 💚 💜 🩷'], ['cafe', '☕'], ['celular', '📱 📲 📳 🤳'],
   ['caixa', '📦'], ['caminhao', '🚚'], ['lampada', '💡'], ['alvo', '🎯'], ['capelo', '🎓'], ['escudo', '🛡️ 💂 🚔'],
-  ['sofa', '🛋️'], ['peixe', '🐠 🐟'], ['tapete', '🟥'], ['estatua', '🗿'], ['porta', '🚪'], ['fogo', '🔥'], ['tv', '📺 🎥 📹'], ['camera', '📸'], ['engrenagem', '⚙️'],
-  ['pausa', '⏸'], ['play', '▶ ⏩ ⏭'], ['relogio', '⏱️ ⏰ ⏳ 🕰️ 🕛'], ['planta', '🪴 🌿 🌱 🌳'], ['chat', '💬 🗣️'],
-  ['salvar', '💾'], ['pino', '📍 📌'], ['lupa', '🔎'], ['olho', '👀'], ['atualizar', '🔄 🔁'], ['enviar', '📤'],
+  ['sofa', '🛋️'], ['peixe', '🐠 🐟'], ['tapete', '🟥'], ['estatua', '🗿'], ['porta', '🚪'], ['fogo', '🔥'], ['tv', '📺 🎥 📹'], ['camera', '📸 📷'], ['musica', '🎵 🎶'], ['camisa', '👕'], ['paleta', '🎨'], ['pasta', '📂 📁'], ['mais', '➕'], ['menos', '➖'], ['mover', '↔️'], ['dado', '🎲'], ['carta', '✉️'], ['joia', '👍'], ['engrenagem', '⚙️'],
+  ['pausa', '⏸'], ['play', '▶ ⏩ ⏭'], ['relogio', '⏱️ ⏰ ⏳ 🕰️ 🕛'], ['planta', '🪴 🌿 🌱 🌳'], ['chat', '💬 🗣️ 🧪'],
+  ['salvar', '💾'], ['pino', '📍 📌'], ['lupa', '🔎 🕵️'], ['olho', '👀'], ['atualizar', '🔄 🔁'], ['enviar', '📤'],
   ['lapis', '✏️'], ['balanca', '⚖️'], ['nuvem', '☁️'], ['sol', '☀️'], ['sino', '🔔 🛎️'], ['lixo', '🗑️'],
   ['maleta', '💼 👔 🤵 🧑‍💼'], ['bandeira', '🏁 🏳️ 🚩'], ['som', '🔊 🔉'], ['mudo', '🔇'], ['aovivo', '📡 🎬'], ['cartola', '🎩'], ['jornal', '📰'], ['barbatana', '🦈'], ['menu', '☰'], ['info', 'ℹ️'], ['livro', '📚 🧑‍🏫'], ['link', '🔗'],
-  ['mascara', '🦹 🎭 🤡 😈 🥷'], ['pessoa', '👤 🙋'], ['peso', '🏋️'], ['carrinho', '🛒'], ['sacola', '🛍️'], ['mapa', '🗺 🧭'],
+  ['mascara', '🦹 🎭 🤡 😈 🥷 🕶️'], ['pessoa', '👤 🙋'], ['peso', '🏋️'], ['carrinho', '🛒'], ['sacola', '🛍️'], ['mapa', '🗺 🧭'],
 ].forEach(([nome, lista]) => lista.split(' ').forEach(e => { EMOJI_ICONE[e] = nome; EMOJI_ICONE[e.replace(/️/g, '')] = nome; }));
 
 // v2.25: ouro, prata e bronze com a cor de cada um (antes as três medalhas eram iguais)

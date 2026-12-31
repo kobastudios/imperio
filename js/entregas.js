@@ -53,7 +53,7 @@ function abrirEntrega(id) {
   const { id: _i, fim: _f, total: _t, ...movel } = e;
   estado.moveis.push(movel);
   if (typeof som === 'function') som('conquista');
-  toast(`${def.nome} montado(a)!`, def.icone);
+  toast(`Tudo montado: ${def.nome}!`, def.icone);
   salvar(); render();
   if (typeof obraAberta !== 'undefined' && obraAberta && typeof renderObra === 'function') renderObra();
   atualizarAbertura();   // v2.04
