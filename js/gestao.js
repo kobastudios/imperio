@@ -6,23 +6,23 @@
 const GESTAO = {
   rh: { nome: 'Analista de RH', icone: '🧑‍💼', salario: 1400, minEquipe: 2,
     desc: 'Organiza a equipe todo dia, segura a insatisfação e evita processo trabalhista' },
-  comercial: { nome: 'Vendedor(a) comercial', icone: '🤝', salario: 1300, procura: 0.08, procuraB2B: 0.15,
+  comercial: { nome: 'Vendedor(a) comercial', vaga: 'Vendas externas', icone: '🤝', salario: 1300, procura: 0.08, procuraB2B: 0.15,
     desc: 'Vai atrás de clientes: mais procura todo dia' },
-  supervisor: { nome: 'Supervisor(a) de equipe', icone: '🧑‍🏫', salario: 1700, minEquipe: 3, capacidade: 0.1,
+  supervisor: { nome: 'Supervisor(a) de equipe', vaga: 'Supervisão da equipe', icone: '🧑‍🏫', salario: 1700, minEquipe: 3, capacidade: 0.1,
     desc: 'Coordena o time no salão: +10% no atendimento da equipe e a organização cai pela metade' },
   seguranca: { nome: 'Segurança', icone: '💂', salario: 1100, procura: 0.03,
     desc: 'Acaba com furtos e confusão; cliente que se sente seguro volta (+3% de procura)' },
-  contador: { nome: 'Contador(a)', icone: '🧮', salario: 1500, imposto: 0.12,
+  contador: { nome: 'Contador(a)', vaga: 'Contabilidade', icone: '🧮', salario: 1500, imposto: 0.12,
     desc: 'Planejamento tributário: −12% no imposto do Simples (no MEI a taxa já é fixa)' },
   // v1.35: equipes para empresa que cresceu
   manutencao: { nome: 'Equipe de manutenção', icone: '🛠️', salario: 2200,
     desc: 'Cuida da sala e dos equipamentos: cano estourado, quebra e apagão acontecem bem menos, e a estrutura corporativa sai 20% mais barata' },
-  producaoLive: { nome: 'Produtor(a) de lives', icone: '🎥', salario: 1900, live: 0.3,
+  producaoLive: { nome: 'Produtor(a) de lives', vaga: 'Produção de lives', icone: '🎥', salario: 1900, live: 0.3,
     desc: 'Câmera, roteiro e chat moderado: +30% de público nas lives' },
   marketingEq: { nome: 'Analista de marketing', icone: '📣', salario: 2400, procura: 0.05,
     desc: '+5% de procura e cuida da imagem: concorrente, avaliação negativa e crises acontecem bem menos' },
   // v1.77: corta a complexidade de gestão das empresas grandes
-  diretor: { nome: 'Diretor(a) de operações', icone: '🧭', salario: 6000,
+  diretor: { nome: 'Diretor(a) de operações', vaga: 'Direção de operações', icone: '🧭', salario: 6000,
     desc: 'Coordena filiais, franquias e unidades: −35% na complexidade de gestão (vale a pena quando o faturamento passa de uns US$ 150 mil por mês)' },
   apoios: ['rh', 'comercial', 'supervisor', 'seguranca', 'contador', 'manutencao', 'producaoLive', 'marketingEq', 'diretor'],
   b2b: ['marketing', 'software', 'consultoria', 'solar', 'educacao', 'estudio', 'coworking'],
@@ -224,7 +224,7 @@ function htmlGestaoEquipe() {
     const risco = confirmando === 'novo:' + tipo;
     return `<div class="ben-card ${risco ? 'cand-risco' : ''}">
         <span class="ben-icone">${def.icone}</span>
-        <div class="ben-info"><strong>${def.nome}</strong><small>${def.desc}${extra} · ${fmt(def.salario)}/mês${trava ? ' · ' + trava : ''}</small>${risco ? `<div class="aviso aviso-risco">${avisoContratacao(def.salario)}</div>` : ''}</div>
+        <div class="ben-info"><strong>${def.vaga || def.nome}</strong><small>${def.desc}${extra} · ${fmt(def.salario)}/mês${trava ? ' · ' + trava : ''}</small>${risco ? `<div class="aviso aviso-risco">${avisoContratacao(def.salario)}</div>` : ''}</div>
         <button class="btn-mini ${risco ? 'confirmar' : ''}" data-contratar-apoio="${tipo}" ${trava ? 'disabled' : ''}>${risco ? 'Contratar mesmo assim' : 'Contratar'}</button>
       </div>`;
   };

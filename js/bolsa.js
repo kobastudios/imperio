@@ -166,7 +166,7 @@ function abrirTrocaRamo() {
     <div class="card card-largo">
       <button class="nav-fechar canto" id="fechar-ramo" aria-label="Fechar">✕</button>
       <h2>🏷️ Vender a loja e mudar de ramo</h2>
-      <p class="sub-card">Um comprador paga <b>${fmt(valorLoja())}</b> pela ${esc(estado.empresa.nome || 'loja')} de ${esc(segAtual().nome)} (24 meses do lucro dela, ${fmt(Math.round(lucroLoja()))}/mês, mais os equipamentos do ramo).</p>
+      <p class="sub-card">Um comprador paga <b>${fmt(valorLoja())}</b> pela ${esc(estado.empresa.nome || 'loja')} de ${esc(segAtual().nome)} ${mesesNoRamo() < MESES_MIN_VENDA ? `(só os equipamentos do ramo). O lucro da loja entra na conta depois de ${MESES_MIN_VENDA} meses fechados neste ramo: ${Math.max(0, mesesNoRamo()) === 1 ? 'foi 1' : `foram ${Math.max(0, mesesNoRamo())}`} até agora.` : `(24 meses do lucro dela, ${fmt(Math.round(lucroLoja()))}/mês, mais os equipamentos do ramo).`}</p>
       <div class="aviso aviso-info">Fica com você: o caixa, a sala e os móveis que servem para qualquer ramo, a equipe, o império, o grupo e as franquias. Vai embora: os equipamentos do ramo atual (${moveisDoRamo().length}) e metade da reputação, porque o ramo é novo.</div>
       <h4>Escolha o ramo novo</h4>
       <div class="catalogo">${lista.map(x => `<button class="item-movel ${x.id === ramoEscolhido ? 'sel' : ''}" data-ramo="${x.id}">

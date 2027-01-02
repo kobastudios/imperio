@@ -288,7 +288,7 @@ function abrirRivais() {
     const d = defRival(rv.id);
     if (rv.fechou) return `<div class="rv-card rv-fechado"><div class="rv-topo"><span class="rv-icone">${d.icone}</span><div><strong>${d.nome}</strong><small>🏆 Vencido no dia ${rv.fechou}, depois de ${rv.meses} ${rv.meses === 1 ? 'mês' : 'meses'}</small></div></div></div>`;
     const pct = Math.round(fatiaMinha(rv) * 100), fala = d.falas[(rv.meses + rv.log.length) % d.falas.length];
-    const log = rv.log.slice(-3).reverse().map(l => `<li>Dia ${l.dia} · ${esc(l.j)} → ${esc(l.r)} <em>${l.f < 0 ? `força ${l.f}` : l.f > 0 ? `força +${l.f}` : ''}</em></li>`).join('');
+    const log = rv.log.slice(-3).reverse().map(l => `<li>Dia ${l.dia} · ${esc(l.j)} → ${esc(l.r)} <em>${l.f < 0 ? `força −${-l.f}` : l.f > 0 ? `força +${l.f}` : ''}</em></li>`).join('');
     return `<div class="rv-card">
       <div class="rv-topo"><span class="rv-icone">${d.icone}</span><div><strong>${d.nome}</strong><small>${d.apelido}</small></div></div>
       <p class="rv-fala">“${esc(fala)}”</p>

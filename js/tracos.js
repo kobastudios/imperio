@@ -72,7 +72,7 @@ const JEITO_RAMO = {
     icone: '🤝', nome: 'Indicação',
     desc: 'Cliente satisfeito indica: cerca de 1 em cada 8 traz outro cliente no mesmo dia, se der tempo e houver capacidade para atender.',
     indicacao: 1 / 8,
-    rotuloDia: () => diaAtual && diaAtual.indicacoes ? `🤝 ${diaAtual.indicacoes} indicação(ões) hoje` : '',
+    rotuloDia: () => diaAtual && diaAtual.indicacoes ? `🤝 ${pl(diaAtual.indicacoes, 'indicação', 'indicações')} hoje` : '',
   },
   estudio: {
     icone: '🌙', nome: 'Gravação à noite',

@@ -199,7 +199,7 @@ function abrirRanking(voltar) {
   } else if (!rankingLiberado()) {
     const nv = (estado && estado.metas && estado.metas.nivel) || 0;
     corpo = `<div class="aviso aviso-info">🔒 O ranking abre no <strong>nível ${RANKING_NIVEL}: ${NIVEIS[RANKING_NIVEL].icone} ${NIVEIS[RANKING_NIVEL].nome}</strong>. Primeiro firme o seu negócio; depois é hora de medir forças com os outros, na liga da semana e entre amigos.</div>
-      <p class="sub-card">Você está no nível ${nv}${nv && NIVEIS[nv] ? ` (${NIVEIS[nv].icone} ${NIVEIS[nv].nome})` : ""}. Faltam ${Math.max(0, RANKING_NIVEL - nv)} nível(is).</p>`;
+      <p class="sub-card">Você está no nível ${nv}${nv && NIVEIS[nv] ? ` (${NIVEIS[nv].icone} ${NIVEIS[nv].nome})` : ""}. ${RANKING_NIVEL - nv === 1 ? 'Falta' : 'Faltam'} ${pl(Math.max(0, RANKING_NIVEL - nv), 'nível', 'níveis')}.</p>`;
   } else if (!logado()) {
     corpo = `
       ${googleAtivo() ? `<div class="acoes"><button class="btn btn-google" id="rk-google"><span class="g-logo">G</span> Entrar com Google</button></div>

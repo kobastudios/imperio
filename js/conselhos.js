@@ -48,7 +48,7 @@ function conselhoDoTio() {
 // ---------- contar como a loja está ----------
 function relatoDaLoja() {
   const m = estado.negocio.mes, h = estado.negocio.historico, ult = h[h.length - 1];
-  if (m.clientes >= 5 || !ult) return m.clientes ? `Este mês já foram ${pl(m.clientes, 'cliente')} e ${fmt(m.receita)} em vendas, tio!` : 'Abri faz pouco, tio. Ainda estou esperando o movimento.';
+  if (m.clientes >= 5 || !ult) return m.clientes ? `Este mês já ${m.clientes === 1 ? 'foi' : 'foram'} ${pl(m.clientes, 'cliente')} e ${fmt(m.receita)} em vendas, tio!` : 'Abri faz pouco, tio. Ainda estou esperando o movimento.';
   return `O mês passado fechou com ${ult.lucro >= 0 ? 'lucro' : 'prejuízo'} de ${fmt(Math.abs(ult.lucro))}, tio.`;
 }
 function lojaVaiBem() {

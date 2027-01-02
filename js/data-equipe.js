@@ -2,22 +2,23 @@
 //  DADOS DA EQUIPE — cargos, características e nomes
 // =============================================================
 //  cargo:     função principal contratada em cada segmento
+//  vaga:      nome da área na lista de vagas, quando ainda não há uma pessoa (v2.70)
 //  salario:   salário mensal de referência (habilidade média)
 //  capacidade: clientes/dia a mais que um funcionário mediano atende
 const CARGOS = {
   marketing:   { cargo: 'Analista de marketing', icone: '🧑‍🎨', salario: 1300, capacidade: 3 },
   ecommerce:   { cargo: 'Assistente de logística', icone: '📦', salario: 1000, capacidade: 10 },
-  software:    { cargo: 'Programador(a)', icone: '👩‍💻', salario: 2000, capacidade: 2 },
+  software:    { cargo: 'Programador(a)', vaga: 'Programação', icone: '👩‍💻', salario: 2000, capacidade: 2 },
   cafeteria:   { cargo: 'Barista', icone: '☕', salario: 950, capacidade: 22 },
-  marmitas:    { cargo: 'Cozinheiro(a)', icone: '👨‍🍳', salario: 1000, capacidade: 16 },
-  petshop:     { cargo: 'Tosador(a)', icone: '✂️', salario: 1100, capacidade: 7 },
-  estetica:    { cargo: 'Cabeleireiro(a)', icone: '💈', salario: 1200, capacidade: 7 },
-  academia:    { cargo: 'Instrutor(a)', icone: '🏋️', salario: 1200, capacidade: 11 },
-  assistencia: { cargo: 'Técnico(a)', icone: '🔧', salario: 1200, capacidade: 6 },
-  educacao:    { cargo: 'Editor(a) de vídeo', icone: '🎬', salario: 1200, capacidade: 4 },
-  consultoria: { cargo: 'Consultor(a)', icone: '💼', salario: 1800, capacidade: 2 },
-  estudio:     { cargo: 'Operador(a) de estúdio', icone: '🎧', salario: 1200, capacidade: 3 },
-  solar:       { cargo: 'Instalador(a)', icone: '🦺', salario: 1500, capacidade: 0.6 },
+  marmitas:    { cargo: 'Cozinheiro(a)', vaga: 'Cozinha', icone: '👨‍🍳', salario: 1000, capacidade: 16 },
+  petshop:     { cargo: 'Tosador(a)', vaga: 'Banho e tosa', icone: '✂️', salario: 1100, capacidade: 7 },
+  estetica:    { cargo: 'Cabeleireiro(a)', vaga: 'Cabelo e beleza', icone: '💈', salario: 1200, capacidade: 7 },
+  academia:    { cargo: 'Instrutor(a)', vaga: 'Treino', icone: '🏋️', salario: 1200, capacidade: 11 },
+  assistencia: { cargo: 'Técnico(a)', vaga: 'Consertos', icone: '🔧', salario: 1200, capacidade: 6 },
+  educacao:    { cargo: 'Editor(a) de vídeo', vaga: 'Edição de vídeo', icone: '🎬', salario: 1200, capacidade: 4 },
+  consultoria: { cargo: 'Consultor(a)', vaga: 'Consultoria', icone: '💼', salario: 1800, capacidade: 2 },
+  estudio:     { cargo: 'Operador(a) de estúdio', vaga: 'Operação do estúdio', icone: '🎧', salario: 1200, capacidade: 3 },
+  solar:       { cargo: 'Instalador(a)', vaga: 'Instalação', icone: '🦺', salario: 1500, capacidade: 0.6 },
   coworking:   { cargo: 'Recepcionista', icone: '🛎️', salario: 950, capacidade: 10 },
   lavanderia:  { cargo: 'Atendente', icone: '🧺', salario: 850, capacidade: 18 },
 };

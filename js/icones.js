@@ -186,6 +186,8 @@ function trocarEmojisNo(no) {
   if (!mudou) return;
   // v2.13: palavra + ícone + pontuação ("com ♡).") não se separam; sem isso o ícone ia sozinho para a última linha
   html = html.replace(/([^\s<>]+)[ \u00A0](<svg [^>]*>(?:(?!<\/svg>).)*<\/svg>)([).,!?:;]+)/g, '<span class="ic-cola">$1\u00A0$2$3</span>');
+  // v2.70: ícone no meio da frase não se separa da palavra seguinte ("📣 1 campanha" quebrava logo depois do ícone)
+  html = html.replace(/(<svg [^>]*>(?:(?!<\/svg>).)*<\/svg>)[ \u00A0]([^\s<>]{1,16})/g, (tudo, svg, palavra, pos) => pos && html.slice(0, pos).trim() ? `<span class="ic-cola">${svg}\u00A0${palavra}</span>` : tudo);
   const span = document.createElement('span');
   span.className = 'ic-txt';
   span.innerHTML = cromo || abreLinha ? html.replace(/^\s+/, '') : html;
@@ -199,6 +201,7 @@ function colarEspacos(no) {
   if (!v || v.length < 4) return;
   let n = v;
   if (n.indexOf('$ ') >= 0 || n.indexOf(' ·') >= 0) n = n.replace(/(US\$|R\$) (?=[\d≈~−-])/g, '$1\u00A0').replace(/ ·(?= )/g, '\u00A0·');
+  if (n.indexOf('≈ ') >= 0) n = n.replace(/≈ /g, '≈\u00A0');
   if (n.length > 30 && (n.match(/ /g) || []).length >= 5) n = n.replace(/ (\S{1,14}\s*)$/, '\u00A0$1');
   if (n !== v) no.nodeValue = n;
 }

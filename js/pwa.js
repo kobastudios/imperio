@@ -88,7 +88,7 @@ const Pwa = (() => {
     podeInstalar: () => !instalado() && !(typeof NO_APP_PLAY !== 'undefined' && NO_APP_PLAY) && (!!pedidoInstalar || ehIOS),   // v2.43: no app da Play nunca
     async instalar() {
       if (pedidoInstalar) {
-        pedidoInstalar.prompt();
+        try { await pedidoInstalar.prompt(); } catch (e) { return; }   // v2.70: o navegador só aceita logo depois de um toque
         await pedidoInstalar.userChoice.catch(() => null);
         pedidoInstalar = null;
         if (naTitulo && document.querySelector('.card-home')) telaTitulo();

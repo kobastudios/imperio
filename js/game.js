@@ -224,7 +224,7 @@ function renderBarra() {
       : '<button class="ferramenta" id="b-descansar" title="Passa 1 dia e recupera energia"><span>😴</span>Descansar</button>'}
     <button class="ferramenta ${destaqueEquipe ? 'destaque' : ''}" id="b-equipe" ${eqOk ? '' : 'disabled title="Abra o CNPJ para poder contratar"'}><span>👥</span>Equipe${equipe().length ? `<em>${equipe().length}</em>` : ''}</button>
     <button class="ferramenta ${destaqueMkt ? 'destaque' : ''}" id="b-marketing" ${eqOk ? '' : 'disabled title="Abra o CNPJ primeiro"'}><span>📣</span>Marketing${nMkt ? `<em>${nMkt} no ar</em>` : ''}</button>
-    <button class="ferramenta ${destaqueExp ? 'destaque' : ''}" id="b-expansao" ${n.aberto ? '' : 'disabled title="Inaugure o negócio primeiro"'}><span>🏙️</span>Expansão${estado.filiais.length ? `<em>${estado.filiais.length} filial(is)</em>` : ''}</button>
+    <button class="ferramenta ${destaqueExp ? 'destaque' : ''}" id="b-expansao" ${n.aberto ? '' : 'disabled title="Inaugure o negócio primeiro"'}><span>🏙️</span>Expansão${estado.filiais.length ? `<em>${pl(estado.filiais.length, 'filial', 'filiais')}</em>` : ''}</button>
     ${temVantagem(8) || franquiasLiberadas() ? `<button class="ferramenta" id="b-imperio"><span>🌎</span>Império${unidadesRegionais() ? `<em>${unidadesRegionais()} un.</em>` : ''}</button>` : ''}
     ${typeof eventoAtivo === 'function' && eventoAtivo() && estado.negocio.aberto ? `<button class="ferramenta ferramenta-evento" id="b-evento"><span>${eventoAtivo().icone}</span>${eventoAtivo().curto}<em>${eventoAtivo().moeda} ${estado.conta && estado.conta.eventos && estado.conta.eventos[eventoAtivo().id] ? estado.conta.eventos[eventoAtivo().id].pts : 0}</em></button>` : ''}
     ${estado.rivais && estado.rivais.lista.length ? `<button class="ferramenta" id="b-rivais"><span>🥊</span>Rivais${rivaisAtivos().length ? `<em>${rivaisAtivos().length} na briga</em>` : ''}</button>` : ''}
@@ -699,7 +699,7 @@ function aoPassar(id, x, y) {
   }
   if (/^f\d+$/.test(id)) {
     const f = equipe()[+id.slice(1)];
-    texto = f ? `${f.nome} · ${cargo().cargo} · satisfação ${Math.round(f.satisfacao)}%` : '';
+    texto = f ? `${f.nome} · ${flexDe(f.nome, cargo().cargo)} · satisfação ${Math.round(f.satisfacao)}%` : '';
   }
   if (id === 'notebook' && !estado.segmento) texto += ' — pesquisar segmentos';
   if (id === 'celular' && estado.naoLidas) texto += ` — ${estado.naoLidas} mensagem nova`;

@@ -490,6 +490,19 @@ function quadradosDePausa() {
   andantes.forEach(a => { if (a.lugar && a.lugar.tipo === 'cafe') s.add(a.acesso.join(',')); });
   return s;
 }
+// v2.70: o indeciso para no meio do caminho DENTRO da loja (com o caminho reto, o meio caía no vão da porta e todo mundo passava por dentro dele)
+function pontoDeDuvida(pts, porta) {
+  let total = 0;
+  for (let k = porta; k < pts.length - 1; k++) total += Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]);
+  if (total < 2.6) return -1;   // o lugar fica logo na entrada: vai direto
+  let falta = Math.max(1.6, total / 2);
+  for (let k = porta; k < pts.length - 1; k++) {
+    const [x0, y0] = pts[k], [x1, y1] = pts[k + 1], d = Math.hypot(x1 - x0, y1 - y0);
+    if (falta <= d) { pts.splice(k + 1, 0, [x0 + (x1 - x0) * falta / d, y0 + (y1 - y0) * falta / d]); return k + 1; }
+    falta -= d;
+  }
+  return -1;
+}
 function criarAndante(tipo = 'comum', res = {}, total = 0) {
   const alvos = tilesAtendimento();
   if (!alvos.length) return false;
@@ -512,6 +525,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
   const fora = pontosDeFora();
   if (fora.length > 1) fora[0][1] += 0.65 * passandoNaPorta().filter(a => a.estado === 'entrando' && a.x < -0.9).length;   // v2.53: fila na calçada, um atrás do outro
   const pts = [...fora, ...caminho.map(([x, y], i) => i === 0 ? [x + 0.5, y + 0.5] : [x + 0.5 + jx, y + 0.5 + jy])];
+  const pausa = tipo === 'indeciso' ? pontoDeDuvida(pts, fora.length) : -1;
   andantes.push({
     pts, i: 0, fora: fora.length, tile: alvo.tile, x: pts[0][0], y: pts[0][1], fase: Math.random() * 6, estado: 'entrando', espera: 0,
     camisa: sorteia(CAMISAS), pele: sorteia(PELES), cabelo: sorteia(CABELOS),
@@ -519,7 +533,7 @@ function criarAndante(tipo = 'comum', res = {}, total = 0) {
     extra: Math.random() < 0.55 ? sorteia(EXTRAS_CLIENTE) : null, corExtra: sorteia(CORES_EXTRA),
     ...vestirCliente(tipo),
     tipo, humor: 'neutro', resultado: res, total, alvo: alvo.centro,
-    pausa: tipo === 'indeciso' ? Math.floor(pts.length / 2) : -1,   // o indeciso para no meio do caminho
+    pausa,   // o indeciso para no meio do caminho
     fala: null, falaVida: 0,
   });
   som('porta');
@@ -926,7 +940,8 @@ function opcoesCredito() {
   const lim = limiteCredito(), base = BANCO.opcoes[BANCO.opcoes.length - 1];
   if (lim <= base) return BANCO.opcoes;
   const extras = [0.5, 0.75, 1].map(k => Math.floor(lim * k / 1000) * 1000).filter(v => v > base);
-  return [...new Set([BANCO.opcoes[0], BANCO.opcoes[1], base, ...extras])];
+  // v2.70: valores quase iguais (US$ 20.000 e US$ 21.000) não aparecem juntos: fica o maior
+  return [...new Set([BANCO.opcoes[0], BANCO.opcoes[1], base, ...extras])].filter((v, i, l) => i === l.length - 1 || l[i + 1] >= v * 1.25);
 }
 
 function abrirBanco() {

@@ -2288,15 +2288,18 @@ const Iso3D = (() => {
       B(0.1, 0.12, 0.08, 0.8, 0.5, 1.78, azul, m);                                               // corpo
       B(0.09, 0.11, 1.86, 0.82, 0.52, 0.03, '#46617c', m);                                       // tampo
       [0.12, 0.38, 0.64].forEach((u, i) => {
-        B(u, 0.62, 0.11, 0.24, 0.015, 1.72, claro, { metal: 0.35, rough: 0.45 });
+        B(u, 0.62, 0.11, 0.24, 0.015, 1.72, ['#7fa6c9', '#f0b64a', '#7fa6c9'][i], { metal: 0.25, rough: 0.45 });   // v2.70: a porta do meio em outra cor
         for (let k = 0; k < 5; k++) B(u + 0.05, 0.634, 1.48 + k * 0.05, 0.14, 0.005, 0.018, '#2f4255', { sombra: false });
         for (let k = 0; k < 3; k++) B(u + 0.05, 0.634, 0.2 + k * 0.05, 0.14, 0.005, 0.018, '#2f4255', { sombra: false });
         C(u + 0.195, 0.64, 0.95, 0.022, 0.02, '#c9ced6', { metal: 0.8, rough: 0.25, deitadoV: true });   // fechadura
         S(u + 0.195, 0.652, 0.95, 0.006, '#2f3a46', { sombra: false });
-        B(u + 0.07, 0.636, 1.3, 0.1, 0.004, 0.07, '#f7f4ee', { sombra: false });                 // plaquinha do nome
-        B(u + 0.08, 0.641, 1.315, 0.03, 0.003, 0.04, ['#ffd166', '#ef476f', '#06d6a0'][i], { sombra: false });
+        quadroVivo('armarioNome' + i, 128, 72, c => { c.fillStyle = '#fffdf6'; c.fillRect(0, 0, 128, 72); c.fillStyle = ['#e84a5f', '#3a6ea5', '#2f9e6a'][i]; c.fillRect(0, 0, 128, 14); c.beginPath(); c.arc(28, 44, 15, 0, 7); c.fill(); c.fillStyle = '#3a4250'; c.fillRect(54, 32, 58, 9); c.fillRect(54, 48, 38, 7); })(B(u + 0.045, 0.636, 1.27, 0.15, 0.004, 0.09, '#ffffff', { arred: false, sombra: false }));   // plaquinha do nome
         [0.3, 1.5].forEach(z => B(u + 0.005, 0.635, z, 0.012, 0.01, 0.08, '#3a4a5c', { sombra: false }));   // dobradiças
       });
+      // v2.70: adesivos numa porta, recado em outra e um cadeado
+      C(0.2, 0.639, 0.72, 0.045, 0.004, '#ffd166', { deitadoV: true, sombra: false }); C(0.2, 0.642, 0.72, 0.028, 0.004, '#e84a5f', { deitadoV: true, sombra: false }); B(0.235, 0.637, 0.56, 0.07, 0.004, 0.07, '#7ed6a5', { sombra: false });
+      B(0.71, 0.637, 0.6, 0.1, 0.004, 0.11, '#fff1a8', { sombra: false }); [0, 1, 2].forEach(k => B(0.722, 0.642, 0.68 - k * 0.025, 0.07 - k * 0.015, 0.002, 0.008, '#8a7a4a', { sombra: false }));
+      B(0.555, 0.655, 0.875, 0.045, 0.02, 0.045, '#e8b23a', { metal: 0.6, rough: 0.3, sombra: false });
       // mochila de academia deitada em cima, com alça
       const tx = texTecido();
       C(0.42, 0.37, 1.99, 0.1, 0.42, '#e8572f', { map: tx, rough: 0.9, deitadoU: true });
@@ -2790,13 +2793,13 @@ const Iso3D = (() => {
       quadroVivo('kanbanTex', 512, 320, c => {
         c.fillStyle = '#fbfaf6'; c.fillRect(0, 0, 512, 320); const col = 512 / 3, cab = [['A fazer', '#e84a5f'], ['Fazendo', '#e0a526'], ['Feito', '#2f9e6a']];
         cab.forEach(([t, k], i) => { c.fillStyle = k; c.fillRect(i * col + 29, 10, col - 58, 30); [i * col + 29, i * col + col - 29].forEach(x => { c.beginPath(); c.arc(x, 25, 15, 0, 7); c.fill(); }); c.fillStyle = '#fff'; c.font = '800 19px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText(t, i * col + col / 2, 32); if (i) { c.fillStyle = '#d5d9df'; c.fillRect(i * col - 1, 10, 2, 300); } });
-        const notas = [[0, 0, '#fff1a8'], [0, 1, '#cfe8ff'], [0, 2, '#ffd6e8'], [0, 3, '#fff1a8'], [1, 0, '#cfe8ff'], [1, 1, '#fff1a8'], [2, 0, '#d4f5d4'], [2, 1, '#ffd6e8'], [2, 2, '#d4f5d4']];
+        cab.forEach(([, k], i) => { c.globalAlpha = 0.1; c.fillStyle = k; c.fillRect(i * col + 8, 46, col - 16, 264); c.globalAlpha = 1; });   // v2.70: raia de cada coluna
+        const notas = [[0, 0, '#ffe066'], [0, 1, '#8fd0ff'], [0, 2, '#ffa8cf'], [0, 3, '#ffe066'], [0, 4, '#a8e6a1'], [0, 5, '#ffbe76'], [0, 6, '#8fd0ff'], [1, 0, '#8fd0ff'], [1, 1, '#ffe066'], [1, 2, '#ffbe76'], [1, 3, '#ffa8cf'], [2, 0, '#a8e6a1'], [2, 1, '#ffa8cf'], [2, 2, '#ffe066'], [2, 3, '#a8e6a1'], [2, 4, '#8fd0ff'], [2, 5, '#a8e6a1']];
         notas.forEach(([cc, r, k], i) => { const x = cc * col + 22 + (r % 2) * 62, y = 54 + Math.floor(r / 2) * 66 + (r % 2) * 8; c.save(); c.translate(x + 28, y + 28); c.rotate(((i * 37) % 9 - 4) * 0.012); c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(-26, -24, 56, 56); c.fillStyle = k; c.fillRect(-28, -28, 56, 56);
           c.fillStyle = '#5b6472'; [0, 1, 2].forEach(j => c.fillRect(-20, -16 + j * 11, 36 - ((i + j) % 3) * 8, 3)); c.fillStyle = ['#3a86ff', '#ff9f1c', '#7b61ff'][i % 3]; c.beginPath(); c.arc(16, 16, 6, 0, 7); c.fill();
           if (cc === 2) { c.strokeStyle = '#2f9e6a'; c.lineWidth = 4; c.beginPath(); c.moveTo(-18, 14); c.lineTo(-11, 21); c.lineTo(2, 6); c.stroke(); } c.restore(); });
-        c.strokeStyle = '#3a86ff'; c.lineWidth = 3; c.beginPath(); c.moveTo(col + 30, 250); c.bezierCurveTo(col + 80, 280, col + 120, 230, col + 150, 262); c.stroke();
+        c.strokeStyle = '#3a86ff'; c.lineWidth = 4; c.lineJoin = 'round'; c.beginPath(); c.moveTo(col + 30, 286); c.lineTo(col + 62, 262); c.lineTo(col + 88, 272); c.lineTo(col + 138, 226); c.moveTo(col + 122, 226); c.lineTo(col + 138, 226); c.lineTo(col + 138, 242); c.stroke();
       })(q);
-      [[0.5, 1.3, '#fff1a8', 0.08], [1.06, 1.2, '#cfe8ff', -0.06], [1.55, 0.98, '#d4f5d4', 0.05]].forEach(([u, z, k, r]) => pivo([B(-0.07, 0, -0.07, 0.14, 0.006, 0.14, k, { rough: 0.8, sombra: false })], u, z, 0.377, 0, 0).rotation.z = r);   // post-its soltos
       B(0.3, 0.37, 0.6, L - 0.6, 0.08, 0.02, '#c9ced6', alu);                                                             // bandeja
       [[0.5, '#e84a5f'], [0.62, '#3a86ff'], [0.74, '#2b2d31']].forEach(([u, k]) => { tubo(S, [[u, 0.41, 0.63], [u + 0.12, 0.41, 0.63]], 0.01, k, { rough: 0.4 }, 0.01, 2); });
     },
@@ -4856,6 +4859,17 @@ const Iso3D = (() => {
       B(0.12, 0.16, 0, L - 0.24, P - 0.32, 0.02, '#efe2c8', t);
       const cores = ['#c9744a', '#efe2c8', '#2b7a78', '#efe2c8', '#e0a54a', '#efe2c8', '#2b7a78', '#efe2c8', '#c9744a'], fx = (P - 0.32) / cores.length;
       cores.forEach((k, i) => { if (k !== '#efe2c8') B(0.12, 0.16 + i * fx, 0.004, L - 0.24, fx, 0.02, k, t); });
+      const desenho = quadroVivo('tapeteListradoTrama', 1024, 1024, c => {   // v2.70: a trama aparece em todas as faixas
+        const h = 1024 / cores.length;
+        cores.forEach((k, i) => {
+          const y = i * h, areia = k === '#efe2c8'; c.fillStyle = areia ? '#ead9b6' : k; c.fillRect(0, y, 1024, h + 1);
+          if (areia) for (let x = 0; x < 16; x++) { const cx = x * 64 + 32, cy = y + h / 2; c.fillStyle = x % 2 ? '#c9744a' : '#2b7a78'; c.beginPath(); c.moveTo(cx, cy - 26); c.lineTo(cx + 24, cy); c.lineTo(cx, cy + 26); c.lineTo(cx - 24, cy); c.fill(); c.fillStyle = '#ead9b6'; c.beginPath(); c.moveTo(cx, cy - 11); c.lineTo(cx + 10, cy); c.lineTo(cx, cy + 11); c.lineTo(cx - 10, cy); c.fill(); }
+          else { c.strokeStyle = 'rgba(255,243,214,.75)'; c.lineWidth = 5; c.beginPath(); for (let x = 0; x <= 32; x++) c[x ? 'lineTo' : 'moveTo'](x * 32, y + h / 2 + (x % 2 ? 14 : -14)); c.stroke(); }
+          c.fillStyle = '#fff3d6'; c.fillRect(0, y - 3, 1024, 6);
+        });
+        c.globalAlpha = 0.06; c.fillStyle = '#3a2a1a'; for (let y = 0; y < 1024; y += 6) c.fillRect(0, y, 1024, 2); c.globalAlpha = 1;
+      });
+      desenho(B(0.13, 0.17, 0.0245, L - 0.26, P - 0.34, 0.002, '#ffffff', { arred: false, rough: 1, sombra: false }));
       for (let u = 0.15; u < L - 0.14; u += 0.055) { B(u, 0.07, 0, 0.016, 0.1, 0.008, '#f4ead6', { sombra: false }); B(u, P - 0.17, 0, 0.016, 0.1, 0.008, '#f4ead6', { sombra: false }); }
     },
     tapeteGrande({ B, L, D: P }) {   // v2.40: tapete de pelo baixo cinza-azulado com moldura dupla, treliça suave e medalhão no meio

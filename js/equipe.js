@@ -402,7 +402,7 @@ function abrirEquipe(manterConfirmacao = false) {
     <div class="card card-largo card-equipe">
       <button class="nav-fechar canto" id="fechar-eq" aria-label="Fechar">✕</button>
       <h2>👥 Equipe</h2>
-      <p class="sub-card">${c.icone} ${c.cargo} · ${equipe().length} de ${pl(Math.min(maxEquipe(), vagasNaSala()), 'vaga')} na sala · folha ${fmt(folhaMensal())}/mês</p>
+      <p class="sub-card">${c.icone} ${c.vaga || c.cargo} · ${equipe().length} de ${pl(Math.min(maxEquipe(), vagasNaSala()), 'vaga')} na sala · folha ${fmt(folhaMensal())}/mês</p>
       <div class="atalhos-eq">
         <button class="atalho" data-ir="eq-cand">➕ Contratar${estado.equipe.candidatos.length && !bloqueio ? ` <b>${estado.equipe.candidatos.length}</b>` : ''}</button>
         <button class="atalho" data-ir="eq-time">👥 Equipe${equipe().length ? ` <b>${equipe().length}</b>` : ''}</button>
@@ -433,7 +433,16 @@ function abrirEquipe(manterConfirmacao = false) {
       </div>
       ${bloqueio ? `<div class="aviso">${bloqueio}</div>` : ''}
       <div class="lista-cand">${candidatos || '<p class="sub-card">Nenhum candidato agora. Novos currículos chegam toda segunda-feira.</p>'}</div>
-      <p class="sub-card rodape-eq">💚 Bem-estar da sala: equipe rendendo <b>+${Math.round((multAmbienteEquipe() - 1) * 100)}%</b>${temaAtivo() ? ` (com a decoração de ${TEMAS[temaAtivo()].nome})` : ''}. Canto de descanso, copa, plantas, lazer, luz e armários animam a equipe; sala sem nada disso desanima. Gente feliz (80%+) rende 5% a mais; insatisfeita (abaixo de 50%) rende menos.<br>Salários são cobrados no fechamento do mês, proporcionais aos dias trabalhados. Satisfação cai com a rotina, excesso de trabalho, salário abaixo do mercado e calor no verão; abaixo de ${EQUIPE_CONFIG.pedeDemissao}% a pessoa pede demissão. Só com o salário de mercado o máximo é 65%: salário acima do mercado (+10), ar-condicionado ou café (+10, os dois +5), bem-estar da sala (até +15) e um bônus, aumento ou treino nos últimos 90 dias (+10) liberam o resto.</p>
+      <p class="sub-card rodape-eq">💚 Bem-estar da sala: equipe rendendo <b>+${Math.round((multAmbienteEquipe() - 1) * 100)}%</b>${temaAtivo() ? ` (com a decoração de ${TEMAS[temaAtivo()].nome})` : ''}.</p>
+      <details class="como-eq"><summary>Como funciona a satisfação</summary>
+        <ul>
+          <li><b>Rendimento:</b> acima de 80%, a pessoa rende 5% a mais. Abaixo de 50%, rende menos.</li>
+          <li><b>Demissão:</b> abaixo de ${EQUIPE_CONFIG.pedeDemissao}%, a pessoa pede para sair.</li>
+          <li><b>O que faz cair:</b> rotina, excesso de trabalho, salário abaixo do mercado e calor no verão.</li>
+          <li><b>O que anima a sala:</b> canto de descanso, copa, plantas, lazer, luz e armários.</li>
+          <li><b>Como passar de 65%:</b> salário acima do mercado (+10), ar-condicionado ou café (+10; os dois juntos, +15), bem-estar da sala (até +15) e um bônus, aumento ou treino nos últimos 90 dias (+10).</li>
+          <li><b>Salários:</b> saem do caixa no fechamento do mês, conforme os dias trabalhados.</li>
+        </ul></details>
     </div>`, 'fechavel');
 
   $('fechar-eq').onclick = fecharOverlay;
