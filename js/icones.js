@@ -187,7 +187,8 @@ function trocarEmojisNo(no) {
   // v2.13: palavra + ícone + pontuação ("com ♡).") não se separam; sem isso o ícone ia sozinho para a última linha
   html = html.replace(/([^\s<>]+)[ \u00A0](<svg [^>]*>(?:(?!<\/svg>).)*<\/svg>)([).,!?:;]+)/g, '<span class="ic-cola">$1\u00A0$2$3</span>');
   // v2.70: ícone no meio da frase não se separa da palavra seguinte ("📣 1 campanha" quebrava logo depois do ícone)
-  html = html.replace(/(<svg [^>]*>(?:(?!<\/svg>).)*<\/svg>)[ \u00A0]([^\s<>]{1,16})/g, (tudo, svg, palavra, pos) => pos && html.slice(0, pos).trim() ? `<span class="ic-cola">${svg}\u00A0${palavra}</span>` : tudo);
+  // v2.72: o parêntese que abre antes do ícone vai junto ("(🌱 Micro…" deixava o parêntese sozinho no fim da linha)
+  html = html.replace(/([(“]?)(<svg [^>]*>(?:(?!<\/svg>).)*<\/svg>)[ \u00A0]([^\s<>]{1,16})/g, (tudo, abre, svg, palavra, pos) => abre || (pos && html.slice(0, pos).trim()) ? `<span class="ic-cola">${abre}${svg}\u00A0${palavra}</span>` : tudo);
   const span = document.createElement('span');
   span.className = 'ic-txt';
   span.innerHTML = cromo || abreLinha ? html.replace(/^\s+/, '') : html;

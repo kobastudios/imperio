@@ -755,20 +755,22 @@ const Iso3D = (() => {
   }
   // ---------- v2.38: janelas de verdade (vidro que reflete o céu, cortinas) e detalhes de parede ----------
   let texVidroCache = null, matVidroCache = null;
-  function texVidro() {
+  function texVidro() {   // v2.72: pela janela se vê o céu, o morro e as copas do jardim, desfocados, com um reflexo leve
     if (texVidroCache) return texVidroCache;
-    const c = document.createElement('canvas'); c.width = c.height = 128;
-    const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128);
-    gr.addColorStop(0, '#8fc7e3'); gr.addColorStop(0.55, '#cfe9f4'); gr.addColorStop(1, '#f3fafc');
-    x.fillStyle = gr; x.fillRect(0, 0, 128, 128);
-    // nuvens claras ao fundo e dois reflexos diagonais
-    x.fillStyle = 'rgba(255,255,255,0.5)';
-    [[30, 34, 16], [44, 30, 12], [92, 52, 14], [104, 48, 10]].forEach(([cx, cy, r]) => { x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2); x.fill(); });
-    x.save(); x.translate(64, 64); x.rotate(-0.6);
-    x.fillStyle = 'rgba(255,255,255,0.45)'; x.fillRect(-40, -90, 16, 180);
-    x.fillStyle = 'rgba(255,255,255,0.3)'; x.fillRect(-14, -90, 6, 180);
+    const c = document.createElement('canvas'); c.width = c.height = 256;
+    const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 190);
+    gr.addColorStop(0, '#79bce6'); gr.addColorStop(0.6, '#bfe1f2'); gr.addColorStop(1, '#eef7f6');
+    x.fillStyle = gr; x.fillRect(0, 0, 256, 256);
+    [[52, 62, 30], [84, 54, 24], [112, 64, 20], [186, 96, 26], [214, 90, 20]].forEach(([cx, cy, r]) => mancha(x, cx, cy, r * 1.5, 'rgba(255,255,255,.8)'));
+    const morro = (y, amp, cor, f) => { x.fillStyle = cor; x.beginPath(); x.moveTo(0, 256); for (let i = 0; i <= 256; i += 8) x.lineTo(i, y - Math.sin(i / 256 * Math.PI * f + f) * amp); x.lineTo(256, 256); x.fill(); };
+    morro(182, 10, '#b5d6c9', 2.2);
+    const copas = (y, r, tons, k) => { for (let i = -1; i < 12; i++) { const cx = i * 25 + rnd(i * 3 + k) * 14, cy = y + rnd(i * 5 + k) * 14, rr = r * (0.8 + rnd(i * 7 + k) * 0.5); x.fillStyle = tons[0]; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.fill(); mancha(x, cx - rr * 0.3, cy - rr * 0.35, rr * 0.9, tons[1]); } x.fillStyle = tons[0]; x.fillRect(0, y + r * 0.5, 256, 256); };
+    copas(204, 20, ['#86bb8d', 'rgba(190,226,160,.75)'], 20); copas(238, 24, ['#5f9f62', 'rgba(150,204,116,.8)'], 60);
+    x.fillStyle = 'rgba(232,244,250,.26)'; x.fillRect(0, 0, 256, 256);   // película do vidro
+    x.save(); x.translate(128, 128); x.rotate(-0.6);
+    [[-92, 34, 0.26], [-48, 11, 0.2], [64, 20, 0.16]].forEach(([p, l, a]) => { const r = x.createLinearGradient(p, 0, p + l, 0); r.addColorStop(0, 'rgba(255,255,255,0)'); r.addColorStop(0.3, `rgba(255,255,255,${a})`); r.addColorStop(1, `rgba(255,255,255,${a * 0.55})`); x.fillStyle = r; x.fillRect(p, -190, l, 380); });
     x.restore();
-    texVidroCache = new T3.CanvasTexture(c);
+    texVidroCache = new T3.CanvasTexture(c); texVidroCache.anisotropy = 4;
     if ('colorSpace' in texVidroCache) texVidroCache.colorSpace = T3.SRGBColorSpace; else texVidroCache.encoding = T3.sRGBEncoding;
     return texVidroCache;
   }
@@ -868,6 +870,36 @@ const Iso3D = (() => {
     return TX.quadro;
   }
 
+  function texCartaz(simbolo) {
+    const nome = 'cartaz' + simbolo; if (TX[nome]) return TX[nome];
+    const c = novaTela(312, 416), g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 416);
+    gr.addColorStop(0, '#ffc04d'); gr.addColorStop(1, '#f58a1f'); g.fillStyle = gr; g.fillRect(0, 0, 312, 416);
+    g.fillStyle = 'rgba(255,255,255,.17)'; for (let i = 0; i < 14; i++) { const a = i * Math.PI / 7; g.beginPath(); g.moveTo(156, 170); g.lineTo(156 + Math.cos(a) * 420, 170 + Math.sin(a) * 420); g.lineTo(156 + Math.cos(a + 0.22) * 420, 170 + Math.sin(a + 0.22) * 420); g.fill(); }
+    g.fillStyle = 'rgba(120,52,0,.22)'; g.beginPath(); g.arc(160, 176, 112, 0, 7); g.fill();
+    g.fillStyle = '#fffaf0'; g.beginPath(); for (let i = 0; i < 48; i++) { const a = i * Math.PI / 24, r = i % 2 ? 106 : 114; g.lineTo(156 + Math.cos(a) * r, 170 + Math.sin(a) * r); } g.fill();
+    g.strokeStyle = '#f0a63a'; g.lineWidth = 4; g.setLineDash([9, 7]); g.beginPath(); g.arc(156, 170, 92, 0, 7); g.stroke(); g.setLineDash([]);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2b2d42'; g.font = '112px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif'; g.fillText(simbolo, 156, 176);
+    g.fillStyle = '#9c2a1e'; [[0, 1], [312, -1]].forEach(([x, s]) => { g.beginPath(); g.moveTo(x + s * 8, 306); g.lineTo(x + s * 44, 306); g.lineTo(x + s * 44, 376); g.lineTo(x + s * 8, 376); g.lineTo(x + s * 24, 341); g.fill(); });
+    g.fillStyle = '#d8402f'; g.fillRect(28, 294, 256, 70); g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(28, 300, 256, 2.5); g.fillRect(28, 355, 256, 2.5);
+    g.fillStyle = '#fff'; g.font = '700 50px Fredoka, "Segoe UI", sans-serif'; g.fillText('OFERTA!', 156, 332);
+    TX[nome] = compartilhar(new T3.CanvasTexture(c)); TX[nome].encoding = T3.sRGBEncoding; TX[nome].anisotropy = 8; return TX[nome];
+  }
+  function texMapaCidade() {
+    if (TX.mapaCidade) return TX.mapaCidade;
+    const c = novaTela(512, 302), g = c.getContext('2d');
+    g.fillStyle = '#f3ead6'; g.fillRect(0, 0, 512, 302);
+    const ruasX = [0, 78, 160, 262, 344, 430, 512], ruasY = [0, 62, 146, 222, 302], tons = ['#e6d6b6', '#ead9c4', '#dfd3bd', '#e9dcc0'];
+    ruasX.slice(1).forEach((x1, i) => ruasY.slice(1).forEach((y1, j) => {
+      const x0 = ruasX[i] + 6, y0 = ruasY[j] + 6, w = x1 - ruasX[i] - 12, h = y1 - ruasY[j] - 12, parque = (i === 3 && j === 1) || (i === 1 && j === 3);
+      g.fillStyle = parque ? '#a9cf92' : tons[(i * 3 + j) % 4]; g.beginPath(); g.roundRect ? g.roundRect(x0, y0, w, h, 5) : g.rect(x0, y0, w, h); g.fill();
+      if (parque) { for (let k = 0; k < 9; k++) { g.fillStyle = k % 2 ? '#7fb36c' : '#8fc07a'; g.beginPath(); g.arc(x0 + 8 + rnd(k + i) * (w - 16), y0 + 8 + rnd(k * 3 + j) * (h - 16), 5 + rnd(k) * 3, 0, 7); g.fill(); } }
+      else for (let k = 0; k < 5; k++) { g.fillStyle = ['#cdb78f', '#d9bfa0', '#c9ac86'][k % 3]; const lw = 9 + rnd(k + i * 7) * 14; g.fillRect(x0 + 6 + rnd(k * 2 + i + j * 5) * Math.max(1, w - lw - 12), y0 + 6 + rnd(k * 5 + i * 3 + j) * Math.max(1, h - 22), lw, 11); }
+    }));
+    g.lineCap = 'round'; g.strokeStyle = '#8fc4de'; g.lineWidth = 20; g.beginPath(); g.moveTo(-10, 262); g.bezierCurveTo(120, 200, 210, 300, 330, 246); g.bezierCurveTo(400, 214, 450, 260, 530, 196); g.stroke(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 2.5; g.stroke();
+    g.strokeStyle = '#fffdf6'; g.lineWidth = 11; g.beginPath(); g.moveTo(-5, 110); g.lineTo(210, 104); g.lineTo(520, 40); g.stroke(); g.strokeStyle = '#e8a23c'; g.lineWidth = 2; g.setLineDash([10, 8]); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = 'rgba(90,60,30,.16)'; g.lineWidth = 2; [128, 256, 384].forEach(x => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 302); g.stroke(); }); g.beginPath(); g.moveTo(0, 151); g.lineTo(512, 151); g.stroke();   // dobras do papel
+    TX.mapaCidade = compartilhar(new T3.CanvasTexture(c)); TX.mapaCidade.encoding = T3.sRGBEncoding; TX.mapaCidade.anisotropy = 8; return TX.mapaCidade;
+  }
   // Elementos presos nas paredes. Direita = plano y = 0; esquerda = plano x = 0
   const naDir = (g, x0, x1, z0, z1, cor, esp = 0.04, o) => caixa(g, x0, 0, z0, x1 - x0, esp, z1 - z0, cor, o);
   const naEsq = (g, y0, y1, z0, z1, cor, esp = 0.04, o) => caixa(g, 0, y0, z0, esp, y1 - y0, z1 - z0, cor, o);
@@ -891,7 +923,7 @@ const Iso3D = (() => {
       const sw = W, sd = D; W = 4; D = 4;
       const tex = texChao(lx, ly);
       W = sw; D = sd;
-      const piso = new T3.Mesh(new T3.PlaneGeometry(4, 4), new T3.MeshStandardMaterial({ roughness: brilhoPiso(st.piso), color: tomPiso(st.piso), map: tex }));   // v2.58: sem recuo de profundidade (de longe, o recuo escondia o piso atrás da base e da calçada)
+      const piso = new T3.Mesh(new T3.PlaneGeometry(4, 4), new T3.MeshStandardMaterial({ roughness: Math.max(0.72, brilhoPiso(st.piso)), color: tomPiso(st.piso), map: tex }));   // v2.58: sem recuo de profundidade (de longe, o recuo escondia o piso atrás da base e da calçada)
       piso.rotation.x = -Math.PI / 2; piso.position.set(lx + 2, 0.001 + i * 0.0002, ly + 2); piso.material.bumpMap = tex; piso.material.bumpScale = 0.012; piso.receiveShadow = true;
       g.add(piso);
     });
@@ -931,8 +963,8 @@ const Iso3D = (() => {
           : lado === 'lado' ? [l - 0.035, a0, 0.035, a1 - a0] : [l, a0, 0.035, a1 - a0];
         const [x, y, w, d] = caixaParede;
         caixa(gp, x, y, 0, w, d, H, corpo, semSombra);
-        if (CLARO && lado === 'dir') caixa(gp, x, y - 0.03, H, w, d + 0.1, 0.11, '#d98b4a', { sombra: false, rough: 0.5 });   // v2.58: arremate de madeira igual ao da sala
-        else if (CLARO && lado === 'esq') caixa(gp, x - 0.03, y, H, w + 0.1, d, 0.11, '#c97c3d', { sombra: false, rough: 0.5 });
+        if (CLARO && lado === 'dir') arremate(gp, 'dir', x, y - 0.03, w, d + 0.1);   // v2.58: arremate de madeira igual ao da sala
+        else if (CLARO && lado === 'esq') arremate(gp, 'esq', x - 0.03, y, w + 0.1, d);
         else caixa(gp, x, y, H, w, d, 0.02, '#efe6d3', semSombra);
         caixa(gp, rodape[0], rodape[1], 0, rodape[2], rodape[3], 0.18, corRodape, semSombra);
         caixa(gt, x, y, 0, w, d, 0.16, CLARO ? '#b8a585' : '#6f7d72', semSombra);
@@ -986,6 +1018,12 @@ const Iso3D = (() => {
   }
 
   // ---------- estrutura da sala ----------
+  // v2.72: alto da parede em pedra clara, com um friso de madeira por baixo (a tábua laranja inteira parecia de brinquedo)
+  function arremate(g, lado, x, y, w, d) {
+    const o = { sombra: false, rough: 0.55 }, e = 0.018;
+    caixa(g, x, y, H, w, d, 0.045, lado === 'dir' ? '#b9774a' : '#a5683f', o);
+    if (lado === 'dir') caixa(g, x, y, H + 0.045, w, d + e, 0.075, '#ead9bd', o); else caixa(g, x, y + e, H + 0.045, w + e, d - e, 0.075, '#dfcbab', o);
+  }
   function construirSala(g) {
     salaViva = [];
     let cp = st.corParede || { dir: '#b9c7b9', esq: '#97ad9f' };
@@ -997,7 +1035,7 @@ const Iso3D = (() => {
     const gD = new T3.Group(), gE = new T3.Group(); g.add(gD, gE);
     paredesVis = { dir: [gD], esq: [gE], frente: [], lado: [], tocos: {} };
     const piso = new T3.Mesh(new T3.PlaneGeometry(W, D), new T3.MeshStandardMaterial({
-      roughness: brilhoPiso(st.piso), color: tomPiso(st.piso),
+      roughness: Math.max(0.72, brilhoPiso(st.piso)), color: tomPiso(st.piso),
     }));
     piso.material.map = texChao(); piso.material.bumpMap = piso.material.map; piso.material.bumpScale = 0.012;
     piso.rotation.x = -Math.PI / 2; piso.position.set(W / 2, 0.001, D / 2); piso.receiveShadow = true;
@@ -1008,7 +1046,7 @@ const Iso3D = (() => {
     const pv0 = (Number.isInteger(st.porta) ? st.porta : 5) - 0.5, pv1 = Math.min(D, pv0 + 1.4), corE = CLARO ? '#dccdb0' : '#6a7a6f';
     caixa(gE, -ESP, 0, 0, ESP, pv0, H, corE, { sombra: false }); caixa(gE, -ESP, pv0, 2.45, ESP, pv1 - pv0, H - 2.45, corE, { sombra: false });
     if (D > pv1) caixa(gE, -ESP, pv1, 0, ESP, D - pv1, H, corE, { sombra: false });
-    if (CLARO) { caixa(gD, -ESP - 0.03, -ESP - 0.03, H, W + ESP + 0.03, ESP + 0.1, 0.11, madeiraClara, { sombra: false, rough: 0.5 }); caixa(gE, -ESP - 0.03, 0.07, H, ESP + 0.1, D - 0.07, 0.11, '#c97c3d', { sombra: false, rough: 0.5 }); } else {
+    if (CLARO) { arremate(gD, 'dir', -ESP - 0.03, -ESP - 0.03, W + ESP + 0.03, ESP + 0.1); arremate(gE, 'esq', -ESP - 0.03, 0.07, ESP + 0.1, D - 0.07); } else {
     caixa(gD, -ESP, -ESP, H, W + ESP, ESP, 0.02, '#efe6d3', { sombra: false });
     caixa(gE, -ESP, 0, H, ESP, D, 0.02, '#e4dac4', { sombra: false }); }
     const temRelevo = rep('pintura') && st.corParede && /tijolo|ripado|boiserie|azulejo|lambri/.test(st.corParede.padrao || '');
@@ -1191,9 +1229,9 @@ const Iso3D = (() => {
     }
     if (st.cartaz) {
       const grupo = new T3.Group(); gD.add(grupo);
-      naDir(grupo, 3.6, 4.5, 0.9, 2.06, '#ff9f1c', 0.03);   // v2.40: mais estreito, cabe entre as cortinas
-      planoParede(grupo, 'dir', 3.65, 4.45, 0.95, 2.01, new T3.MeshBasicMaterial({ map: texTexto(st.cartaz, 0.8, 0.8, '#fff', '#ff9f1c', 0.75) }), 0.036);
-      planoParede(grupo, 'dir', 3.65, 4.45, 0.95, 1.28, new T3.MeshBasicMaterial({ map: texTexto('OFERTA!', 0.8, 0.33, '#fff', '#e8890c', 0.7) }), 0.037);
+      // v2.72: cartaz impresso de verdade: raios ao fundo, selo com o símbolo da campanha, faixa e moldura de alumínio
+      naDir(grupo, 3.6, 4.5, 0.9, 2.06, '#3a4150', 0.026); naDir(grupo, 3.625, 4.475, 0.925, 2.035, '#fbf6ea', 0.032);
+      planoParede(grupo, 'dir', 3.66, 4.44, 0.96, 2.0, new T3.MeshStandardMaterial({ map: texCartaz(st.cartaz), color: '#b8b0a5', roughness: 0.8 }), 0.036);
       animar.push(() => { grupo.rotation.z = Math.sin(t * 2.5) * 0.006; });
     }
 
@@ -1429,12 +1467,15 @@ const Iso3D = (() => {
 
   function construirMapa(g, n) {
     naEsq(g, 1.0, 2.9, 1.25, 2.45, '#8b5e34', 0.05);
-    naEsq(g, 1.1, 2.8, 1.35, 2.35, '#e8f1e4', 0.055);
-    naEsq(g, 1.1, 2.8, 1.82, 1.88, '#9fb2c4', 0.058);
-    naEsq(g, 1.92, 1.98, 1.35, 2.35, '#9fb2c4', 0.058);
-    esfera(g, 0.08, 2.0, 1.85, 0.055, '#ff9f1c');
+    naEsq(g, 1.04, 2.86, 1.29, 2.41, '#a87848', 0.058); naEsq(g, 1.1, 2.8, 1.35, 2.35, '#e8dcc4', 0.06);
+    planoParede(g, 'esq', 1.1, 2.8, 1.35, 2.35, new T3.MeshStandardMaterial({ map: texMapaCidade(), roughness: 0.85 }), 0.0625);   // v2.72: mapa do bairro, com a matriz em laranja e um alfinete por filial
+    const pino = (y, z, r, cor) => { const h = cilindro(g, 0.085, y, z - 0.005, 0.007, 0.05, '#c8ccd2', { metal: 0.6, rough: 0.3, sombra: false }); h.rotation.z = Math.PI / 2; h.position.y = z; esfera(g, 0.125, y, z, r, cor, { rough: 0.3 }); };
+    pino(2.0, 1.85, 0.052, '#ff8a1c');
     const pinos = [[1.45, 2.05], [2.4, 2.15], [1.6, 1.55], [2.5, 1.6]], cores = ['#e84a5f', '#2ea8e6', '#2fb36d', '#7b61ff'];
-    pinos.slice(0, n).forEach(([y, z], i) => esfera(g, 0.08, y, z, 0.045, cores[i]));
+    pinos.slice(0, n).forEach(([y, z], i) => pino(y, z, 0.04, cores[i]));
+    for (let i = 0; i < Math.min(n, 4); i++) {   // linhas da matriz até cada filial
+      const [y, z] = pinos[i], dy = y - 2, dz = z - 1.85, l = Math.hypot(dy, dz), f = caixa(g, 0.064, 2 + dy / 2 - l / 2, 1.85 + dz / 2, 0.003, l, 0.012, '#d8402f', { sombra: false }); f.rotation.x = -Math.atan2(dz, dy);
+    }
   }
 
   // ---------- objetos originais da sala (clicáveis) ----------
@@ -1621,15 +1662,59 @@ const Iso3D = (() => {
   }
   const tipoTelaDe = mv => TIPOS_TELA[Math.abs(Math.round((mv && mv.x || 0) * 7 + (mv && mv.y || 0) * 3)) % 3];
   // Vapor saindo de uma xícara: duas bolinhas que sobem, crescem e somem, em ciclo
+  // v2.72: vapor é uma névoa macia virada para a câmera (as bolinhas de antes pareciam bolhas cinza)
+  function nevoa(S, u, v, z) {
+    const p = S(u, v, z, 0.05, '#ffffff', { opac: 0, sombra: false }), sp = new T3.Sprite(new T3.SpriteMaterial({ alphaMap: texBlob(), color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }));
+    sp.position.copy(p.position); sp.raycast = () => {}; p.parent.add(sp); p.parent.remove(p); p.material.dispose(); return sp;
+  }
   function vaporXicara(S, u, v, z) {
-    const vapor = [0, 1].map(() => S(u, v, z, 0.05, '#ffffff', { opac: 0, rough: 1, sombra: false, depthWrite: false }));
-    const base = vapor.map(p => p.position.clone()), fase = Math.random();
+    const vapor = [0, 1, 2].map(() => nevoa(S, u, v, z)), base = vapor.map(p => p.position.clone()), fase = Math.random();
     animar.push(() => vapor.forEach((p, i) => {
-      const k = (t * 0.4 + fase + i / 2) % 1;
-      p.position.set(base[i].x + Math.sin(k * 6 + i * 2) * 0.03, base[i].y + k * 0.32, base[i].z);
-      p.scale.setScalar(0.035 + k * 0.06);
-      p.material.opacity = Math.sin(k * Math.PI) * 0.5;
+      const k = (t * 0.34 + fase + i / 3) % 1;
+      p.position.set(base[i].x + Math.sin(k * 5 + i * 2) * 0.03, base[i].y + k * 0.3, base[i].z);
+      p.scale.setScalar(0.1 + k * 0.17);
+      p.material.opacity = Math.sin(k * Math.PI) * 0.42;
     }));
+  }
+  // v2.72: almofada de verdade: caixa bem arredondada, mais cheia no meio. (u, v, z) é o canto de baixo, como em B
+  const GEO_ALMOFADA = {};
+  function almofada(S, u, v, z, lu, lv, h, cor, op = {}) {
+    const n = op.n || 4.6, chave = n + (op.cheia === false ? 'r' : 'c');
+    if (!GEO_ALMOFADA[chave]) {
+      const g = new T3.SphereGeometry(1, 26, 16), p = g.attributes.position, q = g.attributes.normal, N = new T3.Vector3(), pot = (a, e) => Math.sign(a) * Math.pow(Math.abs(a), e);
+      for (let i = 0; i < p.count; i++) {
+        let x = p.getX(i), y = p.getY(i), w = p.getZ(i); const k = 1 / Math.pow(Math.pow(Math.abs(x), n) + Math.pow(Math.abs(y), n) + Math.pow(Math.abs(w), n), 1 / n); x *= k; y *= k; w *= k;
+        N.set(pot(x, n - 1), pot(y, n - 1), pot(w, n - 1)); const f = op.cheia === false ? 0 : 0.16; N.x += f * x * Math.abs(y); N.z += f * w * Math.abs(y); N.normalize();
+        p.setXYZ(i, x, y * (1 - f * (x * x + w * w) / 2), w); q.setXYZ(i, N.x, N.y, N.z);
+      }
+      GEO_ALMOFADA[chave] = compartilhar(g);
+    }
+    return S(u + lu / 2, v + lv / 2, z + h / 2, 1, cor, { rough: 0.95, map: texTecido(), ...op, geo: GEO_ALMOFADA[chave], sx: lu / 2, sy: lv / 2, sz: h / 2 });
+  }
+  // v2.72: silhueta desenhada de lado (x = u, y = z), com largura em v e cantos macios
+  const silhueta = (nome, larg, bis, desenha) => forma(nome, () => { const f = new T3.Shape(); desenha(f); f.closePath(); const g = new T3.ExtrudeGeometry(f, { depth: larg - bis * 2, bevelEnabled: bis > 0, bevelThickness: bis, bevelSize: bis, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -larg / 2 + bis); return compartilhar(g); });
+  // v2.72: máquina de espresso com caldeira arredondada, grade de xícaras, grupos, manípulos, vaporizadores e bandeja. u0, v0: canto de trás; l: largura
+  function maquinaEspresso(B, C, S, u0, v0, z0, l, cor, grupos = 2) {
+    const cromo = { metal: 0.8, rough: 0.22 }, preto = '#23262c', meio = u0 + l / 2, f = v0 + 0.46;
+    [[0.05, 0.05], [l - 0.05, 0.05], [0.05, 0.43], [l - 0.05, 0.43]].forEach(([a, b]) => C(u0 + a, v0 + b, z0, 0.02, 0.035, preto));
+    B(u0, v0, z0 + 0.03, l, 0.5, 0.05, '#c6cbd3', { ...cromo, quina: 0.018 }); B(u0 + 0.04, v0 + 0.27, z0 + 0.078, l - 0.08, 0.21, 0.008, '#767d88', { ...cromo, sombra: false });
+    for (let k = 0; k < Math.round((l - 0.1) / 0.05); k++) B(u0 + 0.055 + k * 0.05, v0 + 0.28, z0 + 0.086, 0.016, 0.19, 0.004, '#3a3f48', { sombra: false });
+    B(u0 + 0.02, v0 + 0.02, z0 + 0.08, l - 0.04, 0.23, 0.17, '#aeb5bf', { ...cromo, quina: 0.02 });                                   // costas de metal
+    B(u0, v0, z0 + 0.235, l, 0.42, 0.2, cor, { rough: 0.28, quina: 0.06 });                                                         // corpo esmaltado
+    B(u0 + 0.05, v0 + 0.414, z0 + 0.265, l - 0.1, 0.014, 0.13, '#262a31', { rough: 0.3, quina: 0.006 });                              // painel
+    B(u0 + 0.01, v0 + 0.01, z0 + 0.43, l - 0.02, 0.4, 0.018, '#c6cbd3', cromo);                                                       // aquecedor de xícaras
+    const gr = [[u0 + 0.03, v0 + 0.03], [u0 + l - 0.03, v0 + 0.03], [u0 + l - 0.03, v0 + 0.39], [u0 + 0.03, v0 + 0.39], [u0 + 0.03, v0 + 0.03]];
+    gr.slice(0, 4).forEach(([a, b], i) => { C(a, b, z0 + 0.445, 0.007, 0.06, '#d9dde3', cromo); tubo(S, [[a, b, z0 + 0.5], [gr[i + 1][0], gr[i + 1][1], z0 + 0.5]], 0.007, '#d9dde3', cromo); });
+    for (let k = 0, n = Math.round((l - 0.16) / 0.105); k < n; k++) [0.14, 0.27].forEach((b, j) => { if ((k * 2 + j) % 5 !== 3) torno(S, u0 + 0.1 + k * 0.105, v0 + b, z0 + 0.448, [[0, 0], [0.026, 0], [0.04, 0.035], [0.041, 0.055], [0.036, 0.055], [0.034, 0.03], [0, 0.012]], (k + j) % 3 ? '#fbf8f1' : '#e9dcc4', { rough: 0.3 }, 14); });
+    for (let g = 0; g < grupos; g++) {
+      const u = u0 + l * (g + 0.5) / grupos + (grupos > 1 ? (g ? -0.03 : 0.03) : 0);
+      C(u, v0 + 0.41, z0 + 0.315, 0.05, 0.06, '#c6cbd3', { ...cromo, deitadoV: true }); C(u, f, z0 + 0.235, 0.05, 0.075, '#d9dde3', cromo); C(u, f, z0 + 0.212, 0.056, 0.024, '#aeb5bf', cromo);
+      tubo(S, [[u, f + 0.045, z0 + 0.222], [u, f + 0.11, z0 + 0.222], [u, f + 0.2, z0 + 0.205]], 0.015, preto, { rough: 0.4 }, 0.019); [-0.016, 0.016].forEach(d => C(u + d, f, z0 + 0.188, 0.007, 0.026, '#aeb5bf', { ...cromo, sombra: false }));
+      torno(S, u, f - 0.005, z0 + 0.09, [[0, 0], [0.026, 0], [0.036, 0.035], [0.037, 0.06], [0.032, 0.06], [0.03, 0.045], [0, 0.045]], '#fbf8f1', { rough: 0.3 }, 16); C(u, f - 0.005, z0 + 0.136, 0.03, 0.003, '#6b3f22', { sombra: false });
+      [-0.045, -0.015, 0.015, 0.045].forEach((d, k) => C(u + d, v0 + 0.429, z0 + 0.365, 0.009, 0.006, k === 1 ? '#7fe0a0' : '#dfe3e8', { deitadoV: true, sombra: false, ...(k === 1 ? { emis: 0x54d98a, emisI: 0.7 } : {}) }));
+    }
+    C(meio, v0 + 0.428, z0 + 0.33, 0.034, 0.01, '#d9dde3', { deitadoV: true, ...cromo, sombra: false }); C(meio, v0 + 0.437, z0 + 0.33, 0.028, 0.004, '#fbf8f1', { deitadoV: true, sombra: false }); B(meio - 0.002, v0 + 0.442, z0 + 0.33, 0.004, 0.002, 0.022, '#d23b2e', { sombra: false });
+    [[u0 + 0.045, -1], [u0 + l - 0.045, 1]].forEach(([u, sg]) => { tubo(S, [[u, v0 + 0.4, z0 + 0.3], [u + sg * 0.012, v0 + 0.47, z0 + 0.28], [u + sg * 0.014, v0 + 0.5, z0 + 0.2], [u + sg * 0.004, v0 + 0.51, z0 + 0.11]], 0.008, '#d9dde3', cromo); C(u, v0 + 0.425, z0 + 0.3, 0.018, 0.03, preto, { deitadoV: true }); });
   }
   // v2.21: formas para os móveis refeitos (folha leve, xícara, funil, nó, puff em gomos)
   Object.assign(GEO, {
@@ -1832,86 +1917,449 @@ const Iso3D = (() => {
       };
       mat.customProgramCacheKey = () => 'dobra' + chave;
     });
+    piv.userData.dobra = dobra;
     return dobra.value;   // .x é o ângulo da junta
   }
   const contornarLuz = (obj, forca, expo) => obj.traverse(o => { if (o.isMesh) comContorno(o.material, forca, expo); });
   const MADEIRA = '#d9b382';
+  // v2.72: peça torneada em qualquer ponto (perfil [raio, altura] de baixo para cima)
+  const torno = (S, u, v, z, pts, cor, op = {}, n = 28) => S(u, v, z, 1, cor, { ...op, geo: new T3.LatheGeometry(pts.map(([r, y]) => new T3.Vector2(Math.max(r, 0.0005), y)), n) });
+  // v2.72: cúpula de guarda-sol em gomos coloridos, com forro; devolve as peças
+  function guardaSol(S, u, v, z, R, H, cores, n = 8) {
+    const pts = [[1, 0], [0.93, 0.19], [0.74, 0.5], [0.45, 0.82], [0.12, 0.985], [0.001, 1], [0.001, 0.93], [0.44, 0.75], [0.72, 0.42], [1, 0]].map(([r, y]) => new T3.Vector2(r * R, y * H));
+    return Array.from({ length: n }, (_, i) => S(u, v, z, 1, cores[i % cores.length], { rough: 0.85, geo: new T3.LatheGeometry(pts, 2, i * Math.PI * 2 / n, Math.PI * 2 / n + 0.002) }));
+  }
+  // v2.72: mochila de costas para a parede: corpo, bolso, zíper, alças e chaveiro
+  function mochila(B, S, u, v, z, e, cor, cor2) {
+    const sem = { sombra: false }, b = (a, c, d, w, p, h, k, o = {}) => B(u + a * e, v + c * e, z + d * e, w * e, p * e, h * e, k, { rough: 0.8, ...o });
+    b(-0.15, -0.09, 0, 0.3, 0.17, 0.34, cor, { quina: 0.05 * e }); const t2 = S(u, v - 0.005 * e, z + 0.33 * e, 1, cor, { rough: 0.8, geo: GEO.esferaMed }); t2.scale.set(0.148 * e, 0.085 * e, 0.083 * e);
+    b(-0.115, 0.07, 0.03, 0.23, 0.06, 0.17, cor2, { quina: 0.03 * e }); b(-0.085, 0.131, 0.145, 0.17, 0.003, 0.01, '#4a4f5a', sem); b(0.05, 0.13, 0.115, 0.014, 0.008, 0.036, '#f4f6f8', sem);
+    b(-0.12, 0.081, 0.285, 0.24, 0.003, 0.011, '#4a4f5a', sem); [-0.152, 0.138].forEach(a => b(a, -0.05, 0.05, 0.014, 0.1, 0.12, cor2, sem));
+    tubo(S, [[u - 0.045 * e, v - 0.02 * e, z + 0.4 * e], [u - 0.035 * e, v - 0.03 * e, z + 0.455 * e], [u + 0.035 * e, v - 0.03 * e, z + 0.455 * e], [u + 0.045 * e, v - 0.02 * e, z + 0.4 * e]], 0.011 * e, cor2, {}, 0.011 * e, 12);
+  }
+  // v2.72: bicicleta de lado (rodas em u), usada no bicicletário
+  function bicicleta2(S, u, v, cor) {
+    const sem = { sombra: false }, aco = { metal: 0.6, rough: 0.3 }, T = (pts, r, c, o = {}) => tubo(S, pts.map(([a, z, d = 0]) => [u + a, v + d, z]), r, c, o, r, pts.length > 2 ? 12 : 1);
+    [-0.31, 0.31].forEach(a => { S(u + a, v, 0.235, 1, '#2b2d31', { rough: 0.85, geo: forma('pneuBici', () => compartilhar(new T3.TorusGeometry(0.205, 0.018, 7, 34))) }); S(u + a, v, 0.235, 1, '#d7dce3', { ...aco, ...sem, geo: forma('aroBici', () => compartilhar(new T3.TorusGeometry(0.184, 0.008, 5, 34))) }); for (let k = 0; k < 7; k++) { const g = k * Math.PI / 7; T([[a - Math.cos(g) * 0.182, 0.235 - Math.sin(g) * 0.182], [a + Math.cos(g) * 0.182, 0.235 + Math.sin(g) * 0.182]], 0.003, '#c3cad1', sem); } S(u + a, v, 0.235, 0.022, '#8b93a0', { ...aco, geo: GEO.esferaLow }); });
+    T([[-0.05, 0.25], [0.2, 0.53]], 0.016, cor); T([[-0.12, 0.55], [0.2, 0.56]], 0.015, cor); T([[-0.05, 0.25], [-0.14, 0.62]], 0.015, cor); T([[-0.05, 0.25], [-0.31, 0.235]], 0.011, cor); T([[-0.12, 0.55], [-0.31, 0.235]], 0.01, cor); T([[0.18, 0.66], [0.24, 0.42], [0.31, 0.235]], 0.014, cor);
+    S(u - 0.05, v + 0.025, 0.25, 1, '#4a4f5a', { ...aco, geo: forma('coroaBici', () => compartilhar(new T3.TorusGeometry(0.05, 0.009, 5, 18))) }); T([[-0.05, 0.25, 0.03], [0.02, 0.15, 0.045]], 0.009, '#8b93a0', aco); T([[-0.05, 0.25, -0.03], [-0.12, 0.35, -0.045]], 0.009, '#8b93a0', aco); [[0.02, 0.15, 0.065], [-0.12, 0.35, -0.065]].forEach(([a, z, d]) => S(u + a, v + d, z, 0.026, '#2b2d31', { ...sem, geo: GEO.esferaLow, sz: 0.4 }));
+    const sela = S(u - 0.15, v, 0.645, 1, '#6b3f22', { geo: GEO.esferaMed, rough: 0.5 }); sela.scale.set(0.1, 0.026, 0.05); tubo(S, [[u + 0.13, v - 0.17, 0.7], [u + 0.2, v - 0.1, 0.71], [u + 0.185, v, 0.67], [u + 0.2, v + 0.1, 0.71], [u + 0.13, v + 0.17, 0.7]], 0.01, '#8b93a0', aco, 0.01, 20); [-1, 1].forEach(s => tubo(S, [[u + 0.11, v + s * 0.19, 0.695], [u + 0.16, v + s * 0.14, 0.705]], 0.016, '#6b3f22', sem, 0.016, 2));
+  }
   const DESENHOS = {
+    // ---------- v2.72 · itens de época (verão, volta às aulas, Carnaval, Semana do Consumidor e Páscoa) ----------
+    guardaSolPraia({ B, C, S, L }) {   // esteira de palha, espreguiçadeira de lona listrada, guarda-sol, cooler com coco e bola
+      const mad = { map: texMadeira(), rough: 0.55 }, sem = { sombra: false };
+      quadroVivo('esteiraPraia', 256, 128, c => { c.fillStyle = '#ead2a0'; c.fillRect(0, 0, 256, 128); for (let y = 0; y < 128; y += 4) { c.fillStyle = y % 8 ? '#dfc389' : '#f2dfb4'; c.fillRect(0, y, 256, 2); } for (let x = 24; x < 256; x += 42) { c.fillStyle = 'rgba(176,128,62,.45)'; c.fillRect(x, 0, 2, 128); } c.fillStyle = '#1fa6a0'; c.fillRect(0, 0, 9, 128); c.fillRect(247, 0, 9, 128); c.fillStyle = '#ff8a5c'; c.fillRect(11, 0, 4, 128); c.fillRect(241, 0, 4, 128); })(B(0.05, 0.05, 0.002, L - 0.1, 0.9, 0.012, '#ffffff', { ...sem, rough: 1 }));
+      [0.15, 0.75].forEach(u => { const d = u < 0.4 ? 0.035 : -0.035; tubo(S, [[u, 0.9, 0.02], [u, 0.12, 1.02]], 0.02, '#b9773d', mad, 0.02, 1); tubo(S, [[u + d, 0.22, 0.02], [u + d, 0.86, 0.44]], 0.02, '#a5663a', mad, 0.02, 1); tubo(S, [[u + d * 2, 0.4, 0.66], [u + d * 2, 0.78, 0.6]], 0.022, '#c98a4c', mad, 0.022, 1); });
+      [[0.12, 1.01], [0.86, 0.43], [0.22, 0.05], [0.88, 0.05]].forEach(([v, z]) => C(0.45, v, z, 0.017, 0.64, '#b9773d', { ...mad, deitadoU: true }));
+      const arco = [[0.11, 1.03], [0.2, 0.84], [0.31, 0.64], [0.44, 0.47], [0.57, 0.38], [0.7, 0.37], [0.87, 0.45]], lona = [...arco, ...arco.slice().reverse().map(([v, z]) => [v + 0.006, z - 0.018])];
+      for (let i = 0; i < 7; i++) perfilU(S, lona, 0.19 + i * 0.0743, 0.0743, i % 2 ? '#fff8ec' : '#ff7a59', { rough: 0.9 }, 0);
+      const alm = S(0.45, 0.215, 0.89, 1, '#1fa6a0', { geo: forma('almofadaEst', () => compartilhar(almofadaGeo())), rough: 0.9 }); alm.scale.set(0.2, 0.045, 0.085); alm.rotation.x = 1.08;
+      torno(S, 1.34, 0.42, 0, [[0, 0], [0.15, 0], [0.15, 0.03], [0.1, 0.07], [0.035, 0.085], [0.03, 0.2], [0, 0.2]], '#f4f0e6', { rough: 0.5 }); C(1.34, 0.42, 0.1, 0.017, 1.62, '#f7f3ea', { rough: 0.35 });
+      guardaSol(S, 1.34, 0.42, 1.5, 0.56, 0.27, ['#1fa6a0', '#fff8ec']); S(1.34, 0.42, 1.79, 0.03, '#ff7a59', { geo: GEO.esferaMed });
+      B(1.5, 0.52, 0, 0.36, 0.26, 0.24, '#e8503a', { quina: 0.03, rough: 0.5 }); B(1.485, 0.505, 0.24, 0.39, 0.29, 0.07, '#fbf7ee', { quina: 0.025, rough: 0.5 }); tubo(S, [[1.53, 0.8, 0.2], [1.53, 0.83, 0.12], [1.83, 0.83, 0.12], [1.83, 0.8, 0.2]], 0.01, '#fbf7ee', sem, 0.01, 14); B(1.62, 0.78, 0.15, 0.12, 0.006, 0.05, '#fbf7ee', sem);
+      torno(S, 1.6, 0.65, 0.31, [[0, 0], [0.05, 0.004], [0.083, 0.04], [0.09, 0.085], [0.078, 0.125], [0.06, 0.14], [0.055, 0.132], [0, 0.128]], '#5aa345', { rough: 0.6 }, 9); C(1.6, 0.65, 0.437, 0.05, 0.008, '#fbf6ea', sem); tubo(S, [[1.6, 0.65, 0.43], [1.625, 0.66, 0.53], [1.67, 0.68, 0.56]], 0.007, '#ff7a59', sem, 0.007, 8);
+      const bola = 0.13; for (let i = 0; i < 6; i++) S(1.13, 0.78, bola, bola, ['#ff7a59', '#fff8ec', '#1fa6a0', '#fff8ec', '#f7c948', '#fff8ec'][i], { geo: forma('gomoBola' + i, () => { const g = new T3.SphereGeometry(1, 4, 14, i * Math.PI / 3, Math.PI / 3); g.rotateZ(0.5); g.rotateX(0.4); return compartilhar(g); }), rough: 0.4 });
+    },
+    carrinhoPicole({ B, C, S }) {   // carrinho de picolé de praia: caixa térmica, tampa de correr, rodas raiadas, sombrinha e picolé gigante
+      const ferro = { metal: 0.55, rough: 0.35 }, sem = { sombra: false };
+      perfilU(S, [[0.2, 0.3], [0.74, 0.3], [0.82, 0.44], [0.82, 0.84], [0.2, 0.84]], 0.14, 0.72, '#4cc3d9', { rough: 0.4 }, 0.025); B(0.12, 0.18, 0.84, 0.76, 0.67, 0.05, '#fdfaf3', { quina: 0.02, rough: 0.35 });
+      [[0.18, '#e9f4f6'], [0.52, '#dcebef']].forEach(([u, c], i) => { B(u, 0.26, 0.89 + i * 0.012, 0.3, 0.46, 0.025, c, { quina: 0.012, rough: 0.25 }); B(u + 0.08, 0.6, 0.915 + i * 0.012, 0.14, 0.03, 0.02, '#8a949e', ferro); });
+      quadroVivo('picoleTex', 320, 176, c => { c.fillStyle = '#fff6e2'; c.fillRect(0, 0, 320, 176); c.fillStyle = '#ff6f91'; c.font = '400 72px "Lilita One", sans-serif'; c.textAlign = 'center'; c.fillText('PICOLÉ', 160, 78); [['#ff6f91', 62], ['#ffc145', 126], ['#7ccf6b', 190], ['#8d6bd6', 254]].forEach(([k, x]) => { c.fillStyle = '#d9a566'; c.fillRect(x - 3, 142, 7, 24); c.fillStyle = k; c.beginPath(); c.arc(x, 110, 15, Math.PI, 0); c.lineTo(x + 15, 145); c.lineTo(x - 15, 145); c.fill(); c.fillStyle = 'rgba(255,255,255,.5)'; c.fillRect(x - 9, 106, 4, 26); }); })(B(0.2, 0.826, 0.48, 0.6, 0.018, 0.32, '#ffffff', { ...sem, rough: 0.5 }));
+      [0.09, 0.91].forEach(u => { S(u, 0.42, 0.24, 1, '#33363d', { rough: 0.8, geo: forma('pneuPicole', () => { const g = new T3.TorusGeometry(0.215, 0.022, 8, 32); g.rotateY(Math.PI / 2); return compartilhar(g); }) }); S(u, 0.42, 0.24, 1, '#fdfaf3', { rough: 0.4, ...sem, geo: forma('aroPicole', () => { const g = new T3.TorusGeometry(0.188, 0.011, 6, 32); g.rotateY(Math.PI / 2); return compartilhar(g); }) }); for (let k = 0; k < 5; k++) { const a = k * Math.PI / 5; tubo(S, [[u, 0.42 - Math.cos(a) * 0.185, 0.24 - Math.sin(a) * 0.185], [u, 0.42 + Math.cos(a) * 0.185, 0.24 + Math.sin(a) * 0.185]], 0.006, '#fdfaf3', sem, 0.006, 1); } C(u, 0.42, 0.24, 0.035, 0.05, '#f7c948', { ...ferro, deitadoU: true }); }); C(0.5, 0.42, 0.24, 0.018, 0.8, '#8a949e', { ...ferro, deitadoU: true });
+      [0.28, 0.72].forEach(u => tubo(S, [[u, 0.72, 0.31], [u, 0.74, 0.02]], 0.016, '#8a949e', ferro, 0.016, 1)); tubo(S, [[0.18, 0.22, 0.7], [0.18, 0.1, 0.84], [0.2, 0.04, 0.9], [0.8, 0.04, 0.9], [0.82, 0.1, 0.84], [0.82, 0.22, 0.7]], 0.016, '#f2f4f6', ferro, 0.016, 26); C(0.5, 0.04, 0.9, 0.024, 0.34, '#ff6f91', { deitadoU: true, rough: 0.7 });
+      C(0.24, 0.24, 0.86, 0.014, 0.92, '#f2f4f6', ferro); guardaSol(S, 0.42, 0.42, 1.62, 0.44, 0.2, ['#ff6f91', '#fff6e2', '#f7c948', '#fff6e2']); tubo(S, [[0.24, 0.24, 1.7], [0.3, 0.3, 1.8], [0.42, 0.42, 1.78]], 0.013, '#f2f4f6', ferro, 0.013, 10); S(0.42, 0.42, 1.835, 0.024, '#ff6f91', { geo: GEO.esferaMed });
+      const pal = forma('picoleGde', () => { const s = new T3.Shape(); s.moveTo(-0.09, 0); s.lineTo(0.09, 0); s.lineTo(0.09, 0.2); s.absarc(0, 0.2, 0.09, 0, Math.PI, false); s.lineTo(-0.09, 0); return compartilhar(new T3.ExtrudeGeometry(s, { depth: 0.045, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.014, bevelSegments: 3, curveSegments: 12 })); });
+      B(0.725, 0.56, 0.89, 0.035, 0.014, 0.14, '#dcae72', sem); S(0.742, 0.54, 1.02, 1, '#ff8fab', { geo: pal, rough: 0.35 }); [-0.045, 0.045].forEach(d => B(0.742 + d - 0.009, 0.598, 1.05, 0.018, 0.005, 0.17, '#ffc3d1', sem)); S(0.79, 0.57, 1.31, 0.04, '#fff6e2', { geo: GEO.esferaLow, sombra: false });
+    },
+    pranchas({ B, C, S }) {   // três pranchas de surfe num cavalete de madeira, com plantinha de praia e chinelos
+      const mad = { map: texMadeira(), rough: 0.6 }, sem = { sombra: false };
+      const prancha = (esc, esp) => { const s = new T3.Shape(); s.moveTo(0, 0); s.bezierCurveTo(0.1, 0.01, 0.145, 0.22, 0.15, 0.62); s.bezierCurveTo(0.15, 1.05, 0.085, 1.42, 0, 1.56); s.bezierCurveTo(-0.085, 1.42, -0.15, 1.05, -0.15, 0.62); s.bezierCurveTo(-0.145, 0.22, -0.1, 0.01, 0, 0); return new T3.ExtrudeGeometry(s, { depth: esp, bevelEnabled: true, bevelSize: esc, bevelThickness: 0.014, bevelSegments: 3, curveSegments: 14 }); };
+      const faixa = (w, h0, h1, nome) => forma(nome, () => { const s = new T3.Shape(); s.moveTo(-w, h0); s.lineTo(w, h0); s.lineTo(w, h1); s.lineTo(-w, h1); return compartilhar(new T3.ExtrudeGeometry(s, { depth: 0.003, bevelEnabled: false })); });
+      B(0.06, 0.3, 0, 0.88, 0.08, 0.06, '#a5663a', mad); B(0.06, 0.66, 0, 0.88, 0.08, 0.06, '#a5663a', mad); [0.06, 0.86].forEach(u => { B(u, 0.2, 0, 0.08, 0.62, 0.07, '#b9773d', mad); tubo(S, [[u + 0.04, 0.26, 0.05], [u + 0.04, 0.26, 1.02]], 0.026, '#b9773d', mad, 0.026, 1); }); C(0.5, 0.26, 0.98, 0.026, 0.84, '#c98a4c', { ...mad, deitadoU: true });
+      [[0.21, '#ffd35c', '#ff7a59', '#fff8ec', 0.97], [0.5, '#fdf8ee', '#1fa6a0', '#ff7a59', 1.06], [0.79, '#ff8fab', '#fff8ec', '#5a6fd6', 0.92]].forEach(([u, a, b, c, h], i) => {
+        const ps = [S(0, 0, 0, 1, a, { geo: forma('prancha', () => compartilhar(prancha(0.012, 0.014))), rough: 0.22 })]; const f = 0.029;
+        if (i === 0) [[0.35, 0.47, b], [0.5, 0.55, c], [0.95, 1.01, b]].forEach(([x, y, k], q) => ps.push(S(0, f, 0, 1, k, { ...sem, rough: 0.22, geo: faixa(0.14, x, y, 'fxA' + q) })));
+        if (i === 1) { [[0.3, 0.9, 0.036, b], [0.3, 0.9, 0.012, c]].forEach(([x, y, w, k], q) => ps.push(S(0, f + q * 0.002, 0, 1, k, { ...sem, rough: 0.22, geo: faixa(w, x, y, 'fxB' + q) }))); for (let k = 0; k < 5; k++) { const a2 = k * 1.257 + 0.3, m = S(Math.cos(a2) * 0.046, f + 0.004, 1.1 + Math.sin(a2) * 0.046, 1, '#ff7a59', { ...sem, geo: GEO.esferaLow }); m.scale.set(0.034, 0.034, 0.004); ps.push(m); } ps.push(S(0, f + 0.006, 1.1, 0.02, '#f7c948', { ...sem, geo: GEO.esferaLow, sy: 0.4 })); }
+        if (i === 2) [0.3, 0.44, 0.58, 0.72, 0.86].forEach((x, q) => ps.push(S(0, f, 0, 1, q % 2 ? c : b, { ...sem, rough: 0.22, geo: faixa(0.138 - (q === 4 ? 0.004 : 0), x, x + 0.055, 'fxC' + q) })));
+        ps.push(S(0, 0.012, 0, 1, '#ffffff', { ...sem, rough: 0.3, geo: forma('pranchaFio', () => compartilhar(prancha(0.016, 0.0001))) }));
+        fixo(pivo(ps.map(m => { m.position.y *= h; m.scale.y *= h; return m; }), u, 0.045, 0.62, -0.235)); });
+      [[0.3, 0.9], [0.42, 0.9]].forEach(([u, v]) => { const m = S(u, v, 0.014, 1, '#1fa6a0', { geo: GEO.esferaMed, rough: 0.7 }); m.scale.set(0.045, 0.014, 0.09); tubo(S, [[u - 0.036, v - 0.005, 0.02], [u, v + 0.03, 0.05], [u + 0.036, v - 0.005, 0.02]], 0.007, '#f7c948', sem, 0.007, 8); });
+      const con = S(0.72, 0.9, 0.03, 1, '#ffb59a', { geo: GEO.esferaMed, rough: 0.6 }); con.scale.set(0.05, 0.03, 0.04); for (let k = -2; k <= 2; k++) tubo(S, [[0.72, 0.935, 0.03], [0.72 + k * 0.018, 0.925, 0.05], [0.72 + k * 0.021, 0.89, 0.058]], 0.004, '#ffe3d6', sem, 0.003, 5);
+    },
+    boiaFlamingo({ B, C, S }) {   // boia de flamingo sobre um deque redondo de piscina, com toalha e óculos escuros
+      const sem = { sombra: false }, plast = { rough: 0.18 }, rosa = '#ff8fb1';
+      C(0.5, 0.5, 0, 0.47, 0.035, '#c98a4c', { map: texMadeira(), rough: 0.6 }); C(0.5, 0.5, 0.035, 0.43, 0.006, '#8fdcec', { ...sem, rough: 0.08 }); [0.36, 0.25].forEach(r => S(0.5, 0.5, 0.043, 1, '#d8f5fb', { ...sem, rough: 0.1, geo: aroDeitado(r, 0.004, 4, 36) }));
+      S(0.5, 0.48, 0.16, 1, rosa, { ...plast, geo: forma('boiaFl', () => compartilhar(aroDeitado(0.28, 0.125, 16, 40))) }); S(0.5, 0.48, 0.16, 1, '#f5719a', { ...sem, ...plast, geo: forma('boiaCostura', () => compartilhar(aroDeitado(0.406, 0.004, 5, 40))) });
+      tubo(S, [[0.5, 0.74, 0.2], [0.5, 0.83, 0.42], [0.5, 0.76, 0.66], [0.5, 0.68, 0.84], [0.5, 0.73, 1.0], [0.5, 0.83, 1.02]], 0.088, rosa, plast, 0.062, 34).geometry; S(0.5, 0.85, 1.02, 0.092, rosa, { ...plast, geo: GEO.esfera, sy: 1.15 });
+      tubo(S, [[0.5, 0.93, 1.02], [0.5, 1.0, 1.0], [0.5, 1.03, 0.94]], 0.045, '#fff6ee', plast, 0.03, 10); S(0.5, 1.03, 0.925, 0.034, '#2b2d31', { geo: GEO.esferaMed, sz: 1.3, ...plast });
+      [-1, 1].forEach(s => { S(0.5 + s * 0.078, 0.89, 1.045, 0.022, '#ffffff', { geo: GEO.esferaMed, ...sem }); S(0.5 + s * 0.094, 0.897, 1.047, 0.012, '#22242a', { geo: GEO.esferaLow, ...sem });
+        [[0.2, 0.115, 0.2], [0.13, 0.09, 0.15], [0.07, 0.065, 0.1]].forEach(([c, h, v], k) => { const a = S(0.5 + s * (0.315 + k * 0.014), 0.44 - k * 0.055, 0.28 + k * 0.025, 1, ['#f5719a', '#ff9dbb', '#ffc2d5'][k], { geo: GEO.esferaMed, ...plast }); a.scale.set(0.055, h, c + 0.03); a.rotation.x = 0.25; }); });
+      [[-0.07, 0.3], [0, 0.35], [0.07, 0.3]].forEach(([d, h], i) => { const r = S(0.5 + d, 0.15, 0.26 + h * 0.18, 1, i === 1 ? '#f5719a' : '#ff9dbb', { geo: GEO.esferaMed, ...plast }); r.scale.set(0.045, 0.1, 0.05); r.rotation.x = -0.55; r.rotation.z = -d * 4; });
+      B(0.06, 0.66, 0.036, 0.2, 0.15, 0.03, '#f7c948', { quina: 0.012, rough: 1 }); B(0.06, 0.7, 0.0665, 0.2, 0.025, 0.002, '#fff8ec', sem); B(0.06, 0.75, 0.0665, 0.2, 0.025, 0.002, '#fff8ec', sem); [-1, 1].forEach(s => S(0.16 + s * 0.036, 0.72, 0.078, 0.028, '#22242a', { geo: GEO.esferaMed, sz: 0.3, rough: 0.1, ...sem })); B(0.14, 0.715, 0.076, 0.04, 0.008, 0.006, '#22242a', sem);
+    },
+
+    expositorEscolar({ B, C, S }) {   // expositor de material escolar: testeira, cadernos, lápis de cor, colas, mochila e globo no alto
+      const mad = { map: texMadeira(), rough: 0.55 }, sem = { sombra: false }, k = ['#e84a5f', '#2ea8e6', '#f7c948', '#2fb36d', '#8d6bd6', '#ff9f4a'];
+      B(0.08, 0.2, 0, 0.84, 0.58, 0.09, '#3d64a8', { rough: 0.5 }); [0.08, 0.87].forEach(u => B(u, 0.2, 0.09, 0.05, 0.52, 1.43, '#e6c48c', mad)); B(0.13, 0.2, 0.09, 0.74, 0.03, 1.43, '#f6ead0', mad); [0.09, 0.5, 0.88, 1.22].forEach(z => B(0.13, 0.22, z, 0.74, 0.5 - (z > 1 ? 0.12 : 0), 0.035, '#e6c48c', mad)); B(0.13, 0.7, 0.535, 0.74, 0.02, 0.045, '#3d64a8'); B(0.13, 0.7, 0.915, 0.74, 0.02, 0.045, '#3d64a8');
+      B(0.05, 0.17, 1.52, 0.9, 0.6, 0.06, '#3d64a8', { rough: 0.5 }); quadroVivo('aulasTex', 384, 96, c => { c.fillStyle = '#3d64a8'; c.fillRect(0, 0, 384, 96); c.fillStyle = '#ffffff'; c.font = '400 50px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('VOLTA ÀS AULAS', 192, 50); c.fillStyle = '#f7c948'; c.fillRect(24, 82, 336, 5); })(B(0.06, 0.772, 1.4, 0.88, 0.02, 0.22, '#ffffff', sem));
+      for (let i = 0; i < 9; i++) { B(0.16 + i * 0.077, 0.32, 0.125, 0.06, 0.34, 0.27 + (i % 3) * 0.02, k[i % 6], { rough: 0.6, quina: 0.008 }); B(0.172 + i * 0.077, 0.661, 0.25, 0.036, 0.003, 0.05, '#fff8ec', sem); }
+      [0.17, 0.35, 0.53].forEach((u, i) => { B(u, 0.5, 0.57, 0.15, 0.17, 0.08, ['#2ea8e6', '#e84a5f', '#2fb36d'][i], { rough: 0.5, quina: 0.01 }); for (let j = 0; j < 6; j++) { C(u + 0.018 + j * 0.023, 0.585, 0.64, 0.009, 0.1, k[(j + i) % 6], sem); S(u + 0.018 + j * 0.023, 0.585, 0.755, 0.009, '#f0d3a4', { ...sem, geo: GEO.pico, sz: 2.6 }); } });
+      [0.73, 0.81].forEach((u, i) => { C(u, 0.6, 0.57, 0.03, 0.13, '#fdfaf3', { rough: 0.4 }); C(u, 0.6, 0.7, 0.016, 0.045, i ? '#ff9f4a' : '#2ea8e6', sem); B(u - 0.02, 0.628, 0.6, 0.04, 0.006, 0.05, '#2ea8e6', sem); });
+      [[0.17, '#f7c948'], [0.3, '#8d6bd6'], [0.43, '#e84a5f']].forEach(([u, c]) => { B(u, 0.38, 0.95, 0.11, 0.03, 0.2, c, { rough: 0.6, quina: 0.008 }); B(u + 0.02, 0.411, 1.05, 0.07, 0.003, 0.05, '#fff8ec', sem); for (let j = 0; j < 6; j++) S(u - 0.003, 0.395, 0.972 + j * 0.031, 0.009, '#c9ced6', { ...sem, geo: GEO.tacha, metal: 0.5 }); });
+      mochila(B, S, 0.7, 0.53, 0.945, 0.62, '#2fb36d', '#f7c948'); B(0.17, 0.3, 1.255, 0.34, 0.22, 0.05, '#ff9f4a', { rough: 0.6, quina: 0.01 }); B(0.19, 0.31, 1.305, 0.3, 0.2, 0.045, '#2ea8e6', { rough: 0.6, quina: 0.01 }); 
+      C(0.5, 0.45, 1.58, 0.09, 0.02, '#8a5a34', mad); C(0.5, 0.45, 1.6, 0.012, 0.07, '#c9a24a', { metal: 0.6, rough: 0.3 }); S(0.5, 0.45, 1.79, 0.125, '#4fb0e0', { rough: 0.35 }); [[0.07, 0.085, 0.04, 0.06], [-0.05, 0.105, 0.01, 0.05], [0.04, 0.11, -0.045, 0.042], [0.11, 0.02, 0.02, 0.05], [-0.02, 0.07, 0.09, 0.045]].forEach(([a, b, c, r]) => S(0.5 + a, 0.45 + b, 1.79 + c, r, '#7cc46a', { geo: GEO.esferaLow, ...sem, sx: 0.8, sy: 0.4 })); S(0.5, 0.45, 1.79, 1, '#c9a24a', { ...sem, metal: 0.6, rough: 0.3, geo: forma('meridiano', () => { const g = new T3.TorusGeometry(0.142, 0.007, 6, 30); g.rotateY(0.6); return compartilhar(g); }) });
+    },
+    lapisGigantes({ B, C, S }) {   // escultura: três lápis gigantes de pé e uma borracha sobre uma base de caderno
+      const sem = { sombra: false }, lat = { metal: 0.6, rough: 0.3 };
+      B(0.08, 0.1, 0, 0.84, 0.8, 0.02, '#2b5fb0', { rough: 0.5 }); B(0.1, 0.12, 0.02, 0.8, 0.77, 0.07, '#fbf6ea', { rough: 0.9, quina: 0.006 }); quadroVivo('capaCaderno', 256, 256, c => { c.fillStyle = '#fbf8f0'; c.fillRect(0, 0, 256, 256); c.strokeStyle = '#b9d4ea'; c.lineWidth = 2; for (let y = 26; y < 256; y += 20) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); } c.strokeStyle = '#ee8a8a'; c.beginPath(); c.moveTo(38, 0); c.lineTo(38, 256); c.stroke(); c.fillStyle = '#2b5fb0'; c.font = '700 26px Nunito, sans-serif'; c.fillText('Plano de negócios', 46, 222); })(B(0.1, 0.12, 0.09, 0.8, 0.77, 0.004, '#ffffff', { ...sem, rough: 0.9 }));
+      for (let i = 0; i < 9; i++) S(0.1, 0.18 + i * 0.08, 0.055, 1, '#aab2bd', { ...sem, ...lat, geo: forma('espiralCad', () => compartilhar(new T3.TorusGeometry(0.042, 0.007, 5, 14))) });
+      const lapis = (u, v, h, cor, esc, rx, rz) => { const r = 0.088, hex = { rough: 0.35 }, n = 'lap' + Math.round(h * 100);
+        const ps = [S(0, 0, 0, 1, cor, { ...hex, geo: forma(n, () => { const g = new T3.CylinderGeometry(r, r, h, 6).toNonIndexed(); g.computeVertexNormals(); g.translate(0, h / 2, 0); return compartilhar(g); }) }),
+          S(0, 0, h, 1, '#eecb98', { rough: 0.8, geo: forma('lapPonta', () => { const g = new T3.CylinderGeometry(0.026, r, 0.2, 6).toNonIndexed(); g.computeVertexNormals(); g.translate(0, 0.1, 0); return compartilhar(g); }) }), S(0, 0, h + 0.2, 1, esc, { geo: forma('lapGrafite', () => { const g = new T3.ConeGeometry(0.027, 0.07, 10); g.translate(0, 0.035, 0); return compartilhar(g); }) })];
+        for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3 * 2 + Math.PI / 6, m = B(-0.002, -0.002, 0.16, 0.004, 0.004, h - 0.2, '#ffffff', { ...sem, opac: 0.35 }); m.position.x += Math.sin(a) * r * 0.9; m.position.z += Math.cos(a) * r * 0.9; ps.push(m); }
+        ps.push(C(0, 0, 0.1, r * 1.03, 0.028, '#e0b64a', lat), C(0, 0, 0.14, r * 1.03, 0.012, '#e0b64a', lat)); const p = pivo(ps, u, 0.094, v, rx); p.rotation.z = rz; fixo(p); };
+      lapis(0.36, 0.36, 1.32, '#f7c948', '#33363d', 0, 0); lapis(0.66, 0.4, 1.02, '#e84a5f', '#e84a5f', 0, 0); lapis(0.48, 0.66, 0.72, '#2ea8e6', '#2ea8e6', 0, 0);
+      B(0.68, 0.66, 0.095, 0.17, 0.12, 0.085, '#fdf6f0', { quina: 0.02, rough: 0.8 }); B(0.74, 0.655, 0.093, 0.115, 0.13, 0.092, '#3d64a8', { quina: 0.012, rough: 0.5 });
+      [[0.24, 0.78], [0.3, 0.82], [0.2, 0.83]].forEach(([u, v]) => S(u, v, 0.105, 0.022, '#eecb98', { ...sem, geo: GEO.tacha, sz: 0.5 }));
+    },
+    bancoMochilas({ B, C, S, L }) {   // banco de escola com ganchos: mochilas, casaco, lancheira e tênis embaixo
+      const mad = { map: texMadeira(), rough: 0.55 }, sem = { sombra: false }, aco = { metal: 0.6, rough: 0.3 };
+      [0.08, L - 0.14].forEach(u => { B(u, 0.16, 0, 0.06, 0.06, 1.5, '#8a5d3a', mad); B(u, 0.72, 0, 0.06, 0.06, 0.42, '#8a5d3a', mad); B(u, 0.2, 0.36, 0.06, 0.54, 0.05, '#8a5d3a', mad); });
+      [0.2, 0.37, 0.54, 0.7].forEach(v => B(0.05, v, 0.42, L - 0.1, 0.14, 0.04, '#e0b072', mad)); B(0.05, 0.145, 1.02, L - 0.1, 0.05, 0.16, '#e0b072', mad); B(0.05, 0.145, 1.36, L - 0.1, 0.05, 0.12, '#e0b072', mad); B(0.03, 0.12, 1.5, L - 0.06, 0.26, 0.035, '#c98a52', mad); B(0.1, 0.24, 0.12, L - 0.2, 0.44, 0.03, '#c98a52', mad);
+      for (let i = 0; i < 5; i++) { const u = 0.3 + i * 0.35; tubo(S, [[u, 0.2, 1.12], [u, 0.27, 1.1], [u, 0.28, 1.15]], 0.011, '#8b93a0', aco, 0.011, 8); }
+      mochila(B, S, 0.46, 0.45, 0.46, 1, '#e84a5f', '#ffb3bd'); mochila(B, S, 1.2, 0.42, 0.46, 1.05, '#3d64a8', '#f7c948');
+      S(0.83, 0.26, 1.12, 1, '#f7c948', { rough: 0.9, geo: forma('casacoEsc', () => compartilhar(roupaGeo('casaco', 0.36, 0.56, 0.06))) }); S(0.83, 0.295, 1.05, 1, '#e0a92e', { ...sem, geo: GEO.box }).scale.set(0.01, 0.42, 0.004);
+      B(1.58, 0.36, 0.46, 0.24, 0.2, 0.18, '#2fb36d', { quina: 0.03, rough: 0.45 }); B(1.575, 0.355, 0.545, 0.25, 0.21, 0.016, '#fdfaf3', sem); tubo(S, [[1.63, 0.46, 0.64], [1.65, 0.46, 0.71], [1.75, 0.46, 0.71], [1.77, 0.46, 0.64]], 0.013, '#fdfaf3', {}, 0.013, 12); S(1.7, 0.562, 0.51, 0.03, '#f7c948', { ...sem, geo: GEO.estrela, sy: 0.2 });
+      [[0.4, '#2ea8e6'], [1.0, '#8d6bd6'], [1.5, '#ff9f4a']].forEach(([u, c]) => [0, 0.13].forEach(d => { const s = S(u + d, 0.5, 0.215, 1, c, { geo: GEO.esferaMed, rough: 0.7 }); s.scale.set(0.05, 0.05, 0.11); const t2 = S(u + d, 0.44, 0.25, 1, c, { geo: GEO.esferaMed, rough: 0.7 }); t2.scale.set(0.046, 0.05, 0.055); B(u + d - 0.047, 0.39, 0.152, 0.094, 0.225, 0.028, '#fdfaf3', { ...sem }); [0.5, 0.54].forEach(v => B(u + d - 0.03, v, 0.255 - (v - 0.5) * 0.3, 0.06, 0.01, 0.008, '#fdfaf3', sem)); }));
+      B(0.14, 0.2, 1.535, 0.24, 0.16, 0.05, '#2ea8e6', { quina: 0.01 }); B(0.16, 0.2, 1.585, 0.2, 0.16, 0.04, '#e84a5f', { quina: 0.01 }); S(0.26, 0.28, 1.665, 0.045, '#d9342b', { rough: 0.35 }); tubo(S, [[0.26, 0.28, 1.7], [0.268, 0.28, 1.73]], 0.005, '#6b4a2e', sem, 0.005, 2); const fo = S(0.285, 0.28, 1.722, 1, '#5aa345', { ...sem, geo: GEO.folha }); fo.scale.set(0.022, 0.006, 0.012);
+    },
+
+    estandarteBloco({ B, C, S }) {   // estandarte de bloco: veludo com sol bordado, franja dourada, borlas e fitas
+      const ouro = { metal: 0.65, rough: 0.28 }, sem = { sombra: false };
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.27, 0], [0.28, 0.02], [0.26, 0.05], [0.12, 0.08], [0.06, 0.13], [0.03, 0.2], [0, 0.2]], '#6a2c8f', { rough: 0.35 }); S(0.5, 0.5, 0.052, 1, '#e0b64a', { ...sem, ...ouro, geo: aroDeitado(0.262, 0.01, 6, 36) }); C(0.5, 0.5, 0.15, 0.02, 1.72, '#e0b64a', ouro); torno(S, 0.5, 0.5, 1.86, [[0, 0], [0.03, 0.01], [0.045, 0.045], [0.03, 0.08], [0.012, 0.1], [0.02, 0.12], [0, 0.17]], '#e0b64a', ouro, 16);
+      C(0.5, 0.52, 1.76, 0.017, 0.8, '#e0b64a', { ...ouro, deitadoU: true }); [0.1, 0.9].forEach(u => S(u, 0.52, 1.76, 0.032, '#e0b64a', { ...ouro, geo: GEO.esferaMed }));
+      const forma0 = (w, h) => { const s = new T3.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(w, -h * 0.72); s.quadraticCurveTo(w * 0.72, -h * 0.72 - 0.06, w * 0.52, -h * 0.8); s.quadraticCurveTo(w * 0.28, -h * 0.9, 0, -h); s.quadraticCurveTo(-w * 0.28, -h * 0.9, -w * 0.52, -h * 0.8); s.quadraticCurveTo(-w * 0.72, -h * 0.72 - 0.06, -w, -h * 0.72); return new T3.ExtrudeGeometry(s, { depth: 0.02, bevelEnabled: false, curveSegments: 8 }); };
+      S(0.5, 0.545, 1.755, 1, '#e0b64a', { ...ouro, geo: forma('estandA', () => compartilhar(forma0(0.35, 1.18))) }); S(0.5, 0.552, 1.745, 1, '#7a2fa8', { rough: 0.85, geo: forma('estandB', () => compartilhar(forma0(0.325, 1.12))) }); S(0.5, 0.549, 1.745, 1, '#d8467f', { rough: 0.85, ...sem, geo: forma('estandC', () => { const g = forma0(0.325, 1.12); g.scale(0.9, 0.93, 1); g.translate(0, -0.03, 0.004); return compartilhar(g); }) });
+      S(0.5, 0.58, 1.3, 1, '#f7c948', { ...sem, rough: 0.5, geo: forma('solBloco', () => { const s = new T3.Shape(); for (let i = 0; i < 32; i++) { const a = i / 32 * Math.PI * 2, r = i % 2 ? 0.155 : (i % 4 ? 0.2 : 0.25); i ? s.lineTo(Math.cos(a) * r, Math.sin(a) * r) : s.moveTo(r, 0); } return compartilhar(new T3.ExtrudeGeometry(s, { depth: 0.008, bevelEnabled: false })); }) });
+      C(0.5, 0.592, 1.3, 0.135, 0.012, '#ffdf7a', { ...sem, deitadoV: true }); [-1, 1].forEach(s => { S(0.5 + s * 0.048, 0.6, 1.325, 0.016, '#4a2166', { ...sem, geo: GEO.esferaLow, sy: 0.4 }); S(0.5 + s * 0.08, 0.599, 1.28, 0.022, '#ff8a5c', { ...sem, geo: GEO.esferaLow, sy: 0.25 }); }); S(0.5, 0.6, 1.285, 1, '#4a2166', { ...sem, geo: forma('risoSol', () => { const g = new T3.TorusGeometry(0.055, 0.009, 5, 14, Math.PI * 0.8); g.rotateZ(Math.PI * 1.1); return compartilhar(g); }) });
+      quadroVivo('blocoTex', 256, 72, c => { c.fillStyle = '#4a2166'; c.fillRect(0, 0, 256, 72); c.fillStyle = '#ffdf7a'; c.font = '400 38px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('BLOCO 2027', 128, 38); })(B(0.23, 0.574, 1.56, 0.54, 0.008, 0.13, '#ffffff', sem)); [[0.27, 0.99, 0.03], [0.73, 0.99, 0.03], [0.38, 0.9, 0.022], [0.62, 0.9, 0.022], [0.5, 0.86, 0.034]].forEach(([u, z, r]) => S(u, 0.576, z, r, '#ffdf7a', { ...sem, geo: GEO.estrela, sy: 0.3 }));
+      for (let i = 0; i <= 22; i++) { const x = -0.34 + i * 0.68 / 22, a = Math.abs(x) / 0.35, z = 1.755 - 1.18 * (a > 0.52 ? 0.735 + Math.sin((a - 0.52) / 0.48 * Math.PI) * 0.035 + (1 - a) * 0.1 : 1 - a * 0.36); B(0.5 + x - 0.007, 0.548, z - 0.07, 0.014, 0.014, 0.08, i % 2 ? '#f0cb62' : '#d9a93c', sem); }
+      [0.13, 0.87].forEach((u, i) => { tubo(S, [[u, 0.54, 1.75], [u + (i ? 0.02 : -0.02), 0.56, 1.55], [u, 0.56, 1.4]], 0.006, '#f0cb62', sem, 0.006, 8); S(u, 0.56, 1.38, 0.022, '#f0cb62', { ...sem, geo: GEO.esferaLow }); S(u, 0.56, 1.32, 0.026, '#f7c948', { geo: GEO.cone, sz: 1, ...sem }).scale.set(0.026, 0.09, 0.026); ['#2ea8e6', '#2fb36d', '#ff8a5c'].forEach((c, k) => tubo(S, [[u, 0.53, 1.74], [u + (i ? 1 : -1) * (0.03 + k * 0.02), 0.5 - k * 0.03, 1.3], [u + (i ? 1 : -1) * (0.01 + k * 0.03), 0.47 - k * 0.03, 0.9 - k * 0.08]], 0.011, c, sem, 0.006, 12)); });
+    },
+    bateriaBloco({ B, C, S, L }) {   // bateria de bloco: surdo, repique, caixa no tripé, pandeiro, tamborim e agogô
+      const aco = { metal: 0.7, rough: 0.22 }, sem = { sombra: false };
+      const tambor = (u, v, z, r, h, cor, faixa) => { C(u, v, z, r, h, cor, { rough: 0.25, metal: 0.15 }); C(u, v, z + h * 0.42, r * 1.006, h * 0.16, faixa, { ...sem, rough: 0.3 }); [z + 0.02, z + h - 0.02].forEach(q => S(u, v, q, 1, '#d7dce3', { ...aco, geo: forma('aroT' + Math.round(r * 1000), () => compartilhar(aroDeitado(r * 1.03, 0.016, 7, 36))) })); C(u, v, z + h, r * 0.97, 0.008, '#fbf6ea', { ...sem, rough: 0.7 }); C(u, v, z + h + 0.008, r * 0.42, 0.002, '#efe2c4', { ...sem, rough: 0.8 }); const n = Math.round(r * 32); for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2; C(u + Math.sin(a) * r * 1.035, v + Math.cos(a) * r * 1.035, z + 0.02, 0.007, h - 0.04, '#d7dce3', { ...aco, ...sem }); S(u + Math.sin(a) * r * 1.035, v + Math.cos(a) * r * 1.035, z + h - 0.055, 0.016, '#eef1f5', { ...aco, ...sem, geo: GEO.esferaLow }); } };
+      tambor(0.46, 0.46, 0.07, 0.33, 0.62, '#1f9f5f', '#f7c948'); for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.5; tubo(S, [[0.46 + Math.sin(a) * 0.34, 0.46 + Math.cos(a) * 0.34, 0.3], [0.46 + Math.sin(a) * 0.38, 0.46 + Math.cos(a) * 0.38, 0.01]], 0.012, '#aab2bd', aco, 0.012, 1); }
+      tubo(S, [[0.28, 0.36, 0.72], [0.66, 0.52, 0.76]], 0.013, '#d9a566', {}, 0.013, 1); S(0.68, 0.53, 0.765, 0.055, '#fdf8ee', { geo: GEO.esferaMed, rough: 1 });
+      tambor(1.02, 0.66, 0, 0.17, 0.5, '#e84a5f', '#fff8ec'); [[0.93, 0.6, 1.08, 0.74], [0.96, 0.75, 1.12, 0.62]].forEach(([a, b, c, d]) => tubo(S, [[a, b, 0.525], [c, d, 0.53]], 0.009, '#e3b27a', sem, 0.006, 1));
+      tambor(1.5, 0.42, 0.7, 0.2, 0.17, '#2e6fd8', '#fff8ec'); C(1.5, 0.42, 0.3, 0.016, 0.4, '#aab2bd', aco); for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.2; tubo(S, [[1.5, 0.42, 0.34], [1.5 + Math.sin(a) * 0.26, 0.42 + Math.cos(a) * 0.26, 0.015]], 0.013, '#aab2bd', aco, 0.013, 1); tubo(S, [[1.5, 0.42, 0.64], [1.5 + Math.sin(a) * 0.17, 0.42 + Math.cos(a) * 0.17, 0.7]], 0.012, '#aab2bd', aco, 0.012, 1); }
+      // pandeiro encostado no surdo, com platinelas; tamborim e agogô no chão
+      const pand = [S(0, 0, 0, 1, '#f7c948', { rough: 0.35, geo: forma('pandeiro', () => compartilhar(new T3.TorusGeometry(0.15, 0.022, 8, 32))) }), C(0, 0, 0, 0.145, 0.01, '#fbf6ea', { ...sem, deitadoV: true })]; for (let k = 0; k < 6; k++) { const a = k * 1.047 + 0.3; [-0.012, 0.012].forEach(d => pand.push(C(Math.cos(a) * 0.152, d, Math.sin(a) * 0.152, 0.03, 0.005, '#eef1f5', { ...aco, ...sem, deitadoV: true }))); } quadroVivo('pandTex', 128, 128, c => { c.fillStyle = '#fbf6ea'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#e84a5f'; c.translate(64, 64); for (let i = 0; i < 5; i++) { c.rotate(Math.PI * 0.4); c.beginPath(); c.ellipse(0, -24, 10, 20, 0, 0, 7); c.fill(); } c.fillStyle = '#1f9f5f'; c.beginPath(); c.arc(0, 0, 10, 0, 7); c.fill(); })((() => { const m = S(0, 0.008, 0, 0.13, '#ffffff', { ...sem, geo: forma('discoFrente', () => compartilhar(new T3.CircleGeometry(1, 30))) }); pand.push(m); return m; })()); fixo(pivo(pand, 0.6, 0.165, 0.87, -0.3));
+      C(1.35, 0.84, 0, 0.1, 0.05, '#8d6bd6', { rough: 0.3 }); C(1.35, 0.84, 0.05, 0.094, 0.006, '#fbf6ea', sem); S(1.35, 0.84, 0.05, 1, '#d7dce3', { ...aco, ...sem, geo: aroDeitado(0.1, 0.007, 6, 28) }); tubo(S, [[1.29, 0.78, 0.064], [1.46, 0.9, 0.066]], 0.007, '#e3b27a', sem, 0.005, 1);
+      [[1.66, 0.8, 0.055], [1.78, 0.76, 0.045]].forEach(([u, v, r]) => { const s = S(u, v, r, 1, '#e0b64a', { ...aco, geo: forma('sinoAg', () => { const g = new T3.LatheGeometry([[1, 0], [0.9, 0.5], [0.55, 1.7], [0.2, 2.1], [0, 2.15]].map(([a, b]) => new T3.Vector2(a, b)), 18); g.rotateX(-Math.PI / 2); return compartilhar(g); }) }); s.scale.setScalar(r); }); tubo(S, [[1.66, 0.7, 0.055], [1.67, 0.58, 0.05], [1.73, 0.54, 0.05], [1.78, 0.6, 0.048], [1.78, 0.68, 0.045]], 0.009, '#c9a24a', aco, 0.009, 18);
+      for (let i = 0; i < 26; i++) { const u = 0.1 + rnd(i) * (L - 0.2), v = 0.08 + rnd(i + 40) * 0.86; B(u, v, 0.002, 0.022, 0.022, 0.003, ['#f7c948', '#e84a5f', '#2ea8e6', '#2fb36d', '#8d6bd6'][i % 5], sem); }
+    },
+    mascaraCarnaval({ B, C, S }) {   // máscara de baile num pedestal, com plumas, pedrarias e fita
+      const ouro = { metal: 0.65, rough: 0.25 }, sem = { sombra: false };
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.3, 0], [0.31, 0.03], [0.28, 0.07], [0.2, 0.09], [0.17, 0.14], [0.15, 0.5], [0.17, 0.68], [0.24, 0.73], [0.25, 0.77], [0, 0.77]], '#4a2166', { rough: 0.3 }, 36); [[0.072, 0.283], [0.735, 0.245], [0.14, 0.172]].forEach(([z, r]) => S(0.5, 0.5, z, 1, '#e0b64a', { ...ouro, ...sem, geo: aroDeitado(r, 0.01, 6, 40) })); C(0.5, 0.47, 0.77, 0.014, 0.32, '#e0b64a', ouro);
+      const molde = (w, h, e, furo) => { const s = new T3.Shape(); s.moveTo(0, -0.25 * h); s.bezierCurveTo(0.12 * w, -0.52 * h, 0.5 * w, -0.66 * h, 0.78 * w, -0.3 * h); s.bezierCurveTo(0.96 * w, 0, 1.06 * w, 0.35 * h, 1.14 * w, 0.62 * h); s.bezierCurveTo(0.8 * w, 0.52 * h, 0.4 * w, 0.58 * h, 0, 0.3 * h); s.bezierCurveTo(-0.4 * w, 0.58 * h, -0.8 * w, 0.52 * h, -1.14 * w, 0.62 * h); s.bezierCurveTo(-1.06 * w, 0.35 * h, -0.96 * w, 0, -0.78 * w, -0.3 * h); s.bezierCurveTo(-0.5 * w, -0.66 * h, -0.12 * w, -0.52 * h, 0, -0.25 * h);
+        if (furo) [-1, 1].forEach(k => { const f = new T3.Path(); f.absellipse(k * 0.42 * w, -0.02 * h, 0.2 * w, 0.14 * h, 0, Math.PI * 2, true, k * 0.25); s.holes.push(f); });
+        const g = new T3.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelSize: 0.008, bevelThickness: 0.01, bevelSegments: 2, curveSegments: 18 }), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) - p.getX(i) * p.getX(i) * 1.1); g.computeVertexNormals(); return compartilhar(g); };
+      const ps = [S(0, -0.006, 0, 1, '#e0b64a', { ...ouro, geo: forma('mascA', () => molde(0.305, 0.27, 0.014, true)) }), S(0, 0.012, 0, 1, '#1fa6a0', { rough: 0.3, geo: forma('mascB', () => molde(0.275, 0.236, 0.012, true)) })];
+      [-1, 1].forEach(s => { ps.push(S(s * 0.1155, 0.02, -0.005, 1, '#ffdf7a', { ...ouro, ...sem, geo: forma('aroOlho' + s, () => { const g = new T3.TorusGeometry(1, 0.1, 6, 26); g.scale(0.07, 0.05, 0.1); g.rotateZ(s * 0.25); return compartilhar(g); }) })); [[0.19, 0.075, 0.016], [0.24, 0.1, 0.02], [0.14, 0.095, 0.012], [0.21, -0.055, 0.012], [0.12, -0.1, 0.012]].forEach(([x, y, r], i) => ps.push(S(s * x, 0.034 - x * x * 1.1, y, r, ['#e84a5f', '#f7c948', '#fff8ec'][i % 3], { ...sem, geo: GEO.esferaLow, sy: 0.6, rough: 0.1 }))); });
+      const pluma = forma('pluma', () => { const s = new T3.Shape(); s.moveTo(0, 0); const n = 13; for (let i = 1; i <= n; i++) { const q = i / n, w = Math.sin(Math.PI * Math.pow(q, 0.75)) * 0.062 + 0.006; s.lineTo(w, q * 0.56 - 0.006); s.lineTo(w * 0.8, q * 0.56 + 0.006); } s.lineTo(0, 0.6); for (let i = n; i >= 1; i--) { const q = i / n, w = Math.sin(Math.PI * Math.pow(q, 0.75)) * 0.062 + 0.006; s.lineTo(-w * 0.8, q * 0.56 + 0.006); s.lineTo(-w, q * 0.56 - 0.006); } const g = new T3.ExtrudeGeometry(s, { depth: 0.01, bevelEnabled: false }), p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + p.getY(i) * p.getY(i) * 0.42 - Math.abs(p.getX(i)) * 0.35); g.computeVertexNormals(); return compartilhar(g); });
+      [[-0.95, '#8d6bd6', 0.8], [-0.66, '#e84a8a', 0.95], [-0.34, '#ff8a5c', 1.06], [0, '#f7c948', 1.14], [0.34, '#ff8a5c', 1.06], [0.66, '#e84a8a', 0.95], [0.95, '#8d6bd6', 0.8]].forEach(([a, c, e], i) => { const m = S(Math.sin(a) * 0.1, -0.03 - Math.abs(i - 3) * 0.006, 0.06 + Math.cos(a) * 0.02, 1, c, { rough: 0.8, geo: pluma }); m.scale.setScalar(e); m.rotation.z = -a; ps.push(m); });
+      ps.push(S(0, 0.035, 0.085, 0.042, '#e84a5f', { ...sem, geo: GEO.esferaMed, rough: 0.08, sy: 0.6 }), S(0, 0.028, 0.085, 1, '#ffdf7a', { ...ouro, ...sem, geo: forma('aroJoia', () => compartilhar(new T3.TorusGeometry(0.045, 0.01, 6, 22))) })); fixo(pivo(ps, 0.5, 1.13, 0.5, -0.12));
+      B(0.4, 0.655, 0.34, 0.2, 0.012, 0.12, '#e0b64a', { ...ouro }); S(0.5, 0.67, 0.4, 0.035, '#7a5a10', { ...sem, geo: GEO.estrela, sy: 0.15 });
+      [[0.7, 0.66, '#ff8a5c'], [0.3, 0.7, '#2ea8e6']].forEach(([u, v, c], i) => { const pts = []; for (let k = 0; k <= 16; k++) pts.push([u + Math.sin(k * 0.9) * 0.05 + k * (i ? -0.006 : 0.006), v + k * 0.011, 0.02 + Math.abs(Math.cos(k * 0.9)) * 0.045]); tubo(S, pts, 0.011, c, sem, 0.011, 48); });
+    },
+    sombrinhasFrevo({ B, C, S }) {   // porta-sombrinhas de vime com três sombrinhas de frevo abertas
+      const sem = { sombra: false }, cs = ['#e84a5f', '#f7c948', '#2e6fd8', '#2fb36d'];
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.19, 0], [0.2, 0.03], [0.23, 0.42], [0.25, 0.45], [0.23, 0.47], [0.2, 0.44], [0, 0.42]], '#d9a866', { rough: 0.9 }, 30); for (let k = 0; k < 7; k++) S(0.5, 0.5, 0.04 + k * 0.06, 1, k % 2 ? '#c48f4c' : '#e6bd80', { ...sem, rough: 0.9, geo: aroDeitado(0.203 + k * 0.005, 0.014, 6, 32) }); S(0.5, 0.5, 0.46, 1, '#b57a3c', { rough: 0.8, geo: aroDeitado(0.236, 0.022, 8, 34) });
+      for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; const m = B(-0.02, 0, 0, 0.04, 0.008, 0.1, cs[k % 4], sem); m.position.set(0.5 + Math.sin(a) * 0.228, 0.24, 0.5 + Math.cos(a) * 0.228); m.rotation.y = a; }
+      [[0.5, 0.46, 1.36, 0.36, -0.05, 0.02], [0.27, 0.66, 0.98, 0.3, 0.42, 0.5], [0.76, 0.68, 0.9, 0.28, 0.5, -0.5]].forEach(([u, v, z, R, rx, rz], q) => { const n = 8, ps = [...guardaSol(S, 0, 0, 0, R, R * 0.42, [0, 1, 2, 3].map(i => cs[(i + q) % 4]), n), C(0, 0, R * 0.42, 0.012, 0.06, '#f7f3ea', sem), S(0, 0, R * 0.42 + 0.065, 0.018, '#f7c948', { ...sem, geo: GEO.esferaLow })];
+        for (let k = 0; k < n; k++) { const a = k * Math.PI * 2 / n; ps.push(S(Math.sin(a) * R, Math.cos(a) * R, -0.012, 0.016, '#fff8ec', { ...sem, geo: GEO.esferaLow })); } const p = pivo(ps, u, z, v, rx); p.rotation.z = rz; fixo(p); tubo(S, [[u, v, z + R * 0.35], [0.5 + (u - 0.5) * 0.35, 0.5 + (v - 0.5) * 0.35, 0.3]], 0.011, '#f7f3ea', { rough: 0.4 }, 0.011, 1); });
+      for (let i = 0; i < 12; i++) { const a = i * 2.4, r = 0.3 + rnd(i) * 0.14; B(0.5 + Math.sin(a) * r, 0.5 + Math.cos(a) * r, 0.002, 0.022, 0.022, 0.003, cs[i % 4], sem); }
+    },
+
+    cestoOfertas({ B, C, S }) {   // cesto aramado de ofertas, cheio de produtos, com placa de desconto
+      const aco = { metal: 0.6, rough: 0.3 }, sem = { sombra: false };
+      [[0.12, 0.16], [0.84, 0.16], [0.12, 0.8], [0.84, 0.8]].forEach(([u, v]) => { B(u, v, 0.05, 0.04, 0.04, 0.72, '#d7dce3', aco); S(u + 0.02, v + 0.02, 0.035, 0.035, '#33363d', { geo: GEO.esferaMed, sx: 0.6 }); }); B(0.13, 0.17, 0.3, 0.74, 0.66, 0.02, '#eef1f5', aco);
+      const lin = []; for (let z = 0.36; z < 0.76; z += 0.065) lin.push([0.14, z, 0.86, z, 0]); for (let i = 0; i <= 10; i++) lin.push([0.14 + i * 0.072, 0.32, 0.14 + i * 0.072, 0.75, 0]);
+      const gr = forma('gradeCesto', () => { const g = hastesGeo(lin, 0.006); g.translate(-0.5, 0, 0); return compartilhar(g); }); [[0.5, 0.18, 0], [0.5, 0.82, 0], [0.16, 0.5, 1], [0.84, 0.5, 1]].forEach(([u, v, r]) => { const m = S(u, v, 0, 1, '#d7dce3', { ...aco, ...sem, geo: gr }); m.rotation.y = r * Math.PI / 2; if (r) m.scale.x = 0.89; });
+      tubo(S, [[0.14, 0.18, 0.765], [0.86, 0.18, 0.765]], 0.016, '#e8503a', {}, 0.016, 1); tubo(S, [[0.14, 0.82, 0.765], [0.86, 0.82, 0.765]], 0.016, '#e8503a', {}, 0.016, 1); [0.15, 0.85].forEach(u => tubo(S, [[u, 0.17, 0.765], [u, 0.83, 0.765]], 0.016, '#e8503a', {}, 0.016, 1));
+      B(0.18, 0.2, 0.32, 0.64, 0.6, 0.3, '#f3dfb5', { ...sem, rough: 1 }); const k = ['#2ea8e6', '#f7c948', '#e84a5f', '#2fb36d', '#8d6bd6', '#ff9f4a'];
+      for (let i = 0; i < 20; i++) { const u = 0.26 + (i % 5) * 0.12 + (rnd(i) - 0.5) * 0.03, v = 0.29 + Math.floor(i / 5) * 0.145 + (rnd(i + 9) - 0.5) * 0.03, z = 0.66 + rnd(i + 20) * 0.08 + (i % 5 > 0 && i % 5 < 4 ? 0.04 : 0), c = k[(i * 5 + 1) % 6]; if (i % 3 === 0) { const m = B(u - 0.065, v - 0.05, z, 0.13, 0.1, 0.09, c, { quina: 0.008, rough: 0.5 }); m.rotation.y = rnd(i + 3) * 1.4; m.rotation.z = (rnd(i + 5) - 0.5) * 0.5; } else if (i % 3 === 1) { const m = C(u, v, z, 0.045, 0.12, c, { rough: 0.35 }); m.rotation.z = (rnd(i + 2) - 0.5) * 1.6; m.rotation.x = rnd(i + 7) - 0.5; } else S(u, v, z + 0.05, 0.062, c, { geo: GEO.esferaMed, rough: 0.35 }); }
+      C(0.5, 0.17, 0.6, 0.014, 0.8, '#d7dce3', aco); B(0.17, 0.155, 1.28, 0.66, 0.03, 0.46, '#e8503a', { quina: 0.02 }); quadroVivo('ofertaTex', 320, 224, c => { c.fillStyle = '#e8503a'; c.fillRect(0, 0, 320, 224); c.fillStyle = '#f7c948'; c.beginPath(); for (let i = 0; i < 36; i++) { const a = i / 36 * Math.PI * 2, r = i % 2 ? 1 : 0.88; c.lineTo(160 + Math.cos(a) * 150 * r, 112 + Math.sin(a) * 104 * r); } c.fill(); c.fillStyle = '#b3261e'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '400 42px "Lilita One", sans-serif'; c.fillText('OFERTA', 160, 70); c.font = '400 92px "Lilita One", sans-serif'; c.fillText('-50%', 160, 138); })(B(0.185, 0.186, 1.295, 0.63, 0.006, 0.43, '#ffffff', sem));
+      B(0.3, 0.832, 0.44, 0.4, 0.01, 0.16, '#f7c948', { quina: 0.01 }); quadroVivo('levePague', 192, 72, c => { c.fillStyle = '#f7c948'; c.fillRect(0, 0, 192, 72); c.fillStyle = '#b3261e'; c.font = '400 30px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('LEVE 3, PAGUE 2', 96, 38, 176); })(B(0.31, 0.842, 0.45, 0.38, 0.004, 0.14, '#ffffff', sem));
+    },
+    letreiroDesconto({ B, C, S }) {   // símbolo de porcentagem gigante, com lâmpadas, sobre uma base de palco
+      const sem = { sombra: false }, lamp = { ...sem, geo: GEO.esferaLow, emis: 0xffd88a, emisI: 1.1 };
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.44, 0], [0.45, 0.02], [0.45, 0.1], [0.43, 0.12], [0.36, 0.12], [0.36, 0.2], [0.34, 0.215], [0, 0.215]], '#2b3f8f', { rough: 0.35 }, 44); S(0.5, 0.5, 0.118, 1, '#f7c948', { ...sem, metal: 0.5, rough: 0.3, geo: aroDeitado(0.435, 0.012, 6, 44) }); for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; S(0.5 + Math.sin(a) * 0.452, 0.5 + Math.cos(a) * 0.452, 0.06, 0.018, '#fff3cf', lamp); }
+      const aro = (ru, rz, e, f) => { const s = new T3.Shape(); s.absellipse(0, 0, ru, rz, 0, Math.PI * 2, false); const p = new T3.Path(); p.absellipse(0, 0, ru * f, rz * f, 0, Math.PI * 2, true); s.holes.push(p); return new T3.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3, curveSegments: 26 }); };
+      const barra = (w, e) => { const s = new T3.Shape(); s.moveTo(-0.3, 0); s.lineTo(-0.3 + w, 0); s.lineTo(0.3, 1.2); s.lineTo(0.3 - w, 1.2); return new T3.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelSize: 0.012, bevelThickness: 0.012, bevelSegments: 3 }); };
+      S(0.5, 0.42, 0.225, 1, '#e8503a', { rough: 0.3, geo: forma('pctBarra', () => compartilhar(barra(0.17, 0.13))) }); [[0.27, 1.2], [0.73, 0.44]].forEach(([u, z]) => { S(u, 0.42, z, 1, '#e8503a', { rough: 0.3, geo: forma('pctAro', () => compartilhar(aro(0.2, 0.215, 0.13, 0.46))) }); S(u, 0.565, z, 1, '#ffb9a8', { ...sem, rough: 0.4, geo: forma('pctFilete', () => compartilhar(new T3.TorusGeometry(0.178, 0.006, 5, 36))) }); for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; S(u + Math.cos(a) * 0.145, 0.568, z + Math.sin(a) * 0.156, 0.021, '#fff3cf', lamp); } });
+      for (let k = 0; k < 11; k++) S(0.5 - 0.215 + k * 0.043, 0.568, 0.3 + k * 0.105, 0.021, '#fff3cf', lamp);
+      [[0.16, 0.74, '#f7c948', 0.13], [0.8, 0.8, '#2fb36d', 0.1]].forEach(([u, v, c, w]) => { const z = 0.215; B(u + 0.04, v - 0.1, z, w, w * 0.62, w * 1.15, c, { quina: 0.01, rough: 0.6 }); tubo(S, [[u + 0.04 + w * 0.28, v - 0.1 + w * 0.3, z + w * 1.12], [u + 0.04 + w * 0.34, v - 0.1 + w * 0.3, z + w * 1.5], [u + 0.04 + w * 0.66, v - 0.1 + w * 0.3, z + w * 1.5], [u + 0.04 + w * 0.72, v - 0.1 + w * 0.3, z + w * 1.12]], 0.007, '#fff8ec', sem, 0.007, 12); });
+    },
+
+    parreiraOvos({ B, C, S, L }) {   // parreira de ovos de Páscoa: pérgola de madeira com ovos embrulhados pendurados e caixas embaixo
+      const mad = { map: texMadeira(), rough: 0.55 }, sem = { sombra: false };
+      [[0.08, 0.14], [L - 0.15, 0.14], [0.08, 0.78], [L - 0.15, 0.78]].forEach(([u, v]) => { B(u, v, 0, 0.07, 0.07, 1.72, '#8a5d3a', mad); B(u - 0.02, v - 0.02, 0, 0.11, 0.11, 0.06, '#6b4328', mad); }); [0.14, 0.78].forEach(v => B(0.02, v, 1.72, L - 0.04, 0.07, 0.08, '#8a5d3a', mad)); for (let i = 0; i < 7; i++) B(0.14 + i * 0.28, 0.04, 1.8, 0.05, 0.92, 0.055, '#a5713f', mad);
+      const k = [['#e84a5f', '#ffb3bd'], ['#8d6bd6', '#d8c9f7'], ['#f7b53a', '#ffe6a8'], ['#2fa9c9', '#bdeaf5'], ['#4fae5a', '#cdeec6'], ['#f0719c', '#ffd3e2']];
+      const ovo = (u, v, z, e, q) => { const [a, b] = k[q % 6]; torno(S, u, v, z, [[0, 0], [0.06, 0.012], [0.098, 0.06], [0.104, 0.11], [0.085, 0.175], [0.05, 0.215], [0.02, 0.232]].map(([r, y]) => [r * e, y * e]), a, { metal: 0.25, rough: 0.25 }, 12); for (let i = 0; i < 2; i++) S(u, v, z + (0.085 + i * 0.05) * e, 1, b, { ...sem, metal: 0.25, rough: 0.25, geo: aroDeitado((0.103 - i * 0.004) * e, 0.007, 4, 14) }); torno(S, u, v, z + 0.222 * e, [[0.012, 0], [0.05, 0.05], [0.07, 0.1], [0.045, 0.085], [0, 0.03]].map(([r, y]) => [r * e, y * e]), b, { ...sem, metal: 0.25, rough: 0.3 }, 7); [-1, 1].forEach(s => { const m = S(u + s * 0.034 * e, v + 0.01, z + 0.226 * e, 1, '#fff8ec', { ...sem, geo: GEO.esferaLow }); m.scale.set(0.034 * e, 0.018 * e, 0.016 * e); m.rotation.z = s * 0.5; }); };
+      let q = 0; [0.3, 0.64].forEach((v, f) => { for (let i = 0; i < 6; i++) { const u = 0.3 + i * 0.28, z = 1.28 - ((i + f) % 2) * 0.14; ovo(u, v, z, 1, q += 1); C(u, v, z + 0.3, 0.005, 1.75 - z - 0.3, '#fff8ec', sem); } });
+      let sem2 = 19; const ac = () => (sem2 = sem2 * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 64; i++) { const u = 0.08 + ac() * (L - 0.16), f = i % 2, v = f ? 0.84 + ac() * 0.05 : 0.06 + ac() * 0.84, m = S(u, v, f ? 1.68 + ac() * 0.14 : 1.87, 1, ['#5aa345', '#7cc46a', '#3f8f4a'][i % 3], { geo: GEO.folha, rough: 0.7 }); m.scale.set(0.045, 0.014, 0.07); m.rotation.set(f ? 1.1 : 0.15, ac() * 6, 0); } for (let i = 0; i < 9; i++) { const u = 0.16 + i * 0.21; for (let j = 0; j < 5; j++) S(u + Math.cos(j * 1.257) * 0.026, 0.885, 1.77 + Math.sin(j * 1.257) * 0.026, 0.02, i % 2 ? '#fff8ec' : '#ffb3bd', { ...sem, geo: GEO.esferaLow, sy: 0.5 }); S(u, 0.9, 1.77, 0.013, '#f7b53a', { ...sem, geo: GEO.tacha }); }
+      B(0.3, 0.3, 0, L - 0.6, 0.42, 0.34, '#c98a52', mad); for (let i = 1; i < 6; i++) B(0.3 + i * (L - 0.6) / 6, 0.72, 0.02, 0.008, 0.006, 0.3, '#8a5d3a', sem); B(0.26, 0.26, 0.34, L - 0.52, 0.5, 0.04, '#e0b072', mad);
+      [[0.44, 0.52, 0.95, 0], [0.7, 0.44, 0.8, 1], [1.56, 0.5, 0.95, 3]].forEach(([u, v, e, c]) => { C(u, v, 0.38, 0.05, 0.03, '#fff8ec', sem); ovo(u, v, 0.4, e, c); }); B(0.9, 0.38, 0.38, 0.22, 0.2, 0.12, '#8d6bd6', { quina: 0.012 }); B(0.93, 0.4, 0.5, 0.18, 0.17, 0.1, '#f7b53a', { quina: 0.012 }); B(1.005, 0.398, 0.5, 0.03, 0.175, 0.102, '#fff8ec', sem); C(1.3, 0.5, 0.38, 0.1, 0.02, '#fff8ec'); [[1.26, 0.48], [1.34, 0.5], [1.3, 0.55], [1.3, 0.5]].forEach(([u, v], i) => S(u, v, i === 3 ? 0.46 : 0.425, 0.036, ['#6b3f22', '#8a5530', '#57321a', '#7a4828'][i], { geo: GEO.esferaMed, rough: 0.3 }));
+    },
+    coelhoChocolate({ B, C, S }) {   // coelho de chocolate gigante com laço e guizo, num prato de confeitaria
+      const ch = { rough: 0.28 }, cor = '#7a4526', sem = { sombra: false }, ouro = { metal: 0.65, rough: 0.25 };
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.24, 0], [0.25, 0.02], [0.2, 0.05], [0.09, 0.09], [0.075, 0.2], [0.09, 0.3], [0.3, 0.34], [0.4, 0.36], [0.41, 0.385], [0.38, 0.39], [0, 0.375]], '#fdf3ee', { rough: 0.25 }, 40); S(0.5, 0.5, 0.383, 1, '#f0a0b8', { ...sem, geo: aroDeitado(0.395, 0.011, 6, 44) }); for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; S(0.5 + Math.sin(a) * 0.405, 0.5 + Math.cos(a) * 0.405, 0.355, 0.03, '#fdf3ee', { ...sem, geo: GEO.esferaLow, sz: 0.9 }); }
+      torno(S, 0.5, 0.48, 0.378, [[0, 0], [0.19, 0], [0.235, 0.06], [0.245, 0.16], [0.215, 0.3], [0.15, 0.4], [0.1, 0.44], [0, 0.45]], cor, ch, 32); S(0.5, 0.56, 0.58, 0.165, '#8f5632', { ...ch, ...sem, sz: 1.05, sy: 0.95 }); S(0.5, 0.235, 0.47, 0.075, '#8f5632', { geo: GEO.esferaMed, ...ch });
+      [-1, 1].forEach(s => { const p = S(0.5 + s * 0.15, 0.65, 0.42, 1, cor, { ...ch, geo: GEO.esferaMed }); p.scale.set(0.082, 0.055, 0.14); [-0.03, 0, 0.03].forEach(d => S(0.5 + s * 0.15 + d, 0.783, 0.425, 0.014, '#5f3219', { ...sem, geo: GEO.tacha })); const b = S(0.5 + s * 0.125, 0.655, 0.66, 1, cor, { ...ch, geo: GEO.esferaMed }); b.scale.set(0.05, 0.105, 0.055); b.rotation.set(-0.7, 0, s * 0.4);
+        const o = S(0.5 + s * 0.085, 0.45, 1.3, 1, cor, { ...ch, geo: GEO.esferaMed }); o.scale.set(0.062, 0.215, 0.04); o.rotation.set(-0.1, 0, -s * 0.2); const oi = S(0.5 + s * 0.088, 0.486, 1.3, 1, '#a86a40', { ...ch, ...sem, geo: GEO.esferaMed }); oi.scale.set(0.036, 0.16, 0.012); oi.rotation.set(-0.1, 0, -s * 0.2);
+        S(0.5 + s * 0.072, 0.662, 1.03, 0.026, '#fff8ec', { ...sem, geo: GEO.esferaMed, sy: 0.6 }); S(0.5 + s * 0.07, 0.677, 1.032, 0.015, '#2b1a10', { ...sem, geo: GEO.esferaLow, sy: 0.6 }); S(0.5 + s * 0.038, 0.68, 0.955, 0.045, '#8f5632', { ...sem, ...ch, geo: GEO.esferaMed }); S(0.5 + s * 0.11, 0.638, 0.965, 0.026, '#e89a86', { ...sem, geo: GEO.esferaLow, sy: 0.4 }); });
+      S(0.5, 0.5, 1.0, 0.18, cor, { ...ch, sz: 0.97 }); S(0.5, 0.716, 0.985, 0.02, '#f0809c', { ...sem, geo: GEO.esferaMed }); B(0.482, 0.7, 0.9, 0.036, 0.02, 0.035, '#fff8ec', { quina: 0.006, ...sem });
+      S(0.5, 0.49, 0.84, 1, '#e8708a', { rough: 0.5, geo: aroDeitado(0.135, 0.03, 8, 30) }); [-1, 1].forEach(s => { const m = S(0.5 + s * 0.085, 0.665, 0.84, 1, '#e8708a', { rough: 0.5, geo: GEO.esferaMed }); m.scale.set(0.075, 0.05, 0.03); m.rotation.z = s * 0.25; const r = S(0.5 + s * 0.05, 0.67, 0.765, 1, '#d85a78', { rough: 0.5, geo: GEO.esferaMed }); r.scale.set(0.028, 0.065, 0.012); r.rotation.z = s * 0.35; }); S(0.5, 0.69, 0.84, 0.036, '#e0b64a', { ...ouro, geo: GEO.esferaMed });
+      [[0.21, 0.66, '#8fd3e6'], [0.79, 0.64, '#f7c948'], [0.74, 0.76, '#b9a2ee'], [0.27, 0.77, '#ffb3bd']].forEach(([u, v, c]) => { const e = S(u, v, 0.415, 0.05, c, { geo: GEO.esferaMed, rough: 0.35 }); e.scale.set(0.044, 0.04, 0.056); });
+    },
+    cestaPascoa({ B, C, S }) {   // cesta gigante de vime com palha, ovos pintados, pintinho e laço na alça
+      const sem = { sombra: false }, vime = { rough: 0.85 };
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.28, 0], [0.3, 0.02], [0.385, 0.38], [0.4, 0.42], [0.37, 0.43], [0.33, 0.36], [0, 0.34]], '#c48f4c', vime, 36); for (let k = 0; k < 8; k++) { const z = 0.035 + k * 0.048, r = 0.308 + k * 0.0108; S(0.5, 0.5, z, 1, k % 2 ? '#d9a866' : '#e9c489', { ...sem, ...vime, geo: aroDeitado(r, 0.02, 6, 40) }); } for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; tubo(S, [[0.5 + Math.sin(a) * 0.318, 0.5 + Math.cos(a) * 0.318, 0.02], [0.5 + Math.sin(a) * 0.405, 0.5 + Math.cos(a) * 0.405, 0.41]], 0.01, '#a8743a', { ...sem, ...vime }, 0.01, 1); } S(0.5, 0.5, 0.425, 1, '#b57a3c', { ...vime, geo: aroDeitado(0.395, 0.032, 8, 44) }); for (let k = 0; k < 30; k++) { const a = k / 30 * Math.PI * 2, m = S(0.5 + Math.sin(a) * 0.395, 0.5 + Math.cos(a) * 0.395, 0.43, 1, k % 2 ? '#e9c489' : '#d9a866', { ...sem, ...vime, geo: GEO.esferaLow }); m.scale.set(0.05, 0.036, 0.024); m.rotation.y = a + 0.6; }
+      const alca = []; for (let k = 0; k <= 12; k++) { const a = k / 12 * Math.PI; alca.push([0.5 - Math.cos(a) * 0.385, 0.5, 0.4 + Math.sin(a) * 0.78]); } [0, 1, 2].forEach(j => tubo(S, alca.map(([u, v, z], i) => [u + Math.cos(i * 1.6 + j * 2.1) * 0.014, v + Math.sin(i * 1.6 + j * 2.1) * 0.022, z]), 0.019, ['#b57a3c', '#d9a866', '#e9c489'][j], vime, 0.019, 50));
+      let q = 41; const ac = () => (q = q * 16807 % 2147483647) / 2147483647; C(0.5, 0.5, 0.36, 0.355, 0.05, '#b9d86a', { ...sem, rough: 1 }); for (let i = 0; i < 80; i++) { const a = ac() * 6.28, r = Math.sqrt(ac()) * 0.37, m = S(0.5 + Math.sin(a) * r, 0.5 + Math.cos(a) * r, 0.425 + ac() * 0.02, 1, ['#a9cf58', '#c9e37c', '#8fbf48', '#dcec9a'][i % 4], { ...sem, geo: GEO.tacha, rough: 1 }); m.scale.set(0.055, 0.009, 0.009); m.rotation.set(0, ac() * 6, (ac() - 0.5) * 0.9); }
+      const ovo = (u, v, z, e, a, b, rx, rz, tipo) => { const ps = [torno(S, 0, 0, 0, [[0, -0.13], [0.055, -0.118], [0.093, -0.07], [0.1, -0.015], [0.085, 0.06], [0.055, 0.115], [0.025, 0.14], [0, 0.145]].map(([r, y]) => [r * e, y * e]), a, { rough: 0.3 }, 22)]; if (tipo === 0) [-0.05, 0.0, 0.05].forEach((y, i) => ps.push(S(0, 0, y * e, 1, i === 1 ? '#fff8ec' : b, { ...sem, rough: 0.3, geo: aroDeitado([0.098, 0.1, 0.09][i] * e, 0.009 * e, 5, 26) }))); else if (tipo === 1) for (let i = 0; i < 16; i++) { const y = [-0.05, 0.005, 0.06][i % 3], r = [0.097, 0.1, 0.086][i % 3], w = i * 1.9; ps.push(S(Math.sin(w) * r * e, Math.cos(w) * r * e, y * e, 0.014 * e, b, { ...sem, geo: GEO.esferaLow })); } else for (let i = 0; i < 14; i++) { const w = i / 14 * 6.283, z1 = (i % 2 ? 0.025 : -0.025) * e, z2 = -z1, w2 = (i + 1) / 14 * 6.283; ps.push(tubo(S, [[Math.sin(w) * 0.1 * e, Math.cos(w) * 0.1 * e, z1], [Math.sin(w2) * 0.1 * e, Math.cos(w2) * 0.1 * e, z2]], 0.008 * e, b, sem, 0.008 * e, 1)); } const p = pivo(ps, u, z, v, rx); p.rotation.z = rz; fixo(p); };
+      [[0.3, 0.62, 0.52, 1.1, '#8fd3e6', '#ffffff', 0.5, 0.35, 0], [0.5, 0.74, 0.52, 1.05, '#ffb3bd', '#e84a5f', 0.55, 0, 1], [0.71, 0.61, 0.53, 1.1, '#f7c948', '#ff8a5c', 0.45, -0.35, 2], [0.38, 0.36, 0.58, 1.15, '#b9a2ee', '#7a55c9', -0.1, 0.2, 2], [0.66, 0.37, 0.56, 1.05, '#9bd88a', '#fff8ec', 0, -0.2, 1]].forEach(a => ovo(...a));
+      S(0.52, 0.53, 0.57, 0.105, '#ffdd55', { rough: 0.9, sz: 0.9 }); S(0.52, 0.56, 0.71, 0.08, '#ffe26a', { rough: 0.9 }); [-1, 1].forEach(s => { S(0.52 + s * 0.032, 0.631, 0.727, 0.011, '#2b2d31', { ...sem, geo: GEO.esferaLow }); const w = S(0.52 + s * 0.1, 0.52, 0.58, 1, '#ffd23a', { geo: GEO.esferaMed, rough: 0.9 }); w.scale.set(0.025, 0.045, 0.065); S(0.52 + s * 0.05, 0.622, 0.7, 0.014, '#ffb08a', { ...sem, geo: GEO.esferaLow, sy: 0.4 }); }); const bi = S(0.52, 0.645, 0.708, 1, '#ff9a3c', { ...sem, geo: GEO.pico }); bi.scale.set(0.018, 0.035, 0.014); bi.rotation.x = Math.PI / 2; tubo(S, [[0.52, 0.56, 0.785], [0.53, 0.55, 0.815]], 0.008, '#ffdd55', sem, 0.004, 3);
+      [-1, 1].forEach(s => { const m = S(0.5 + s * 0.09, 0.53, 1.19, 1, '#e8708a', { rough: 0.5, geo: GEO.esferaMed }); m.scale.set(0.088, 0.055, 0.04); m.rotation.z = s * 0.3; const r = S(0.5 + s * 0.06, 0.55, 1.07, 1, '#d85a78', { rough: 0.5, geo: GEO.esferaMed }); r.scale.set(0.033, 0.1, 0.014); r.rotation.z = s * 0.32; }); S(0.5, 0.56, 1.185, 0.038, '#f28ba2', { geo: GEO.esferaMed, rough: 0.5 });
+    },
+    arvoreOvinhos({ B, C, S }) {   // galhos floridos num vaso de porcelana, com ovinhos pintados pendurados por fitas
+      const sem = { sombra: false };
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.13, 0], [0.14, 0.02], [0.2, 0.12], [0.225, 0.24], [0.19, 0.38], [0.12, 0.46], [0.115, 0.5], [0.15, 0.54], [0.13, 0.545], [0.095, 0.49], [0, 0.46]], '#fdf6f2', { rough: 0.15 }, 36); [[0.08, 0.172, '#f0a0b8'], [0.4, 0.178, '#f0a0b8'], [0.54, 0.145, '#e0b64a']].forEach(([z, r, c]) => S(0.5, 0.5, z, 1, c, { ...sem, geo: aroDeitado(r, 0.007, 5, 36) })); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; for (let j = 0; j < 5; j++) { const b = j * 1.257; S(0.5 + Math.sin(a + Math.cos(b) * 0.12) * 0.226, 0.5 + Math.cos(a + Math.cos(b) * 0.12) * 0.226, 0.24 + Math.sin(b) * 0.027, 0.017, k % 2 ? '#8fd3e6' : '#f0a0b8', { ...sem, geo: GEO.tacha }); } S(0.5 + Math.sin(a) * 0.229, 0.5 + Math.cos(a) * 0.229, 0.24, 0.012, '#f7c948', { ...sem, geo: GEO.tacha }); }
+      const gal = [[[0.5, 0.5, 0.45], [0.48, 0.5, 0.9], [0.4, 0.46, 1.3], [0.34, 0.42, 1.68]], [[0.5, 0.5, 0.45], [0.56, 0.52, 0.85], [0.68, 0.52, 1.2], [0.78, 0.48, 1.5]], [[0.5, 0.5, 0.45], [0.52, 0.56, 0.9], [0.54, 0.64, 1.3], [0.52, 0.7, 1.58]], [[0.47, 0.5, 0.8], [0.34, 0.54, 1.02], [0.2, 0.58, 1.2]], [[0.56, 0.52, 0.85], [0.7, 0.62, 1.0], [0.82, 0.72, 1.12]], [[0.4, 0.46, 1.3], [0.5, 0.38, 1.5], [0.58, 0.32, 1.76]], [[0.53, 0.6, 1.1], [0.42, 0.74, 1.24], [0.3, 0.82, 1.34]], [[0.66, 0.52, 1.17], [0.6, 0.4, 1.34], [0.66, 0.3, 1.48]]];
+      gal.forEach((p, i) => tubo(S, p, i < 3 ? 0.024 : 0.014, '#7a5233', { rough: 0.9 }, 0.006, 16)); let q = 23; const ac = () => (q = q * 16807 % 2147483647) / 2147483647;
+      gal.forEach((p, i) => { const cv = new T3.CatmullRomCurve3(p.map(a => new T3.Vector3(...a))); for (let k = 0; k < 9; k++) { const w = cv.getPointAt(0.4 + k * 0.075), du = (ac() - 0.5) * 0.09, dv = (ac() - 0.5) * 0.09, dz = (ac() - 0.3) * 0.06; if (k % 3 === 2) { const f = S(w.x + du, w.y + dv, w.z + dz, 1, k % 2 ? '#8fd07a' : '#5fae57', { ...sem, geo: GEO.folha, rough: 0.7 }); f.scale.set(0.02, 0.008, 0.042); f.rotation.set(ac(), ac() * 6, ac()); } else { for (let j = 0; j < 4; j++) S(w.x + du + Math.cos(j * 1.57) * 0.018, w.y + dv + Math.sin(j * 1.57) * 0.018, w.z + dz, 0.017, ['#ffd3e0', '#fff3f6', '#ffb9cd'][(i + k) % 3], { geo: GEO.tacha, sombra: false }); S(w.x + du, w.y + dv, w.z + dz + 0.01, 0.009, '#f7c948', { ...sem, geo: GEO.tacha }); } } });
+      [[0.34, 0.44, 1.5, '#8fd3e6'], [0.76, 0.5, 1.34, '#f7c948'], [0.21, 0.58, 1.1, '#ffb3bd'], [0.81, 0.71, 1.03, '#b9a2ee'], [0.52, 0.7, 1.42, '#9bd88a'], [0.57, 0.34, 1.6, '#ff9f7a'], [0.32, 0.81, 1.24, '#f7c948'], [0.5, 0.64, 1.1, '#8fd3e6'], [0.65, 0.33, 1.36, '#ffb3bd']].forEach(([u, v, z, c], i) => { const zt = z - 0.14; C(u, v, zt + 0.06, 0.003, 0.1, '#e8708a', sem); torno(S, u, v, zt, [[0, -0.068], [0.03, -0.061], [0.049, -0.03], [0.05, 0], [0.038, 0.04], [0.015, 0.066], [0, 0.07]], c, { rough: 0.3 }, 16); S(u, v, zt - 0.008, 1, i % 2 ? '#fff8ec' : '#e8708a', { ...sem, geo: aroDeitado(0.0495, 0.006, 5, 20) }); [-1, 1].forEach(s => S(u + s * 0.014, v, zt + 0.078, 0.013, '#e8708a', { ...sem, geo: GEO.esferaLow, sz: 0.6 })); });
+    },
+    // ---------- v2.72 · itens permanentes: nove exclusivos de ramo e seis para todos ----------
+    arranhadorGato({ B, C, S }) {   // torre de gato: postes de sisal, casinha, rede, plataforma com almofada e brinquedos
+      const sem = { sombra: false }, pel = { rough: 1 };
+      const poste = (u, v, z, h) => { C(u, v, z, 0.045, h, '#d9b47c', { rough: 1 }); for (let k = 0; k < h / 0.032 - 1; k++) S(u, v, z + 0.02 + k * 0.032, 1, k % 2 ? '#c79d60' : '#e6c894', { ...sem, rough: 1, geo: forma('sisal', () => compartilhar(aroDeitado(0.045, 0.01, 4, 12))) }); };
+      B(0.06, 0.1, 0, 0.88, 0.8, 0.07, '#8fa3b8', { ...pel, quina: 0.03 }); poste(0.24, 0.28, 0.07, 1.42); poste(0.74, 0.3, 0.55, 0.55); poste(0.78, 0.74, 0.07, 0.3);
+      B(0.5, 0.16, 0.07, 0.42, 0.42, 0.42, '#a9bbcd', { ...pel, quina: 0.05 }); B(0.47, 0.13, 0.49, 0.48, 0.48, 0.06, '#8fa3b8', { ...pel, quina: 0.025 }); C(0.71, 0.584, 0.27, 0.135, 0.01, '#4d5d70', { ...sem, rough: 1, deitadoV: true }); S(0.71, 0.588, 0.27, 1, '#f3ead8', { ...pel, geo: forma('bocaToca', () => compartilhar(new T3.TorusGeometry(0.14, 0.02, 7, 28))) });
+      torno(S, 0.74, 0.3, 1.08, [[0, 0], [0.2, 0], [0.22, 0.02], [0.23, 0.1], [0.21, 0.12], [0.19, 0.1], [0.17, 0.05], [0, 0.04]], '#8fa3b8', pel, 30); torno(S, 0.74, 0.3, 1.13, [[0, 0], [0.17, 0], [0.175, 0.025], [0.13, 0.05], [0, 0.05]], '#f3ead8', pel, 26);
+      B(0.06, 0.1, 1.49, 0.44, 0.38, 0.055, '#8fa3b8', { ...pel, quina: 0.025 }); const al = S(0.28, 0.29, 1.57, 1, '#ff9f7a', { ...pel, geo: forma('almofadaEst', () => compartilhar(almofadaGeo())) }); al.scale.set(0.18, 0.045, 0.155);
+      torno(S, 0.78, 0.74, 0.37, [[0, 0], [0.14, 0], [0.15, 0.02], [0.14, 0.045], [0, 0.05]], '#a9bbcd', pel, 26); poste(0.24, 0.72, 0.07, 0.72); B(0.1, 0.58, 0.79, 0.29, 0.28, 0.05, '#a9bbcd', { ...pel, quina: 0.022 });
+      const rato = [tubo(S, [[0, 0, 0], [0, 0, -0.3]], 0.004, '#4a4f5a', sem, 0.004, 1), S(0, 0, -0.33, 0.036, '#8d9099', { ...pel, geo: GEO.esferaMed, sx: 1.4 }), S(0.035, 0.018, -0.305, 0.014, '#ffb3bd', { ...sem, geo: GEO.esferaLow }), S(0.035, -0.018, -0.305, 0.014, '#ffb3bd', { ...sem, geo: GEO.esferaLow })]; const gr = pivo(rato, 0.43, 1.49, 0.42); animar.push(() => { gr.rotation.z = Math.sin(t * 1.7) * 0.22; });
+      const bola = 0.055; S(0.5, 0.78, 0.07 + bola, bola, '#e84a5f', { geo: GEO.esferaMed, rough: 0.9 }); [0, 1, 2].forEach(k => { const m = S(0.5, 0.78, 0.07 + bola, 1, '#ff8a94', { ...sem, geo: forma('laNovelo', () => compartilhar(new T3.TorusGeometry(0.054, 0.005, 5, 18))) }); m.rotation.set(k * 0.9, k * 1.1, 0); }); tubo(S, [[0.5, 0.82, 0.08], [0.44, 0.84, 0.076], [0.4, 0.8, 0.076], [0.35, 0.84, 0.076]], 0.005, '#e84a5f', sem, 0.005, 12);
+    },
+    estantePaes({ B, C, S }) {   // estante de padaria com prateleiras inclinadas, pães, baguetes em pé no cesto e plaquinha
+      const mad = { map: texMadeira(), rough: 0.55 }, sem = { sombra: false }, pao = { rough: 0.7 };
+      [0.08, 0.86].forEach(u => { B(u, 0.16, 0, 0.06, 0.08, 1.62, '#8a5d3a', mad); B(u, 0.76, 0, 0.06, 0.08, 0.78, '#8a5d3a', mad); tubo(S, [[u + 0.03, 0.8, 0.77], [u + 0.03, 0.2, 1.36]], 0.024, '#8a5d3a', mad, 0.024, 1); }); B(0.1, 0.17, 0.1, 0.8, 0.02, 1.5, '#e8cfa0', mad);
+      B(0.05, 0.12, 1.58, 0.9, 0.3, 0.05, '#a5713f', mad); quadroVivo('paoTex', 320, 84, c => { c.fillStyle = '#33291f'; c.fillRect(0, 0, 320, 84); c.strokeStyle = '#d9b07a'; c.lineWidth = 5; c.strokeRect(5, 5, 310, 74); c.fillStyle = '#ffe9c2'; c.font = '400 38px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PÃO QUENTINHO', 160, 44, 290); })(B(0.14, 0.4, 1.4, 0.72, 0.02, 0.2, '#ffffff', sem));
+      const ban = (v, z, larg, itens) => { const ps = [B(0.02, 0, 0, 0.72, larg, 0.022, '#c98a52', mad), B(0.02, larg - 0.02, 0, 0.72, 0.022, 0.07, '#a5713f', mad)]; itens(ps); fixo(pivo(ps, 0.12, z, v, 0.3)); };
+      ban(0.2, 1.1, 0.3, ps => { for (let i = 0; i < 5; i++) { const u = 0.1 + i * 0.14; ps.push(S(u, 0.1, 0.062, 0.062, ['#d9924a', '#c97e38', '#e0a25a'][i % 3], { ...pao, geo: GEO.esferaMed, sz: 0.75, sy: 1.2 })); [-0.03, 0.01, 0.05].forEach(d => ps.push(B(u - 0.032, 0.1 + d - 0.005, 0.103 - Math.abs(d - 0.01) * 0.2, 0.064, 0.009, 0.006, '#f5d9a3', sem))); ps.push(S(u + 0.02, 0.215, 0.055, 0.05, '#a8622c', { ...pao, geo: GEO.esferaMed, sz: 0.8 })); } });
+      ban(0.26, 0.74, 0.4, ps => { for (let i = 0; i < 4; i++) { const u = 0.12 + i * 0.17; ps.push(S(u, 0.13, 0.07, 1, '#c97e38', { ...pao, geo: forma('paoForma', () => { const g = new T3.CapsuleGeometry(0.06, 0.1, 5, 12); g.rotateX(Math.PI / 2); return compartilhar(g); }) })); [-0.05, 0, 0.05].forEach(d => ps.push(B(u - 0.03, 0.13 + d - 0.005, 0.126, 0.06, 0.011, 0.006, '#f8e0b0', sem))); } for (let i = 0; i < 5; i++) ps.push(S(0.1 + i * 0.14, 0.31, 0.055, 0.048, i % 2 ? '#e8b060' : '#d9924a', { ...pao, geo: GEO.esferaMed, sz: 0.85 })); });
+      B(0.12, 0.2, 0.36, 0.76, 0.58, 0.03, '#c98a52', mad); for (let i = 0; i < 4; i++) { const u = 0.2 + i * 0.135; torno(S, u, 0.5, 0.39, [[0, 0], [0.05, 0], [0.06, 0.05], [0.06, 0.09], [0.075, 0.12], [0.06, 0.16], [0, 0.175]], i % 2 ? '#d9924a' : '#e0a25a', pao, 14); } B(0.74, 0.4, 0.39, 0.12, 0.2, 0.15, '#f7f0de', { quina: 0.01, rough: 0.9 });
+      torno(S, 0.3, 0.52, 0, [[0, 0.02], [0.13, 0.02], [0.16, 0.26], [0.17, 0.28], [0.15, 0.285], [0, 0.24]], '#c48f4c', { rough: 0.9 }, 24); torno(S, 0.68, 0.55, 0, [[0, 0], [0.13, 0], [0.16, 0.26], [0.17, 0.28], [0.15, 0.285], [0, 0.24]], '#d9a866', { rough: 0.9 }, 24); for (let k = 0; k < 4; k++) [[0.3, 0.52], [0.68, 0.55]].forEach(([u, v]) => S(u, v, 0.05 + k * 0.06, 1, '#a8743a', { ...sem, rough: 0.9, geo: aroDeitado(0.136 + k * 0.007, 0.008, 5, 26) }));
+      [[0.24, 0.56, -0.1, 0], [0.33, 0.58, 0.08, 1], [0.63, 0.6, -0.08, 2], [0.72, 0.58, 0.1, 0]].forEach(([u, v, a, i]) => S(u, v, 0.265, 0.07, ['#d9924a', '#c97e38', '#e8b060'][i], { ...pao, geo: GEO.esferaMed, sz: 0.7 }));
+    },
+    estufaMarmitas({ B, C, S }) {   // estufa quente de retirada: marmitas empilhadas, lâmpada de calor, senhas e sacolas
+      const inox = { metal: 0.6, rough: 0.28 }, sem = { sombra: false };
+      [[0.12, 0.18], [0.82, 0.18], [0.12, 0.76], [0.82, 0.76]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.08, '#33363d')); B(0.1, 0.16, 0.08, 0.8, 0.68, 0.56, '#e2e6eb', { ...inox, quina: 0.02 }); [0.13, 0.515].forEach(u => { B(u, 0.84, 0.13, 0.355, 0.016, 0.44, '#f2a33c', { rough: 0.4, quina: 0.012 }); }); [0.455, 0.53].forEach(u => B(u, 0.858, 0.28, 0.016, 0.02, 0.15, '#8b93a0', inox));
+      B(0.08, 0.14, 0.64, 0.84, 0.72, 0.045, '#c9d0d8', inox); [[0.1, 0.16], [0.87, 0.16], [0.1, 0.81], [0.87, 0.81]].forEach(([u, v]) => B(u, v, 0.685, 0.03, 0.03, 0.72, '#c9d0d8', inox)); B(0.08, 0.14, 1.405, 0.84, 0.72, 0.07, '#e2e6eb', { ...inox, quina: 0.015 }); B(0.12, 0.17, 0.69, 0.76, 0.02, 0.7, '#dfe4ea', inox); B(0.12, 0.2, 1.05, 0.76, 0.56, 0.016, '#c9d0d8', inox);
+      B(0.14, 0.45, 1.39, 0.72, 0.08, 0.015, '#ffcf7a', { ...sem, emis: 0xffa63d, emisI: 1 }); B(0.14, 0.45, 1.035, 0.72, 0.06, 0.012, '#ffcf7a', { ...sem, emis: 0xffa63d, emisI: 0.9 });
+      const marm = (u, v, z, c) => { B(u, v, z, 0.2, 0.24, 0.07, '#33363d', { rough: 0.5, quina: 0.012 }); B(u - 0.005, v - 0.005, z + 0.068, 0.21, 0.25, 0.016, c, { rough: 0.3, quina: 0.005 }); B(u + 0.05, v + 0.248, z + 0.012, 0.1, 0.003, 0.045, '#fff8ec', sem); };
+      const k = ['#2fb36d', '#e84a5f', '#f7c948', '#2ea8e6']; for (let i = 0; i < 3; i++) { for (let j = 0; j < 3 - (i === 1); j++) marm(0.155 + i * 0.245, 0.44, 0.69 + j * 0.088, k[(i + j) % 4]); for (let j = 0; j < 2 + (i === 2); j++) marm(0.155 + i * 0.245, 0.44, 1.066 + j * 0.088, k[(i * 2 + j + 1) % 4]); }
+      B(0.13, 0.825, 0.69, 0.74, 0.008, 0.71, '#dff1fb', { ...sem, opac: 0.18, rough: 0.05, depthWrite: false }); [0.105, 0.887].forEach(u => B(u, 0.19, 0.69, 0.008, 0.62, 0.71, '#dff1fb', { ...sem, opac: 0.16, rough: 0.05, depthWrite: false }));
+      quadroVivo('retiradaTex', 320, 72, c => { c.fillStyle = '#f2a33c'; c.fillRect(0, 0, 320, 72); c.fillStyle = '#3a2410'; c.font = '400 40px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('RETIRE AQUI', 160, 38); })(B(0.14, 0.86, 1.4, 0.72, 0.012, 0.14, '#ffffff', sem));
+      [[0.18, '#d1a46e'], [0.5, '#f7f0de']].forEach(([u, c], i) => { B(u, 0.32, 1.475, 0.26, 0.2, 0.26 - i * 0.04, c, { rough: 0.9, quina: 0.008 }); tubo(S, [[u + 0.07, 0.52, 1.73 - i * 0.04], [u + 0.08, 0.53, 1.8 - i * 0.04], [u + 0.18, 0.53, 1.8 - i * 0.04], [u + 0.19, 0.52, 1.73 - i * 0.04]], 0.007, '#8a5d3a', sem, 0.007, 12); B(u + 0.08, 0.521, 1.56, 0.1, 0.003, 0.08, i ? '#2fb36d' : '#e84a5f', sem); });
+    },
+    bicicletario({ B, C, S, L }) {   // bicicletário: suporte de aço, duas bicicletas, capacete pendurado e bomba de ar
+      const aco = { metal: 0.6, rough: 0.3 }, sem = { sombra: false }, mad = { map: texMadeira(), rough: 0.55 };
+      B(0.06, 0.1, 0, L - 0.12, 0.84, 0.035, '#5b626d', { rough: 0.8 }); [0.28, 0.72].forEach(v => B(0.1, v - 0.11, 0.036, L - 0.2, 0.22, 0.003, '#f7c948', { ...sem, rough: 0.9 })); [0.28, 0.72].forEach(v => B(0.1, v - 0.095, 0.038, L - 0.2, 0.19, 0.003, '#5b626d', { ...sem, rough: 0.8 }));
+      [[0.28, 0.52], [0.72, 1.3]].forEach(([v, u]) => [-0.045, 0.045].forEach(d => tubo(S, [[u + 0.34, v + d, 0.03], [u + 0.36, v + d, 0.42], [u + 0.44, v + d, 0.5], [u + 0.52, v + d, 0.42], [u + 0.54, v + d, 0.03]], 0.014, '#2fa9c9', { metal: 0.3, rough: 0.35 }, 0.014, 22)));
+      bicicleta2(S, 0.66, 0.28, '#e8503a'); bicicleta2(S, 1.2, 0.72, '#2fb36d');
+      C(1.84, 0.22, 0.03, 0.03, 1.42, '#4a4f5a', aco); B(1.6, 0.235, 1.1, 0.34, 0.03, 0.34, '#2e6fd8', { quina: 0.02 }); quadroVivo('biciTex', 128, 128, c => { c.fillStyle = '#2e6fd8'; c.fillRect(0, 0, 128, 128); c.strokeStyle = '#ffffff'; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round'; [[36, 80], [92, 80]].forEach(([x, y]) => { c.beginPath(); c.arc(x, y, 19, 0, 7); c.stroke(); }); c.beginPath(); c.moveTo(36, 80); c.lineTo(52, 50); c.lineTo(82, 50); c.lineTo(62, 80); c.lineTo(36, 80); c.moveTo(62, 80); c.lineTo(49, 41); c.moveTo(42, 41); c.lineTo(56, 41); c.moveTo(92, 80); c.lineTo(79, 38); c.lineTo(90, 34); c.stroke(); })(B(1.615, 0.266, 1.115, 0.31, 0.006, 0.31, '#ffffff', sem));
+      const cp = [S(0, 0, 0, 1, '#f7c948', { rough: 0.3, geo: forma('capacete', () => { const g = new T3.SphereGeometry(0.13, 22, 11, 0, Math.PI * 2, 0, Math.PI * 0.52); g.scale(0.84, 0.95, 1.12); return compartilhar(g); }) }), S(0, 0, 0, 1, '#33363d', { ...sem, geo: forma('abaCap', () => { const g = aroDeitado(0.127, 0.011, 6, 30); g.scale(0.84, 1, 1.12); return compartilhar(g); }) })]; [-0.042, 0, 0.042].forEach(d => cp.push(S(d, 0, 0, 1, '#33363d', { ...sem, geo: forma('frisoCap' + d, () => { const g = new T3.TorusGeometry(1, 0.055, 4, 18, Math.PI * 0.62); g.rotateZ(Math.PI * 0.19); g.rotateY(Math.PI / 2); const r = Math.sqrt(1 - (d / 0.109) ** 2); g.scale(0.16, 0.1245 * r, 0.1465 * r); return compartilhar(g); }) }))); fixo(pivo(cp, 1.84, 0.93, 0.29, 1.15)); tubo(S, [[1.84, 0.24, 1.09], [1.84, 0.3, 1.07], [1.84, 0.31, 1.03]], 0.01, '#8b93a0', aco, 0.01, 8);
+      C(0.16, 0.84, 0.035, 0.03, 0.44, '#e8503a', { rough: 0.35 }); B(0.08, 0.82, 0.035, 0.16, 0.05, 0.02, '#33363d'); C(0.16, 0.84, 0.475, 0.01, 0.1, '#d7dce3', aco); C(0.16, 0.84, 0.58, 0.018, 0.17, '#33363d', { deitadoU: true }); tubo(S, [[0.19, 0.84, 0.08], [0.26, 0.86, 0.14], [0.24, 0.87, 0.3], [0.19, 0.86, 0.36]], 0.008, '#33363d', sem, 0.008, 14);
+    },
+    aparadorBoasVindas({ B, C, S, L }) {   // aparador de boas-vindas: café, água com limão, biscoitos, cartões e quadro "Bem-vindo"
+      const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false }, lat = { metal: 0.6, rough: 0.28 };
+      [[0.14, 0.24], [L - 0.14, 0.24], [0.14, 0.76], [L - 0.14, 0.76]].forEach(([u, v]) => torno(S, u, v, 0, [[0, 0], [0.018, 0], [0.032, 0.2], [0, 0.2]], '#c9a24a', lat, 12)); B(0.06, 0.18, 0.2, L - 0.12, 0.64, 0.56, '#2f4a5f', { rough: 0.45, quina: 0.02 }); B(0.03, 0.15, 0.76, L - 0.06, 0.7, 0.045, '#d9a866', mad);
+      for (let i = 0; i < 3; i++) { const u = 0.1 + i * 0.61; B(u, 0.818, 0.24, 0.58, 0.014, 0.48, '#3b5c75', { rough: 0.45, quina: 0.01 }); for (let j = 0; j < 9; j++) B(u + 0.045 + j * 0.056, 0.832, 0.27, 0.03, 0.01, 0.42, '#466c88', { ...sem, rough: 0.45 }); S(u + (i === 1 ? 0.29 : i ? 0.07 : 0.51), 0.855, 0.52, 0.02, '#e0b64a', { ...lat, geo: GEO.esferaLow }); }
+      B(0.56, 0.16, 0.84, 0.88, 0.04, 0.54, '#8a5d3a', mad); quadroVivo('bemvindoTex', 384, 224, c => { c.fillStyle = '#fdf7ea'; c.fillRect(0, 0, 384, 224); c.fillStyle = '#2f4a5f'; c.font = '400 62px "Lilita One", sans-serif'; c.textAlign = 'center'; c.fillText('Bem-vindo!', 192, 108); c.font = '700 25px Nunito, sans-serif'; c.fillStyle = '#8a5d3a'; c.fillText('Sente, tome um café', 192, 150); c.fillText('e fique à vontade.', 192, 180); c.fillStyle = '#5fae57'; for (let i = 0; i < 9; i++) { c.beginPath(); c.ellipse(112 + i * 20, 36 + Math.abs(i - 4) * 3, 10, 5, i % 2 ? 0.6 : -0.6, 0, 7); c.fill(); } })(B(0.59, 0.198, 0.87, 0.82, 0.008, 0.48, '#ffffff', sem));
+      torno(S, 0.28, 0.46, 0.805, [[0, 0], [0.095, 0], [0.105, 0.02], [0.1, 0.25], [0.085, 0.32], [0.06, 0.345], [0.06, 0.37], [0.04, 0.39], [0, 0.395]], '#d7dce3', lat, 28); torno(S, 0.28, 0.46, 0.99, [[0.103, 0], [0.108, 0.01], [0.106, 0.06], [0.1, 0.07]], '#33363d', { rough: 0.5 }, 28); tubo(S, [[0.28, 0.55, 1.1], [0.28, 0.6, 1.13], [0.28, 0.62, 1.1]], 0.014, '#33363d', {}, 0.011, 8); tubo(S, [[0.22, 0.4, 1.13], [0.17, 0.36, 1.1], [0.16, 0.36, 0.98], [0.2, 0.4, 0.92]], 0.014, '#33363d', {}, 0.014, 14);
+      B(0.14, 0.64, 0.805, 0.36, 0.17, 0.014, '#a5713f', mad); [[0.22, 0.72], [0.33, 0.73], [0.43, 0.71]].forEach(([u, v], i) => { C(u, v, 0.819, 0.046, 0.006, '#fdfaf3', sem); torno(S, u, v, 0.825, [[0, 0], [0.022, 0], [0.034, 0.05], [0.03, 0.05], [0, 0.038]], '#fdfaf3', { rough: 0.3 }, 16); C(u, v, 0.863, 0.027, 0.003, '#4a2a16', sem); S(u + 0.036, v, 0.85, 1, '#fdfaf3', { ...sem, geo: forma('asaXic', () => compartilhar(new T3.TorusGeometry(0.014, 0.004, 5, 12))) }); }); vaporXicara(S, 0.33, 0.73, 0.9);
+      torno(S, 1.62, 0.44, 0.805, [[0, 0], [0.08, 0], [0.095, 0.08], [0.085, 0.2], [0.06, 0.27], [0.07, 0.31], [0.066, 0.31], [0.056, 0.27], [0, 0.26]], '#d8f1f8', { opac: 0.5, rough: 0.05 }, 26); C(1.62, 0.44, 0.81, 0.083, 0.17, '#bfe9f5', { opac: 0.5, rough: 0.05, sombra: false }); [[1.59, 0.46, 0.9], [1.65, 0.42, 0.94], [1.62, 0.48, 0.98]].forEach(([u, v, z], i) => { const m = C(u, v, z, 0.032, 0.008, '#e8e04a', sem); m.rotation.x = 0.6 + i; }); [[1.76, 0.56], [1.72, 0.7], [1.84, 0.68]].forEach(([u, v]) => torno(S, u, v, 0.805, [[0, 0], [0.028, 0], [0.034, 0.1], [0.03, 0.1], [0, 0.01]], '#e4f5fb', { opac: 0.55, rough: 0.05 }, 14));
+      torno(S, 1.0, 0.56, 0.805, [[0, 0], [0.085, 0], [0.095, 0.02], [0.095, 0.13], [0.08, 0.15], [0, 0.15]], '#e4f5fb', { opac: 0.35, rough: 0.05 }, 24); for (let i = 0; i < 10; i++) { const m = C(1.0 + Math.sin(i * 2.4) * 0.042, 0.56 + Math.cos(i * 2.4) * 0.042, 0.815 + i * 0.011, 0.034, 0.012, i % 3 ? '#d9924a' : '#8a5530', sem); m.rotation.x = Math.sin(i) * 0.3; } torno(S, 1.0, 0.56, 0.955, [[0, 0], [0.09, 0], [0.092, 0.02], [0.03, 0.035], [0.02, 0.05], [0, 0.065]], '#a5713f', { rough: 0.5 }, 22);
+      B(1.2, 0.62, 0.805, 0.16, 0.1, 0.012, '#33363d', sem); for (let i = 0; i < 6; i++) B(1.215, 0.635 + i * 0.011, 0.817, 0.13, 0.004, 0.065 + i * 0.003, i % 2 ? '#fdfaf3' : '#f0e6d2', sem); C(0.8, 0.58, 0.805, 0.045, 0.1, '#fdfaf3', { rough: 0.3 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, r = 0.012 + i * 0.006; tubo(S, [[0.8, 0.58, 0.88], [0.8 + Math.sin(a) * r, 0.58 + Math.cos(a) * r, 1.0 - r * 0.6]], 0.004, '#5aa345', sem, 0.004, 1); S(0.8 + Math.sin(a) * r, 0.58 + Math.cos(a) * r, 1.01 - r * 0.6, 0.02, ['#ff9f7a', '#ffe08a', '#ffb3bd'][i % 3], { ...sem, geo: GEO.esferaLow }); }
+    },
+    carregadorEletrico({ B, C, S }) {   // carregador de carro elétrico: totem com tela, cabo enrolado, conector e painel solar no alto
+      const sem = { sombra: false }, aco = { metal: 0.5, rough: 0.35 };
+      B(0.12, 0.16, 0, 0.76, 0.7, 0.06, '#8b93a0', { rough: 0.8, quina: 0.02 }); B(0.14, 0.72, 0.061, 0.72, 0.1, 0.003, '#f7c948', sem); for (let i = 0; i < 6; i++) { const m = B(0.17 + i * 0.12, 0.715, 0.062, 0.035, 0.11, 0.003, '#33363d', sem); m.rotation.y = 0.5; }
+      B(0.27, 0.3, 0.06, 0.46, 0.3, 1.32, '#fdfdfb', { rough: 0.25, quina: 0.045 }); B(0.295, 0.598, 0.12, 0.41, 0.012, 1.2, '#23303f', { rough: 0.2, quina: 0.01 }); [0.262, 0.728].forEach(u => B(u, 0.42, 0.16, 0.012, 0.03, 1.12, '#4be08a', { ...sem, emis: 0x2fd675, emisI: 0.9 }));
+      const tela = B(0.33, 0.611, 0.92, 0.34, 0.006, 0.32, '#ffffff', { ...sem, emis: 0xffffff, emisI: 0.75 }); quadroVivo('cargaTex', 192, 180, c => { c.fillStyle = '#0f2a2a'; c.fillRect(0, 0, 192, 180); c.strokeStyle = '#1f5a4c'; c.lineWidth = 14; c.beginPath(); c.arc(96, 74, 50, 0, 7); c.stroke(); c.strokeStyle = '#4be08a'; c.lineCap = 'round'; c.beginPath(); c.arc(96, 74, 50, -Math.PI / 2, Math.PI * 1.1); c.stroke(); c.fillStyle = '#ffffff'; c.textAlign = 'center'; c.font = '400 36px "Lilita One", sans-serif'; c.fillText('80%', 96, 87); c.font = '800 20px Nunito, sans-serif'; c.fillStyle = '#9ff0c4'; c.fillText('CARREGANDO', 96, 158); })(tela); animar.push(() => { tela.material.emissiveIntensity = 0.7 + Math.sin(t * 2) * 0.15; });
+      S(0.5, 0.612, 0.76, 1, '#4be08a', { ...sem, emis: 0x2fd675, emisI: 0.7, geo: forma('raioCarga', () => { const s = new T3.Shape(); [[0.025, 0.09], [-0.05, -0.01], [-0.008, -0.01], [-0.025, -0.09], [0.05, 0.015], [0.008, 0.015]].forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); return compartilhar(new T3.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false })); }) });
+      C(0.5, 0.62, 0.46, 0.085, 0.05, '#4a5666', { ...aco, deitadoV: true }); for (let k = 0; k < 4; k++) S(0.5, 0.625 + k * 0.012, 0.42, 1, '#2b2d31', { rough: 0.6, geo: forma('caboVolta' + k, () => { const g = new T3.TorusGeometry(0.125 + k * 0.008, 0.016, 7, 30); g.scale(1, 1.15, 1); return compartilhar(g); }) });
+      tubo(S, [[0.62, 0.65, 0.44], [0.72, 0.68, 0.24], [0.84, 0.64, 0.2], [0.86, 0.52, 0.5], [0.8, 0.47, 0.74]], 0.016, '#2b2d31', { rough: 0.6 }, 0.016, 30); B(0.725, 0.41, 0.72, 0.07, 0.1, 0.1, '#4a5666', aco); const con = [C(0, 0, 0, 0.032, 0.13, '#23303f', { rough: 0.4 }), C(0, 0, 0.13, 0.042, 0.04, '#4be08a', { rough: 0.35 })]; const pc = pivo(con, 0.8, 0.72, 0.47); pc.rotation.z = -0.25; fixo(pc);
+      C(0.5, 0.45, 1.38, 0.03, 0.22, '#8b93a0', aco); const ps = [B(-0.42, -0.26, 0, 0.84, 0.52, 0.03, '#d7dce3', aco), B(-0.4, -0.24, 0.03, 0.8, 0.48, 0.006, '#1f4f9f', { ...sem, rough: 0.12, metal: 0.3 })]; for (let i = 1; i < 6; i++) ps.push(B(-0.4 + i * 0.1333 - 0.002, -0.24, 0.036, 0.005, 0.48, 0.002, '#9fc4ee', sem)); for (let i = 1; i < 4; i++) ps.push(B(-0.4, -0.24 + i * 0.12 - 0.002, 0.036, 0.8, 0.005, 0.002, '#9fc4ee', sem)); fixo(pivo(ps, 0.5, 1.6, 0.45, 0.32));
+    },
+    megafoneGigante({ B, C, S }) {   // megafone gigante num tripé de estúdio, com ondas de som coloridas
+      const sem = { sombra: false }, aco = { metal: 0.5, rough: 0.35 };
+      C(0.48, 0.44, 0.34, 0.03, 0.6, '#33363d', aco); [0.4, 2.5, 4.6].forEach(a => { tubo(S, [[0.48, 0.44, 0.52], [0.48 + Math.sin(a) * 0.36, 0.44 + Math.cos(a) * 0.36, 0.025]], 0.02, '#33363d', aco, 0.018, 1); S(0.48 + Math.sin(a) * 0.37, 0.44 + Math.cos(a) * 0.37, 0.025, 0.032, '#e8503a', { geo: GEO.esferaMed }); tubo(S, [[0.48, 0.44, 0.3], [0.48 + Math.sin(a) * 0.19, 0.44 + Math.cos(a) * 0.19, 0.26]], 0.01, '#8b93a0', aco, 0.01, 1); }); C(0.48, 0.44, 0.9, 0.055, 0.06, '#8b93a0', aco);
+      const L2 = (p, n = 36) => { const g = new T3.LatheGeometry(p.map(([r, y]) => new T3.Vector2(Math.max(r, 0.0005), y)), n); g.rotateX(Math.PI / 2); return compartilhar(g); };   // eixo para a frente (+v)
+      const ps = [S(0, 0, 0, 1, '#ff7a3c', { rough: 0.3, geo: forma('megaCorpo', () => L2([[0, -0.36], [0.085, -0.36], [0.1, -0.33], [0.105, -0.1], [0.135, 0.02], [0.2, 0.18], [0.3, 0.33], [0.305, 0.345], [0.285, 0.34]])) }), S(0, 0, 0, 1, '#ffe3cf', { rough: 0.5, geo: forma('megaDentro', () => { const g = new T3.LatheGeometry([[0.0005, 0.02], [0.08, 0.03], [0.13, 0.08], [0.2, 0.2], [0.29, 0.342]].reverse().map(([r, y]) => new T3.Vector2(r, y)), 36); g.rotateX(Math.PI / 2); return compartilhar(g); }) }),
+        S(0, 0.342, 0, 1, '#fff8ec', { rough: 0.3, geo: forma('megaAro', () => compartilhar(new T3.TorusGeometry(0.297, 0.022, 9, 44))) }), S(0, -0.02, 0, 1, '#fff8ec', { ...sem, rough: 0.3, geo: forma('megaFaixa', () => compartilhar(new T3.TorusGeometry(0.122, 0.014, 7, 34))) }), S(0, 0, 0, 1, '#4a2166', { rough: 0.4, geo: forma('megaMiolo', () => L2([[0, 0], [0.085, 0.02], [0.09, 0.1], [0.05, 0.17], [0, 0.18]].map(([r, y]) => [r, y + 0.02]), 26)) }), S(0, -0.37, 0, 0.088, '#4a2166', { geo: GEO.esferaMed, sy: 0.4, rough: 0.4 }),
+        tubo(S, [[0, -0.14, -0.1], [0.0, -0.17, -0.22], [0, -0.1, -0.25]], 0.032, '#4a2166', { rough: 0.5 }, 0.026, 10), B(-0.012, -0.11, -0.16, 0.024, 0.05, 0.05, '#e8503a', sem)];
+      fixo(pivo(ps, 0.48, 1.16, 0.4, -0.2, 0.18));
+      const tr = [-0.9, -0.45, 0, 0.45, 0.9].map((a, i) => { const m = S(Math.sin(a) * 0.42, 0.37, Math.cos(a) * 0.42, 1, ['#f7c948', '#2ea8e6', '#e84a8a', '#2fb36d', '#f7c948'][i], { ...sem, rough: 0.4, emis: [0xf7c948, 0x2ea8e6, 0xe84a8a, 0x2fb36d, 0xf7c948][i], emisI: 0.3, geo: forma('tracoSom', () => compartilhar(new T3.CapsuleGeometry(0.018, 0.1, 4, 10))) }); m.rotation.z = -a; return m; }); pivo(tr, 0.48, 1.16, 0.4, -0.2, 0.18); animar.push(() => tr.forEach((m, i) => { const k = 0.5 + Math.sin(t * 5 - Math.abs(i - 2)) * 0.5; m.material.emissiveIntensity = 0.15 + k * 0.6; m.scale.y = 0.75 + k * 0.45; }));
+      B(0.1, 0.08, 0, 0.2, 0.15, 0.03, '#f7f0de', { rough: 0.9 }); B(0.115, 0.09, 0.03, 0.17, 0.12, 0.02, '#2ea8e6', { rough: 0.8, quina: 0.005 });
+    },
+    impressora3d({ B, C, S }) {   // impressora 3D num gaveteiro: cabeçote que anda, carretel de filamento e prédio sendo impresso
+      const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false }, alu = { metal: 0.55, rough: 0.3 };
+      [[0.15, 0.22], [0.85, 0.22], [0.15, 0.78], [0.85, 0.78]].forEach(([u, v]) => C(u, v, 0, 0.022, 0.1, '#33363d')); B(0.09, 0.16, 0.1, 0.82, 0.68, 0.52, '#fdfaf3', { rough: 0.45, quina: 0.02 }); B(0.07, 0.14, 0.62, 0.86, 0.72, 0.04, '#d9a866', mad); [0.14, 0.305, 0.47].forEach((z, i) => { B(0.12, 0.838, z, 0.76, 0.014, 0.145, ['#e8eef5', '#dce6f0', '#e8eef5'][i], { rough: 0.45, quina: 0.008 }); B(0.43, 0.855, z + 0.1, 0.14, 0.016, 0.016, '#8b93a0', alu); });
+      B(0.16, 0.24, 0.66, 0.68, 0.52, 0.09, '#2f3542', { rough: 0.4, quina: 0.02 }); [0.18, 0.77].forEach(u => B(u, 0.34, 0.75, 0.05, 0.05, 0.74, '#ff8a3c', { rough: 0.35 })); B(0.16, 0.33, 1.49, 0.68, 0.07, 0.06, '#ff8a3c', { rough: 0.35, quina: 0.015 }); [0.25, 0.75].forEach(u => C(u, 0.365, 0.75, 0.01, 0.74, '#d7dce3', { ...alu, ...sem }));
+      const tl = B(0.56, 0.762, 0.675, 0.22, 0.006, 0.065, '#ffffff', { ...sem, emis: 0xffffff, emisI: 0.7 }); quadroVivo('imp3dTex', 128, 40, c => { c.fillStyle = '#10243a'; c.fillRect(0, 0, 128, 40); c.fillStyle = '#6fe0ff'; c.font = '800 17px Nunito, sans-serif'; c.fillText('Camada 72', 8, 18); c.fillStyle = '#24506e'; c.fillRect(8, 26, 112, 7); c.fillStyle = '#4be08a'; c.fillRect(8, 26, 78, 7); })(tl); C(0.48, 0.768, 0.708, 0.022, 0.02, '#ff8a3c', { ...sem, deitadoV: true });
+      B(0.27, 0.3, 0.765, 0.46, 0.42, 0.018, '#4a5666', { rough: 0.3 }); B(0.285, 0.315, 0.784, 0.43, 0.39, 0.004, '#8fb8d8', { ...sem, rough: 0.15 });
+      const pr = '#2fb9c9'; B(0.4, 0.44, 0.788, 0.2, 0.16, 0.25, pr, { rough: 0.5, quina: 0.004 }); B(0.43, 0.46, 1.038, 0.14, 0.12, 0.06, pr, { rough: 0.5, quina: 0.004 }); B(0.37, 0.42, 0.788, 0.26, 0.2, 0.02, pr, { rough: 0.5 }); for (let i = 0; i < 10; i++) { B(0.398, 0.438, 0.815 + i * 0.022, 0.204, 0.164, 0.003, '#249aa8', sem); } for (let i = 0; i < 9; i++) B(0.42 + (i % 3) * 0.06, 0.601, 0.83 + Math.floor(i / 3) * 0.065, 0.034, 0.004, 0.04, '#d8f7fb', sem);
+      B(0.17, 0.39, 1.185, 0.66, 0.045, 0.05, '#4a5666', alu); const cab = [B(-0.055, -0.035, 0.02, 0.11, 0.1, 0.12, '#2f3542', { rough: 0.4 }), S(0, 0.01, 0, 1, '#e0b64a', { ...alu, geo: forma('bico3d', () => { const g = new T3.ConeGeometry(0.02, 0.05, 12); g.rotateX(Math.PI); return compartilhar(g); }) }), C(0, 0.068, 0.08, 0.035, 0.008, '#ff8a3c', { ...sem, deitadoV: true })]; const gc = pivo(cab, 0.5, 1.135, 0.47); animar.push(() => { gc.position.x = 0.5 + Math.sin(t * 2.2) * 0.075; });
+      [-0.03, 0.03].forEach(d => C(0.5, 0.365 + d, 1.68, 0.125, 0.012, '#33363d', { deitadoV: true })); C(0.5, 0.365, 1.68, 0.1, 0.05, pr, { deitadoV: true, rough: 0.5 }); C(0.5, 0.405, 1.68, 0.035, 0.01, '#fdfaf3', { ...sem, deitadoV: true }); [0.47, 0.53].forEach(u => tubo(S, [[u, 0.365, 1.54], [0.5, 0.365, 1.68]], 0.01, '#8b93a0', alu, 0.01, 1)); tubo(S, [[0.6, 0.365, 1.66], [0.64, 0.42, 1.5], [0.56, 0.46, 1.34], [0.5, 0.47, 1.28]], 0.006, pr, sem, 0.006, 20);
+    },
+    esteiraPacotes({ B, C, S, L }) {   // esteira de pacotes: roletes, lona que corre, leitor de código em arco e caixas etiquetadas
+      const aco = { metal: 0.5, rough: 0.35 }, sem = { sombra: false };
+      [0.16, L - 0.22].forEach(u => { [0.2, 0.74].forEach(v => { B(u, v, 0.03, 0.06, 0.06, 0.56, '#5b626d', aco); B(u - 0.03, v - 0.02, 0, 0.12, 0.1, 0.03, '#33363d'); }); B(u + 0.01, 0.24, 0.2, 0.04, 0.52, 0.04, '#5b626d', aco); }); [0.14, 0.78].forEach(v => { B(0.04, v, 0.56, L - 0.08, 0.06, 0.15, '#f7b53a', { rough: 0.35, quina: 0.015 }); });
+      const lona = B(0.08, 0.2, 0.62, L - 0.16, 0.58, 0.05, '#3a4049', { rough: 0.85 }); [0.08, L - 0.08].forEach(u => C(u, 0.49, 0.645, 0.03, 0.58, '#8b93a0', { ...aco, deitadoV: true }));
+      const marcas = []; for (let i = 0; i < 9; i++) marcas.push(B(0.12 + i * 0.2, 0.22, 0.671, 0.02, 0.54, 0.002, '#59616d', { ...sem })); marcas.forEach(m => { m.userData.anima = true; }); const x0 = marcas.map(m => m.position.x); animar.push(() => { const d = (t * 0.16) % 0.2; marcas.forEach((m, i) => { m.position.x = x0[i] + d - 0.02; }); });
+      for (let i = 0; i < 11; i++) S(0.14 + i * 0.172, 0.842, 0.635, 0.017, '#fff3d6', { ...sem, geo: GEO.esferaLow, sy: 0.4 });
+      [0.17, 0.81].forEach(v => B(1.02, v - 0.02, 0.7, 0.09, 0.05, 0.56, '#3d64a8', { rough: 0.35, quina: 0.012 })); B(1.0, 0.13, 1.24, 0.13, 0.75, 0.1, '#3d64a8', { rough: 0.35, quina: 0.02 }); B(1.03, 0.24, 1.228, 0.07, 0.5, 0.014, '#ff5a4a', { ...sem, emis: 0xff3a2a, emisI: 0.9 }); const fx = B(1.06, 0.21, 0.674, 0.008, 0.56, 0.002, '#ff5a4a', { ...sem, emis: 0xff3a2a, emisI: 1 }); animar.push(() => { fx.material.emissiveIntensity = 0.6 + Math.sin(t * 9) * 0.5; });
+      const lz = S(1.065, 0.5, 1.385, 0.045, '#4be08a', { emis: 0x2fd675, emisI: 0.9, geo: GEO.esferaMed, sombra: false }); animar.push(() => { lz.material.emissiveIntensity = 0.5 + (Math.sin(t * 3) > 0 ? 0.7 : 0); }); quadroVivo('scanTex', 128, 40, c => { c.fillStyle = '#3d64a8'; c.fillRect(0, 0, 128, 40); c.fillStyle = '#fff'; [4, 10, 14, 22, 26, 34, 42, 46, 54, 60, 68, 72, 80, 88, 94, 100, 108, 114, 120].forEach((x, i) => c.fillRect(x, 8, i % 3 ? 2 : 4, 24)); })((() => { const m = B(1.131, 0.3, 1.255, 0.004, 0.4, 0.07, '#ffffff', sem); return m; })());
+      papelao(B, 0.2, 0.3, 0.675, 0.34, 0.34, 0.26, 0, true); papelao(B, 0.27, 0.36, 0.935, 0.2, 0.22, 0.15, 1); papelao(B, 0.7, 0.34, 0.675, 0.22, 0.3, 0.18, 2, true); papelao(B, 1.34, 0.28, 0.675, 0.4, 0.38, 0.3, 1, true); B(1.44, 0.36, 0.976, 0.2, 0.22, 0.09, '#8d6bd6', { quina: 0.01, rough: 0.6 }); B(1.53, 0.358, 0.977, 0.025, 0.224, 0.091, '#fff8ec', sem);
+      B(0.44, 0.862, 0.3, 0.3, 0.03, 0.22, '#f2f4f7', { rough: 0.4 }); C(0.52, 0.895, 0.41, 0.03, 0.02, '#2fb36d', { ...sem, deitadoV: true }); C(0.64, 0.9, 0.41, 0.04, 0.03, '#e8503a', { ...sem, deitadoV: true }); [0.45, 0.72].forEach(u => B(u, 0.83, 0.48, 0.02, 0.04, 0.1, '#5b626d', aco));
+    },
+    carteiras({ B, C, S, L }) {   // duas carteiras escolares com cadeira, caderno, livros e maçã da professora
+      const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false }, aco = { metal: 0.4, rough: 0.4 };
+      [[0.06, '#2ea8e6'], [1.06, '#ff8a3c']].forEach(([u0, cor], q) => {
+        const T = (p, c = cor) => tubo(S, p.map(([a, b, z]) => [u0 + a, b, z]), 0.018, c, aco, 0.018, p.length > 2 ? 18 : 1);
+        [0.1, 0.78].forEach(a => { T([[a, 0.14, 0.02], [a, 0.16, 0.6], [a, 0.5, 0.62]]); T([[a, 0.5, 0.62], [a, 0.46, 0.02]]); [0.14, 0.46].forEach(v => S(u0 + a, v, 0.018, 0.026, '#33363d', { geo: GEO.esferaLow })); }); T([[0.1, 0.15, 0.3], [0.78, 0.15, 0.3]]);
+        B(u0 + 0.04, 0.07, 0.62, 0.8, 0.5, 0.035, '#e6b878', { ...mad, quina: 0.014 }); B(u0 + 0.09, 0.1, 0.5, 0.7, 0.4, 0.015, '#8b93a0', aco); B(u0 + 0.16, 0.16, 0.516, 0.3, 0.28, 0.07, ['#8d6bd6', '#2fb36d'][q], { rough: 0.6, quina: 0.008 }); B(u0 + 0.05, 0.08, 0.656, 0.78, 0.03, 0.006, '#b5804c', sem);
+        B(u0 + 0.24, 0.62, 0.38, 0.4, 0.34, 0.03, '#e6b878', { ...mad, quina: 0.014 }); B(u0 + 0.24, 0.925, 0.58, 0.4, 0.03, 0.2, '#e6b878', { ...mad, quina: 0.014 }); [0.27, 0.61].forEach(a => { T([[a, 0.64, 0.02], [a, 0.66, 0.36], [a, 0.9, 0.38], [a, 0.945, 0.56], [a, 0.95, 0.76]]); T([[a, 0.88, 0.37], [a, 0.95, 0.02]]); });
+        B(u0 + 0.28, 0.22, 0.657, 0.3, 0.24, 0.012, '#fdfdfb', sem); B(u0 + 0.427, 0.22, 0.67, 0.006, 0.24, 0.002, '#b9c4d0', sem); for (let i = 0; i < 6; i++) [0.3, 0.45].forEach(a => B(u0 + a, 0.25 + i * 0.032, 0.6695, 0.11 - (i === 5) * 0.04, 0.004, 0.001, '#7f9cc4', sem)); tubo(S, [[u0 + 0.62, 0.26, 0.665], [u0 + 0.68, 0.42, 0.665]], 0.008, '#f7c948', sem, 0.008, 1);
+      });
+      [['#e84a5f', 0], ['#2fb36d', 1], ['#3d64a8', 2]].forEach(([c, i]) => { const m = B(0.13 + i * 0.008, 0.14, 0.656 + i * 0.045, 0.17, 0.22, 0.042, c, { rough: 0.6, quina: 0.006 }); m.rotation.y = i * 0.12; }); S(0.215, 0.25, 0.835, 0.046, '#d9342b', { geo: GEO.esferaMed, rough: 0.3 }); tubo(S, [[0.215, 0.25, 0.87], [0.222, 0.25, 0.9]], 0.005, '#6b4a2e', sem, 0.005, 1); const f = S(0.24, 0.25, 0.892, 1, '#5aa345', { ...sem, geo: GEO.folha }); f.scale.set(0.022, 0.005, 0.011);
+      C(1.8, 0.2, 0.656, 0.035, 0.09, '#8d6bd6', { rough: 0.5 }); ['#e84a5f', '#f7c948', '#2fb36d'].forEach((c, i) => tubo(S, [[1.8, 0.2, 0.68], [1.785 + i * 0.016, 0.19 + i * 0.012, 0.81]], 0.006, c, sem, 0.006, 1)); mochila(B, S, 1.5, 0.9, 0.02, 0.72, '#e84a5f', '#ffb3bd');
+    },
+    arCondicionado({ B, C, S }) {   // ar-condicionado de parede: aleta aberta, visor, fitinha balançando e controle no suporte
+      const sem = { sombra: false }, br = { rough: 0.3 };
+      perfilU(S, [[0.004, 1.84], [0.17, 1.84], [0.225, 1.9], [0.235, 2.04], [0.2, 2.13], [0.004, 2.14]], 0.03, 0.94, '#fbfbf8', br, 0.014); B(0.05, 0.236, 1.935, 0.9, 0.004, 0.004, '#cfd5dc', sem); B(0.07, 0.03, 2.142, 0.86, 0.15, 0.006, '#dfe4e9', sem); for (let i = 0; i < 20; i++) B(0.09 + i * 0.0425, 0.04, 2.147, 0.018, 0.13, 0.002, '#aab2bd', sem);
+      B(0.08, 0.07, 1.834, 0.84, 0.13, 0.012, '#4a5666', sem); const al = B(0.07, 0.12, 1.79, 0.86, 0.012, 0.09, '#eef1f4', { ...br, ...sem }); al.rotation.x = -0.75; al.position.z += 0.08;
+      const vis = B(0.68, 0.24, 1.95, 0.2, 0.003, 0.075, '#ffffff', { ...sem, emis: 0xffffff, emisI: 0.8 }); quadroVivo('arTex', 112, 40, c => { c.fillStyle = '#17324a'; c.fillRect(0, 0, 112, 40); c.fillStyle = '#8ff0ff'; c.font = '800 32px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('22°', 58, 32); })(vis); S(0.12, 0.24, 1.985, 0.012, '#4be08a', { ...sem, emis: 0x2fd675, emisI: 1, geo: GEO.esferaLow });
+      const fitas = [0.28, 0.5, 0.7].map((u, i) => { const m = [B(-0.011, -0.002, -0.19, 0.022, 0.003, 0.19, ['#2ea8e6', '#f7c948', '#2ea8e6'][i], { ...sem, rough: 0.7 })]; return pivo(m, u, 1.8, 0.2, -0.5); }); animar.push(() => fitas.forEach((g, i) => { g.rotation.x = -0.55 + Math.sin(t * 7 + i * 1.7) * 0.16; }));
+      B(0.79, 0.004, 1.3, 0.085, 0.04, 0.15, '#eef1f4', { ...br, quina: 0.01 }); B(0.8, 0.03, 1.34, 0.065, 0.025, 0.2, '#fdfdfb', { ...br, quina: 0.012 }); B(0.81, 0.056, 1.47, 0.045, 0.002, 0.045, '#9fd8c8', sem); [[0.82, 1.44, '#e8503a'], [0.845, 1.44, '#2ea8e6'], [0.82, 1.41, '#8b93a0'], [0.845, 1.41, '#8b93a0']].forEach(([u, z, c]) => S(u, 0.056, z, 0.008, c, { ...sem, geo: GEO.tacha })); 
+    },
+    mapaParede({ B, C, S, L }) {   // mapa-múndi com alfinetes e fios ligando as filiais
+      const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false };
+      const X = lo => 0.17 + (lo + 180) / 360 * (L - 0.34), Z = la => 1.25 + (la + 58) / 142 * 0.86; B(0.13, 0.004, 1.2, L - 0.26, 0.03, 0.96, '#c9e3ee', { rough: 0.9 });
+      quadroVivo('mapaTex', 640, 352, c => { c.fillStyle = '#cfe8f2'; c.fillRect(0, 0, 640, 352); c.strokeStyle = 'rgba(255,255,255,.65)'; c.lineWidth = 2; for (let i = 1; i < 12; i++) { c.beginPath(); c.moveTo(i * 53.3, 0); c.lineTo(i * 53.3, 352); c.stroke(); } for (let i = 1; i < 7; i++) { c.beginPath(); c.moveTo(0, i * 50); c.lineTo(640, i * 50); c.stroke(); } const cores = ['#e9a95c', '#8fbf6a', '#f0c75e', '#e58a6a', '#b79ad6', '#ffffff', '#e58a6a', '#f0c75e']; [0, 6].forEach(d => CONTINENTES.forEach(([, p], i) => { c.beginPath(); for (let k = 0; k < p.length; k += 2) c.lineTo((p[k] + 180) / 360 * 640 + d / 2, 352 - (p[k + 1] + 58) / 142 * 318 - 17 + (d ? 0 : 5)); c.closePath(); c.fillStyle = d ? cores[i] : 'rgba(60,90,110,.28)'; c.fill(); c.lineJoin = 'round'; c.lineWidth = 5; c.strokeStyle = d ? cores[i] : 'rgba(60,90,110,.0)'; c.stroke(); })); c.fillStyle = '#4a5666'; c.font = '400 24px "Lilita One", sans-serif'; c.fillText('NOSSAS METAS NO MAPA', 14, 340); })(B(0.15, 0.034, 1.22, L - 0.3, 0.004, 0.92, '#ffffff', { ...sem, rough: 0.9 }));
+      [[0.1, 1.16], [0.1, 2.12]].forEach(([u, z]) => B(u, 0.002, z, L - 0.2, 0.055, 0.055, '#8a5d3a', mad)); [0.1, L - 0.155].forEach(u => B(u, 0.002, 1.2, 0.055, 0.055, 0.94, '#8a5d3a', mad));
+      const pin = [[-47, -16, '#e84a5f'], [-74, 41, '#2e6fd8'], [-9, 39, '#f7b53a'], [28, -26, '#2fb36d'], [139, 36, '#e84a8a'], [151, -30, '#8d6bd6'], [2, 49, '#2ea8e6']], P = ([lo, la]) => [X(lo), 0.07, Z(la)]; pin.forEach(p => { const [u, v, z] = P(p); S(u, v, z, 0.021, p[2], { ...sem, geo: GEO.esferaMed, rough: 0.25 }); C(u, 0.05, z, 0.004, 0.03, '#c9ced6', { ...sem, deitadoV: true }); }); pin.slice(1).forEach(p => { const a = P(pin[0]), b = P(p); tubo(S, [[a[0], 0.055, a[2]], [(a[0] + b[0]) / 2, 0.06, (a[2] + b[2]) / 2 + 0.05 + Math.abs(a[0] - b[0]) * 0.07], [b[0], 0.055, b[2]]], 0.0035, '#d9342b', sem, 0.0035, 12); });
+    },
+    trioQuadros({ B, L }) {   // três quadros de tamanhos diferentes: paisagem, planta em traço e frase
+      const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false };
+      const q = (u, z, w, h, cor, nome, px, pinta) => { B(u, 0.004, z, w, 0.045, h, cor, { ...mad, quina: 0.01 }); B(u + 0.03, 0.044, z + 0.03, w - 0.06, 0.008, h - 0.06, '#fdfaf3', { ...sem, rough: 0.9 }); const m = w > h ? 0.06 : 0.07; quadroVivo(nome, px, Math.round(px * (h - m * 2) / (w - m * 2)), pinta)(B(u + m, 0.052, z + m, w - m * 2, 0.003, h - m * 2, '#ffffff', { ...sem, rough: 0.9 })); };
+      q(0.1, 1.2, 0.68, 0.94, '#3a2c22', 'qdFolha', 200, c => { const h = c.canvas.height; c.fillStyle = '#f5e6d3'; c.fillRect(0, 0, 200, h); c.fillStyle = '#e8926a'; c.beginPath(); c.arc(100, h * 0.36, 58, 0, 7); c.fill(); c.strokeStyle = '#2f5f4f'; c.fillStyle = '#3f7a63'; c.lineWidth = 5; c.beginPath(); c.moveTo(100, h - 12); c.quadraticCurveTo(88, h * 0.55, 104, h * 0.16); c.stroke(); for (let i = 0; i < 7; i++) [-1, 1].forEach(s => { c.beginPath(); c.ellipse(100 + s * (34 - i * 3), h * (0.8 - i * 0.095), 30 - i * 2.4, 11, -s * 0.55, 0, 7); c.fill(); }); });
+      q(0.88, 1.66, 1.0, 0.5, '#a5713f', 'qdSerra', 400, c => { const h = c.canvas.height, d = c.createLinearGradient(0, 0, 0, h); d.addColorStop(0, '#ffd9a0'); d.addColorStop(1, '#ff9f7a'); c.fillStyle = d; c.fillRect(0, 0, 400, h); c.fillStyle = '#fff3cf'; c.beginPath(); c.arc(286, h * 0.42, 27, 0, 7); c.fill(); [['#c97a9a', 0.5, 34, 0], ['#8a5f9a', 0.66, 26, 2], ['#4f4a80', 0.82, 18, 4]].forEach(([k, y, a, f]) => { c.fillStyle = k; c.beginPath(); c.moveTo(0, h); for (let x = 0; x <= 400; x += 8) c.lineTo(x, h * y - Math.sin(x / 52 + f) * a - Math.sin(x / 21 + f) * a * 0.3); c.lineTo(400, h); c.fill(); }); });
+      q(0.88, 1.16, 0.46, 0.42, '#2f4a5f', 'qdFrase', 220, c => { const h = c.canvas.height; c.fillStyle = '#2f4a5f'; c.fillRect(0, 0, 220, h); c.fillStyle = '#ffe3a8'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '400 36px "Lilita One", sans-serif'; c.fillText('FEITO É', 110, h * 0.27); c.fillText('MELHOR QUE', 110, h * 0.51, 200); c.fillText('PERFEITO', 110, h * 0.75); });
+      q(1.42, 1.16, 0.46, 0.42, '#e0b072', 'qdForma', 220, c => { const h = c.canvas.height; c.fillStyle = '#fbf1de'; c.fillRect(0, 0, 220, h); c.fillStyle = '#1fa6a0'; c.beginPath(); c.arc(78, h * 0.64, 50, Math.PI, 0); c.fill(); c.fillStyle = '#e8503a'; c.fillRect(132, h * 0.3, 50, h * 0.34); c.fillStyle = '#f7b53a'; c.beginPath(); c.arc(84, h * 0.24, 20, 0, 7); c.fill(); c.fillStyle = '#33363d'; c.fillRect(20, h * 0.7, 180, 6); });
+    },
+    ventilador({ B, C, S }) {   // ventilador de coluna retrô, com grade dupla e pás de madeira girando
+      const sem = { sombra: false }, lat = { metal: 0.65, rough: 0.25 };
+      torno(S, 0.5, 0.48, 0, [[0, 0], [0.23, 0], [0.24, 0.02], [0.225, 0.05], [0.1, 0.075], [0.04, 0.11], [0, 0.11]], '#2f5f5a', { rough: 0.3 }, 36); S(0.5, 0.48, 0.05, 1, '#e0b64a', { ...sem, ...lat, geo: aroDeitado(0.228, 0.008, 6, 36) }); C(0.5, 0.48, 0.1, 0.022, 0.62, '#e0b64a', lat); C(0.5, 0.48, 0.7, 0.03, 0.05, '#2f5f5a', { rough: 0.3 }); C(0.5, 0.48, 0.75, 0.016, 0.42, '#e0b64a', lat);
+      B(0.465, 0.49, 0.6, 0.07, 0.05, 0.085, '#2f5f5a', { rough: 0.3, quina: 0.012 }); C(0.5, 0.548, 0.642, 0.018, 0.016, '#fdf3dc', { ...sem, deitadoV: true }); S(0.5, 0.43, 1.28, 0.088, '#2f5f5a', { rough: 0.3, sy: 1.5 }); tubo(S, [[0.5, 0.48, 1.16], [0.5, 0.44, 1.21]], 0.03, '#2f5f5a', { rough: 0.3 }, 0.03, 2);
+      const gr = (v, s) => { [0.305, 0.2, 0.1].forEach((r, i) => S(0.5, v + s * (i ? 0.02 + i * 0.016 : 0), 1.28, 1, '#e0b64a', { ...lat, ...sem, geo: forma('gradeVent' + i, () => compartilhar(new T3.TorusGeometry(r, i ? 0.005 : 0.013, 6, i ? 28 : 44))) })); for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; tubo(S, [[0.5 + Math.cos(a) * 0.305, v, 1.28 + Math.sin(a) * 0.305], [0.5 + Math.cos(a) * 0.2, v + s * 0.036, 1.28 + Math.sin(a) * 0.2], [0.5 + Math.cos(a) * 0.045, v + s * 0.06, 1.28 + Math.sin(a) * 0.045]], 0.004, '#e0b64a', { ...lat, ...sem }, 0.004, 5); } }; gr(0.655, 1); gr(0.575, -1); C(0.5, 0.722, 1.28, 0.05, 0.014, '#2f5f5a', { deitadoV: true, rough: 0.3 }); S(0.5, 0.731, 1.28, 0.022, '#e0b64a', { ...sem, ...lat, geo: GEO.estrela, sy: 0.15 });
+      const pa = forma('paVent', () => { const s = new T3.Shape(); s.moveTo(-0.022, 0.03); s.bezierCurveTo(-0.1, 0.1, -0.1, 0.26, -0.01, 0.27); s.bezierCurveTo(0.08, 0.27, 0.07, 0.12, 0.022, 0.03); const g = new T3.ExtrudeGeometry(s, { depth: 0.012, bevelEnabled: false, curveSegments: 10 }); g.rotateY(0.45); return compartilhar(g); });
+      const pas = [0, 1, 2, 3].map(k => { const m = S(0, 0, 0, 1, '#a5663a', { geo: pa, map: texMadeira(), rough: 0.5 }); m.rotation.z = k * Math.PI / 2; return m; }); pas.push(S(0, 0.01, 0, 0.042, '#e0b64a', { ...lat, geo: GEO.esferaMed })); const g = pivo(pas, 0.5, 1.28, 0.61); animar.push(() => { g.rotation.z = -t * 7; }); tubo(S, [[0.5, 0.26, 0.03], [0.42, 0.18, 0.015], [0.3, 0.16, 0.012], [0.22, 0.1, 0.012]], 0.008, '#33363d', sem, 0.008, 12);
+    },
+    jukebox({ B, C, S }) {   // jukebox de arco com tubos de luz, discos, botões e grade de som
+      const mad = { map: texMadeira(), rough: 0.4 }, sem = { sombra: false }, cr = { metal: 0.65, rough: 0.2 };
+      const arco = (w, h, e) => { const s = new T3.Shape(); s.moveTo(-w, 0); s.lineTo(w, 0); s.lineTo(w, h - w); s.absarc(0, h - w, w, 0, Math.PI, false); s.lineTo(-w, 0); return new T3.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelSize: 0.01, bevelThickness: 0.01, bevelSegments: 2, curveSegments: 22 }); };
+      B(0.1, 0.2, 0, 0.8, 0.58, 0.1, '#5b2f1c', mad); B(0.085, 0.19, 0.095, 0.83, 0.6, 0.03, '#d7dce3', cr); S(0.5, 0.22, 0.12, 1, '#7a3d22', { ...mad, geo: forma('jukeCorpo', () => compartilhar(arco(0.38, 1.46, 0.46))) }); S(0.5, 0.69, 0.14, 1, '#33241f', { rough: 0.5, geo: forma('jukeFrente', () => compartilhar(arco(0.335, 1.39, 0.03))) });
+      const tuboArco = (r, z0, zc) => { const p = [[0.5 - r, 0.735, z0], [0.5 - r, 0.735, (z0 + zc) / 2], [0.5 - r, 0.735, zc]]; for (let k = 1; k < 10; k++) { const a = Math.PI - k / 10 * Math.PI; p.push([0.5 + Math.cos(a) * r, 0.735, zc + Math.sin(a) * r]); } p.push([0.5 + r, 0.735, zc], [0.5 + r, 0.735, (z0 + zc) / 2], [0.5 + r, 0.735, z0]); return p; };
+      const luz = [[0.315, '#ffb347', 0xff9a2a], [0.265, '#ff5f9a', 0xff3f86], [0.215, '#5fd8ff', 0x2fc4ff]].map(([r, c, e]) => tubo(S, tuboArco(r, 0.72, 1.18), 0.02, c, { ...sem, emis: e, emisI: 0.8, rough: 0.2 }, 0.02, 60)); animar.push(() => luz.forEach((m, i) => { m.material.emissiveIntensity = 0.65 + Math.sin(t * 2.4 + i * 2.1) * 0.35; }));
+      S(0.5, 0.735, 1.16, 1, '#f9e7c0', { ...sem, emis: 0xffdf9a, emisI: 0.35, geo: forma('jukeVisor', () => compartilhar(new T3.CircleGeometry(0.185, 32))) }); C(0.5, 0.745, 1.16, 0.15, 0.012, '#17181c', { ...sem, deitadoV: true, rough: 0.2 }); [0.125, 0.1, 0.075].forEach(r => S(0.5, 0.752, 1.16, 1, '#3a3d45', { ...sem, geo: forma('sulco' + r, () => compartilhar(new T3.TorusGeometry(r, 0.002, 4, 30))) })); C(0.5, 0.752, 1.16, 0.052, 0.006, '#e84a5f', { ...sem, deitadoV: true }); S(0.5, 0.757, 1.16, 0.01, '#fff8ec', { ...sem, geo: GEO.esferaLow }); tubo(S, [[0.64, 0.765, 1.27], [0.62, 0.768, 1.2], [0.57, 0.765, 1.14]], 0.008, '#d7dce3', { ...cr, ...sem }, 0.008, 8);
+      B(0.2, 0.735, 0.79, 0.6, 0.05, 0.14, '#fdf3dc', { rough: 0.4, quina: 0.012 }); for (let i = 0; i < 8; i++) { B(0.225 + i * 0.07, 0.786, 0.865, 0.055, 0.003, 0.045, i % 2 ? '#ffffff' : '#ffd7d7', sem); S(0.252 + i * 0.07, 0.787, 0.825, 0.018, ['#e84a5f', '#f7c948', '#2ea8e6', '#2fb36d'][i % 4], { ...sem, geo: GEO.esferaLow, sy: 0.6 }); } B(0.18, 0.72, 0.755, 0.64, 0.07, 0.025, '#d7dce3', cr);
+      B(0.21, 0.728, 0.19, 0.58, 0.014, 0.54, '#c9a24a', { metal: 0.5, rough: 0.4 }); for (let i = 0; i < 11; i++) B(0.232 + i * 0.05, 0.742, 0.2, 0.02, 0.012, 0.52, '#7a3d22', sem); S(0.5, 0.758, 0.46, 1, '#d7dce3', { ...cr, geo: forma('jukeAro', () => compartilhar(new T3.TorusGeometry(0.145, 0.018, 8, 34))) }); C(0.5, 0.757, 0.46, 0.135, 0.01, '#4a2166', { ...sem, deitadoV: true }); S(0.475, 0.768, 0.44, 0.03, '#ffd35c', { ...sem, geo: GEO.esferaLow, sx: 1.25, sy: 0.3 }); B(0.497, 0.762, 0.44, 0.012, 0.01, 0.1, '#ffd35c', sem); B(0.497, 0.762, 0.53, 0.05, 0.01, 0.018, '#ffd35c', sem);
+      [0.13, 0.87].forEach(u => { for (let k = 0; k < 4; k++) B(u - 0.022, 0.69, 0.2 + k * 0.13, 0.044, 0.06, 0.1, k % 2 ? '#ffb347' : '#ff5f9a', { emis: k % 2 ? 0xff9a2a : 0xff3f86, emisI: 0.35, quina: 0.012 }); });
+    },
+    basquete({ B, C, S }) {   // tabela de basquete de escritório: base com rodinhas, aro, rede, placar e bolas no cesto
+      const aco = { metal: 0.5, rough: 0.35 }, sem = { sombra: false };
+      B(0.16, 0.08, 0.05, 0.68, 0.46, 0.15, '#3d64a8', { rough: 0.4, quina: 0.04 }); [[0.24, 0.14], [0.76, 0.14], [0.24, 0.48], [0.76, 0.48]].forEach(([u, v]) => C(u, v, 0.035, 0.035, 0.03, '#33363d', { deitadoU: true })); B(0.46, 0.2, 0.18, 0.08, 0.08, 1.2, '#4a4f5a', aco); [0.3, 0.7].forEach(u => tubo(S, [[u, 0.4, 0.19], [0.5, 0.25, 0.72]], 0.016, '#4a4f5a', aco, 0.016, 1)); [1.3, 1.52].forEach(z => B(0.44, 0.24, z, 0.12, 0.14, 0.035, '#4a4f5a', aco)); B(0.46, 0.2, 1.36, 0.08, 0.08, 0.3, '#4a4f5a', aco);
+      B(0.08, 0.36, 1.18, 0.84, 0.045, 0.62, '#fdfdfb', { rough: 0.25, quina: 0.02 }); quadroVivo('tabelaTex', 320, 232, c => { c.fillStyle = '#fdfdfb'; c.fillRect(0, 0, 320, 232); c.strokeStyle = '#e8503a'; c.lineWidth = 11; c.strokeRect(10, 10, 300, 212); c.strokeRect(108, 88, 104, 84); c.fillStyle = '#3d64a8'; c.font = '400 34px "Lilita One", sans-serif'; c.textAlign = 'center'; c.fillText('HORA DO JOGO', 160, 60, 250); })(B(0.095, 0.406, 1.195, 0.81, 0.004, 0.59, '#ffffff', { ...sem, rough: 0.3 }));
+      const z = 1.3, r = 0.15, cv = 0.6; B(0.44, 0.4, z - 0.045, 0.12, 0.055, 0.07, '#e8503a', aco); S(0.5, cv, z, 1, '#e8503a', { ...aco, geo: forma('aroBasq', () => compartilhar(aroDeitado(0.15, 0.011, 8, 34))) }); const rede = []; for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; [-1, 1].forEach(s => { const P = (d, q) => [0.5 + Math.sin(a + s * d) * q, cv + Math.cos(a + s * d) * q]; rede.push(tubo(S, [[...P(0, r), z], [...P(0.26, 0.125), z - 0.08], [...P(0.52, 0.1), z - 0.16], [...P(0.78, 0.092), z - 0.24]], 0.0045, '#fdfaf3', sem, 0.0045, 6)); }); }
+      const bola = (u, v, h, b, c = '#e8833a') => { S(u, v, h, b, c, { geo: GEO.esfera, rough: 0.75 }); [[0, 0], [Math.PI / 2, 0], [0, Math.PI / 2]].forEach(([x, y]) => { const m = S(u, v, h, b * 1.004, '#33241f', { ...sem, geo: forma('costuraB', () => compartilhar(new T3.TorusGeometry(1, 0.035, 4, 30))) }); m.rotation.set(x + 0.3, y + 0.4, 0); }); };
+      B(0.56, 0.62, 0, 0.34, 0.3, 0.02, '#33363d'); [[0.57, 0.63], [0.88, 0.63], [0.57, 0.9], [0.88, 0.9]].forEach(([u, v]) => C(u, v, 0.02, 0.01, 0.34, '#8b93a0', aco)); [0.16, 0.35].forEach(q => { [0.63, 0.9].forEach(v => tubo(S, [[0.57, v, q], [0.88, v, q]], 0.008, '#8b93a0', { ...aco, ...sem }, 0.008, 1)); [0.57, 0.88].forEach(u => tubo(S, [[u, 0.63, q], [u, 0.9, q]], 0.008, '#8b93a0', { ...aco, ...sem }, 0.008, 1)); }); bola(0.65, 0.74, 0.12, 0.095); bola(0.8, 0.8, 0.12, 0.095, '#3d64a8'); bola(0.72, 0.77, 0.27, 0.095, '#f2c14e');
+      B(0.3, 0.3, 1.83, 0.4, 0.08, 0.15, '#23262d', { rough: 0.4, quina: 0.012 }); quadroVivo('placarTex', 160, 52, c => { c.fillStyle = '#15171c'; c.fillRect(0, 0, 160, 52); c.fillStyle = '#ff6a4a'; c.font = '800 36px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('12 : 09', 80, 39); })(B(0.315, 0.381, 1.84, 0.37, 0.004, 0.13, '#ffffff', { ...sem, emis: 0xffffff, emisI: 0.8 })); tubo(S, [[0.5, 0.32, 1.64], [0.5, 0.33, 1.84]], 0.02, '#4a4f5a', aco, 0.02, 1);
+    },
     // a estante velha do tio (já vem na sala; dá para mover, não para vender)
-    estanteVelha({ B }) {
-      const c = '#7b5a3c', m = { map: texMadeira() };
-      B(0.4, 0.05, 0, 0.08, 0.55, 2.0, c, m); B(1.52, 0.05, 0, 0.08, 0.55, 2.0, c, m);       // laterais
-      [0, 0.65, 1.3, 1.94].forEach(z => B(0.48, 0.05, z, 1.04, 0.55, 0.06, '#8d6a48', m));   // prateleiras
-      B(1.28, 0.12, 0.71, 0.12, 0.32, 0.36, '#a23b3b');
-      B(1.14, 0.12, 0.71, 0.1, 0.32, 0.3, '#3b6aa2');
-      if (!rep('tralhas')) B(0.8, 0.15, 0.06, 0.3, 0.3, 0.32, '#8c9aa6', { metal: 0.4, rough: 0.4 });   // lata de tinta seca
-      // v1.84: acabamento
-      B(0.44, 0.05, 0, 1.12, 0.03, 2.0, '#6a4c31', m);                                   // fundo
-      B(0.36, 0.02, 2.0, 1.28, 0.62, 0.07, '#6a4c31', m);                                 // coroa
-      [['#d9a13b', 0.5, 0.36], ['#2f8f43', 0.62, 0.3], ['#7b61ff', 0.72, 0.4]].forEach(([c, u, h]) => B(u, 0.12, 1.36, 0.09, 0.32, h, c, { rough: 0.7 }));
-      B(1.1, 0.1, 1.36, 0.36, 0.4, 0.22, '#c9a36b', { rough: 0.9, quina: 0.008 });                     // caixa de papelão
-      B(1.1, 0.49, 1.4, 0.36, 0.012, 0.04, '#a8844f', { sombra: false });
+    estanteVelha({ B, C, S }) {   // v2.72: a estante antiga do tio: tábuas gastas, cantoneiras, livros tortos, rádio, lata de tinta, caixa de papelão e teia no canto
+      const c = '#7b5a3c', m = { map: texMadeira(), rough: 0.8 }, sem = { sombra: false };
+      ['#6a4c31', '#634629', '#70512f', '#674a30'].forEach((k, i) => B(0.44 + i * 0.28, 0.05, 0.03, 0.276, 0.03, 1.97, k, m)); [0.4, 1.52].forEach(u => B(u, 0.05, 0, 0.08, 0.55, 2.0, c, { ...m, quina: 0.012 }));
+      [0.06, 0.65, 1.3].forEach((z, i) => { const p = B(0.47, 0.07, z, 1.06, 0.53, 0.055, '#8d6a48', { ...m, quina: 0.01 }); if (i === 1) p.rotation.z = 0.008; if (i) [0.49, 1.5].forEach(u => B(u, 0.5, z - 0.07, 0.02, 0.02, 0.07, '#5d6168', { metal: 0.5, rough: 0.5, ...sem })); }); B(0.36, 0.02, 1.98, 1.28, 0.62, 0.08, '#6a4c31', { ...m, quina: 0.018 }); B(0.44, 0.56, 1.9, 1.12, 0.03, 0.08, c, { ...m, quina: 0.008 });
+      const livro = (u, z, w, h, k, inc = 0) => { const g = pivo([B(0, 0, 0, w, 0.3, h, k, { rough: 0.8, quina: 0.008 }), B(0.006, 0.006, h - 0.004, w - 0.012, 0.28, 0.006, '#eadfc4', sem), B(-0.0005, 0.296, h * 0.75, w + 0.001, 0.006, 0.016, '#d9c48a', sem), B(-0.0005, 0.296, h * 0.15, w + 0.001, 0.006, 0.01, '#d9c48a', sem)], u, z, 0.16); g.rotation.z = inc; fixo(g); };
+      livro(0.5, 1.355, 0.09, 0.36, '#c08f3a'); livro(0.595, 1.355, 0.07, 0.3, '#3c7d4a'); livro(0.67, 1.355, 0.1, 0.4, '#6553b0'); livro(0.9, 1.355, 0.07, 0.34, '#a34a3a', 0.3); livro(1.38, 0.705, 0.11, 0.36, '#a23b3b'); livro(1.28, 0.705, 0.09, 0.3, '#3b6aa2'); livro(1.13, 0.705, 0.07, 0.34, '#b5a27a', -0.22);
+      // caixa de papelão entreaberta
+      B(1.1, 0.12, 1.355, 0.36, 0.4, 0.22, '#c9a36b', { rough: 0.95, quina: 0.01 }); B(1.11, 0.13, 1.573, 0.34, 0.38, 0.004, '#8a6b40', sem); const ab = B(1.1, 0.5, 1.565, 0.36, 0.13, 0.008, '#d6b27c', { rough: 0.95 }); ab.rotation.x = 0.7; B(1.25, 0.521, 1.4, 0.06, 0.003, 0.17, '#dcc48f', sem);
+      // rádio antigo
+      B(0.55, 0.2, 0.705, 0.42, 0.26, 0.27, '#8a4f2c', { map: texMadeira(), rough: 0.45, quina: 0.05 }); B(0.58, 0.458, 0.74, 0.2, 0.01, 0.2, '#d8c79c', { rough: 0.9, quina: 0.003 }); for (let k = 0; k < 7; k++) B(0.59, 0.468, 0.756 + k * 0.025, 0.18, 0.003, 0.008, '#9a8558', sem); B(0.8, 0.458, 0.86, 0.14, 0.01, 0.07, '#f3e3b0', { emis: 0xf0c060, emisI: 0.25, sombra: false }); B(0.86, 0.469, 0.865, 0.004, 0.002, 0.06, '#c0392b', sem); [0.83, 0.91].forEach(u => C(u, 0.47, 0.79, 0.024, 0.02, '#e8dcc0', { deitadoV: true })); tubo(S, [[0.9, 0.25, 0.97], [1.02, 0.22, 1.2]], 0.005, '#aab2bd', { metal: 0.6, rough: 0.3 });
+      if (!rep('tralhas')) { torno(S, 0.92, 0.32, 0.115, [[0, 0], [0.15, 0], [0.155, 0.01], [0.15, 0.02], [0.15, 0.27], [0.157, 0.285], [0.14, 0.29], [0, 0.28]], '#8c9aa6', { metal: 0.35, rough: 0.5 }); C(0.92, 0.32, 0.2, 0.152, 0.11, '#e6ddc6', { rough: 0.8 }); B(0.96, 0.44, 0.18, 0.05, 0.035, 0.2, '#3f8a9a', { ...sem, quina: 0.012 }); S(0.94, 0.44, 0.39, 0.035, '#3f8a9a', { sz: 0.4, ...sem }); tubo(S, [[0.77, 0.32, 0.37], [0.8, 0.44, 0.27], [0.92, 0.49, 0.24], [1.04, 0.44, 0.27], [1.07, 0.32, 0.37]], 0.006, '#6b7480', { metal: 0.5, rough: 0.4 }); }   // lata de tinta seca
     },
     // a mesa velha do tio (já vem na sala; dá para mover, não para vender)
-    mesaTio({ B, C, mv }) {
-      if (mv.estilo === 'executiva') {   // v1.33: trocada por uma mesa nova (o tampo fica na mesma altura do antigo)
-        const nogueira = '#4a3122', mad = { map: texMadeira(), rough: 0.35 }, metal = { metal: 0.75, rough: 0.28 };
-        B(0.25, 0.25, 0.94, 2.3, 1.3, 0.08, nogueira, mad);                          // tampo, topo em 1,02
-        B(0.24, 0.24, 0.915, 2.32, 1.32, 0.03, '#c9a24a', metal);                    // filete dourado
-        B(0.34, 0.36, 0, 0.07, 1.08, 0.915, '#2b2d31', metal);                       // painel lateral esquerdo
-        B(0.41, 0.36, 0.2, 1.3, 0.05, 0.7, nogueira, mad);                           // painel de fundo
-        B(1.72, 0.36, 0, 0.72, 1.12, 0.915, '#5a3c29', mad);                          // gaveteiro
-        [0.12, 0.42, 0.7].forEach(z => {
-          B(1.75, 1.47, z, 0.66, 0.02, 0.24, '#6b4a33', mad);                        // frentes das gavetas
-          B(1.98, 1.49, z + 0.1, 0.2, 0.025, 0.03, '#c9a24a', metal);                // puxadores
-        });
-        B(0.5, 0.45, 1.02, 0.5, 0.35, 0.012, '#2a2c33', { rough: 0.8 });             // descanso de couro
-        C(2.25, 0.5, 1.02, 0.07, 0.24, '#2b2d31', metal);                             // luminária de mesa: base
-        C(2.25, 0.5, 1.26, 0.11, 0.1, '#c9a24a', { geo: GEO.cone, ...metal });
+    mesaTio({ B, C, S, mv }) {
+      const sem = { sombra: false }, lat = { metal: 0.6, rough: 0.35 };
+      if (mv.estilo === 'executiva') {   // v2.72: tampo de borda arredondada, painéis com almofada, gaveteiro, risque-rabisque, abajur de banqueiro, porta-canetas e agenda (topo em 1,02)
+        const nog = '#4a3122', nog2 = '#5d3f2b', mad = { map: texMadeira(), rough: 0.35 };
+        B(0.24, 0.24, 0.925, 2.32, 1.32, 0.02, '#c9a24a', lat); B(0.23, 0.23, 0.94, 2.34, 1.34, 0.08, nog, { ...mad, quina: 0.026 });
+        B(0.34, 0.36, 0, 0.09, 1.08, 0.925, nog, { ...mad, quina: 0.014 }); [0.42, 0.98].forEach(v => B(0.33, v, 0.14, 0.014, 0.4, 0.66, nog2, { ...mad, quina: 0.005 }));
+        B(0.42, 0.36, 0.14, 1.32, 0.05, 0.785, nog, mad); [0.48, 1.12].forEach(u => B(u, 0.35, 0.22, 0.56, 0.014, 0.6, nog2, { ...mad, quina: 0.005 }));
+        B(1.74, 0.38, 0, 0.68, 1.06, 0.06, '#2b1d14', mad); B(1.72, 0.36, 0.05, 0.72, 1.12, 0.875, nog, { ...mad, quina: 0.014 }); [0.42, 0.98].forEach(v => B(2.436, v, 0.14, 0.014, 0.4, 0.66, nog2, { ...mad, quina: 0.005 }));
+        [[0.1, 0.33], [0.45, 0.22], [0.69, 0.21]].forEach(([z, h], i) => { B(1.75, 1.475, z, 0.66, 0.022, h, nog2, { ...mad, quina: 0.008 }); [1.97, 2.19].forEach(u => C(u, 1.5, z + h / 2, 0.012, 0.02, '#c9a24a', { deitadoV: true, ...lat })); tubo(S, [[1.97, 1.52, z + h / 2], [2.08, 1.528, z + h / 2 - 0.02], [2.19, 1.52, z + h / 2]], 0.009, '#c9a24a', lat); if (!i) S(2.34, 1.5, z + h - 0.06, 0.012, '#c9a24a', lat); });
+        const z = 1.02; B(0.5, 0.72, z, 1.25, 0.66, 0.01, '#2f4a3d', { rough: 0.7, quina: 0.004 }); [0.5, 1.69].forEach(u => B(u, 0.715, z + 0.002, 0.06, 0.67, 0.012, '#5a3423', { rough: 0.5, quina: 0.005 })); B(0.59, 0.82, z + 0.011, 0.28, 0.38, 0.004, '#fdfaf3', sem); [0, 1, 2, 3, 4].forEach(k => B(0.615, 0.88 + k * 0.05, z + 0.0155, k === 4 ? 0.12 : 0.24, 0.006, 0.001, '#aeb8c6', sem)); tubo(S, [[0.62, 1.27, z + 0.02], [0.82, 1.24, z + 0.02]], 0.009, '#23252a', { rough: 0.3 }, 0.007, 2);
+        torno(S, 2.22, 0.55, z, [[0, 0], [0.1, 0], [0.1, 0.015], [0.03, 0.035], [0.016, 0.06], [0.014, 0.25], [0.022, 0.27], [0, 0.28]], '#c9a24a', lat); tubo(S, [[2.22, 0.55, z + 0.24], [2.22, 0.6, z + 0.31], [2.22, 0.66, z + 0.32]], 0.009, '#c9a24a', lat); S(2.22, 0.64, z + 0.285, 1, '#2f8f5b', { rough: 0.25, geo: forma('cupulaBanqueiro', () => { const g = new T3.CylinderGeometry(0.095, 0.095, 0.34, 22, 1, false, -Math.PI / 2, Math.PI); g.rotateZ(Math.PI / 2); return compartilhar(g); }) }); B(2.07, 0.56, z + 0.282, 0.3, 0.16, 0.006, '#fff3c8', { emis: 0xffe2a0, emisI: 0.7, sombra: false });
+        torno(S, 1.62, 0.5, z, [[0, 0], [0.05, 0], [0.05, 0.11], [0.043, 0.11], [0.043, 0.05], [0, 0.05]], '#5a3423', { rough: 0.45 }, 20); [['#23252a', -0.015], ['#c9a24a', 0.015]].forEach(([c, d]) => tubo(S, [[1.62 + d * 0.5, 0.5, z + 0.05], [1.62 + d * 2, 0.49, z + 0.18]], 0.007, c, sem, 0.007, 2)); B(2.12, 0.94, z, 0.26, 0.34, 0.035, '#7a2f35', { rough: 0.5, quina: 0.008 }); B(2.13, 0.95, z + 0.006, 0.256, 0.326, 0.022, '#f6efe0', sem); B(2.3, 0.938, z + 0.036, 0.014, 0.344, 0.002, '#c9a24a', sem);
         return;
       }
-      const c = '#8a6440', m = { map: texMadeira() };
-      [[0.45, 0.45], [2.25, 0.45], [0.45, 1.25], [2.25, 1.25]].forEach(([u, v]) => B(u, v, 0, 0.1, 0.1, 0.92, c, m));
-      B(0.45, 0.5, 0.35, 1.9, 0.05, 0.57, '#76532f', m);
-      B(0.35, 0.35, 0.92, 2.1, 1.1, 0.1, '#9b7148', m);
-      // v1.84: acabamento
-      B(0.33, 0.33, 0.9, 2.14, 1.14, 0.03, '#6b4a2c', m);                                 // friso escuro sob o tampo
-      B(0.55, 1.24, 0.7, 0.9, 0.06, 0.2, '#87603b', m);                                   // gaveta
-      B(0.6, 1.3, 0.74, 0.8, 0.012, 0.12, '#9b7148', m);
-      C(1.0, 1.32, 0.8, 0.025, 0.03, '#c9a24a', { metal: 0.6, rough: 0.35, deitadoV: true });   // puxador de latão
-      [[0.55, 0.75], [0.58, 0.72]].forEach(([u, v], i) => { const p = B(u, v, 1.02 + i * 0.012, 0.42, 0.3, 0.012, i ? '#fffaf0' : '#efe3c8', { rough: 0.9 }); p.rotation.y = i * 0.12; });   // papelada
-      C(1.75, 0.62, 1.02, 0.06, 0.13, '#3b6aa2', { rough: 0.5 });                         // caneca com lápis
-      [['#f2c14e', -0.02], ['#e84a5f', 0.02]].forEach(([c, d]) => B(1.74 + d, 0.6, 1.12, 0.015, 0.015, 0.1, c));
-      C(2.15, 0.6, 1.02, 0.09, 0.03, '#3a3d44', { metal: 0.5, rough: 0.4 });              // luminária antiga: base, haste e cúpula
-      const haste = C(2.15, 0.6, 1.05, 0.015, 0.32, '#3a3d44', { metal: 0.5, rough: 0.4 }); haste.rotation.z = 0.25;
-      C(2.07, 0.6, 1.32, 0.12, 0.12, '#2f6b4f', { geo: GEO.cone, rough: 0.5 });
+      // v2.72: a mesa velha do tio: pés torneados, tampo de tábuas gastas, gavetas, papelada, caneca de lápis, calculadora e luminária antiga
+      const c = '#8a6440', m = { map: texMadeira(), rough: 0.75 };
+      [[0.5, 0.5], [2.3, 0.5], [0.5, 1.3], [2.3, 1.3]].forEach(([u, v]) => { torno(S, u, v, 0, [[0, 0], [0.035, 0], [0.045, 0.04], [0.03, 0.08], [0.052, 0.2], [0.058, 0.42], [0.04, 0.52], [0.06, 0.56], [0.04, 0.6]], c, m, 18); B(u - 0.06, v - 0.06, 0.6, 0.12, 0.12, 0.3, c, { ...m, quina: 0.012 }); });
+      B(0.5, 0.47, 0.64, 1.8, 0.05, 0.26, '#76532f', m); B(0.5, 1.28, 0.64, 1.8, 0.05, 0.26, '#76532f', m); [0.47, 2.28].forEach(u => B(u, 0.5, 0.64, 0.05, 0.8, 0.26, '#76532f', m)); tubo(S, [[0.5, 0.5, 0.2], [0.5, 1.3, 0.2]], 0.022, c, m); tubo(S, [[2.3, 0.5, 0.2], [2.3, 1.3, 0.2]], 0.022, c, m); tubo(S, [[0.5, 0.9, 0.2], [2.3, 0.9, 0.2]], 0.022, c, m);
+      B(0.33, 0.33, 0.9, 2.14, 1.14, 0.035, '#6b4a2c', { ...m, quina: 0.012 }); ['#9b7148', '#936a42', '#a1774d', '#977046'].forEach((k, i) => B(0.35, 0.35 + i * 0.275, 0.93, 2.1, 0.272, 0.09, k, { ...m, quina: 0.01 }));
+      [0.62, 1.44].forEach((u, i) => { B(u, 1.325, 0.67, 0.74, 0.02, 0.19, '#9b7148', { ...m, quina: 0.008 }); B(u + 0.05, 1.344, 0.7, 0.64, 0.004, 0.13, '#8a6440', { ...m, sombra: false }); S(u + 0.37, 1.362, 0.765, 0.022, '#c9a24a', { ...lat, geo: GEO.esferaMed }); });
+      const z = 1.02; [[0.46, 0.8, 0], [0.48, 0.77, 0.14], [0.49, 0.8, -0.08]].forEach(([u, v, r], i) => { const p = B(u, v, z + i * 0.01, 0.34, 0.42, 0.01, ['#efe3c8', '#f6ecd6', '#fffaf0'][i], { rough: 0.9, sombra: !i }); p.rotation.y = r; }); for (let k = 0; k < 6; k++) { const l = B(0.53, 0.87 + k * 0.045, z + 0.0302, k === 5 ? 0.1 : 0.24, 0.006, 0.001, '#a8a08c', sem); } C(0.78, 1.14, z + 0.0302, 0.045, 0.001, '#d8b98a', sem); C(0.78, 1.14, z + 0.0306, 0.037, 0.001, '#fffaf0', sem);
+      torno(S, 1.72, 0.58, z, [[0, 0], [0.055, 0], [0.06, 0.015], [0.06, 0.13], [0.052, 0.13], [0.052, 0.06], [0, 0.06]], '#3b6aa2', { rough: 0.5 }, 20); tubo(S, [[1.78, 0.58, z + 0.1], [1.82, 0.58, z + 0.08], [1.815, 0.58, z + 0.045], [1.78, 0.58, z + 0.03]], 0.008, '#3b6aa2', { rough: 0.5 }); [['#f2c14e', -0.02, 0], ['#e84a5f', 0.02, 0.01], ['#4f9d55', 0, -0.02]].forEach(([k, d, e]) => { tubo(S, [[1.72 + d * 0.5, 0.58 + e, z + 0.06], [1.72 + d * 2, 0.58 + e * 2, z + 0.22]], 0.008, k, sem, 0.008, 2); S(1.72 + d * 2.05, 0.58 + e * 2.05, z + 0.228, 0.008, '#f3d9b0', { geo: GEO.esferaLow, ...sem }); });
+      B(2.17, 0.95, z, 0.19, 0.28, 0.03, '#d9d2c0', { rough: 0.5, quina: 0.01 }); B(2.19, 0.975, z + 0.0305, 0.15, 0.05, 0.004, '#8ea583', sem); for (let k = 0; k < 16; k++) B(2.192 + (k % 4) * 0.038, 1.045 + Math.floor(k / 4) * 0.042, z + 0.0305, 0.03, 0.032, 0.008, k === 15 ? '#d9573b' : k % 4 === 3 ? '#8d8674' : '#5b574d', sem);
+      torno(S, 2.15, 0.6, z, [[0, 0], [0.1, 0], [0.1, 0.014], [0.05, 0.035], [0.016, 0.05]], '#3a3d44', lat); tubo(S, [[2.15, 0.6, z + 0.03], [2.19, 0.58, z + 0.2], [2.16, 0.6, z + 0.33], [2.08, 0.64, z + 0.36]], 0.012, '#c9a24a', lat); torno(S, 2.05, 0.66, z + 0.22, [[0.135, 0], [0.12, 0.03], [0.06, 0.12], [0.035, 0.15], [0, 0.155]], '#2f6b4f', { rough: 0.45 }); C(2.05, 0.66, z + 0.222, 0.125, 0.004, '#f3e8c8', sem);
     },
-    mesa({ B, C, S, L }) {
-      const MC = '#3d4047', metal = { metal: 0.6, rough: 0.35 };
-      // pés em "U" de metal nas duas pontas, com travessa
-      [0.1, L - 0.16].forEach(u => {
-        B(u, 0.12, 0, 0.06, 0.06, 0.73, MC, metal); B(u, 0.82, 0, 0.06, 0.06, 0.73, MC, metal);
-        B(u, 0.12, 0, 0.06, 0.76, 0.035, MC, metal);
+    mesa({ B, C, S, L }) {   // v2.72: cavaletes de aço, tampo com borda arredondada, gaveteiro com três gavetas, luminária, caderno com espiral e planta
+      const MC = '#3d4047', mt = { metal: 0.5, rough: 0.4 }, mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false };
+      [0.12, L - 0.12].forEach(u => {
+        tubo(S, [[u, 0.16, 0.012], [u, 0.17, 0.35], [u, 0.2, 0.71]], 0.024, MC, mt); tubo(S, [[u, 0.84, 0.012], [u, 0.83, 0.35], [u, 0.8, 0.71]], 0.024, MC, mt);
+        B(u - 0.026, 0.17, 0.69, 0.052, 0.66, 0.035, MC, mt); tubo(S, [[u, 0.17, 0.2], [u, 0.83, 0.2]], 0.014, MC, mt); [0.16, 0.84].forEach(v => C(u, v, 0, 0.032, 0.018, '#23252a'));
       });
-      B(0.16, 0.14, 0.5, L - 0.32, 0.035, 0.18, MC, metal);
-      // tampo de madeira com borda
-      B(0.03, 0.07, 0.73, L - 0.06, 0.86, 0.055, MADEIRA, { map: texMadeira() });
-      // gaveteiro suspenso com puxadores
-      B(L - 0.62, 0.2, 0.3, 0.42, 0.58, 0.43, '#ece7dd', { rough: 0.5 });
-      [0.34, 0.53].forEach(z => {
-        B(L - 0.6, 0.77, z, 0.38, 0.02, 0.17, '#f6f2ea', { rough: 0.45 });
-        B(L - 0.46, 0.785, z + 0.11, 0.1, 0.02, 0.022, '#8a8f98', metal);
-      });
-      // em cima: caderno aberto, caneca, porta-lápis
-      B(0.3, 0.3, 0.785, 0.34, 0.25, 0.018, '#ffffff', { rough: 0.8 });
-      B(0.46, 0.3, 0.80, 0.012, 0.25, 0.004, '#c9ced6');
-      C(L - 0.42, 0.3, 0.785, 0.045, 0.1, '#e84a5f', { rough: 0.35 }); S(L - 0.37, 0.3, 0.835, 0.022, '#e84a5f');
-      C(0.8, 0.22, 0.785, 0.035, 0.11, '#3b7dd8', { rough: 0.4 });
-      [['#f2c14e', -0.01], ['#2fb36d', 0.012]].forEach(([c, d]) => B(0.795 + d, 0.215, 0.89, 0.012, 0.012, 0.07, c));
-      // v1.84: tábuas do tampo e borda escura
-      for (let k = 1; k < 4; k++) B(0.03, 0.07 + k * 0.215, 0.784, L - 0.06, 0.006, 0.002, '#b88d5c', { sombra: false });
-      B(0.02, 0.06, 0.72, L - 0.04, 0.88, 0.016, '#a87d4f', { map: texMadeira() });
-      C(0.2, 0.75, 0.785, 0.05, 0.07, '#f2e6d0', { rough: 0.6 }); S(0.2, 0.75, 0.87, 0.045, '#4bb459', { rough: 0.6 });   // suculenta
+      B(0.14, 0.17, 0.46, L - 0.28, 0.022, 0.22, MC, { ...mt, quina: 0.008 });
+      B(0.02, 0.06, 0.722, L - 0.04, 0.88, 0.02, '#a87d4f', mad); B(0.03, 0.07, 0.735, L - 0.06, 0.86, 0.05, MADEIRA, { ...mad, quina: 0.018 });
+      // gaveteiro
+      const g = L - 0.62; B(g, 0.2, 0.2, 0.42, 0.57, 0.52, '#e4ded2', { rough: 0.5, quina: 0.016 });
+      [0.215, 0.385, 0.555].forEach((z, i) => { B(g + 0.012, 0.765, z, 0.396, 0.018, 0.155, '#f8f4ec', { rough: 0.45, quina: 0.007 }); B(g + 0.14, 0.783, z + 0.105, 0.14, 0.014, 0.016, '#9aa1ab', { ...mt, sombra: false }); if (!i) C(g + 0.35, 0.786, z + 0.113, 0.011, 0.006, '#c9a24a', { deitadoV: true, ...sem }); });
+      // caderno de espiral com caneta
+      const z = 0.785; B(0.27, 0.3, z, 0.37, 0.26, 0.007, '#2f5f8f', { quina: 0.003 }); B(0.28, 0.308, z + 0.007, 0.168, 0.244, 0.01, '#fdfaf3', sem); B(0.462, 0.308, z + 0.007, 0.168, 0.244, 0.01, '#fffdf8', sem);
+      for (let k = 0; k < 9; k++) S(0.455, 0.326 + k * 0.026, z + 0.016, 0.007, '#8a8f98', { geo: GEO.esferaLow, ...sem }); for (let k = 0; k < 6; k++) { B(0.3, 0.335 + k * 0.032, z + 0.0172, k === 5 ? 0.07 : 0.125, 0.004, 0.0008, '#aeb8c6', sem); if (k < 3) B(0.482, 0.335 + k * 0.032, z + 0.0172, 0.12 - k * 0.03, 0.004, 0.0008, '#aeb8c6', sem); }
+      tubo(S, [[0.5, 0.5, z + 0.024], [0.6, 0.43, z + 0.024]], 0.006, '#e84a5f', sem, 0.006, 2);
+      // caneca, porta-lápis, suculenta
+      const cu = L - 0.42; torno(S, cu, 0.3, z, [[0, 0], [0.034, 0], [0.039, 0.01], [0.039, 0.09], [0.033, 0.09], [0.033, 0.07], [0, 0.07]], '#e84a5f', { rough: 0.35 }, 20); C(cu, 0.3, z + 0.068, 0.033, 0.004, '#5a3722', sem); tubo(S, [[cu + 0.037, 0.3, z + 0.072], [cu + 0.066, 0.3, z + 0.058], [cu + 0.064, 0.3, z + 0.032], [cu + 0.037, 0.3, z + 0.02]], 0.007, '#e84a5f', { rough: 0.35 });
+      torno(S, 0.8, 0.22, z, [[0, 0], [0.036, 0], [0.036, 0.1], [0.031, 0.1], [0.031, 0.05], [0, 0.05]], '#3b7dd8', { rough: 0.4 }, 18); [['#f2c14e', -0.012, 0], ['#2fb36d', 0.012, 0.008], ['#e84a5f', 0, -0.012]].forEach(([c, d, e]) => { tubo(S, [[0.8 + d * 0.6, 0.22 + e, z + 0.05], [0.8 + d * 2.2, 0.22 + e * 2, z + 0.155]], 0.006, c, sem, 0.006, 2); S(0.8 + d * 2.25, 0.22 + e * 2.05, z + 0.161, 0.006, '#f3d9b0', { geo: GEO.esferaLow, ...sem }); });
+      vasoTorno(S, [[0, 0], [0.036, 0], [0.05, 0.06], [0.044, 0.066], [0, 0.055]], '#f1e4cd').position.set(0.18, z, 0.76); for (let k = 0; k < 13; k++) { const a = k * 2.4, r = 0.012 + k * 0.0028; S(0.18 + Math.cos(a) * r, 0.76 + Math.sin(a) * r, z + 0.092 - k * 0.0022, 0.017, k % 3 ? '#57b368' : '#7fcf8a', { geo: GEO.esferaLow, sz: 1.25, ...sem }); }
     },
     cadeira({ B, C, S }) {   // v2.58: cadeira de escritório com assento de borda curva, encosto que acompanha as costas, braços acolchoados e rodízios duplos
       const preto = { metal: 0.4, rough: 0.4 }, plast = { rough: 0.55 }, cor = CLARO ? '#33508a' : '#2e6fd8', est = { map: texTecido(), rough: 0.9 };
@@ -1924,9 +2372,9 @@ const Iso3D = (() => {
       B(0.36, 0.34, 0.37, 0.28, 0.34, 0.045, '#25272c', plast);                                                          // mecanismo
       tubo(S, [[0.64, 0.48, 0.39], [0.76, 0.46, 0.385], [0.79, 0.46, 0.37]], 0.009, '#2b2d31', preto, 0.012, 5);          // alavanca
       perfilU(S, [[0.21, 0.435], [0.74, 0.415], [0.755, 0.43], [0.2, 0.45]], 0.215, 0.57, '#25272c', plast, 0.012);       // casco do assento
-      perfilU(S, [[0.215, 0.445], [0.72, 0.44], [0.745, 0.475], [0.72, 0.505], [0.55, 0.498], [0.3, 0.505], [0.21, 0.488], [0.185, 0.462]], 0.215, 0.57, cor, est, 0.028);
+      almofada(S, 0.205, 0.18, 0.425, 0.59, 0.575, 0.09, cor, { ...est, n: 5.5 });   // v2.72: assento e encosto cheios, sem quinas
       tubo(S, [[0.5, 0.6, 0.39], [0.5, 0.79, 0.4], [0.5, 0.845, 0.52], [0.5, 0.84, 0.78]], 0.03, '#25272c', plast, 0.022, 10);   // haste do encosto
-      perfilU(S, [[0.745, 0.6], [0.715, 0.7], [0.72, 0.8], [0.755, 0.97], [0.79, 1.12], [0.82, 1.135], [0.825, 1.1], [0.79, 0.95], [0.765, 0.8], [0.765, 0.68], [0.785, 0.6]], 0.245, 0.51, cor, est, 0.026);
+      almofada(S, 0.235, 0.727, 0.57, 0.53, 0.085, 0.59, cor, { ...est, n: 5 }).rotation.x = 0.12;
       perfilU(S, [[0.79, 0.62], [0.775, 0.72], [0.785, 0.85], [0.83, 1.08], [0.848, 1.07], [0.808, 0.85], [0.8, 0.72], [0.812, 0.62]], 0.275, 0.45, '#25272c', plast, 0.01);   // casca de trás
       [0.185, 0.815].forEach(u => {
         const d = u < 0.5 ? 1 : -1; tubo(S, [[u + d * 0.09, 0.52, 0.4], [u + d * 0.01, 0.53, 0.42], [u, 0.54, 0.52], [u, 0.53, 0.63]], 0.019, '#25272c', plast, 0.019, 8);
@@ -1964,58 +2412,44 @@ const Iso3D = (() => {
       B(1.24, 1.1, 0.765, 0.34, 0.24, 0.018, '#c8ced8', cinza); B(1.24, 1.34, 0.783, 0.34, 0.02, 0.22, '#c8ced8', cinza);
       telaViva(B(1.26, 1.337, 0.8, 0.3, 0.003, 0.18, '#ffd166', { emis: 0xffb020, emisI: 0.5, sombra: false }), 'codigo');
       [[1.3, 0.55], [0.7, 1.45], [1.5, 0.95]].forEach(([u, v]) => C(u, v, 0.765, 0.04, 0.11, '#dff1fb', { opac: 0.7, rough: 0.05 }));
-      C(L / 2, P / 2, 0.765, 0.09, 0.12, '#ffffff', { rough: 0.3 });
-      [0, 1, 2, 3, 4].forEach(i => { const a = i * 1.26; S(L / 2 + Math.cos(a) * 0.06, P / 2 + Math.sin(a) * 0.06, 0.92, 0.065, i % 2 ? '#57c065' : '#3fa34d', { rough: 0.6 }); });
-      S(L / 2, P / 2, 0.98, 0.04, '#ff9f1c', { rough: 0.5 });
+      torno(S, L / 2, P / 2, 0.765, [[0, 0], [0.07, 0], [0.105, 0.05], [0.1, 0.1], [0.085, 0.1], [0, 0.085]], '#2f7a6d', { rough: 0.3 }, 26);   // v2.72: vaso com folhagem e flores
+      copaFolhas(S, [[L / 2, P / 2, 0.92, 0.1]], { miolo: '#3f7f3a', cores: ['#5fae57', '#7cc46a', '#4f9447'], n: 24, comp: 0.08, larg: 0.034, seed: 9 });
+      for (let i = 0; i < 6; i++) { const a = i * 2.4, r = 0.03 + i * 0.012, u = L / 2 + Math.sin(a) * r, v = P / 2 + Math.cos(a) * r, z = 1.04 - r * 0.45; for (let k = 0; k < 5; k++) S(u + Math.cos(k * 1.257) * 0.018, v + Math.sin(k * 1.257) * 0.018, z, 0.015, ['#ff9f4a', '#fff3e0', '#ffc46a'][i % 3], { geo: GEO.esferaLow, sz: 0.6, sombra: false }); S(u, v, z + 0.008, 0.01, '#8a5530', { geo: GEO.tacha, sombra: false }); }
+      [[0.62, 1.2], [1.12, 0.52]].forEach(([u, v], i) => { const f = B(u - 0.11, v - 0.15, 0.7652, 0.22, 0.3, 0.003, '#fdfdfb', { sombra: false }); f.rotation.y = i ? 0.25 : -0.35; tubo(S, [[u + 0.13, v - 0.07, 0.773], [u + 0.15, v + 0.08, 0.773]], 0.007, ['#2e6fd8', '#e8503a'][i], { sombra: false }, 0.007, 1); });   // papéis e canetas
     },
-    sofa({ B, S, L }) {
-      const c = '#d9534f', escuro = '#c4403c', tx = texTecido(), m = texMadeira();
-      // pés de madeira torneados
-      [[0.12, 0.18], [L - 0.18, 0.18], [0.12, 0.8], [L - 0.18, 0.8]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.1, '#6b4a2f', { map: m }));
-      B(0.05, 0.12, 0.08, L - 0.1, 0.8, 0.2, escuro, { map: tx });                                // estrutura
-      const n = Math.round(L), larg = (L - 0.5) / n;
+    sofa({ B, C, S, L }) {   // v2.72: almofadas cheias, braços arredondados, debrum, pés torneados e manta dobrada no braço
+      const c = '#d9534f', escuro = '#c4403c', claro = '#e26763', o = { map: texTecido(), rough: 0.95 }, m = { map: texMadeira(), rough: 0.5 };
+      [[0.14, 0.18], [L - 0.14, 0.18], [0.14, 0.84], [L - 0.14, 0.84]].forEach(([u, v]) => torno(S, u, v, 0, [[0, 0], [0.018, 0], [0.032, 0.11]], '#6b4a2f', m, 12));
+      B(0.07, 0.12, 0.1, L - 0.14, 0.78, 0.17, escuro, { ...o, quina: 0.05 });
+      B(0.07, 0.07, 0.14, L - 0.14, 0.17, 0.7, escuro, { ...o, quina: 0.075 });
+      const n = Math.round(L), larg = (L - 0.44) / n;
       for (let i = 0; i < n; i++) {
-        B(0.25 + i * larg + 0.01, 0.34, 0.28, larg - 0.02, 0.56, 0.16, '#e26763', { map: tx });    // almofada do assento
-        const enc = B(0.25 + i * larg + 0.01, 0.14, 0.4, larg - 0.02, 0.2, 0.46, c, { map: tx });   // almofada do encosto
-        enc.rotation.x = -0.12;
+        const u = 0.22 + i * larg; almofada(S, u + 0.004, 0.25, 0.25, larg - 0.008, 0.66, 0.21, claro, { n: 6 });
+        const e = almofada(S, u + 0.008, 0.17, 0.4, larg - 0.016, 0.21, 0.5, c); e.rotation.x = -0.14;
+        tubo(S, [[u + 0.05, 0.893, 0.275], [u + larg / 2, 0.913, 0.27], [u + larg - 0.05, 0.893, 0.275]], 0.007, escuro, { sombra: false });
       }
-      B(0.05, 0.1, 0.28, L - 0.1, 0.12, 0.6, escuro, { map: tx });                                // costas
-      [0.05, L - 0.25].forEach(u => { B(u, 0.1, 0.28, 0.2, 0.82, 0.3, c, { map: tx }); B(u, 0.1, 0.56, 0.2, 0.82, 0.06, '#e26763', { map: tx }); });
-      // almofadinhas decorativas
-      const a1 = B(0.32, 0.3, 0.44, 0.28, 0.1, 0.26, '#f2c14e', { map: tx }); a1.rotation.z = 0.2;
-      const a2 = B(L - 0.6, 0.3, 0.44, 0.28, 0.1, 0.26, '#f2e6d0', { map: tx }); a2.rotation.z = -0.2;
-      // v1.84: capitonê, debrum nos braços e manta
-      for (let i = 0; i < n; i++) [0.55, 0.72].forEach(z => [0.3, 0.7].forEach(k => S(0.25 + (i + k) * larg, 0.338, z, 0.018, '#a8322f', { sombra: false })));
-      [0.05, L - 0.25].forEach(u => B(u - 0.005, 0.09, 0.62, 0.21, 0.84, 0.025, '#b83a36', { map: tx }));
-      B(L - 0.5, 0.36, 0.44, 0.22, 0.5, 0.05, '#3a6fd8', { map: tx }); B(L - 0.5, 0.36, 0.49, 0.22, 0.5, 0.02, '#f2e6d0', { map: tx });
+      [0.03, L - 0.24].forEach(u => { B(u, 0.1, 0.1, 0.21, 0.83, 0.44, c, { ...o, quina: 0.085 }); tubo(S, [[u + 0.03, 0.925, 0.16], [u + 0.02, 0.928, 0.4], [u + 0.105, 0.93, 0.518], [u + 0.19, 0.928, 0.4], [u + 0.18, 0.925, 0.16]], 0.007, escuro, { sombra: false }, 0.007, 20); });
+      const a1 = almofada(S, 0.28, 0.35, 0.44, 0.32, 0.13, 0.32, '#f2c14e', { n: 3.4 }); a1.rotation.set(-0.25, 0.25, 0.12);
+      const a2 = almofada(S, L - 0.62, 0.35, 0.44, 0.3, 0.13, 0.3, '#f2e6d0', { n: 3.4 }); a2.rotation.set(-0.25, -0.22, -0.1);
+      B(L - 0.255, 0.42, 0.535, 0.24, 0.34, 0.02, '#3a6fd8', { ...o, quina: 0.008 }); B(L - 0.032, 0.42, 0.27, 0.02, 0.34, 0.275, '#3a6fd8', { ...o, quina: 0.008 }); B(L - 0.262, 0.42, 0.42, 0.018, 0.34, 0.125, '#3a6fd8', { ...o, quina: 0.008 });   // manta
+      [0.47, 0.68].forEach(v => { B(L - 0.257, v, 0.5555, 0.244, 0.035, 0.002, '#f2e6d0', { sombra: false }); B(L - 0.0115, v, 0.275, 0.002, 0.035, 0.27, '#f2e6d0', { sombra: false }); });
+      for (let k = 0; k < 9; k++) B(L - 0.026, 0.43 + k * 0.037, 0.235, 0.008, 0.012, 0.04, '#f2e6d0', { sombra: false });
     },
-    estante({ B, C, S }) {
-      const m = texMadeira(), cor = '#c8a27a', prat = '#b8926a';
-      B(0.1, 0.1, 0, 0.8, 0.04, 1.85, '#a9845e', { map: m });                         // fundo
-      B(0.1, 0.1, 0, 0.05, 0.42, 1.85, cor, { map: m }); B(0.85, 0.1, 0, 0.05, 0.42, 1.85, cor, { map: m });
-      B(0.1, 0.1, 1.82, 0.8, 0.42, 0.05, cor, { map: m });
-      B(0.15, 0.48, 0, 0.7, 0.03, 0.06, '#8c6a48', { map: m });                        // rodapé
-      const cores = ['#d94f4f', '#3b7dd8', '#2fb36d', '#ff9f1c', '#7b61ff', '#f2e6d0', '#2a9d8f'];
-      [0.06, 0.62, 1.22].forEach((z, j) => {
-        B(0.15, 0.14, z, 0.7, 0.36, 0.035, prat, { map: m });
-        let u = 0.17;
-        const fim = j === 1 ? 0.55 : 0.8;
-        for (let i = 0; u < fim; i++) {
-          const w = 0.045 + rnd(i + j * 9) * 0.05, h = 0.28 + rnd(i * 3 + j) * 0.16;
-          B(u, 0.18, z + 0.035, w, 0.26, h, cores[(i + j * 2) % cores.length], { rough: 0.7 });
-          B(u, 0.437, z + 0.035 + h * 0.75, w, 0.004, 0.02, '#f6e7b5', { sombra: false });   // faixa na lombada
-          u += w + 0.008;
-        }
-        if (j === 1) {   // livro deitado + vasinho
-          B(0.6, 0.2, z + 0.035, 0.22, 0.24, 0.05, '#7b61ff'); B(0.61, 0.21, z + 0.085, 0.2, 0.22, 0.04, '#ff9f1c');
-          C(0.72, 0.32, z + 0.125, 0.05, 0.08, '#e07a5f', { geo: GEO.cone }); S(0.72, 0.32, z + 0.25, 0.07, '#4bb459', { rough: 0.6 });
-        }
+    estante({ B, C, S }) {   // v2.72: estante com moldura, prateleiras grossas, livros de lombada arredondada (alguns inclinados), porta-retrato, globo e jiboia
+      const m = { map: texMadeira(), rough: 0.6 }, cor = '#c8a27a', prat = '#b8926a', sem = { sombra: false }, cores = ['#d94f4f', '#3b7dd8', '#2fb36d', '#ff9f1c', '#6b5bd0', '#f2e6d0', '#2a9d8f'];
+      B(0.1, 0.1, 0.05, 0.8, 0.03, 1.83, '#a9845e', m); [0.08, 0.86].forEach(u => B(u, 0.08, 0.04, 0.06, 0.44, 1.85, cor, { ...m, quina: 0.014 })); B(0.05, 0.05, 0, 0.9, 0.5, 0.075, '#8c6a48', { ...m, quina: 0.016 }); B(0.04, 0.04, 1.875, 0.92, 0.52, 0.055, '#8c6a48', { ...m, quina: 0.018 }); B(0.08, 0.5, 1.8, 0.84, 0.03, 0.08, cor, { ...m, quina: 0.01 });
+      const livro = (u, z, w, h, k, v = 0.19, lv = 0.26, inc = 0) => { const g = [B(0, 0, 0, w, lv, h, cores[k % 7], { rough: 0.65, quina: 0.008 }), B(0.005, 0.006, h - 0.004, w - 0.01, lv - 0.02, 0.006, '#fbf3df', sem), B(-0.0005, lv - 0.004, h * 0.72, w + 0.001, 0.006, 0.014, '#f6e7b5', sem), B(-0.0005, lv - 0.004, h * 0.16, w + 0.001, 0.006, 0.008, '#f6e7b5', sem)]; if (w > 0.065) g.push(B(w * 0.25, lv + 0.0005, h * 0.34, w * 0.5, 0.002, h * 0.28, '#fbf3df', sem)); const p = pivo(g, u, z, v); p.rotation.z = inc; fixo(p); };
+      [0.075, 0.64, 1.22].forEach((z, j) => {
+        if (j) B(0.13, 0.12, z - 0.035, 0.74, 0.39, 0.04, prat, { ...m, quina: 0.01 }); let u = 0.15; const zb = z + 0.005, fim = [0.66, 0.52, 0.44][j], h0 = [0.3, 0.32, 0.28][j];
+        for (let i = 0; u < fim; i++) { const w = 0.045 + rnd(i + j * 9) * 0.045, h = h0 + rnd(i * 3 + j) * 0.13; livro(u, zb, w, h, i + j * 2, 0.19 + rnd(i + 5) * 0.03); u += w + 0.004; }
+        livro(u + 0.088, zb, 0.05, h0 + 0.04, j * 3 + 4, 0.2, 0.25, 0.24);
       });
-      // v1.84: coroa, base e porta-retrato
-      B(0.06, 0.06, 1.87, 0.88, 0.5, 0.06, '#8c6a48', { map: m });
-      B(0.06, 0.06, 0, 0.88, 0.5, 0.06, '#8c6a48', { map: m });
-      B(0.2, 0.22, 1.93, 0.2, 0.03, 0.16, '#2b2d31'); B(0.22, 0.25, 1.95, 0.16, 0.004, 0.12, '#9fd1f0', { sombra: false });
-      B(0.15, 0.14, 1.78, 0.7, 0.36, 0.035, prat, { map: m });
+      // prateleira do meio: livros deitados e vaso; de cima: globo; de baixo: caixa
+      B(0.66, 0.2, 0.645, 0.18, 0.25, 0.04, '#6b5bd0', { quina: 0.008 }); B(0.67, 0.21, 0.685, 0.16, 0.23, 0.035, '#ff9f1c', { quina: 0.008 }); vasoTorno(S, [[0, 0], [0.035, 0], [0.05, 0.07], [0.043, 0.075], [0, 0.06]], '#e07a5f').position.set(0.75, 0.72, 0.33); copaFolhas(S, [[0.75, 0.33, 0.86, 0.07]], { miolo: '#2f6b38', cores: ['#4f9d55', '#6fbf68'], n: 18, comp: 0.05, larg: 0.024, seed: 21 });
+      torno(S, 0.71, 0.32, 1.225, [[0, 0], [0.06, 0], [0.055, 0.014], [0.015, 0.03], [0.012, 0.06]], '#8c6a48', m, 20); S(0.71, 0.32, 1.385, 0.095, '#4fa3d8', { rough: 0.4 }); [[0.05, 0.07, 0.03], [-0.04, 0.085, -0.02], [0.02, 0.06, -0.07], [0.07, 0.03, 0.045]].forEach(([a, b, d], i) => S(0.71 + a * 0.62, 0.32 + b * 0.62, 1.385 + d * 0.62, 0.045, '#67b86a', { geo: GEO.esferaMed, ...sem })); S(0.71, 0.32, 1.385, 1, '#c9a24a', { metal: 0.6, rough: 0.35, geo: forma('aroGlobo', () => compartilhar(new T3.TorusGeometry(0.108, 0.006, 8, 30))) });
+      // em cima: porta-retrato e jiboia caindo
+      const pr = fixo(pivo([B(-0.1, 0, 0, 0.2, 0.018, 0.16, '#3a2a20', { quina: 0.006 }), B(-0.085, 0.0185, 0.015, 0.17, 0.002, 0.13, '#bfe3f2', sem), B(-0.085, 0.0195, 0.015, 0.17, 0.002, 0.045, '#7cc07a', sem), C(0.04, 0.0205, 0.11, 0.016, 0.002, '#ffd166', { deitadoV: true, sombra: false })], 0.28, 1.93, 0.3, -0.16, 0.12));
+      vasoTorno(S, [[0, 0], [0.05, 0], [0.07, 0.1], [0.062, 0.105], [0, 0.09]], '#f6f1e6').position.set(0.7, 1.93, 0.3); copaFolhas(S, [[0.7, 0.3, 2.08, 0.09], [0.78, 0.42, 2.02, 0.06]], { miolo: '#2f6b38', cores: ['#4f9d55', '#6fbf68', '#8acb7a'], n: 22, comp: 0.06, larg: 0.034, seed: 8 }); tubo(S, [[0.74, 0.36, 2.04], [0.8, 0.53, 2.0], [0.82, 0.57, 1.85], [0.79, 0.565, 1.68]], 0.005, '#3f8a47', sem); for (let k = 0; k < 7; k++) S(0.81 + (k % 2 ? 0.026 : -0.026) - (k > 4 ? 0.02 : 0), 0.57, 1.97 - k * 0.046, 0.03, k % 2 ? '#4f9d55' : '#6fbf68', { sy: 0.3, sz: 0.85, geo: GEO.folha, ...sem });
     },
     balcao({ B, C, S, L }) {
       const m = texMadeira();
@@ -2064,53 +2498,29 @@ const Iso3D = (() => {
         }
       });
     },
-    mesinha({ B, C, S }) {
-      // pé central com base em cruz
-      B(0.25, 0.47, 0, 0.5, 0.06, 0.04, '#2b2d31', { metal: 0.6 }); B(0.47, 0.25, 0, 0.06, 0.5, 0.04, '#2b2d31', { metal: 0.6 });
-      C(0.5, 0.5, 0.04, 0.03, 0.66, '#2b2d31', { metal: 0.6, rough: 0.3 });
-      C(0.5, 0.5, 0.68, 0.36, 0.025, '#3a2a1e');
-      C(0.5, 0.5, 0.7, 0.35, 0.03, '#f2e6d0', { map: texMadeira() });
-      // xícara com pires, doce e vasinho de flor
-      C(0.42, 0.45, 0.73, 0.08, 0.008, '#ffffff', { rough: 0.3 });
-      C(0.42, 0.45, 0.738, 0.045, 0.06, '#ffffff', { rough: 0.3 });
-      C(0.42, 0.45, 0.79, 0.038, 0.004, '#5b3a29', { rough: 0.2 });
-      S(0.475, 0.45, 0.77, 0.018, '#ffffff', { rough: 0.3 });
-      C(0.6, 0.55, 0.73, 0.07, 0.008, '#ffffff', { rough: 0.3 });
-      B(0.56, 0.52, 0.738, 0.09, 0.07, 0.05, '#e8b07a'); B(0.56, 0.52, 0.788, 0.09, 0.07, 0.012, '#fbeee0');
-      C(0.58, 0.32, 0.73, 0.025, 0.09, '#dff1fb', { opac: 0.6, rough: 0.05 });
-      S(0.58, 0.32, 0.85, 0.03, '#ff6b9d', { rough: 0.6 }); B(0.578, 0.318, 0.8, 0.004, 0.004, 0.05, '#3fa34d');
+    mesinha({ B, C, S }) {   // v2.72: mesa de café com pé de ferro torneado, tampo com filete, cappuccino, fatia de bolo com garfo, açucareiro e flor
+      const fe = { metal: 0.5, rough: 0.4 }, sem = { sombra: false }, lo = { rough: 0.28 }, z = 0.732;
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.235, 0], [0.24, 0.014], [0.2, 0.028], [0.07, 0.055], [0.035, 0.09], [0.028, 0.16], [0.042, 0.19], [0.028, 0.22], [0.026, 0.56], [0.045, 0.62], [0.11, 0.685]], '#2f3238', fe, 32);
+      C(0.5, 0.5, 0.68, 0.365, 0.018, '#c9a24a', { metal: 0.6, rough: 0.35 }); torno(S, 0.5, 0.5, 0.692, [[0, 0], [0.352, 0], [0.365, 0.012], [0.365, 0.028], [0.354, 0.04], [0, 0.04]], '#f2e6d0', { map: texMadeira(), rough: 0.45 }, 44);
+      torno(S, 0.4, 0.44, z, [[0, 0], [0.05, 0], [0.085, 0.012], [0.085, 0.016], [0, 0.008]], '#fffdf8', lo); torno(S, 0.4, 0.44, z + 0.01, [[0, 0], [0.026, 0], [0.046, 0.035], [0.05, 0.058], [0.044, 0.058], [0, 0.046]], '#fffdf8', lo, 22); C(0.4, 0.44, z + 0.058, 0.043, 0.004, '#b9814f', sem); S(0.4, 0.45, z + 0.063, 0.016, '#fff3df', { sz: 0.15, sy: 1.3, geo: GEO.esferaMed, ...sem }); tubo(S, [[0.446, 0.44, z + 0.055], [0.474, 0.44, z + 0.045], [0.442, 0.44, z + 0.024]], 0.006, '#fffdf8', lo); B(0.335, 0.5, z + 0.016, 0.06, 0.008, 0.004, '#c3c8cf', { metal: 0.7, rough: 0.3, ...sem });
+      torno(S, 0.62, 0.57, z, [[0, 0], [0.06, 0], [0.095, 0.01], [0.095, 0.014], [0, 0.008]], '#fffdf8', lo);
+      const fatia = (h, e) => forma('fatiaBolo' + h + e, () => { const f = new T3.Shape(); f.moveTo(0, 0.055 + e); f.lineTo(-0.042 - e, -0.045); f.quadraticCurveTo(0, -0.062 - e, 0.042 + e, -0.045); f.closePath(); const g = new T3.ExtrudeGeometry(f, { depth: h, bevelEnabled: false }); g.rotateX(-Math.PI / 2); return compartilhar(g); });
+      [[0, '#e0a76a', 0.02], [0.02, '#fff3e2', 0.008], [0.028, '#e0a76a', 0.02], [0.048, '#ff9fb6', 0.012]].forEach(([d, c, h], i) => S(0.62, 0.57, z + 0.01 + d, 1, c, { rough: 0.8, geo: fatia(h, i % 2 ? 0.002 : 0) }).rotation.y = 0.5); S(0.62, 0.575, z + 0.082, 0.015, '#e0313f', { geo: GEO.esferaMed, rough: 0.3 }); B(0.695, 0.52, z + 0.014, 0.007, 0.09, 0.004, '#c3c8cf', { metal: 0.7, rough: 0.3, ...sem });
+      torno(S, 0.58, 0.32, z, [[0, 0], [0.024, 0], [0.032, 0.03], [0.02, 0.075], [0.024, 0.09]], '#cfe8f2', { opac: 0.5, rough: 0.05, sombra: false }, 18); tubo(S, [[0.58, 0.32, z + 0.02], [0.575, 0.32, z + 0.1], [0.585, 0.325, z + 0.155]], 0.004, '#3fa34d', sem); for (let k = 0; k < 6; k++) { const a = k * 1.047; S(0.585 + Math.cos(a) * 0.022, 0.325 + Math.sin(a) * 0.022, z + 0.163, 0.018, '#ff7fa6', { sz: 0.5, geo: GEO.esferaLow, ...sem }); } S(0.585, 0.325, z + 0.169, 0.013, '#ffd166', { geo: GEO.esferaLow, ...sem }); S(0.566, 0.322, z + 0.095, 0.02, '#4cb058', { sz: 0.35, geo: GEO.folha, ...sem });
+      vaporXicara(S, 0.4, 0.44, z + 0.08);
     },
-    cafeteira({ B, C, S }) {
-      const cromo = { metal: 0.85, rough: 0.2 }, m = texMadeira();
-      // armário de madeira com portas
-      B(0.08, 0.12, 0, 0.84, 0.76, 0.88, '#7a5a43', { map: m });
-      [0.12, 0.51].forEach(u => { B(u, 0.875, 0.06, 0.37, 0.015, 0.74, '#8a6a50', { map: m }); B(u + 0.16, 0.885, 0.6, 0.05, 0.02, 0.02, '#c8ced8', cromo); });
-      B(0.06, 0.1, 0.88, 0.88, 0.8, 0.04, '#2b2622', { rough: 0.4 });
-      // máquina de espresso
-      B(0.16, 0.22, 0.92, 0.68, 0.5, 0.5, '#c0c4cc', cromo);
-      B(0.16, 0.71, 1.1, 0.68, 0.02, 0.3, '#2b2d31', { rough: 0.3 });
-      B(0.2, 0.22, 1.42, 0.6, 0.46, 0.05, '#9aa1ad', cromo);
-      [0.32, 0.62].forEach(u => {
-        C(u, 0.72, 1.12, 0.05, 0.06, '#9aa1ad', cromo);                                        // grupo
-        B(u - 0.015, 0.74, 1.12, 0.03, 0.16, 0.025, '#2b2d31');                                  // cabo do porta-filtro
-        C(u, 0.66, 0.96, 0.035, 0.06, '#ffffff', { rough: 0.3 });                               // xícara
-      });
-      B(0.2, 0.55, 0.92, 0.6, 0.18, 0.02, '#7d838c', cromo);                                    // grade da bandeja
-      B(0.66, 0.725, 1.32, 0.06, 0.01, 0.04, '#e84a5f', { emis: 0xe84a5f, emisI: 0.8 });
-      // xícaras empilhadas em cima e moedor com grãos
-      [0.3, 0.42].forEach(u => { C(u, 0.4, 1.47, 0.04, 0.05, '#ffffff', { rough: 0.3 }); C(u, 0.4, 1.52, 0.04, 0.05, '#f2e6d0', { rough: 0.3 }); });
-      C(0.68, 0.35, 1.47, 0.06, 0.12, '#2b2d31');
-      C(0.68, 0.35, 1.59, 0.07, 0.16, '#dff1fb', { geo: GEO.cone, opac: 0.5, rough: 0.05 });
-      C(0.68, 0.35, 1.6, 0.055, 0.08, '#4b2e1e', { rough: 0.8 });
-      // vapor subindo e sumindo, em ciclo
-      const vapor = [0, 1, 2].map(() => S(0.32, 0.68, 1.05, 0.07, '#ffffff', { opac: 0, rough: 1, sombra: false, depthWrite: false }));
-      const baseV = vapor.map(p => p.position.clone()), faseV = Math.random();
-      animar.push(() => vapor.forEach((p, i) => {
-        const k = (t * 0.45 + faseV + i / 3) % 1;
-        p.position.set(baseV[i].x + Math.sin(k * 6 + i) * 0.04, baseV[i].y + k * 0.45, baseV[i].z);
-        p.scale.setScalar(0.04 + k * 0.07);
-        p.material.opacity = Math.sin(k * Math.PI) * 0.35;
-      }));
+    cafeteira({ B, C, S }) {   // v2.72: bancada com duas portas, máquina compacta esmaltada, moedor, açucareiro e xícara servida
+      const m = texMadeira(), lat = { metal: 0.65, rough: 0.35 };
+      B(0.12, 0.14, 0, 0.76, 0.7, 0.08, '#2b2622'); B(0.08, 0.1, 0.08, 0.84, 0.77, 0.8, '#7a5a43', { map: m });
+      [0.11, 0.505].forEach((u, i) => { B(u, 0.872, 0.11, 0.385, 0.022, 0.74, '#8f6e52', { map: m, quina: 0.008 }); B(u + 0.045, 0.892, 0.16, 0.295, 0.008, 0.64, '#7f6046', { map: m, sombra: false }); tubo(S, [[u + (i ? 0.03 : 0.355), 0.9, 0.56], [u + (i ? 0.03 : 0.355), 0.925, 0.52], [u + (i ? 0.03 : 0.355), 0.9, 0.44]], 0.009, '#d8b45e', lat); });
+      B(0.04, 0.07, 0.88, 0.92, 0.86, 0.045, '#ece5d9', { rough: 0.3, quina: 0.014 });
+      maquinaEspresso(B, C, S, 0.1, 0.16, 0.925, 0.58, '#2f6f6a', 1);
+      // moedor
+      B(0.74, 0.24, 0.925, 0.17, 0.24, 0.03, '#23262c'); B(0.755, 0.25, 0.955, 0.14, 0.18, 0.25, '#23262c', { rough: 0.4, quina: 0.03 }); B(0.79, 0.43, 1.06, 0.07, 0.03, 0.03, '#aeb5bf', lat);
+      torno(S, 0.825, 0.34, 1.2, [[0.03, 0], [0.045, 0.015], [0.085, 0.13], [0.085, 0.145]], '#d9ecf2', { opac: 0.42, rough: 0.05, sombra: false }); torno(S, 0.825, 0.34, 1.205, [[0, 0], [0.038, 0.01], [0.066, 0.085], [0, 0.1]], '#5a3722', { rough: 0.8 }); C(0.825, 0.34, 1.344, 0.088, 0.018, '#23262c');
+      torno(S, 0.8, 0.72, 0.925, [[0, 0], [0.05, 0], [0.056, 0.02], [0.053, 0.06], [0, 0.065]], '#fbf8f1', { rough: 0.3 }); S(0.8, 0.72, 0.998, 0.014, '#d8b45e', lat);
+      C(0.62, 0.78, 0.925, 0.062, 0.008, '#fbf8f1', { rough: 0.3 }); torno(S, 0.62, 0.78, 0.933, [[0, 0], [0.028, 0], [0.042, 0.04], [0.043, 0.062], [0.037, 0.062], [0.035, 0.05], [0, 0.05]], '#fbf8f1', { rough: 0.3 }, 18); C(0.62, 0.78, 0.984, 0.035, 0.003, '#6b3f22', { sombra: false });
+      vaporXicara(S, 0.62, 0.78, 1.02);
     },
     geladeira({ B, C, S }) {   // v2.59: geladeira com portas almofadadas, borracha escura, puxadores curvos, dispensador de água e recados com ímãs
       const inox = { rough: 0.32, metal: 0.25 }, cr = { metal: 0.6, rough: 0.25 }, sem = { sombra: false };
@@ -2185,45 +2595,45 @@ const Iso3D = (() => {
       // toalha pendurada na lateral
       B(L - 0.12, 0.3, 0.6, 0.03, 0.34, 0.34, '#ff9fb2', { map: texTecido() });
     },
-    bancada({ B, C, L }) {
-      const aco = { metal: 0.5, rough: 0.4 };
-      [[0.1, 0.15], [L - 0.18, 0.15], [0.1, 0.77], [L - 0.18, 0.77]].forEach(([u, v]) => B(u, v, 0, 0.08, 0.08, 0.78, '#3d4148', aco));
-      B(0.12, 0.17, 0.2, L - 0.24, 0.64, 0.03, '#3d4148', aco);
-      B(0.05, 0.1, 0.78, L - 0.1, 0.8, 0.06, '#8a6a50', { map: texMadeira() });
-      // painel perfurado com ferramentas
-      B(0.08, 0.08, 0.84, L - 0.16, 0.04, 0.7, '#5b6470', { rough: 0.6 });
-      [[0.25, '#e84a5f', 0.22], [0.42, '#f1c40f', 0.28], [0.6, '#2ea8e6', 0.2], [1.3, '#2fb36d', 0.26], [1.5, '#ff9f1c', 0.2]].forEach(([u, c, h]) => {
-        B(u, 0.125, 1.3 - h, 0.035, 0.02, h, '#c0c4cc', { metal: 0.85, rough: 0.25 });
-        B(u - 0.01, 0.12, 1.3 - h - 0.08, 0.055, 0.03, 0.09, c);
-      });
-      // caixa de ferramentas, multímetro e luminária articulada
-      B(0.3, 0.3, 0.84, 0.4, 0.25, 0.18, '#e74c3c'); B(0.32, 0.32, 1.02, 0.36, 0.21, 0.03, '#c0392b'); B(0.44, 0.4, 1.05, 0.12, 0.04, 0.04, '#333');
-      B(0.9, 0.5, 0.84, 0.16, 0.22, 0.04, '#f1c40f'); B(0.93, 0.54, 0.88, 0.1, 0.07, 0.004, '#1d1f24');
-      C(0.98, 0.67, 0.88, 0.03, 0.01, '#333');
-      B(L - 0.4, 0.3, 0.84, 0.3, 0.3, 0.02, '#2fb36d', { rough: 0.8 });   // tapete de corte
-      B(L - 0.32, 0.36, 0.86, 0.16, 0.12, 0.03, '#2b2d31');               // placa sendo consertada
-      C(L - 0.18, 0.2, 0.84, 0.06, 0.02, '#333');
-      const braco = B(L - 0.2, 0.18, 0.86, 0.03, 0.03, 0.45, '#333'); braco.rotation.x = 0.25;
-      C(L - 0.18, 0.4, 1.22, 0.09, 0.1, '#f6e7b5', { geo: GEO.cone, emis: 0xffe2a0, emisI: 0.8 });
+    bancada({ B, C, S, L }) {   // v2.72: bancada de oficina com painel furado e ferramentas de verdade, gaveteiro, caixa de ferramentas, multímetro, placa em conserto e luminária
+      const aco = { metal: 0.45, rough: 0.45 }, mad = { map: texMadeira(), rough: 0.6 }, cr = { metal: 0.7, rough: 0.28 }, sem = { sombra: false }, pt = '#23262c';
+      [[0.09, 0.14], [L - 0.17, 0.14], [0.09, 0.78], [L - 0.17, 0.78]].forEach(([u, v]) => { B(u, v, 0.03, 0.08, 0.08, 0.76, '#3d4148', { ...aco, quina: 0.01 }); C(u + 0.04, v + 0.04, 0, 0.045, 0.03, pt); }); B(0.12, 0.17, 0.2, L - 0.24, 0.66, 0.03, '#4a505a', aco); B(0.14, 0.8, 0.7, L - 0.28, 0.03, 0.08, '#3d4148', aco);
+      B(0.04, 0.09, 0.78, L - 0.08, 0.83, 0.06, '#a5794f', { ...mad, quina: 0.016 });
+      B(L - 0.66, 0.24, 0.42, 0.46, 0.58, 0.35, '#c8453a', { rough: 0.4, quina: 0.012 }); [0.44, 0.55, 0.66].forEach(z => { B(L - 0.645, 0.82, z, 0.43, 0.016, 0.095, '#d9584c', { rough: 0.4, quina: 0.005 }); B(L - 0.53, 0.836, z + 0.055, 0.2, 0.014, 0.016, '#dfe3e8', { ...cr, ...sem }); });
+      [[0.22, 0.42, '#3a6fd8'], [0.68, 0.38, '#e6a93a']].forEach(([u, w, c]) => { B(u, 0.3, 0.23, w, 0.42, 0.2, c, { rough: 0.5, quina: 0.02 }); B(u - 0.01, 0.29, 0.41, w + 0.02, 0.44, 0.03, c, { rough: 0.5, quina: 0.01 }); B(u + w / 2 - 0.07, 0.721, 0.29, 0.14, 0.003, 0.07, '#fbfaf5', sem); });
+      [0.07, L - 0.12].forEach(u => B(u, 0.07, 0.84, 0.05, 0.05, 0.76, '#3d4148', aco)); B(0.07, 0.07, 1.56, L - 0.14, 0.05, 0.05, '#3d4148', aco);
+      quadroVivo('painelFuros', 512, 210, c => { c.fillStyle = '#6d7988'; c.fillRect(0, 0, 512, 210); for (let y = 0; y < 13; y++) for (let x = 0; x < 32; x++) { c.fillStyle = '#48515e'; c.beginPath(); c.arc(8 + x * 16, 9 + y * 16, 2.4, 0, 7); c.fill(); } })(B(0.11, 0.08, 0.84, L - 0.22, 0.025, 0.73, '#ffffff', { rough: 0.6 }));
+      const v = 0.125; [[0.24, '#e84a5f', 0.17], [0.33, '#f1c40f', 0.14], [0.42, '#2ea8e6', 0.11]].forEach(([u, c, h]) => { torno(S, u, v + 0.005, 1.4, [[0, 0], [0.014, 0], [0.019, 0.02], [0.016, 0.07], [0.02, 0.09], [0, 0.1]], c, { rough: 0.4 }, 12); C(u, v + 0.005, 1.4 - h, 0.007, h, '#dfe3e8', { ...cr, geo: GEO.cil12 }); });
+      { const a = 1.3; C(0.62, v + 0.01, a - 0.16, 0.014, 0.3, '#b9824f', { ...mad, geo: GEO.cil12 }); B(0.55, v - 0.01, a + 0.11, 0.11, 0.04, 0.045, '#6d7480', { ...cr, quina: 0.008 }); C(0.545, v + 0.01, a + 0.132, 0.024, 0.02, '#6d7480', { ...cr, deitadoU: true }); }
+      const chave = (u, h) => { B(u - 0.011, v, 1.24, 0.022, 0.01, h, '#c9ced6', { ...cr, quina: 0.004 }); [1.24, 1.24 + h].forEach((z, i) => { S(u, v + 0.005, z, 0.026, '#c9ced6', { ...cr, sy: 0.25, geo: GEO.esferaMed }); B(u - 0.008, v + 0.0125, z + (i ? 0.004 : -0.026), 0.016, 0.001, 0.022, '#56606e', sem); }); }; chave(0.78, 0.2); chave(0.86, 0.17); chave(0.94, 0.14);
+      [-1, 1].forEach(s => { tubo(S, [[1.12 + s * 0.005, v + 0.008, 1.4], [1.12 + s * 0.04, v + 0.008, 1.32], [1.12 + s * 0.035, v + 0.008, 1.2]], 0.011, '#e84a5f', { rough: 0.5 }); tubo(S, [[1.12 - s * 0.01, v + 0.008, 1.395], [1.12 - s * 0.018, v + 0.008, 1.47]], 0.011, '#aeb5bf', cr, 0.006, 3); });
+      C(1.32, v + 0.01, 1.36, 0.062, 0.02, '#f1c40f', { deitadoV: true }); C(1.32, v + 0.022, 1.36, 0.025, 0.01, pt, { deitadoV: true, ...sem }); C(1.47, v + 0.01, 1.4, 0.045, 0.02, pt, { deitadoV: true }); C(1.47, v + 0.022, 1.4, 0.022, 0.01, '#6d7988', { deitadoV: true, ...sem });
+      B(0.2, 0.1, 1.0, 0.95, 0.12, 0.02, '#4a505a', aco); ['#e84a5f', '#2ea8e6', '#2fb36d', '#f1c40f', '#ff9f1c'].forEach((c, i) => { B(0.22 + i * 0.185, 0.11, 1.02, 0.165, 0.11, 0.085, c, { rough: 0.45, quina: 0.01 }); B(0.265 + i * 0.185, 0.2205, 1.04, 0.075, 0.002, 0.03, '#fbfaf5', sem); });
+      const z = 0.84; B(0.16, 0.36, z, 0.4, 0.24, 0.13, '#d8402f', { rough: 0.35, quina: 0.016 }); B(0.15, 0.35, z + 0.12, 0.42, 0.26, 0.045, '#e5574a', { rough: 0.35, quina: 0.016 }); tubo(S, [[0.25, 0.48, z + 0.16], [0.26, 0.48, z + 0.215], [0.46, 0.48, z + 0.215], [0.47, 0.48, z + 0.16]], 0.013, pt); [0.24, 0.45].forEach(u => B(u, 0.604, z + 0.09, 0.035, 0.012, 0.05, '#dfe3e8', { ...cr, ...sem }));
+      const mu = fixo(pivo([B(-0.065, -0.11, 0, 0.13, 0.22, 0.036, '#f1c40f', { quina: 0.014 }), B(-0.045, -0.085, 0.0365, 0.09, 0.06, 0.002, '#b9cdb0', sem), C(0, 0.03, 0.036, 0.034, 0.01, pt, sem), B(-0.003, 0.005, 0.046, 0.006, 0.03, 0.002, '#ffffff', sem), C(-0.03, 0.085, 0.036, 0.008, 0.006, '#e84a5f', sem), C(0.03, 0.085, 0.036, 0.008, 0.006, pt, sem)], 0.86, z, 0.56, 0, 0.25)); tubo(S, [[0.86, 0.645, z + 0.04], [0.92, 0.75, z + 0.012], [1.02, 0.72, z + 0.008], [1.08, 0.6, z + 0.012]], 0.005, '#e84a5f', sem);
+      quadroVivo('tapeteCorte', 160, 128, c => { c.fillStyle = '#2d8f66'; c.fillRect(0, 0, 160, 128); c.strokeStyle = 'rgba(220,255,235,.45)'; c.lineWidth = 1; for (let x = 0; x <= 160; x += 16) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, 128); c.stroke(); } for (let y = 0; y <= 128; y += 16) { c.beginPath(); c.moveTo(0, y); c.lineTo(160, y); c.stroke(); } c.strokeStyle = '#eafff3'; c.lineWidth = 3; c.strokeRect(5, 5, 150, 118); })(B(1.14, 0.4, z, 0.5, 0.4, 0.006, '#ffffff', { rough: 0.8, arred: false }));
+      B(1.28, 0.5, z + 0.006, 0.22, 0.17, 0.01, '#1f6f4a', { quina: 0.003 }); [[1.31, 0.53, 0.06, 0.06], [1.4, 0.535, 0.035, 0.04], [1.41, 0.6, 0.06, 0.035]].forEach(([u, q, w, d]) => B(u, q, z + 0.016, w, d, 0.012, pt, sem)); [[1.33, 0.63], [1.36, 0.63], [1.465, 0.545]].forEach(([u, q], i) => C(u, q, z + 0.016, 0.01, 0.022, i ? '#3a6fd8' : '#c9a24a', { ...sem, geo: GEO.cil12 })); tubo(S, [[1.54, 0.72, z + 0.016], [1.48, 0.62, z + 0.03]], 0.01, '#2ea8e6', {}, 0.005, 3);
+      C(L - 0.2, 0.3, z, 0.065, 0.022, pt); tubo(S, [[L - 0.2, 0.3, z + 0.02], [L - 0.14, 0.3, z + 0.27]], 0.011, '#aeb5bf', cr, 0.011, 2); S(L - 0.14, 0.3, z + 0.27, 0.02, pt, { geo: GEO.esferaMed }); tubo(S, [[L - 0.14, 0.3, z + 0.27], [L - 0.38, 0.42, z + 0.42]], 0.011, '#aeb5bf', cr, 0.011, 2); torno(S, L - 0.41, 0.435, z + 0.32, [[0.085, 0], [0.065, 0.055], [0.03, 0.1], [0, 0.11]], '#e84a5f', { rough: 0.35 }); C(L - 0.41, 0.435, z + 0.322, 0.076, 0.004, '#fff3c8', { emis: 0xffe2a0, emisI: 0.9, sombra: false });
     },
-    podcast({ B, C, S }) {
-      C(0.5, 0.5, 0, 0.22, 0.03, '#2b2d31', { metal: 0.6 });
-      C(0.5, 0.5, 0.03, 0.04, 0.69, '#2b2d31', { metal: 0.6 });
-      C(0.5, 0.5, 0.72, 0.42, 0.05, '#2d2a3e', { rough: 0.5 });
-      [[0.3, 0.35], [0.7, 0.65]].forEach(([u, v], i) => {
-        C(u, v, 0.77, 0.06, 0.015, '#222', { metal: 0.6 });
-        C(u, v, 0.785, 0.012, 0.32, '#3a3d44', { metal: 0.7, rough: 0.3 });
-        C(u, v, 1.1, 0.055, 0.15, '#555', { metal: 0.6, rough: 0.35 });
-        S(u, v, 1.26, 0.055, '#6b6f78', { metal: 0.5, rough: 0.5 });               // grade do microfone
-        C(u, v, 1.1, 0.075, 0.012, '#111', { deitadoV: !!i });                        // anti-pop
+    podcast({ B, C, S }) {   // v2.72: mesa redonda com dois microfones em braço articulado, mesa de som, fones e canecas
+      const mt = { metal: 0.55, rough: 0.35 }, pr = '#23262c';
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.24, 0], [0.24, 0.018], [0.07, 0.05], [0.045, 0.1], [0.04, 0.6], [0.09, 0.69], [0.12, 0.715]], '#33363d', mt, 32);
+      torno(S, 0.5, 0.5, 0.715, [[0, 0], [0.41, 0], [0.43, 0.014], [0.43, 0.034], [0.418, 0.046], [0, 0.046]], '#b98753', { map: texMadeira(), rough: 0.5 }, 44); C(0.5, 0.5, 0.7612, 0.385, 0.002, '#3d3a52', { rough: 0.9, sombra: false });
+      const z = 0.763;
+      [[0.2, 0.34, 1], [0.8, 0.66, -1]].forEach(([u, v, s]) => {
+        C(u, v, z, 0.045, 0.02, pr, mt); C(u, v, z + 0.02, 0.012, 0.1, pr, { ...mt, geo: GEO.cil12 });
+        const a = [u, v, z + 0.12], b = [u - s * 0.07, v + s * 0.02, z + 0.36], c = [u + s * 0.13, v - s * 0.02 + 0.03, z + 0.43], d = [c[0] + s * 0.012, c[1], z + 0.34];
+        [[a, b], [b, c]].forEach(([p, q]) => [-0.011, 0.011].forEach(e => tubo(S, [[p[0], p[1] + e, p[2]], [q[0], q[1] + e, q[2]]], 0.006, '#4a4f59', mt, 0.006, 2))); [a, b, c].forEach(p => S(p[0], p[1], p[2], 0.019, '#aeb5bf', { metal: 0.7, rough: 0.3, geo: GEO.esferaMed }));
+        tubo(S, [c, [c[0] + s * 0.012, c[1], c[2] - 0.04]], 0.007, '#4a4f59', mt, 0.007, 2);
+        torno(S, d[0], d[1], d[2] - 0.095, [[0, 0], [0.022, 0], [0.03, 0.02], [0.03, 0.12], [0.02, 0.135], [0, 0.138]], '#4a4f59', mt, 20); S(d[0], d[1], d[2] - 0.1, 0.045, '#2c2f37', { rough: 1, sz: 1.15, geo: GEO.esferaMed }); C(d[0], d[1], d[2] - 0.035, 0.0325, 0.012, '#ff9f1c', { sombra: false });
+        S(d[0], d[1], d[2] - 0.015, 1, '#aeb5bf', { metal: 0.6, rough: 0.35, geo: forma('aranhaMic', () => compartilhar(aroDeitado(0.052, 0.005, 6, 24))) });
       });
-      // fones, mesa de som e caneca
-      B(0.38, 0.55, 0.77, 0.24, 0.16, 0.03, '#111'); B(0.41, 0.57, 0.8, 0.18, 0.12, 0.004, '#e84a5f', { emis: 0xe84a5f, emisI: 0.5, sombra: false });
-      [0.43, 0.47, 0.51, 0.55].forEach(u => B(u, 0.6, 0.8, 0.02, 0.06, 0.02, '#c0c4cc', { metal: 0.8 }));
-      S(0.62, 0.32, 0.8, 0.045, '#222'); S(0.74, 0.32, 0.8, 0.045, '#222');
-      B(0.42, 0.42, 0.77, 0.16, 0.16, 0.04, '#111');
-      B(0.47, 0.43, 0.81, 0.06, 0.02, 0.02, '#e84a5f', { emis: 0xe84a5f, emisI: 1 });   // luz "no ar"
-      C(0.25, 0.65, 0.77, 0.04, 0.09, '#ff9f1c', { rough: 0.35 });
+      const ms = fixo(pivo([B(-0.16, -0.105, 0, 0.32, 0.21, 0.03, '#2b2e35', { quina: 0.008 })], 0.5, z, 0.58, 0.1, 0));
+      for (let k = 0; k < 6; k++) { const u = 0.375 + k * 0.05; [0.51, 0.545].forEach((v, j) => C(u, v, z + 0.036 - j * 0.003, 0.011, 0.012, ['#ff9f1c', '#5ec3e6', '#f6f3ee'][(k + j) % 3], { geo: GEO.cil12 })); B(u - 0.002, 0.585, z + 0.0305, 0.004, 0.08, 0.002, '#0f1114', { sombra: false }); B(u - 0.011, 0.6 + rnd(k) * 0.045, z + 0.026, 0.022, 0.014, 0.012, '#dfe3e8', { sombra: false }); }
+      B(0.62, 0.485, z + 0.03, 0.03, 0.03, 0.01, '#e84a5f', { emis: 0xe84a5f, emisI: 1, sombra: false });
+      const fone = (u, v, g) => { S(u, v, z + 0.03, 1, '#33363d', { geo: forma('foneArco', () => { const a = new T3.TorusGeometry(0.07, 0.01, 8, 22, Math.PI); a.rotateX(-Math.PI / 2); return compartilhar(a); }) }).rotation.y = g; [-1, 1].forEach(s => { const x = u + Math.cos(g) * 0.07 * s, y = v - Math.sin(g) * 0.07 * s; C(x, y, z, 0.034, 0.03, '#23262c'); C(x, y, z + 0.03, 0.026, 0.008, '#ff9f1c'); }); };
+      fone(0.5, 0.27, 0.15); fone(0.33, 0.77, 2.9);
+      [[0.68, 0.33, '#ff9f1c'], [0.2, 0.56, '#3f8a9a']].forEach(([u, v, c]) => { torno(S, u, v, z, [[0, 0], [0.032, 0], [0.036, 0.01], [0.036, 0.08], [0.03, 0.08], [0.03, 0.062], [0, 0.062]], c, { rough: 0.35 }, 20); C(u, v, z + 0.06, 0.03, 0.004, '#5a3722', { sombra: false }); tubo(S, [[u + 0.034, v, z + 0.065], [u + 0.062, v, z + 0.052], [u + 0.058, v, z + 0.028], [u + 0.034, v, z + 0.018]], 0.006, c, { rough: 0.35 }); });
     },
     planta({ C, S }) {   // v2.65: espada-de-são-jorge em vaso de barro com faixa: folhas em lança com borda clara e listras
       vasoTorno(S, [[0, 0], [0.15, 0], [0.165, 0.03], [0.2, 0.32], [0.205, 0.34], [0.225, 0.345], [0.228, 0.41], [0.205, 0.415], [0.19, 0.37]], '#d9714f', { rough: 0.85 });
@@ -2377,19 +2787,14 @@ const Iso3D = (() => {
       });
     },
     // ---- v1.32 · Pack Estilo ----
-    poltrona({ B, C, S }) {
-      const tx = texTecido(), cor = '#d9a13b', claro = '#e8b85a', pe = { rough: 0.5 };
-      [[0.24, 0.26], [0.76, 0.26], [0.24, 0.74], [0.76, 0.74]].forEach(([u, v]) => C(u, v, 0, 0.028, 0.13, '#5b3d26', pe));
-      B(0.16, 0.18, 0.13, 0.68, 0.64, 0.2, cor, { map: tx, rough: 0.95 });               // assento
-      B(0.26, 0.3, 0.33, 0.48, 0.5, 0.08, claro, { map: tx, rough: 0.95 });              // almofada
-      B(0.16, 0.12, 0.33, 0.68, 0.16, 0.62, cor, { map: tx, rough: 0.95 });              // encosto
-      B(0.22, 0.2, 0.62, 0.56, 0.06, 0.26, claro, { map: tx, rough: 0.95 });             // almofada das costas
-      [0.1, 0.76].forEach(u => B(u, 0.18, 0.13, 0.14, 0.64, 0.4, cor, { map: tx, rough: 0.95 }));   // braços
-      // v1.84: botões do encosto, braços com tampo de madeira e almofadinha
-      [0.38, 0.62].forEach(u => [0.72, 0.84].forEach(z => S(u, 0.285, z, 0.016, '#a87420', { sombra: false })));
-      [0.1, 0.76].forEach(u => B(u + 0.01, 0.2, 0.53, 0.12, 0.6, 0.03, '#7a5233', { map: texMadeira() }));
-      const al = B(0.56, 0.3, 0.41, 0.18, 0.08, 0.18, '#3a6fd8', { map: tx }); al.rotation.z = -0.25;
-      [[0.24, 0.26], [0.76, 0.26], [0.24, 0.74], [0.76, 0.74]].forEach(([u, v]) => C(u, v, 0, 0.034, 0.025, '#c9a24a', { metal: 0.6, rough: 0.35 }));
+    poltrona({ B, C, S }) {   // v2.72: poltrona com almofadas cheias, braços arredondados com tampo de madeira, botões e pés torneados
+      const cor = '#d9a13b', claro = '#e8b85a', o = { map: texTecido(), rough: 0.95 }, mad = { map: texMadeira(), rough: 0.5 };
+      [[0.2, 0.22], [0.8, 0.22], [0.2, 0.8], [0.8, 0.8]].forEach(([u, v]) => { torno(S, u, v, 0, [[0, 0], [0.018, 0], [0.034, 0.15]], '#5b3d26', mad, 14); torno(S, u, v, 0, [[0, 0], [0.021, 0], [0.025, 0.035]], '#c9a24a', { metal: 0.6, rough: 0.35 }, 14); });
+      B(0.12, 0.14, 0.13, 0.76, 0.72, 0.15, cor, { ...o, quina: 0.05 }); B(0.13, 0.08, 0.16, 0.74, 0.17, 0.74, cor, { ...o, quina: 0.08 });
+      [0.07, 0.77].forEach(u => { B(u, 0.13, 0.13, 0.16, 0.74, 0.37, cor, { ...o, quina: 0.065 }); B(u + 0.012, 0.19, 0.495, 0.136, 0.64, 0.032, '#7a5233', { ...mad, quina: 0.014 }); });
+      almofada(S, 0.225, 0.24, 0.24, 0.55, 0.62, 0.19, claro, { n: 6 }); almofada(S, 0.22, 0.17, 0.39, 0.56, 0.2, 0.5, claro).rotation.x = -0.13;
+      [0.39, 0.61].forEach(u => [0.56, 0.72].forEach(z => S(u, 0.374 - (z - 0.56) * 0.14, z, 0.014, '#a87420', { sombra: false, geo: GEO.esferaLow })));
+      const a = almofada(S, 0.5, 0.35, 0.42, 0.28, 0.12, 0.27, '#3a6fd8', { n: 3.4 }); a.rotation.set(-0.25, -0.2, -0.1);
     },
     cabideiro({ B, C, S }) {   // v2.30: cabideiro torneado de três pés com sobretudo, cachecol, chapéu e bolsa
       const m = { rough: 0.45, map: texMadeira() }, lat = { metal: 0.8, rough: 0.3 };
@@ -2458,18 +2863,17 @@ const Iso3D = (() => {
       B(0.19, 0.838, 0.16, 0.46, 0.01, 0.24, '#15171b'); B(0.21, 0.846, 0.27, 0.42, 0.008, 0.11, '#4b4f57', { rough: 0.3 });   // retirada
       quadroVivo('lanches', 320, 52, g => { g.fillStyle = '#fff3c4'; g.fillRect(0, 0, 320, 52); g.fillStyle = '#c4232f'; g.font = '800 38px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('LANCHES', 160, 28); })(B(0.16, 0.838, 1.715, 0.68, 0.008, 0.11, '#ffffff', { emis: 0xffffff, emisI: 0.8, sombra: false }));
     },
-    relogio({ B, C, S }) {   // relógio de pé
-      const m = { map: texMadeira(), rough: 0.5 }, cor = '#6b3f22';
-      B(0.27, 0.28, 0, 0.46, 0.4, 0.12, cor, m);                                       // pé
-      B(0.31, 0.31, 0.12, 0.38, 0.32, 1.32, cor, m);                                   // corpo
-      B(0.28, 0.29, 1.44, 0.44, 0.36, 0.42, cor, m);                                   // cabeça
-      B(0.26, 0.27, 1.86, 0.48, 0.4, 0.06, '#5a3219', m);                              // coroa
-      C(0.5, 0.66, 1.65, 0.15, 0.015, '#f6eedb', { deitadoV: true, rough: 0.6 });      // mostrador
-      C(0.5, 0.665, 1.65, 0.165, 0.008, '#c9a24a', { deitadoV: true, metal: 0.8, rough: 0.3 });
-      B(0.49, 0.68, 1.65, 0.02, 0.005, 0.1, '#2b2d31', { sombra: false }); B(0.5, 0.68, 1.64, 0.08, 0.005, 0.02, '#2b2d31', { sombra: false });
-      B(0.38, 0.63, 0.4, 0.24, 0.01, 0.8, '#cfe8f0', { opac: 0.3, rough: 0.05, depthWrite: false, sombra: false });   // vidro do pêndulo
-      C(0.5, 0.6, 0.85, 0.006, 0.35, '#c9a24a', { metal: 0.8 });
-      C(0.5, 0.61, 0.62, 0.07, 0.02, '#e8b730', { deitadoV: true, metal: 0.9, rough: 0.2 });
+    relogio({ B, C, S }) {   // v2.72: relógio de pé com frontão, colunas, mostrador numerado, pesos de latão e pêndulo que balança
+      const m = { map: texMadeira(), rough: 0.42 }, cor = '#7a4527', esc = '#5a3219', sem = { sombra: false }, lat = { metal: 0.65, rough: 0.22 };
+      B(0.22, 0.24, 0, 0.56, 0.46, 0.07, esc, m); B(0.25, 0.27, 0.07, 0.5, 0.4, 0.28, cor, m); B(0.3, 0.67, 0.11, 0.4, 0.014, 0.2, '#8f5632', { ...m, quina: 0.01 }); B(0.23, 0.25, 0.35, 0.54, 0.44, 0.04, esc, m);
+      B(0.3, 0.3, 0.39, 0.4, 0.06, 0.96, cor, m); [0.3, 0.655].forEach(u => B(u, 0.3, 0.39, 0.045, 0.33, 0.96, cor, m)); B(0.34, 0.355, 0.39, 0.32, 0.01, 0.96, '#3a1f10', { rough: 0.8 }); [0.315, 0.685].forEach(u => { C(u, 0.645, 0.43, 0.016, 0.87, '#8f5632', { ...m }); [0.42, 1.3].forEach(z => C(u, 0.645, z, 0.024, 0.03, '#e0b64a', lat)); });
+      B(0.345, 0.625, 0.43, 0.31, 0.008, 0.88, '#dff0f6', { ...sem, opac: 0.13, rough: 0.04, depthWrite: false }); [0.43, 1.28].forEach(z => B(0.335, 0.62, z, 0.33, 0.018, 0.03, '#8f5632', sem)); S(0.645, 0.636, 0.86, 0.011, '#e0b64a', { ...sem, ...lat, geo: GEO.esferaLow });
+      B(0.24, 0.26, 1.35, 0.52, 0.42, 0.045, esc, m); B(0.27, 0.285, 1.395, 0.46, 0.37, 0.46, cor, m); [0.285, 0.715].forEach(u => { C(u, 0.665, 1.4, 0.016, 0.44, '#8f5632', m); [1.4, 1.81].forEach(z => C(u, 0.665, z, 0.023, 0.025, '#e0b64a', lat)); }); B(0.24, 0.26, 1.85, 0.52, 0.42, 0.045, esc, m);
+      S(0.5, 0.64, 1.89, 1, esc, { ...m, geo: forma('frontaoRel', () => { const s = new T3.Shape(); s.moveTo(-0.25, 0); s.lineTo(0.25, 0); s.lineTo(0.25, 0.03); s.bezierCurveTo(0.16, 0.05, 0.14, 0.15, 0.06, 0.15); s.quadraticCurveTo(0.03, 0.15, 0.03, 0.09); s.lineTo(-0.03, 0.09); s.quadraticCurveTo(-0.03, 0.15, -0.06, 0.15); s.bezierCurveTo(-0.14, 0.15, -0.16, 0.05, -0.25, 0.03); const g = new T3.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: true, bevelSize: 0.005, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 12 }); return compartilhar(g); }) }); torno(S, 0.5, 0.655, 1.975, [[0, 0], [0.02, 0], [0.03, 0.03], [0.012, 0.055], [0, 0.085]], '#e0b64a', lat, 14); [0.27, 0.73].forEach(u => S(u, 0.64, 1.915, 0.024, '#e0b64a', { ...lat, geo: GEO.esferaMed }));
+      const no = g => compartilhar(g); quadroVivo('relogioPeTex', 256, 256, c => { c.fillStyle = '#fbf3df'; c.fillRect(0, 0, 256, 256); c.translate(128, 128); c.strokeStyle = '#c9a24a'; c.lineWidth = 5; c.beginPath(); c.arc(0, 0, 66, 0, 7); c.stroke(); c.fillStyle = '#3a2416'; c.font = '700 29px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((r, i) => { c.save(); c.rotate(i * Math.PI / 6); c.fillText(r, 0, -94, 40); c.restore(); }); for (let i = 0; i < 60; i++) { c.save(); c.rotate(i * Math.PI / 30); c.fillRect(-1, -122, i % 5 ? 2 : 4, i % 5 ? 6 : 10); c.restore(); } c.fillStyle = '#e9cf9a'; c.beginPath(); c.arc(0, 0, 34, 0, 7); c.fill(); })(S(0.5, 0.6585, 1.615, 1, '#ffffff', { ...sem, rough: 0.5, geo: forma('discoRel', () => no(new T3.CircleGeometry(0.172, 40))) })); S(0.5, 0.66, 1.615, 1, '#e0b64a', { ...lat, geo: forma('aroRel', () => no(new T3.TorusGeometry(0.178, 0.015, 8, 44))) });
+      [[-0.95, 0.075, 0.009], [1.1, 0.118, 0.006]].forEach(([a, l, e], i) => tubo(S, [[0.5 - Math.sin(a) * 0.02, 0.667 + i * 0.004, 1.615 - Math.cos(a) * 0.02], [0.5 + Math.sin(a) * l, 0.667 + i * 0.004, 1.615 + Math.cos(a) * l]], e, '#23252a', sem, e * 0.5, 1)); S(0.5, 0.672, 1.615, 0.012, '#e0b64a', { ...sem, geo: GEO.esferaLow });
+      [[0.41, 0.94], [0.59, 0.82]].forEach(([u, z]) => { C(u, 0.45, z, 0.026, 0.19, '#e0b64a', lat); [0, 0.18].forEach(d => C(u, 0.45, z + d, 0.029, 0.014, '#c48f2c', lat)); C(u, 0.45, z + 0.19, 0.0035, 1.33 - z - 0.19, '#e9cf7a', { ...lat, ...sem }); });
+      const pend = [C(0, 0, -0.62, 0.007, 0.62, '#e0b64a', lat), C(0, 0, -0.64, 0.068, 0.018, '#f0c95a', { deitadoV: true, metal: 0.6, rough: 0.18 }), S(0, 0.01, -0.64, 1, '#c48f2c', { ...sem, ...lat, geo: forma('aroPend', () => no(new T3.TorusGeometry(0.05, 0.005, 5, 26))) })]; const gp = pivo(pend, 0.5, 1.3, 0.54); animar.push(() => { gp.rotation.z = Math.sin(t * 3.1) * 0.13; });
     },
     lousa({ B, C, S }) {   // v2.58: quadro de recados com moldura de madeira, tripé, avisos escritos à mão, tachinhas e apagador
       const mad = { map: texMadeira(), rough: 0.55 }, sem = { sombra: false };
@@ -2486,20 +2890,17 @@ const Iso3D = (() => {
       const b1 = B(-0.3, 0.02, -0.005, 0.6, 0.06, 0.02, '#a8743a', mad), ap = B(0.12, 0.028, 0.015, 0.11, 0.04, 0.032, '#3a4152', { rough: 0.8 }), cn = [['#e84a5f', -0.22], ['#2b5fa8', -0.08]].map(([k, u]) => { const x = C(u, 0.05, 0.024, 0.009, 0.1, k, { deitadoU: true, ...sem }); return x; });
       fixo(pivo([...g, q, ...t1, b1, ap, ...cn], 0.5, 0.7, 0.5, -0.09));
     },
-    nichos({ B, C, S, L }) {   // estante de nichos com livros, plantinhas e cestos
-      const m = { map: texMadeira(), rough: 0.55 }, cor = '#e8dcc6';
-      B(0.1, 0.08, 0, L - 0.2, 0.03, 1.62, cor, m);                                    // fundo
-      [0.1, L - 0.14].forEach(u => B(u, 0.08, 0, 0.04, 0.4, 1.62, cor, m));
-      [0, 0.53, 1.06, 1.58].forEach(z => B(0.1, 0.08, z, L - 0.2, 0.4, 0.04, cor, m));
-      const larg = (L - 0.28) / 4;
-      for (let c = 1; c < 4; c++) B(0.14 + c * larg - 0.015, 0.08, 0.04, 0.03, 0.4, 1.54, cor, m);
-      const cores = ['#d94f4f', '#3b7dd8', '#2fb36d', '#ff9f1c', '#7b61ff', '#2a9d8f'];
-      for (let c = 0; c < 4; c++) for (let r = 0; r < 3; r++) {
-        const u0 = 0.14 + c * larg + 0.05, z0 = 0.04 + r * 0.53, tipo = (c + r * 2) % 3;
-        if (tipo === 0) for (let i = 0; i < 5; i++) B(u0 + i * 0.065, 0.16, z0, 0.05, 0.26, 0.28 + rnd(c * 7 + r * 3 + i) * 0.12, cores[(c + r + i) % cores.length], { rough: 0.7 });
-        else if (tipo === 1) { C(u0 + larg / 2 - 0.05, 0.3, z0, 0.08, 0.14, '#f2efe8', { rough: 0.6 }); S(u0 + larg / 2 - 0.05, 0.3, z0 + 0.22, 0.11, '#3fa34d', { geo: GEO.esferaLow, flat: true }); }
-        else { B(u0, 0.14, z0, larg - 0.1, 0.32, 0.2, '#c9a46a', { rough: 1, map: texTecido(), quina: 0.015 }); B(u0 - 0.006, 0.134, z0 + 0.19, larg - 0.088, 0.332, 0.025, '#a8814a', { rough: 1, quina: 0.008 }); B(u0 + larg / 2 - 0.1, 0.461, z0 + 0.12, 0.1, 0.004, 0.035, '#6b4a2e', { sombra: false }); }
-      }
+    nichos({ B, C, S, L }) {   // v2.72: estante de nichos com livros de alturas variadas, plantas de folha, cestos trançados, vaso, câmera e porta-retrato
+      const m = { map: texMadeira(), rough: 0.55 }, cor = '#d9b98a', sem = { sombra: false };
+      B(0.1, 0.08, 0.06, L - 0.2, 0.025, 1.56, '#f0e2c6', { rough: 0.8 }); [0.1, L - 0.14].forEach(u => B(u, 0.08, 0.06, 0.04, 0.4, 1.58, cor, m)); [0.06, 0.58, 1.1, 1.62].forEach(z => B(0.08, 0.07, z, L - 0.16, 0.42, 0.04, cor, m)); const larg = (L - 0.28) / 4; for (let c = 1; c < 4; c++) B(0.14 + c * larg - 0.015, 0.08, 0.1, 0.03, 0.39, 1.52, cor, m); [0.16, L - 0.22].forEach(u => B(u, 0.12, 0, 0.06, 0.32, 0.06, '#6b4a2e', m));
+      const k = ['#d94f4f', '#3b7dd8', '#2fa36d', '#f2a33c', '#7b61d6', '#2a9d8f', '#f2e3c0', '#34495e']; const X = c => 0.14 + c * larg, Z = r => 0.1 + r * 0.52;
+      const livros = (c, r, n, s) => { let u = X(c) + 0.035; for (let i = 0; i < n; i++) { const w = 0.032 + rnd(s + i) * 0.024, h = 0.25 + rnd(s + i + 30) * 0.13, q = k[Math.floor(rnd(s + i + 60) * 8)]; B(u, 0.17, Z(r), w, 0.25, h, q, { rough: 0.7, quina: 0.006 }); B(u + 0.006, 0.421, Z(r) + h * 0.68, w - 0.012, 0.002, h * 0.12, '#fbf3df', sem); u += w + 0.004; } return u; };
+      const planta = (c, r, tom) => { const u = X(c) + larg / 2, v = 0.3, z = Z(r); torno(S, u, v, z, [[0, 0], [0.055, 0], [0.085, 0.11], [0.09, 0.13], [0.075, 0.13], [0, 0.11]], tom, { rough: 0.5 }, 20); copaFolhas(S, [[u, v, z + 0.21, 0.085]], { miolo: '#3f7f3a', cores: ['#5fae57', '#7cc46a', '#4f9447'], n: 20, comp: 0.075, larg: 0.03, seed: 5 + c + r * 4 }); [-1, 1].forEach(s => { tubo(S, [[u + s * 0.05, 0.37, z + 0.15], [u + s * 0.1, 0.45, z + 0.12], [u + s * 0.11, 0.47, z + 0.02]], 0.005, '#4f9447', sem, 0.004, 6); [0.02, 0.07].forEach(d => { const f = S(u + s * 0.112, 0.475, z + d, 1, '#7cc46a', { ...sem, geo: GEO.folha }); f.scale.set(0.022, 0.028, 0.008); }); }); };
+      const cesto = (c, r, q) => { const u0 = X(c) + 0.03, w = larg - 0.075; B(u0, 0.14, Z(r), w, 0.32, 0.22, '#c9a46a', { rough: 1, map: texTecido(), quina: 0.02 }); for (let i = 0; i < 5; i++) B(u0 - 0.003, 0.138, Z(r) + 0.03 + i * 0.038, w + 0.006, 0.326, 0.008, i % 2 ? '#b58a4e' : '#dcbd86', { ...sem, rough: 1 }); B(u0 - 0.008, 0.132, Z(r) + 0.205, w + 0.016, 0.336, 0.026, '#a8814a', { rough: 1, quina: 0.01 }); B(u0 + w / 2 - 0.045, 0.469, Z(r) + 0.12, 0.09, 0.004, 0.032, '#6b4a2e', sem); const t2 = S(u0 + w / 2, 0.3, Z(r) + 0.235, 1, q, { geo: GEO.esferaMed, rough: 1 }); t2.scale.set(w * 0.4, 0.045, 0.12); };
+      livros(0, 0, 7, 1); cesto(1, 0, '#e8926a'); planta(2, 0, '#fdfaf3'); livros(3, 0, 6, 12); cesto(0, 1, '#8fb8d8'); { const u = livros(1, 1, 4, 24); C(u + 0.07, 0.3, Z(1), 0.045, 0.02, '#c9a24a', { metal: 0.6, rough: 0.3 }); S(u + 0.07, 0.3, Z(1) + 0.09, 0.055, '#c9a24a', { metal: 0.6, rough: 0.3, geo: GEO.estrela, sy: 0.5 }); }
+      { const u = X(2) + larg / 2; B(u - 0.12, 0.26, Z(1), 0.24, 0.14, 0.15, '#33363d', { rough: 0.5, quina: 0.015 }); B(u - 0.12, 0.26, Z(1) + 0.1, 0.24, 0.142, 0.03, '#8a5d3a', sem); C(u, 0.43, Z(1) + 0.07, 0.055, 0.07, '#23252a', { deitadoV: true }); C(u, 0.467, Z(1) + 0.07, 0.038, 0.006, '#8fc7e8', { ...sem, deitadoV: true, rough: 0.05 }); B(u - 0.05, 0.29, Z(1) + 0.15, 0.1, 0.08, 0.035, '#33363d'); B(u + 0.07, 0.4, Z(1) + 0.115, 0.03, 0.006, 0.02, '#fff3cf', sem); }
+      livros(3, 1, 7, 37); planta(0, 2, '#e8926a'); livros(1, 2, 6, 49); { const u = X(2) + larg / 2; B(u - 0.1, 0.28, Z(2), 0.2, 0.025, 0.25, '#c9a24a', { metal: 0.5, rough: 0.3 }); quadroVivo('retratoNicho', 96, 120, c => { c.fillStyle = '#bfe3f2'; c.fillRect(0, 0, 96, 120); c.fillStyle = '#7cc46a'; c.fillRect(0, 84, 96, 36); c.fillStyle = '#e8503a'; c.fillRect(26, 48, 44, 42); c.fillStyle = '#8a3a2a'; c.beginPath(); c.moveTo(18, 50); c.lineTo(48, 24); c.lineTo(78, 50); c.fill(); c.fillStyle = '#fff3cf'; c.fillRect(42, 64, 12, 26); })(B(u - 0.082, 0.305, Z(2) + 0.018, 0.164, 0.004, 0.214, '#ffffff', sem)); S(u + 0.14, 0.38, Z(2) + 0.035, 0.035, '#8d6bd6', { geo: GEO.esferaMed, rough: 0.15 }); } cesto(3, 2, '#f7c948');
+      C(0.46, 0.28, 1.66, 0.075, 0.02, '#5b3a24', m); S(0.46, 0.28, 1.76, 0.075, '#4fb0e0', { rough: 0.35, geo: GEO.esferaMed }); S(0.46, 0.33, 1.78, 0.04, '#7cc46a', { ...sem, geo: GEO.esferaLow, sy: 0.7 }); torno(S, 1.5, 0.28, 1.66, [[0, 0], [0.05, 0], [0.085, 0.07], [0.07, 0.14], [0.03, 0.18], [0.04, 0.21], [0.025, 0.21], [0, 0.17]], '#5a8f9a', { rough: 0.3 }, 24); [[-0.06, 0.04], [0.02, -0.03], [0.07, 0.03]].forEach(([a, b]) => { tubo(S, [[1.5, 0.28, 1.84], [1.5 + a * 0.6, 0.28 + b * 0.6, 1.98], [1.5 + a, 0.28 + b, 2.06]], 0.005, '#a5713f', sem, 0.004, 6); S(1.5 + a, 0.28 + b, 2.07, 0.022, '#f0d9a6', { ...sem, geo: GEO.esferaLow, sz: 1.6 }); }); B(0.88, 0.16, 1.66, 0.28, 0.2, 0.04, '#d94f4f', { quina: 0.006 }); B(0.9, 0.17, 1.7, 0.24, 0.18, 0.035, '#34495e', { quina: 0.006 });
     },
     // ---- v1.33: copa, verde e escritório ----
     mesaAlmoco({ B, C, S }) {   // v2.35: mesa de refeitório com cavaletes, tampo com borda, bancos, bandejas, porta-guardanapo e jarra
@@ -2748,24 +3149,31 @@ const Iso3D = (() => {
       quadroVivo('piaPano', 96, 160, c => { c.fillStyle = '#fbf7ee'; c.fillRect(0, 0, 96, 160); c.fillStyle = 'rgba(214,80,70,.55)'; for (let i = 0; i < 4; i++) c.fillRect(i * 26 + 6, 0, 8, 160); for (let i = 0; i < 7; i++) c.fillRect(0, i * 26 + 6, 96, 8); })(B(1.46, 0.915, 0.4, 0.2, 0.012, 0.4, '#ffffff', { rough: 1, arred: false }));
     },
     // ---------- v1.55 · exclusivos de software, e-commerce e educação ----------
-    estacaoDev({ B, C, S }) {   // estação de programação com três monitores e teclado mecânico
-      [0.1, 0.84].forEach(u => B(u, 0.2, 0, 0.06, 0.6, 0.74, '#26282c'));
-      B(0.04, 0.16, 0.74, 0.92, 0.68, 0.05, '#3a2a20', { map: texMadeira() });
-      const cod = k => quadroVivo('codigo' + k, 160, 104, g => {   // editor de código com linhas coloridas
+    estacaoDev({ B, C, S }) {   // v2.72: mesa com pés de aço, gaveteiro, três monitores em barra, teclado mecânico, fones, luminária e planta
+      const mad = { map: texMadeira(), rough: 0.45 }, aco = '#33363d', mt = { metal: 0.5, rough: 0.4 };
+      [0.1, 0.9].forEach(u => { B(u - 0.03, 0.2, 0, 0.06, 0.62, 0.03, aco, { ...mt, quina: 0.01 }); B(u - 0.022, 0.44, 0.03, 0.044, 0.1, 0.68, aco, { ...mt, quina: 0.01 }); B(u - 0.03, 0.22, 0.69, 0.06, 0.56, 0.035, aco, mt); });
+      B(0.1, 0.46, 0.5, 0.8, 0.03, 0.14, aco, mt); tubo(S, [[0.5, 0.45, 0.72], [0.46, 0.43, 0.45], [0.5, 0.4, 0.2], [0.44, 0.36, 0.02]], 0.011, '#1a1c20');
+      B(0.15, 0.3, 0.12, 0.25, 0.44, 0.46, '#e9e4da', { rough: 0.5, quina: 0.014 }); [0.14, 0.29, 0.44].forEach(z => { B(0.16, 0.736, z, 0.23, 0.012, 0.13, '#f7f3ea', { quina: 0.004 }); B(0.235, 0.748, z + 0.085, 0.08, 0.01, 0.014, '#8d949f', { ...mt, sombra: false }); }); [[0.19, 0.35], [0.36, 0.35], [0.19, 0.69], [0.36, 0.69]].forEach(([u, v]) => { C(u, v, 0.05, 0.009, 0.075, '#8d949f', { geo: GEO.cil12 }); S(u, v, 0.028, 0.028, '#23262c', { geo: GEO.esferaLow }); });
+      B(0.03, 0.14, 0.725, 0.94, 0.72, 0.045, '#5a3f2d', { ...mad, quina: 0.016 });
+      const z = 0.77; B(0.2, 0.47, z, 0.62, 0.3, 0.005, '#2f3a52', { rough: 0.95, sombra: false }); B(0.2, 0.765, z, 0.62, 0.005, 0.0055, '#ff9f1c', { sombra: false });
+      const cod = k => quadroVivo('codigo' + k, 160, 104, g => {
         g.fillStyle = '#101b2e'; g.fillRect(0, 0, 160, 104); g.fillStyle = '#1c2b45'; g.fillRect(0, 0, 160, 12); ['#ff6b5e', '#ffd166', '#2fd37a'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.arc(8 + i * 9, 6, 2.6, 0, 7); g.fill(); });
         if (k === 2) { [30, 52, 38, 70, 60, 80].forEach((h, i) => { g.fillStyle = i === 5 ? '#ffd166' : '#2ea8e6'; g.fillRect(16 + i * 22, 98 - h, 14, h); }); return; }
         for (let i = 0; i < 9; i++) { let x = 10 + [0, 1, 2, 2, 1, 1, 2, 1, 0][(i + k * 2) % 9] * 9; g.fillStyle = '#41557a'; g.fillRect(3, 19 + i * 9, 4, 4); for (let j = 0; j < 3; j++) { const l = 12 + (i * 13 + j * 29 + k * 7) % 30; if (x + l > 154) break; g.fillStyle = ['#f472b6', '#7dd3fc', '#2fd37a', '#ffd166'][(i + j * 2 + k) % 4]; g.fillRect(x, 19 + i * 9, l, 4); x += l + 5; } }
       });
-      [[0.18, 0.36, 0.5], [0.5, 0.28, 0], [0.82, 0.36, -0.5]].forEach(([u, v, r], k) => {   // os dois de fora virados para quem senta
-        B(u - 0.16, v - 0.015, 0.97, 0.32, 0.03, 0.23, '#1d1f24').rotation.y = r;
-        const tl = B(u + Math.sin(r) * 0.018 - 0.148, v + Math.cos(r) * 0.018 - 0.002, 0.983, 0.296, 0.004, 0.204, '#ffffff', { emis: 0xffffff, emisI: 0.75, sombra: false }); tl.rotation.y = r; cod(k)(tl);
-        C(u - Math.sin(r) * 0.02, v - 0.02, 0.8, 0.014, 0.2, '#2b2f36'); C(u, v - 0.01, 0.79, 0.07, 0.012, '#2b2f36');
+      C(0.5, 0.2, z, 0.07, 0.014, aco, mt); C(0.5, 0.2, z, 0.016, 0.34, aco, { ...mt, geo: GEO.cil12 }); tubo(S, [[0.19, 0.27, z + 0.28], [0.32, 0.215, z + 0.28], [0.5, 0.2, z + 0.28], [0.68, 0.215, z + 0.28], [0.81, 0.27, z + 0.28]], 0.013, aco, mt, 0.013, 16);
+      [[0.175, 0.34, 0.5], [0.5, 0.26, 0], [0.825, 0.34, -0.5]].forEach(([u, v, r], k) => {
+        B(u - 0.165, v - 0.014, z + 0.17, 0.33, 0.028, 0.225, '#1d1f24', { quina: 0.008 }).rotation.y = r;
+        const tl = B(u + Math.sin(r) * 0.0165 - 0.156, v + Math.cos(r) * 0.0165 - 0.002, z + 0.18, 0.312, 0.004, 0.205, '#ffffff', { emis: 0xffffff, emisI: 0.75, sombra: false }); tl.rotation.y = r; cod(k)(tl);
+        C(u - Math.sin(r) * 0.03, v - Math.cos(r) * 0.03, z + 0.28, 0.024, 0.04, aco, { deitadoV: true, geo: GEO.cil12 }).rotation.z = 0;
       });
-      B(0.28, 0.54, 0.79, 0.44, 0.15, 0.03, '#2b2f36');                                        // teclado
-      for (let j = 0; j < 3; j++) for (let i = 0; i < 9; i++) B(0.297 + i * 0.046, 0.553 + j * 0.043, 0.818, 0.036, 0.033, 0.012, j === 0 && i === 0 ? '#e84a5f' : (i + j) % 5 === 4 ? '#8fd3ff' : '#f7f4ee', { sombra: false });
-      S(0.8, 0.62, 0.8, 0.035, '#2b2f36', { sy: 0.5 });                                       // mouse
-      C(0.14, 0.62, 0.79, 0.04, 0.1, '#ff9f1c'); tubo(S, [[0.1, 0.62, 0.87], [0.065, 0.62, 0.84], [0.1, 0.62, 0.81]], 0.009, '#ff9f1c');   // caneca com alça
-      S(0.9, 0.5, 0.82, 0.036, '#ffd166'); S(0.9, 0.52, 0.866, 0.024, '#ffd166'); S(0.9, 0.545, 0.863, 0.01, '#ff9f1c');   // patinho de borracha
+      const tc = [B(-0.2, -0.065, 0, 0.4, 0.13, 0.022, '#e9e4da', { quina: 0.008 })];
+      for (let j = 0; j < 4; j++) for (let i = 0; i < 12; i++) { if (j === 3 && i > 2 && i < 8) continue; tc.push(B(-0.187 + i * 0.0315, -0.054 + j * 0.0275, 0.022, 0.026, 0.0225, 0.012, j === 0 && i === 0 ? '#ff9f1c' : j === 1 && i === 11 ? '#3f8a9a' : (j === 3 || i === 0 || i === 11) ? '#b9c0ca' : '#fbf8f1', { sombra: false })); } tc.push(B(-0.0925, 0.0285, 0.022, 0.152, 0.0225, 0.012, '#fbf8f1', { sombra: false }));
+      fixo(pivo(tc, 0.46, z + 0.006, 0.6, 0.05, 0));
+      S(0.755, 0.62, z + 0.012, 0.028, '#fbf8f1', { sy: 1.45, sz: 0.62, geo: GEO.esferaMed }); B(0.7535, 0.588, z + 0.028, 0.003, 0.02, 0.003, '#ff9f1c', { sombra: false });
+      torno(S, 0.13, 0.68, z, [[0, 0], [0.034, 0], [0.038, 0.01], [0.038, 0.088], [0.032, 0.088], [0.032, 0.07], [0, 0.07]], '#ff9f1c', { rough: 0.35 }, 20); C(0.13, 0.68, z + 0.068, 0.032, 0.004, '#5a3722', { sombra: false }); tubo(S, [[0.095, 0.68, z + 0.07], [0.065, 0.68, z + 0.055], [0.068, 0.68, z + 0.03], [0.095, 0.68, z + 0.02]], 0.007, '#ff9f1c', { rough: 0.35 });
+      S(0.9, 0.7, z + 0.03, 0.034, '#ffd166', { sy: 1.15 }); S(0.9, 0.725, z + 0.075, 0.023, '#ffd166'); S(0.9, 0.75, z + 0.073, 0.009, '#ff8a1c', { geo: GEO.esferaLow });
+      vasoTorno(S, [[0, 0], [0.036, 0], [0.046, 0.06], [0.04, 0.065], [0, 0.055]], '#f1ebe0').position.set(0.92, z, 0.5); copaFolhas(S, [[0.92, 0.5, z + 0.115, 0.06]], { miolo: '#2f6b38', cores: ['#4f9d55', '#6fbf68'], n: 18, comp: 0.045, larg: 0.02, seed: 9 });
     },
     servidorRack({ B, C, S }) {   // v2.35: rack pro grafite, porta de vidro fumê com filetes de luz, plaquinha nas laterais e ventoinhas atrás
       const gr = '#26282c', aco = { metal: 0.5, rough: 0.35 }, azul = '#2ea8e6';
@@ -2924,40 +3332,54 @@ const Iso3D = (() => {
       S(L - 0.5, 0.7, 1.0, 0.03, '#fff3c4', { emis: 0xfff0c0, emisI: 1, sombra: false });
     },
     // ---------- v1.54 · exclusivos de consultoria, energia solar e marketing ----------
-    reuniaoExecutiva({ B, C, L }) {   // mesa de reunião escura com cadeiras de couro (v2.23: assento, encosto e pé de verdade)
-      C(L / 2, 0.5, 0, 0.12, 0.7, '#2b2f36'); C(L / 2, 0.5, 0, 0.24, 0.04, '#2b2f36');
-      B(0.12, 0.22, 0.7, L - 0.24, 0.56, 0.05, '#3a2a20', { map: texMadeira() });
-      const couro = { rough: 0.5 }, cromo = { metal: 0.7, rough: 0.3 };
-      [0.4, L / 2, L - 0.4].forEach(u => [0, 1].forEach(frente => {
-        const v = frente ? 0.86 : 0.14;
-        C(u, v, 0, 0.11, 0.025, '#aab2bd', cromo); C(u, v, 0.025, 0.02, 0.36, '#aab2bd', cromo);
-        B(u - 0.14, v - 0.12, 0.38, 0.28, 0.24, 0.08, '#2a2c33', couro);
-        B(u - 0.14, frente ? 0.94 : 0.0, 0.42, 0.28, 0.06, 0.44, '#2a2c33', couro);
-        [-0.16, 0.13].forEach(d => B(u + d, v - 0.08, 0.53, 0.035, 0.16, 0.035, '#aab2bd', cromo));
+    reuniaoExecutiva({ B, C, S, L }) {   // v2.72: tampo em barco com filete de latão, dois pés de painel, poltronas giratórias estofadas, laptop, jarra e blocos
+      const mad = { map: texMadeira(), rough: 0.38 }, lat = { metal: 0.65, rough: 0.3 }, cromo = { metal: 0.7, rough: 0.28 }, couro = { rough: 0.45, map: null }, vz = { opac: 0.45, rough: 0.05, sombra: false };
+      const barco = (f, h, b) => forma('barco' + f + h + L, () => { const s = new T3.Shape(), a = (L - 0.2) / 2 * f, p = 0.3 * f + (f < 1 ? -0.004 : 0); s.moveTo(-a + 0.03, -p * 0.72); s.quadraticCurveTo(0, -p * 1.22, a - 0.03, -p * 0.72); s.quadraticCurveTo(a, -p * 0.7, a, -p * 0.6); s.lineTo(a, p * 0.6); s.quadraticCurveTo(a, p * 0.7, a - 0.03, p * 0.72); s.quadraticCurveTo(0, p * 1.22, -a + 0.03, p * 0.72); s.quadraticCurveTo(-a, p * 0.7, -a, p * 0.6); s.lineTo(-a, -p * 0.6); s.quadraticCurveTo(-a, -p * 0.7, -a + 0.03, -p * 0.72); const g = new T3.ExtrudeGeometry(s, { depth: h, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelSegments: 2, curveSegments: 12 }); g.rotateX(-Math.PI / 2); return compartilhar(g); });
+      S(L / 2, 0.5, 0.7, 1, '#4a3327', { ...mad, geo: barco(1, 0.03, 0.008) }); S(L / 2, 0.5, 0.69, 1, '#c9a24a', { ...lat, geo: barco(0.99, 0.008, 0.008) });
+      [0.5, L - 0.5].forEach(u => { B(u - 0.045, 0.3, 0.03, 0.09, 0.4, 0.65, '#3a2a20', { ...mad, quina: 0.02 }); B(u - 0.08, 0.24, 0, 0.16, 0.52, 0.035, '#c9a24a', { ...lat, quina: 0.01 }); }); B(0.5, 0.48, 0.3, L - 1, 0.04, 0.16, '#3a2a20', mad);
+      [0.36, L / 2, L - 0.36].forEach(u => [0, 1].forEach(fr => {
+        const v = fr ? 0.85 : 0.15, s = fr ? 1 : -1;
+        for (let k = 0; k < 5; k++) { const a = k * 1.2566 + 0.3; tubo(S, [[u, v, 0.055], [u + Math.cos(a) * 0.11, v + Math.sin(a) * 0.11, 0.032]], 0.013, '#aab2bd', cromo, 0.009, 2); S(u + Math.cos(a) * 0.112, v + Math.sin(a) * 0.112, 0.018, 0.018, '#23262c', { geo: GEO.esferaLow }); }
+        C(u, v, 0.05, 0.018, 0.33, '#aab2bd', { ...cromo, geo: GEO.cil12 }); B(u - 0.13, v - 0.115, 0.365, 0.26, 0.23, 0.03, '#23262c', { quina: 0.012 });
+        almofada(S, u - 0.15, v - 0.125, 0.385, 0.3, 0.25, 0.085, '#3a3e48', { ...couro, n: 5 });
+        const e = almofada(S, u - 0.145, v + s * 0.105 - 0.035, 0.47, 0.29, 0.07, 0.42, '#3a3e48', { ...couro, n: 5 }); e.rotation.x = s * 0.1;
+        [0.58, 0.68, 0.78].forEach(z => B(u - 0.12, v + s * (0.07 + (z - 0.6) * 0.1) - 0.003 - (fr ? 0 : 0.0), z, 0.24, 0.006, 0.006, '#23262c', { sombra: false }));
+        [-1, 1].forEach(d => tubo(S, [[u + d * 0.15, v + s * 0.09, 0.6], [u + d * 0.165, v + s * 0.03, 0.62], [u + d * 0.165, v - s * 0.07, 0.61], [u + d * 0.15, v - s * 0.085, 0.44]], 0.011, '#aab2bd', cromo));
       }));
-      B(L / 2 - 0.2, 0.4, 0.75, 0.4, 0.2, 0.012, '#f7f4ee', { sombra: false });              // papéis
-      C(0.4, 0.4, 0.75, 0.035, 0.1, '#f7f4ee'); C(L - 0.4, 0.6, 0.75, 0.035, 0.1, '#f7f4ee');   // xícaras
-      B(L / 2 - 0.08, 0.5, 0.75, 0.16, 0.1, 0.02, '#26282c');                                // viva-voz
+      const z = 0.742, pos = [[0.36, 1], [L - 0.36, 0], [L / 2 - 0.28, 0]];
+      pos.forEach(([u, fr], i) => { const v = fr ? 0.63 : 0.3; B(u - 0.06, v, z, 0.12, 0.16, 0.007, '#fdfaf3', { sombra: false }); [0.03, 0.06, 0.09, 0.12].forEach(d => B(u - 0.045, v + d, z + 0.0072, 0.09, 0.006, 0.001, '#b9c0ca', { sombra: false })); tubo(S, [[u + 0.075, v + 0.02, z + 0.008], [u + 0.085, v + 0.14, z + 0.008]], 0.005, ['#2ea8e6', '#e84a5f', '#c9a24a'][i], { sombra: false }); });
+      B(L / 2 + 0.1, 0.56, z, 0.28, 0.19, 0.014, '#b9c0ca', { ...cromo, quina: 0.005 }); B(L / 2 + 0.12, 0.6, z + 0.0145, 0.24, 0.09, 0.002, '#3a3f48', { sombra: false });
+      const tl = fixo(pivo([B(-0.14, -0.005, 0, 0.28, 0.01, 0.19, '#3a3f48', { quina: 0.004 }), quadroVivo('reunExec', 128, 84, c => { c.fillStyle = '#f7f4ee'; c.fillRect(0, 0, 128, 84); c.fillStyle = '#2b2d42'; c.fillRect(8, 8, 46, 6); [20, 34, 28, 46, 54].forEach((h, i) => { c.fillStyle = i === 4 ? '#ff9f1c' : '#3a6fd8'; c.fillRect(12 + i * 15, 78 - h, 10, h); }); c.fillStyle = '#cfd6df'; [30, 42, 54].forEach(y => c.fillRect(92, y, 28, 5)); })(B(-0.13, 0.0055, 0.01, 0.26, 0.002, 0.17, '#ffffff', { emis: 0xffffff, emisI: 0.5, sombra: false }))], L / 2 + 0.24, z + 0.012, 0.57, -0.3, 0));
+      torno(S, L / 2 - 0.02, 0.5, z, [[0, 0], [0.05, 0], [0.062, 0.03], [0.058, 0.09], [0.034, 0.15], [0.04, 0.18]], '#cfe8f2', vz); C(L / 2 - 0.02, 0.5, z + 0.004, 0.054, 0.08, '#a9d6ea', { opac: 0.55, rough: 0.05, sombra: false });
+      [[L / 2 - 0.13, 0.45], [L / 2 - 0.13, 0.57], [0.58, 0.5], [L - 0.56, 0.42]].forEach(([u, v]) => torno(S, u, v, z, [[0, 0], [0.022, 0], [0.027, 0.07]], '#cfe8f2', vz, 14));
     },
-    quadroEstrategia({ B, L }) {   // quadro de estratégia com post-its, setas e gráfico
-      [0.06, L - 0.12].forEach(u => { B(u, 0.3, 0, 0.06, 0.06, 1.75, '#c9ced6', { metal: 0.6, rough: 0.3 }); B(u - 0.08, 0.16, 0, 0.22, 0.34, 0.04, '#c9ced6', { metal: 0.6 }); });
-      B(0.1, 0.33, 0.6, L - 0.2, 0.04, 1.1, '#f7f4ee', { rough: 0.25 });
-      const cores = ['#ffd166', '#f472b6', '#2ea8e6', '#2fb36d'];
-      for (let c = 0; c < 3; c++) for (let l = 0; l < 3; l++) B(0.22 + c * 0.32, 0.372, 0.75 + l * 0.27, 0.2, 0.005, 0.2, cores[(c + l) % 4], { sombra: false });
-      B(0.22, 0.372, 1.58, 0.84, 0.005, 0.03, '#2b2f36', { sombra: false });                // título
-      [0.3, 0.45, 0.62, 0.78].forEach((h, i) => B(L - 0.75 + i * 0.13, 0.372, 0.75, 0.09, 0.005, h, ['#2ea8e6', '#2fb36d', '#ff9f1c', '#e84a5f'][i], { sombra: false }));   // gráfico
+    quadroEstrategia({ B, C, S, L }) {   // v2.72: quadro de estratégia desenhado à mão (análise, metas e funil), ímãs, canetas, apagador e rodízios
+      const aco = { metal: 0.5, rough: 0.3 }, sem = { sombra: false };
+      [0.07, L - 0.12].forEach(u => { B(u, 0.3, 0.07, 0.05, 0.05, 1.72, '#aab2bd', aco); B(u - 0.005, 0.1, 0.055, 0.06, 0.5, 0.04, '#8b93a0', aco); [0.13, 0.56].forEach(v => { S(u + 0.025, v, 0.03, 0.032, '#33363d', { geo: GEO.esferaMed, sx: 0.6 }); }); S(u + 0.025, 0.325, 1.8, 0.03, '#33363d', { geo: GEO.esferaMed, sz: 0.7 }); }); B(0.1, 0.31, 0.2, L - 0.2, 0.03, 0.035, '#8b93a0', aco);
+      B(0.1, 0.3, 0.62, L - 0.2, 0.05, 1.12, '#c98a52', { map: texMadeira(), rough: 0.5, quina: 0.012 }); quadroVivo('estrategiaTex', 640, 384, c => {
+        c.fillStyle = '#fdfcf7'; c.fillRect(0, 0, 640, 384); c.lineCap = 'round'; c.fillStyle = '#2f4a5f'; c.font = '400 32px "Lilita One", sans-serif'; c.fillText('Plano do trimestre', 24, 44); c.strokeStyle = '#e8503a'; c.lineWidth = 5; c.beginPath(); c.moveTo(24, 58); c.quadraticCurveTo(140, 50, 262, 58); c.stroke();
+        [['Forças', '#bfe8cf', 24, 78], ['Fraquezas', '#ffd6cf', 130, 78], ['Chances', '#cfe6fb', 24, 176], ['Ameaças', '#ffeab5', 130, 176]].forEach(([n, k, x, y]) => { c.fillStyle = k; c.fillRect(x, y, 98, 90); c.fillStyle = '#2f4a5f'; c.font = '800 17px Nunito, sans-serif'; c.fillText(n, x + 8, y + 22); c.fillStyle = 'rgba(47,74,95,.45)'; [36, 50, 64].forEach((d, i) => c.fillRect(x + 8, y + d, [74, 58, 68][i], 5)); });
+        [['#2ea8e6', 190], ['#2fb36d', 146], ['#f7b53a', 102], ['#e84a5f', 60]].forEach(([k, w], i) => { const y = 84 + i * 42; c.fillStyle = k; c.beginPath(); c.moveTo(350 - w / 2, y); c.lineTo(350 + w / 2, y); c.lineTo(350 + w / 2 - 20, y + 36); c.lineTo(350 - w / 2 + 20, y + 36); c.fill(); }); c.fillStyle = '#ffffff'; c.font = '800 16px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('Visitas', 350, 107); c.fillText('Contatos', 350, 149); c.fillText('Propostas', 350, 191, 66); c.textAlign = 'left';
+        c.strokeStyle = '#2f4a5f'; c.lineWidth = 4; c.beginPath(); c.moveTo(478, 78); c.lineTo(478, 252); c.lineTo(620, 252); c.stroke(); [[40, '#2ea8e6'], [66, '#2fb36d'], [98, '#f7b53a'], [142, '#e84a5f']].forEach(([h, k], i) => { c.fillStyle = k; c.fillRect(490 + i * 32, 250 - h, 23, h); }); c.strokeStyle = '#e8503a'; c.lineWidth = 5; c.beginPath(); c.moveTo(488, 200); c.lineTo(530, 168); c.lineTo(562, 140); c.lineTo(612, 84); c.moveTo(612, 84); c.lineTo(596, 88); c.moveTo(612, 84); c.lineTo(609, 101); c.stroke();
+        c.fillStyle = '#2f4a5f'; c.font = '700 20px Nunito, sans-serif'; [['Visitar 10 clientes', 1], ['Fechar 3 contratos', 1], ['Abrir a 2ª sala', 0]].forEach(([x, ok], i) => { const px = 30 + i * 204; c.strokeStyle = '#2f4a5f'; c.lineWidth = 3; c.strokeRect(px, 306, 20, 20); if (ok) { c.strokeStyle = '#2fb36d'; c.lineWidth = 5; c.beginPath(); c.moveTo(px + 3, 316); c.lineTo(px + 9, 323); c.lineTo(px + 24, 302); c.stroke(); } c.fillText(x, px + 30, 323, 168); }); c.strokeStyle = 'rgba(46,168,230,.6)'; c.lineWidth = 3; c.beginPath(); c.moveTo(24, 350); c.quadraticCurveTo(200, 342, 616, 350); c.stroke(); })(B(0.14, 0.35, 0.66, L - 0.28, 0.006, 1.04, '#ffffff', { ...sem, rough: 0.25 }));
+      [[0.935, 1.63, '#e84a5f'], [L - 0.24, 1.64, '#2ea8e6'], [1.685, 1.075, '#f7b53a']].forEach(([u, z, k]) => C(u, 0.362, z, 0.022, 0.016, k, { ...sem, deitadoV: true })); [[0.93, 1.5, '#ffe27a', 0.1], [1.68, 0.95, '#ffb3cf', -0.08]].forEach(([u, z, k, a]) => { const m = B(u, 0.357, z, 0.13, 0.004, 0.12, k, sem); m.rotation.z = a; });
+      B(0.5, 0.34, 0.6, L - 1.0, 0.1, 0.022, '#aab2bd', aco); ['#e84a5f', '#2e6fd8', '#2fb36d'].forEach((k, i) => { C(0.62 + i * 0.13, 0.4, 0.634, 0.012, 0.11, '#fdfdfb', { ...sem, deitadoU: true }); C(0.68 + i * 0.13, 0.4, 0.634, 0.013, 0.03, k, { ...sem, deitadoU: true }); }); B(1.16, 0.375, 0.622, 0.15, 0.055, 0.035, '#3d64a8', { quina: 0.008 }); 
     },
-    loungeEspera({ B, C, S, L }) {   // duas poltronas de couro com mesinha e revistas
-      [0.08, L - 0.68].forEach(u => {
-        B(u, 0.2, 0.08, 0.6, 0.62, 0.3, '#8a4a2a', { rough: 0.45 });                       // assento
-        B(u, 0.14, 0.08, 0.6, 0.12, 0.72, '#8a4a2a', { rough: 0.45 });                     // encosto
-        [u, u + 0.5].forEach(x => B(x, 0.2, 0.08, 0.1, 0.62, 0.48, '#7a3f22', { rough: 0.45 }));   // braços
-        [[u + 0.04, 0.24], [u + 0.52, 0.24], [u + 0.04, 0.76], [u + 0.52, 0.76]].forEach(([x, v]) => B(x, v, 0, 0.04, 0.04, 0.08, '#2b2f36'));
+    loungeEspera({ B, C, S, L }) {   // v2.72: poltronas de couro em concha com almofada cheia, pés de latão, mesinha canelada, revistas e planta
+      const couro = { rough: 0.42, map: null }, a = '#8a4a2a', b = '#a35a35', lat = { metal: 0.65, rough: 0.32 };
+      [0.06, L - 0.68].forEach((u, i) => {
+        [[u + 0.07, 0.2], [u + 0.55, 0.2], [u + 0.07, 0.78], [u + 0.55, 0.78]].forEach(([x, v]) => torno(S, x, v, 0, [[0, 0], [0.012, 0], [0.022, 0.12]], '#c9a24a', lat, 12));
+        B(u + 0.02, 0.14, 0.11, 0.58, 0.72, 0.13, a, { ...couro, quina: 0.05 });
+        B(u, 0.1, 0.13, 0.62, 0.15, 0.64, a, { ...couro, quina: 0.07 });
+        [u - 0.005, u + 0.495].forEach(x => { B(x, 0.13, 0.13, 0.13, 0.72, 0.4, a, { ...couro, quina: 0.06 }); for (let k = 0; k < 5; k++) S(x + 0.065, 0.852, 0.2 + k * 0.065, 0.008, '#d8b45e', { ...lat, sombra: false, geo: GEO.esferaLow }); });
+        almofada(S, u + 0.12, 0.22, 0.22, 0.38, 0.62, 0.17, b, { ...couro, n: 5.5 }); const e = almofada(S, u + 0.12, 0.19, 0.35, 0.38, 0.17, 0.42, b, couro); e.rotation.x = -0.13;
+        [[0.24, 0.5], [0.38, 0.5], [0.31, 0.6]].forEach(([x, z]) => S(u + x, 0.35 - (z - 0.5) * 0.13, z, 0.011, '#6e3820', { sombra: false, geo: GEO.esferaLow }));
+        if (i) { const p = almofada(S, u + 0.18, 0.37, 0.38, 0.27, 0.11, 0.26, '#e8dcc4', { n: 3.4 }); p.rotation.set(-0.25, 0.15, 0.08); }
       });
-      C(L / 2, 0.5, 0, 0.18, 0.42, '#2b2f36');
-      C(L / 2, 0.5, 0.42, 0.2, 0.03, '#e2b77a', { map: texMadeira() });
-      B(L / 2 - 0.1, 0.42, 0.45, 0.16, 0.2, 0.015, '#2ea8e6'); B(L / 2 - 0.06, 0.46, 0.465, 0.16, 0.2, 0.015, '#e84a5f');
-      S(L / 2 + 0.1, 0.6, 0.5, 0.05, '#4cbf5a');
+      const mx = L / 2; C(mx, 0.52, 0, 0.17, 0.03, '#c9a24a', lat); for (let k = 0; k < 18; k++) { const g = k * Math.PI / 9; C(mx + Math.cos(g) * 0.14, 0.52 + Math.sin(g) * 0.14, 0.03, 0.026, 0.37, k % 2 ? '#a87848' : '#b98753', { rough: 0.55, geo: GEO.cil12 }); }
+      C(mx, 0.52, 0.4, 0.22, 0.03, '#f1ebe0', { rough: 0.25 }); C(mx, 0.52, 0.395, 0.223, 0.014, '#c9a24a', lat);
+      const r1 = B(mx - 0.16, 0.5, 0.43, 0.17, 0.22, 0.012, '#2ea8e6', { quina: 0.004 }); r1.rotation.y = 0.2; const r2 = B(mx - 0.13, 0.5, 0.442, 0.17, 0.22, 0.012, '#f6efe2', { quina: 0.004 }); r2.rotation.y = -0.12; const r3 = B(mx - 0.11, 0.53, 0.4545, 0.12, 0.08, 0.002, '#e84a5f', { sombra: false }); r3.rotation.y = -0.12;
+      vasoTorno(S, [[0, 0], [0.035, 0], [0.055, 0.04], [0.045, 0.09], [0.035, 0.1], [0, 0.09]], '#3f6d8f', { rough: 0.35 }).position.set(mx + 0.08, 0.43, 0.42); copaFolhas(S, [[mx + 0.08, 0.42, 0.6, 0.08]], { miolo: '#2f6b38', cores: ['#4f9d55', '#6fbf68'], n: 20, comp: 0.055, larg: 0.026, seed: 5 });
     },
     painelSolarDemo({ B, L }) {   // painel solar de exposição num cavalete (v2.23: placas coladas na moldura inclinada)
       const ang = 0.55, c = Math.cos(ang), s = Math.sin(ang), cy = 0.76, cz = 0.44, metal = { metal: 0.7, rough: 0.3 };
@@ -3111,24 +3533,23 @@ const Iso3D = (() => {
       });
       tubo(S, [[0.33, 0.46, 0.84], [0.4, 0.44, 1.0], [0.43, 0.43, 1.14]], 0.011, '#c98a4f', {}, 0.014, 6);
     },
-    motoEntrega({ B, C, S, L }) {   // moto de entrega com baú térmico (v2.23: coluna de direção inteira, guidão preso e para-lamas)
-      const verm = { rough: 0.4 }, pr = L - 0.35;
-      [0.35, pr].forEach(u => { C(u, 0.5, 0.2, 0.2, 0.1, '#26282c', { deitadoV: true, rough: 0.7 }); C(u, 0.5, 0.2, 0.1, 0.12, '#c9ced6', { deitadoV: true, metal: 0.7 }); });
-      B(0.45, 0.38, 0.22, L - 1.0, 0.24, 0.12, '#2b2f36');                                  // assoalho
-      tubo(S, [[pr, 0.5, 0.2], [pr - 0.12, 0.5, 0.6], [pr - 0.23, 0.5, 1.02]], 0.03, '#c9ced6', { metal: 0.7, rough: 0.3 });   // coluna de direção
-      const fr = B(pr - 0.23, 0.36, 0.3, 0.13, 0.28, 0.56, '#e84a5f', verm); fr.rotation.z = 0.27;   // carenagem da frente
-      const pl = B(pr - 0.2, 0.41, 0.38, 0.38, 0.18, 0.07, '#e84a5f', verm); pl.rotation.z = -0.12;   // para-lama
-      B(pr - 0.32, 0.4, 0.9, 0.17, 0.2, 0.13, '#e84a5f', verm);                              // painel
-      S(pr - 0.14, 0.5, 0.96, 0.065, '#fff7d6', { emis: 0xfff0b0, emisI: 0.6 });             // farol
-      C(pr - 0.25, 0.5, 1.05, 0.016, 0.56, '#2b2f36', { deitadoV: true });                   // guidão
-      [0.25, 0.75].forEach(v => { C(pr - 0.25, v, 1.05, 0.028, 0.12, '#17181b', { deitadoV: true }); });
-      [0.32, 0.68].forEach(v => { C(pr - 0.24, v, 1.05, 0.008, 0.14, '#2b2f36'); S(pr - 0.24, v, 1.21, 0.05, '#2b2f36', { sx: 0.35 }); });   // retrovisores
-      B(0.25, 0.36, 0.34, 0.7, 0.28, 0.22, '#e84a5f', verm);                                 // traseira
-      B(0.5, 0.37, 0.55, 0.45, 0.26, 0.07, '#2b2f36', { rough: 0.6 });                       // banco
-      B(0.06, 0.45, 0.42, 0.2, 0.1, 0.05, '#e63946', { emis: 0xe63946, emisI: 0.3 });        // lanterna
-      B(0.04, 0.26, 0.56, 0.48, 0.48, 0.44, '#ff9f1c', { rough: 0.5 });                      // baú térmico
-      B(0.1, 0.739, 0.68, 0.36, 0.005, 0.2, '#f7f4ee', { sombra: false });
-      S(0.28, 0.742, 0.78, 0.05, '#e84a5f', { sy: 0.2, sombra: false });
+    motoEntrega({ B, C, S, L }) {   // v2.72: scooter de entrega com carenagem curva, para-lamas, rodas raiadas, banco de gomo, baú térmico com alça e escapamento
+      const verm = { rough: 0.3 }, cr = { metal: 0.7, rough: 0.28 }, pt = '#23262c', sem = { sombra: false }, V = '#e84a5f', x0 = 0.36, x1 = L - 0.33;
+      const pneu = forma('pneuMoto', () => compartilhar(new T3.TorusGeometry(0.152, 0.05, 12, 30))), aro = forma('aroMoto', () => compartilhar(new T3.TorusGeometry(0.108, 0.012, 8, 28)));
+      [x0, x1].forEach(u => { S(u, 0.5, 0.202, 1, '#26282c', { rough: 0.85, geo: pneu }); S(u, 0.5, 0.202, 1, '#dfe3e8', { ...cr, geo: aro }); C(u, 0.5, 0.202, 0.032, 0.11, '#aeb5bf', { ...cr, deitadoV: true }); for (let k = 0; k < 5; k++) { const a = k * 1.2566 + 0.3; tubo(S, [[u, 0.5, 0.202], [u + Math.cos(a) * 0.105, 0.5, 0.202 + Math.sin(a) * 0.105]], 0.011, '#c9ced6', cr, 0.009, 2); } });
+      S(0, 0.5, 0, 1, V, { ...verm, geo: silhueta('motoTras', 0.32, 0.045, f => { f.moveTo(0.13, 0.47); f.quadraticCurveTo(0.14, 0.58, 0.32, 0.58); f.lineTo(0.9, 0.58); f.quadraticCurveTo(0.99, 0.56, 0.99, 0.4); f.lineTo(0.97, 0.27); f.lineTo(0.68, 0.27); f.quadraticCurveTo(0.6, 0.47, 0.36, 0.48); f.quadraticCurveTo(0.2, 0.48, 0.13, 0.47); }) });
+      S(0, 0.5, 0, 1, '#fbf6ea', { ...verm, ...sem, geo: silhueta('motoFriso', 0.334, 0.004, f => { f.moveTo(0.3, 0.52); f.lineTo(0.9, 0.52); f.quadraticCurveTo(0.95, 0.5, 0.95, 0.4); f.lineTo(0.93, 0.4); f.quadraticCurveTo(0.92, 0.49, 0.88, 0.5); f.lineTo(0.3, 0.5); }) });
+      B(0.88, 0.35, 0.235, 0.52, 0.3, 0.06, pt, { rough: 0.7, quina: 0.02 }); for (let k = 0; k < 5; k++) B(0.98 + k * 0.07, 0.38, 0.295, 0.02, 0.24, 0.006, '#4a4f59', sem);
+      S(0, 0.5, 0, 1, V, { ...verm, geo: silhueta('motoFrente', 0.4, 0.035, f => { f.moveTo(x1 - 0.39, 0.25); f.lineTo(x1 - 0.31, 0.25); f.quadraticCurveTo(x1 - 0.16, 0.5, x1 - 0.27, 0.98); f.lineTo(x1 - 0.34, 0.99); f.quadraticCurveTo(x1 - 0.25, 0.55, x1 - 0.39, 0.32); }) }); B(x1 - 0.235, 0.47, 0.42, 0.03, 0.06, 0.34, '#fbf6ea', { ...sem, quina: 0.012 }).rotation.z = 0.1;
+      S(x1, 0.5, 0.202, 1, V, { ...verm, geo: silhueta('motoParalama', 0.15, 0.02, f => { const p = (r, a) => [Math.cos(a) * r, Math.sin(a) * r]; f.moveTo(...p(0.225, 0.25)); f.absarc(0, 0, 0.245, 0.25, 2.7, false); f.lineTo(...p(0.222, 2.7)); f.absarc(0, 0, 0.222, 2.7, 0.25, true); }) });
+      [0.415, 0.585].forEach(v => tubo(S, [[x1, v, 0.2], [x1 - 0.1, v, 0.48], [x1 - 0.18, v + (v < 0.5 ? 0.04 : -0.04), 0.62]], 0.017, '#c9ced6', cr));
+      S(x1 - 0.3, 0.5, 1.02, 0.1, V, { ...verm, sy: 1.5, sz: 0.85 }); C(x1 - 0.215, 0.5, 1.02, 0.062, 0.03, '#dfe3e8', { ...cr, deitadoU: true }); S(x1 - 0.2, 0.5, 1.02, 0.053, '#fff7d6', { emis: 0xfff0b0, emisI: 0.7, sx: 0.45, sombra: false }); B(x1 - 0.39, 0.44, 1.055, 0.05, 0.12, 0.03, pt, { quina: 0.01 });
+      tubo(S, [[x1 - 0.38, 0.2, 1.05], [x1 - 0.33, 0.34, 1.06], [x1 - 0.31, 0.5, 1.05], [x1 - 0.33, 0.66, 1.06], [x1 - 0.38, 0.8, 1.05]], 0.016, '#aeb5bf', cr); [0.16, 0.72].forEach(v => C(x1 - 0.38, v + 0.06, 1.05, 0.026, 0.12, pt, { deitadoV: true }));
+      [[0.31, -1], [0.69, 1]].forEach(([v, s]) => { tubo(S, [[x1 - 0.33, v, 1.06], [x1 - 0.32, v + s * 0.03, 1.2]], 0.007, pt); S(x1 - 0.32, v + s * 0.045, 1.235, 0.052, pt, { sx: 0.3, sy: 1.15 }); S(x1 - 0.333, v + s * 0.045, 1.235, 0.043, '#cfe3ee', { sx: 0.2, sy: 1.15, rough: 0.1, ...sem }); });
+      almofada(S, 0.5, 0.365, 0.565, 0.47, 0.27, 0.1, pt, { rough: 0.5, map: null, n: 4 }); B(0.07, 0.43, 0.49, 0.07, 0.14, 0.055, '#e63946', { emis: 0xe63946, emisI: 0.5, quina: 0.015 }); [0.37, 0.63].forEach(v => S(0.14, v, 0.52, 0.026, '#ffa733', { emis: 0xff9a1c, emisI: 0.3, ...sem })); B(0.1, 0.43, 0.36, 0.012, 0.14, 0.09, '#fbfaf5', { quina: 0.004 });
+      tubo(S, [[0.78, 0.66, 0.24], [0.6, 0.69, 0.19], [0.44, 0.69, 0.2]], 0.018, '#aeb5bf', cr); tubo(S, [[0.47, 0.69, 0.2], [0.12, 0.69, 0.24]], 0.036, '#6d7480', cr, 0.032, 3); tubo(S, [[0.74, 0.62, 0.25], [0.7, 0.73, 0.012]], 0.012, pt);
+      B(0.08, 0.3, 0.58, 0.4, 0.4, 0.02, pt); B(0.03, 0.25, 0.6, 0.47, 0.5, 0.4, '#ff9f1c', { rough: 0.5, quina: 0.045 }); B(0.025, 0.245, 0.9, 0.48, 0.51, 0.025, '#d97f0d', { quina: 0.01 }); [0.13, 0.36].forEach(u => B(u, 0.244, 0.62, 0.035, 0.512, 0.35, '#3a3f48', { rough: 0.9, quina: 0.008, ...sem })); tubo(S, [[0.18, 0.5, 0.995], [0.2, 0.5, 1.035], [0.33, 0.5, 1.035], [0.35, 0.5, 0.995]], 0.011, pt);
+      quadroVivo('bauEntrega', 128, 128, c => { c.fillStyle = '#fbfaf5'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#e84a5f'; c.beginPath(); c.arc(64, 54, 34, 0, 7); c.fill(); c.fillStyle = '#fbfaf5'; c.fillRect(44, 48, 40, 8); c.beginPath(); c.arc(64, 48, 20, Math.PI, 0); c.fill(); c.fillRect(40, 60, 48, 6); c.fillStyle = '#3a3f48'; c.font = '800 22px Nunito, sans-serif'; c.textAlign = 'center'; c.fillText('QUENTINHO', 64, 114, 116); })(B(0.175, 0.757, 0.66, 0.18, 0.003, 0.18, '#ffffff', { arred: false, ...sem }));
     },
     mesaSom({ B, C, S, L }) {   // v2.59: mesa de som com painel inclinado cheio de controles, monitores com cones, fone apoiado e microfone em braço articulado
       const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false }, pr = { rough: 0.45 }, aco = { metal: 0.45, rough: 0.4 };
@@ -3155,17 +3576,19 @@ const Iso3D = (() => {
       const u1 = 0.76, v1 = 0.3; [0.2, 2.3, 4.4].forEach(a => { tubo(S, [[u1, v1, 0.26], [u1 + Math.cos(a) * 0.09, v1 + Math.sin(a) * 0.09, 0.12], [u1 + Math.cos(a) * 0.17, v1 + Math.sin(a) * 0.17, 0.015]], 0.011, '#2b2f36', aco, 0.011, 3); }); C(u1, v1, 0.1, 0.016, 0.75, '#2b2f36', aco); C(u1, v1, 0.8, 0.022, 0.05, '#e8602a', pr); C(u1, v1, 0.85, 0.011, 0.55, '#8b93a0', aco); B(u1 - 0.035, v1 - 0.09, 1.36, 0.07, 0.12, 0.08, '#2b2e35', pr);
       { const g = new T3.CylinderGeometry(0.283, 0.06, 0.18, 4, 1, true); g.rotateY(Math.PI / 4); g.rotateX(Math.PI / 2); const s = S(0, 0.1, 0, 1, '#23262c', { geo: g, rough: 0.7, flat: true }); s.material.side = T3.DoubleSide; const d = B(-0.19, 0.182, -0.19, 0.38, 0.01, 0.38, '#fff7e8', { emis: 0xfff0d0, emisI: 0.75, ...sem }), bs = [[-0.2, -0.2, 0.4, 0.014], [-0.2, 0.186, 0.4, 0.014], [-0.2, -0.2, 0.014, 0.4], [0.186, -0.2, 0.014, 0.4]].map(([a, z, w, h]) => B(a, 0.18, z, w, 0.03, h, '#17191d', pr)); fixo(pivo([s, d, ...bs], u1, 1.4, v1 + 0.02, 0.15)); }
     },
-    paredeAcustica({ B, L }) {   // painel acústico com letreiro ON AIR (v2.24: com o texto e gomos de espuma)
-      B(0.04, 0.04, 0, L - 0.08, 0.06, 1.98, '#3a3f47', { rough: 0.9 });
-      const n = Math.round((L - 0.2) / 0.3), lg = (L - 0.2) / n;
+    paredeAcustica({ B, C, S, L }) {   // v2.72: painel com moldura de madeira, espuma em pirâmide e gomos, letreiro ON AIR em caixa de metal e fita de luz
+      const sem = { sombra: false }, mad = { map: texMadeira(), rough: 0.55 };
+      B(0.05, 0.04, 0.03, L - 0.1, 0.06, 1.97, '#2b2740', { rough: 0.95 }); [0.02, L - 0.09].forEach(u => B(u, 0.03, 0, 0.07, 0.12, 2.04, '#8a5f3c', { ...mad, quina: 0.014 })); B(0.02, 0.03, 0, L - 0.04, 0.12, 0.08, '#8a5f3c', { ...mad, quina: 0.014 }); B(0.02, 0.03, 1.97, L - 0.04, 0.13, 0.07, '#8a5f3c', { ...mad, quina: 0.014 });
+      const n = Math.round((L - 0.2) / 0.3), lg = (L - 0.2) / n, pir = forma('espumaPiramide', () => { const g = new T3.CylinderGeometry(0.12, Math.SQRT1_2, 1, 4, 1); g.rotateY(Math.PI / 4); g.rotateX(Math.PI / 2); const q = g.toNonIndexed(); q.computeVertexNormals(); return compartilhar(q); });
       for (let i = 0; i < n; i++) for (let j = 0; j < 4; j++) {
-        const u = 0.1 + i * lg + 0.015, z = 0.08 + j * 0.4, w = lg - 0.03, h = 0.37, c = (i + j) % 2 ? '#7b61ff' : '#3d2f7a';
-        B(u, 0.1, z, w, 0.02, h, c, { rough: 0.95 });
-        for (let k = 0; k < 4; k++) if ((i + j) % 2) B(u + (k + 0.18) * w / 4, 0.115, z + 0.015, w / 4 * 0.64, 0.035, h - 0.03, c, { rough: 0.95, sombra: false }); else B(u + 0.015, 0.115, z + (k + 0.18) * h / 4, w - 0.03, 0.035, h / 4 * 0.64, c, { rough: 0.95, sombra: false });   // gomos
+        const u = 0.1 + i * lg + 0.008, z = 0.095 + j * 0.39, w = lg - 0.016, h = 0.374, p = (i + j) % 2, c = p ? '#7b61ff' : '#46368c'; B(u, 0.1, z, w, 0.025, h, c, { rough: 0.95, quina: 0.006 });
+        if (p) for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) S(u + (a + 0.5) * w / 3, 0.15, z + (b + 0.5) * h / 4, 1, (a + b) % 2 ? '#8a72ff' : '#7b61ff', { rough: 0.95, geo: pir, sx: w / 3 * 0.96, sz: h / 4 * 0.96, sy: 0.055, ...sem });
+        else for (let k = 0; k < 5; k++) C(u + w / 2, 0.122, z + (k + 0.5) * h / 5, h / 10 * 0.94, w - 0.02, '#46368c', { deitadoU: true, rough: 0.95, geo: GEO.cil12, ...sem });
       }
-      B(L / 2 - 0.42, 0.1, 1.7, 0.84, 0.1, 0.26, '#1c1e22');
-      const luz = B(L / 2 - 0.39, 0.202, 1.725, 0.78, 0.008, 0.21, '#ffffff', { emis: 0xffffff, emisI: 0.9, sombra: false });
+      B(L / 2 - 0.44, 0.1, 1.68, 0.88, 0.13, 0.28, '#23262c', { metal: 0.3, rough: 0.5, quina: 0.03 }); [-0.3, 0.3].forEach(d => C(L / 2 + d, 0.13, 1.95, 0.012, 0.06, '#9aa1ab', { metal: 0.6, rough: 0.35 }));
+      const luz = B(L / 2 - 0.4, 0.231, 1.715, 0.8, 0.008, 0.21, '#ffffff', { emis: 0xffffff, emisI: 0.9, sombra: false });
       quadroVivo('onAir', 256, 70, g => { g.fillStyle = '#7d0d18'; g.fillRect(0, 0, 256, 70); g.fillStyle = '#e01f33'; g.fillRect(5, 5, 246, 60); g.fillStyle = '#ffffff'; g.beginPath(); g.arc(36, 35, 11, 0, 7); g.fill(); g.font = '800 46px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ON AIR', 146, 38, 180); })(luz);
+      B(0.1, 0.152, 0.082, L - 0.2, 0.006, 0.012, '#ffd9a0', { emis: 0xffb860, emisI: 0.8, sombra: false });
     },
     mesaCompartilhada({ B, C, S, L }) {   // v2.49: mesa de coworking: floreira com folhagem, notebooks com tela e teclado, cadernos, xícara e tomadas
       [0.14, L - 0.2].forEach(u => { B(u, 0.14, 0.68, 0.06, 0.72, 0.06, '#2b2f36'); [0.16, 0.8].forEach(v => B(u, v, 0, 0.06, 0.05, 0.7, '#2b2f36')); B(u, 0.14, 0, 0.06, 0.72, 0.035, '#2b2f36'); }); B(0.2, 0.47, 0.6, L - 0.4, 0.06, 0.06, '#2b2f36');
@@ -3377,21 +3800,31 @@ const Iso3D = (() => {
       B(0.74, 0.62, 0.785, 0.05, 0.14, 0.02, '#7b61ff', { rough: 0.5 }); B(0.745, 0.62, 0.805, 0.04, 0.075, 0.018, '#c9ced6', { rough: 0.6 });   // rasqueadeira
       [-1, 1].forEach(s => { tubo(S, [[0.22 - s * 0.02, 0.76, 0.795], [0.22 + s * 0.018, 0.6, 0.795]], 0.007, '#c9ced6', inox); S(0.22 + s * 0.028, 0.785, 0.795, 1, '#e84a5f', { rough: 0.5, geo: aroDeitado(0.02, 0.006, 6, 14) }); });
     },
-    casinhaPet({ B, C, S }) {   // casinha de cachorro com telhado vermelho e pote de ração
-      B(0.14, 0.12, 0, 0.72, 0.62, 0.52, '#e8c38a', { map: texMadeira() });
-      B(0.08, 0.06, 0.52, 0.84, 0.74, 0.04, '#c97b3d');
-      // oitão (losango escondido dentro do corpo) e telhado em duas águas
-      const oit = B(0.27, 0.15, 0.33, 0.46, 0.56, 0.46, '#e8c38a', { map: texMadeira() }); oit.rotation.z = Math.PI / 4; oit.position.set(0.5, 0.56, 0.43);
+    casinhaPet({ B, C, S }) {   // v2.72: casinha de tábuas com telhado de telhas em escama, janelinha redonda, placa com pata, degrau, osso e potes
+      const mad = { map: texMadeira(), rough: 0.65 }, sem = { sombra: false };
+      [[0.2, 0.18], [0.8, 0.18], [0.2, 0.7], [0.8, 0.7]].forEach(([u, v]) => B(u - 0.04, v - 0.04, 0, 0.08, 0.08, 0.06, '#8a5f3c'));
+      B(0.1, 0.1, 0.05, 0.8, 0.68, 0.035, '#b9824f', mad);
+      const corpo = forma('casinhaCorpo', () => { const f = new T3.Shape(); f.moveTo(-0.34, 0); f.lineTo(0.34, 0); f.lineTo(0.34, 0.4); f.lineTo(0, 0.7); f.lineTo(-0.34, 0.4); f.closePath(); const g = new T3.ExtrudeGeometry(f, { depth: 0.58, bevelEnabled: false }); g.translate(0, 0, -0.29); return compartilhar(g); });
+      S(0.5, 0.44, 0.085, 1, '#efd2a2', { rough: 0.7, geo: corpo });
+      for (let k = 0; k < 6; k++) { const z = 0.13 + k * 0.1, w = z > 0.46 ? 0.68 * (1 - (z - 0.46) / 0.34) : 0.68; if (w > 0.1) B(0.5 - w / 2, 0.729, z, w, 0.004, 0.007, '#c99f68', sem); if (z < 0.47) [0.1565, 0.839].forEach(u => B(u, 0.15, z, 0.004, 0.58, 0.007, '#c99f68', sem)); }
+      [0.15, 0.82].forEach(u => [0.14, 0.7].forEach(v => B(u, v, 0.085, 0.035, 0.04, 0.4, '#fbf3e2', { quina: 0.008 })));
+      // telhado: base inclinada e fileiras de telhas arredondadas
+      const inc = Math.atan2(0.3, 0.34), telha = forma('telhaEscama', () => { const g = new T3.CylinderGeometry(0.052, 0.052, 0.014, 14); return compartilhar(g); });
       [-1, 1].forEach(s => {
-        const t = B(0, 0.04, 0, 0.56, 0.8, 0.05, '#e84a5f', { rough: 0.6 });
-        t.position.set(0.5 + s * 0.23, 0.76, 0.44); t.rotation.z = -s * 0.63;
+        const t = B(0, 0.05, 0, 0.56, 0.78, 0.035, '#b93a33'); t.position.set(0.5 + s * 0.215, 0.085 + 0.535, 0.44); t.rotation.z = -s * inc;
+        for (let f = 0; f < 6; f++) for (let k = 0; k < (f % 2 ? 8 : 9); k++) { const d = 0.04 + f * 0.083, u = 0.5 + s * (0.5 - d) * Math.cos(inc), z = 0.085 + 0.738 - (0.5 - d) * Math.sin(inc); const q = S(u, 0.09 + k * 0.0875 + (f % 2 ? 0.044 : 0), z + 0.012, 1, ['#e0564c', '#d84a42', '#ea6a5d'][(f * 2 + k) % 3], { rough: 0.6, geo: telha, sombra: false }); q.rotation.z = -s * (inc - 0.1); }
       });
-      B(0.36, 0.735, 0.0, 0.28, 0.01, 0.34, '#3a2a20');                                   // porta
-      C(0.5, 0.74, 0.34, 0.14, 0.012, '#3a2a20', { deitadoV: true, sombra: false });
-      B(0.38, 0.745, 0.42, 0.24, 0.01, 0.07, '#fff7e0', { sombra: false });                // plaquinha
-      C(0.78, 0.86, 0, 0.09, 0.06, '#2ea8e6', { rough: 0.4 });                             // pote
-      for (let i = 0; i < 5; i++) S(0.75 + (i % 3) * 0.03, 0.84 + (i % 2) * 0.03, 0.065, 0.02, '#8a5a2b');
-      S(0.22, 0.86, 0.03, 0.05, '#ffd166', { sy: 0.6 });                                    // bolinha
+      tubo(S, [[0.5, 0.04, 0.832], [0.5, 0.44, 0.836], [0.5, 0.84, 0.832]], 0.026, '#b93a33');
+      [-1, 1].forEach(s => { const r = B(0, 0.815, 0, 0.5, 0.025, 0.05, '#fbf3e2', { quina: 0.008 }); r.position.set(0.5 + s * 0.2, 0.085 + 0.53, 0.828); r.rotation.z = -s * inc; });
+      // porta em arco, janelinha, placa
+      const arco = (w, h, e) => forma('arcoPet' + w, () => { const f = new T3.Shape(); f.moveTo(-w, 0); f.lineTo(w, 0); f.lineTo(w, h); f.absarc(0, h, w, 0, Math.PI, false); f.closePath(); return compartilhar(new T3.ExtrudeGeometry(f, { depth: e, bevelEnabled: false, curveSegments: 18 })); });
+      S(0.5, 0.73, 0.085, 1, '#fbf3e2', { geo: arco(0.165, 0.2, 0.014) }); S(0.5, 0.736, 0.085, 1, '#4a3122', { geo: arco(0.135, 0.2, 0.012), sombra: false });
+      B(0.365, 0.749, 0.085, 0.27, 0.012, 0.045, '#3f8a9a', { sombra: false });   // almofada de dentro
+      quadroVivo('placaPata', 160, 52, c => { c.fillStyle = '#3f8a9a'; c.fillRect(0, 0, 160, 52); c.strokeStyle = '#fbf3e2'; c.lineWidth = 3; c.strokeRect(4, 4, 152, 44); c.fillStyle = '#fbf3e2'; [[80, 32, 9, 7], [68, 22, 4, 5], [76, 15, 4, 5], [85, 15, 4, 5], [93, 22, 4, 5]].forEach(([x, y, a, b]) => { c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.fill(); }); [30, 130].forEach(x => { c.beginPath(); c.arc(x, 26, 4, 0, 7); c.fill(); }); })(B(0.38, 0.742, 0.475, 0.24, 0.014, 0.08, '#ffffff', { sombra: false }));
+      B(0.36, 0.78, 0, 0.28, 0.1, 0.05, '#b9824f', mad);
+      const pote = (u, c, r) => { torno(S, u, 0.91, 0, [[0, 0], [0.085, 0], [0.072, 0.055], [0.06, 0.055], [0.055, 0.035], [0, 0.035]], c, { rough: 0.4 }); r(u); };
+      pote(0.8, '#2f8fc4', u => { for (let i = 0; i < 9; i++) S(u + Math.cos(i * 2.4) * 0.035 * (i / 9 + 0.3), 0.91 + Math.sin(i * 2.4) * 0.035 * (i / 9 + 0.3), 0.045 + (i < 3 ? 0.012 : 0), 0.015, i % 2 ? '#8a5a2b' : '#a06c38', { geo: GEO.esferaLow, sombra: false }); });
+      [-0.05, 0.05].forEach(d => [-0.016, 0.016].forEach(e => S(0.2 + d, 0.9 + e + d * 0.4, 0.02, 0.022, '#fbf6ea', { geo: GEO.esferaLow }))); tubo(S, [[0.15, 0.88, 0.02], [0.25, 0.92, 0.02]], 0.014, '#fbf6ea');
     },
     prateleiraPet({ B, C, S }) {   // v2.58: estante com letreiro de patinha, sacos de ração com rótulo, potes de petisco, ossos e bolinhas em cesto
       const m = { map: texMadeira() }, sem = { sombra: false }, liso = { arred: false, rough: 0.55 };
@@ -3511,73 +3944,49 @@ const Iso3D = (() => {
       for (let i = 0; i < 5; i++) B(0.858, 0.44 + i * 0.05, 0.78, 0.006, 0.03, 0.16, '#7cbfaa', { sombra: false });
       C(0.32, 0.5, 1.065, 0.06, 0.09, '#ffffff', { rough: 0.35 }); [0, 1, 2, 3, 4, 5].forEach(i => { const f = S(0.32 + Math.sin(i * 1.05) * 0.05, 0.5 + Math.cos(i * 1.05) * 0.05, 1.155, 1, i % 2 ? '#58b368' : '#6fca7c', { geo: GEO.folha, rough: 0.7 }); f.scale.set(0.034, 0.085, 0.022); f.rotation.order = 'YXZ'; f.rotation.set(0.6, i * 1.05, 0); });
     },
-    geladeiraRetro({ B, C, S }) {   // geladeira retrô rosa com ímãs na porta
-      [[0.2, 0.22], [0.8, 0.22], [0.2, 0.8], [0.8, 0.8]].forEach(([u, v]) => C(u, v, 0, 0.04, 0.09, '#5b6068'));
-      B(0.14, 0.15, 0.09, 0.72, 0.68, 1.42, '#f2a6bd', { rough: 0.35 });                     // corpo
-      B(0.15, 0.83, 0.12, 0.7, 0.04, 1.36, '#f6b4c8', { rough: 0.3 });                       // porta
-      B(0.2, 0.875, 0.82, 0.2, 0.05, 0.05, '#b8bec6', { metal: 0.85, rough: 0.2 });           // puxador
-      [0.35, 1.2].forEach(z => B(0.84, 0.82, z, 0.03, 0.05, 0.14, '#9aa1ad', { metal: 0.85, rough: 0.25 }));   // dobradiças
-      const ima = { sombra: false, rough: 0.5 };
-      C(0.42, 0.875, 1.2, 0.075, 0.008, '#f2c94c', { ...ima, deitadoV: true });               // carinha feliz
-      S(0.67, 0.875, 1.21, 0.05, '#e8576a', { ...ima, sy: 0.15 });                            // coração
-      B(0.58, 0.872, 0.78, 0.14, 0.004, 0.17, '#faf0d4', ima);                                // bilhete com brotinho
-      B(0.64, 0.876, 0.83, 0.02, 0.002, 0.07, '#4caf50', ima);
-      C(0.4, 0.875, 0.55, 0.055, 0.008, '#efe3cf', { ...ima, deitadoV: true });                // xícara
-      [['#e84a5f', 0.07], ['#f2c94c', 0.055], ['#2ea8e6', 0.04]].forEach(([c, r]) => S(0.68, 0.874 + (0.07 - r) * 0.05, 0.5, r, c, { ...ima, sy: 0.12 }));   // arco-íris
+    geladeiraRetro({ B, C, S }) {   // v2.72: geladeira anos 50 de cantos redondos, congelador em cima, frisos cromados, puxadores de alavanca, ímãs e bilhete
+      const r = { rough: 0.28 }, cr = { metal: 0.75, rough: 0.22 }, sem = { sombra: false, rough: 0.5 };
+      [[0.24, 0.26], [0.76, 0.26], [0.24, 0.72], [0.76, 0.72]].forEach(([u, v]) => torno(S, u, v, 0, [[0, 0], [0.03, 0], [0.022, 0.03], [0.032, 0.1]], '#aab2bd', cr, 14));
+      B(0.14, 0.14, 0.08, 0.72, 0.64, 1.5, '#ee9cb5', { ...r, quina: 0.055 }); B(0.17, 0.757, 0.13, 0.66, 0.04, 1.4, '#8b5363', { ...sem, quina: 0.018 });
+      B(0.145, 0.78, 0.12, 0.71, 0.085, 0.97, '#f6b4c8', { ...r, quina: 0.042 }); B(0.145, 0.78, 1.11, 0.71, 0.085, 0.43, '#f6b4c8', { ...r, quina: 0.042 });
+      B(0.2, 0.862, 0.16, 0.6, 0.008, 0.014, '#dfe3e8', { ...cr, sombra: false }); B(0.2, 0.862, 0.2, 0.6, 0.008, 0.014, '#dfe3e8', { ...cr, sombra: false });
+      [[1.2, 0.17], [0.84, 0.2]].forEach(([z, h]) => { C(0.25, 0.868, z + h / 2, 0.032, 0.014, '#dfe3e8', { ...cr, deitadoV: true }); tubo(S, [[0.25, 0.875, z + h / 2], [0.25, 0.925, z + h / 2 - 0.01], [0.25, 0.925, z - 0.03]], 0.014, '#dfe3e8', cr, 0.019); });
+      [0.3, 0.9, 1.2, 1.44].forEach(z => C(0.852, 0.79, z - 0.035, 0.016, 0.07, '#c3c8cf', cr));
+      { const g = quadroVivo('retroMarca', 160, 44, c => { c.fillStyle = '#f6b4c8'; c.fillRect(0, 0, 160, 44); c.fillStyle = '#c4496b'; c.font = 'italic 800 32px Nunito, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Geladinha', 80, 24); })(B(0.47, 0.8655, 1.39, 0.27, 0.002, 0.07, '#ffffff', { arred: false, ...sem })); }
+      C(0.5, 0.868, 0.94, 0.05, 0.008, '#f2c94c', { ...sem, deitadoV: true }); [-0.017, 0.017].forEach(d => C(0.5 + d, 0.873, 0.953, 0.006, 0.004, '#4a3122', { ...sem, deitadoV: true })); for (let k = -2; k < 3; k++) C(0.5 + k * 0.009, 0.873, 0.921 + Math.abs(k) * 0.0035, 0.004, 0.004, '#4a3122', { ...sem, deitadoV: true });
+      B(0.58, 0.866, 0.6, 0.17, 0.003, 0.2, '#fff6dc', sem); [0.73, 0.7, 0.67, 0.64].forEach((z, i) => B(0.6, 0.8695, z, i === 3 ? 0.07 : 0.13, 0.001, 0.007, '#b9a98a', sem)); [-0.013, 0.013].forEach(d => S(0.665 + d, 0.872, 0.792, 0.018, '#e8576a', { ...sem, sy: 0.4, geo: GEO.esferaMed })); S(0.665, 0.872, 0.777, 0.0175, '#e8576a', { ...sem, sy: 0.4, geo: GEO.pico, sz: 1.1 }).rotation.x = Math.PI;
+      [['#e84a5f', 0.06], ['#f2c94c', 0.045], ['#2ea8e6', 0.03], ['#f6b4c8', 0.016]].forEach(([c, q], i) => { const m = C(0.38, 0.868 + i * 0.001, 0.5, q, 0.008, c, { ...sem, deitadoV: true }); }); B(0.31, 0.866, 0.43, 0.14, 0.014, 0.07, '#f6b4c8', { ...sem, arred: false });
+      B(0.3, 0.28, 1.575, 0.4, 0.3, 0.015, '#fbf3e2', { quina: 0.006 }); torno(S, 0.42, 0.44, 1.59, [[0, 0], [0.05, 0], [0.085, 0.05], [0.09, 0.08], [0.08, 0.08], [0, 0.05]], '#fffdf8', r, 24); [['#e0564c', 0, 0], ['#8acb5a', 0.045, 0.02], ['#f2a03c', -0.03, 0.035]].forEach(([c, a, b]) => S(0.42 + a, 0.44 + b, 1.69, 0.04, c, { rough: 0.4, geo: GEO.esferaMed })); torno(S, 0.6, 0.42, 1.59, [[0, 0], [0.032, 0], [0.036, 0.07], [0.018, 0.12], [0.018, 0.16], [0, 0.165]], '#7cc4a0', { rough: 0.2 }, 18);
     },
-    snacksBebidas({ B, C }) {   // máquina azul de salgadinhos e latinhas, com teclado e leitor de cartão
-      [[0.14, 0.16], [0.78, 0.16], [0.14, 0.76], [0.78, 0.76]].forEach(([u, v]) => B(u, v, 0, 0.08, 0.08, 0.06, '#2b2f36'));
-      B(0.1, 0.12, 0.06, 0.8, 0.72, 1.86, '#2f6fd1', { rough: 0.35 });                       // corpo
-      B(0.1, 0.84, 0.06, 0.62, 0.02, 1.86, '#f2ead8', { rough: 0.4 });                       // frente creme
-      B(0.72, 0.84, 0.06, 0.045, 0.02, 1.86, '#f28a1e');                                       // faixa laranja
-      for (let k = 0; k < 9; k++) B(0.899, 0.18 + k * 0.065, 0.2 + k * 0.17, 0.006, 0.09, 0.22, '#f28a1e', { sombra: false });   // curva na lateral
-      B(0.15, 0.835, 0.5, 0.46, 0.03, 1.28, '#262a31', { rough: 0.6 });                      // fundo da vitrine
-      const bebidas = ['#e84a5f', '#2ea8e6', '#2fb36d', '#ff9f1c', '#7b61ff', '#d6303a'], sacos = ['#e8453c', '#f2c14e', '#2ea8e6', '#2fb36d', '#ff8c1a', '#8a4fd6'];
-      for (let r = 0; r < 4; r++) {
-        const z = 0.56 + r * 0.3;
-        B(0.16, 0.83, z - 0.02, 0.44, 0.05, 0.015, '#9aa1ad', { metal: 0.6, sombra: false });
-        [0.23, 0.38, 0.53].forEach((u, i) => r < 2
-          ? C(u, 0.85, z, 0.04, 0.16, bebidas[(r * 3 + i) % 6], { metal: 0.5, rough: 0.3, sombra: false })
-          : B(u - 0.055, 0.84, z, 0.11, 0.03, 0.17, sacos[((r - 2) * 3 + i) % 6], { rough: 0.5, sombra: false }));
-      }
-      B(0.15, 0.866, 0.5, 0.46, 0.005, 1.28, '#cfe8f0', { opac: 0.25, rough: 0.05, depthWrite: false, sombra: false });   // vidro
-      B(0.62, 0.86, 0.8, 0.09, 0.012, 0.85, '#2b2f36', { rough: 0.4 });                       // painel
-      B(0.635, 0.867, 1.42, 0.06, 0.003, 0.15, '#7fb8ff', { emis: 0x4a8fe0, emisI: 0.8, sombra: false });   // telinha
-      for (let i = 0; i < 12; i++) B(0.637 + (i % 3) * 0.02, 0.867, 1.33 - Math.floor(i / 3) * 0.04, 0.014, 0.003, 0.025, i === 9 ? '#e84a5f' : i === 11 ? '#2fb36d' : '#d9dde3', { sombra: false });
-      B(0.635, 0.867, 1.0, 0.06, 0.003, 0.09, '#15171b', { sombra: false });                 // leitor de cartão
-      B(0.645, 0.87, 1.06, 0.04, 0.002, 0.01, '#5be07d', { emis: 0x3ad060, emisI: 1, sombra: false });
-      B(0.635, 0.867, 0.85, 0.06, 0.003, 0.08, '#15171b', { sombra: false });                // troco
-      B(0.15, 0.862, 0.14, 0.46, 0.006, 0.26, '#2f6fd1', { sombra: false });                 // retirada
-      B(0.17, 0.866, 0.16, 0.42, 0.004, 0.2, '#15171b', { sombra: false });
+    snacksBebidas({ B, C, S }) {   // v2.72: máquina azul com testeira acesa, latas e salgadinhos com rótulo, espirais, painel e bandeja de retirada
+      const az = { rough: 0.35 }, sem = { sombra: false }, a = '#2f6fd1', mt = { metal: 0.6, rough: 0.35, sombra: false };
+      [[0.14, 0.18], [0.78, 0.18], [0.14, 0.7], [0.78, 0.7]].forEach(([u, v]) => C(u + 0.04, v + 0.04, 0, 0.04, 0.05, '#2b2f36'));
+      B(0.1, 0.12, 0.045, 0.8, 0.6, 1.86, a, { ...az, quina: 0.03 }); const reto = { ...az, arred: false };
+      B(0.1, 0.7, 0.045, 0.8, 0.15, 0.44, a, reto); B(0.1, 0.7, 1.67, 0.8, 0.15, 0.235, a, reto); B(0.1, 0.7, 0.48, 0.05, 0.15, 1.2, a, reto); B(0.64, 0.7, 0.48, 0.26, 0.15, 1.2, a, reto); B(0.09, 0.69, 1.895, 0.82, 0.175, 0.03, '#245aae', { ...az, quina: 0.01 });
+      B(0.15, 0.71, 0.48, 0.49, 0.008, 1.2, '#e9f4ff', { emis: 0xd8ecff, emisI: 0.4, sombra: false });
+      const cores = ['#e84a5f', '#ff9f1c', '#2fb36d', '#7b61ff', '#f2c14e', '#1fb5c9'];
+      for (let r = 0; r < 4; r++) { const z = 0.5 + r * 0.295; B(0.15, 0.72, z, 0.49, 0.115, 0.014, '#aeb7c2', mt); B(0.15, 0.834, z - 0.012, 0.49, 0.006, 0.034, '#fbfaf5', sem);
+        for (let i = 0; i < 4; i++) { const u = 0.212 + i * 0.122, c = cores[(r * 4 + i * (r % 2 ? 5 : 1)) % 6]; B(u - 0.022, 0.8405, z - 0.006, 0.044, 0.001, 0.018, i % 2 ? '#ffd84d' : '#e84a5f', sem);
+          if (r < 2) { C(u, 0.785, z + 0.014, 0.041, 0.15, c, { ...mt, rough: 0.3, geo: GEO.cil12 }); C(u, 0.785, z + 0.055, 0.0422, 0.055, '#fbfaf5', { ...sem, geo: GEO.cil12 }); C(u, 0.785, z + 0.164, 0.034, 0.009, '#d5dbe2', { ...mt, geo: GEO.cil12 }); }
+          else { B(u - 0.05, 0.765, z + 0.02, 0.1, 0.045, 0.165, c, { rough: 0.3, sombra: false, quina: 0.012 }); [0.015, 0.178].forEach(d => B(u - 0.05, 0.783, z + d, 0.1, 0.01, 0.012, c, sem)); S(u, 0.811, z + 0.105, 0.032, '#fff6dc', { ...sem, sy: 0.2, geo: GEO.esferaMed }); S(u, 0.816, z + 0.105, 0.018, cores[(r + i * 2 + 3) % 6], { ...sem, sy: 0.3, geo: GEO.esferaLow }); } } }
+      B(0.15, 0.843, 0.475, 0.49, 0.005, 1.2, '#dff2f8', { opac: 0.13, rough: 0.05, depthWrite: false, sombra: false }); [0.225, 0.3].forEach((u, i) => { const b = B(u, 0.849, 0.85, i ? 0.018 : 0.045, 0.001, 0.75, '#ffffff', { opac: 0.16, depthWrite: false, sombra: false }); b.rotation.z = -0.2; });
+      [[0.145, 0.47, 0.5, 0.014], [0.145, 1.665, 0.5, 0.014]].forEach(([u, z, w, h]) => B(u, 0.846, z, w, 0.014, h, '#dfe3e8', mt)); [0.14, 0.632].forEach(u => B(u, 0.846, 0.47, 0.014, 0.014, 1.209, '#dfe3e8', mt));
+      quadroVivo('bebidasTopo', 320, 72, g => { g.fillStyle = '#fbfaf5'; g.fillRect(0, 0, 320, 72); g.fillStyle = '#ff9f1c'; g.beginPath(); g.moveTo(0, 72); g.lineTo(0, 40); g.quadraticCurveTo(90, 72, 320, 54); g.lineTo(320, 72); g.fill(); g.fillStyle = '#2459ad'; g.font = '800 40px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GELADAS', 160, 30); })(B(0.14, 0.851, 1.72, 0.72, 0.008, 0.15, '#ffffff', { emis: 0xffffff, emisI: 0.75, sombra: false }));
+      B(0.69, 0.848, 0.72, 0.17, 0.014, 0.86, '#1f2530', { rough: 0.35, quina: 0.005 }); B(0.71, 0.863, 1.42, 0.13, 0.003, 0.1, '#0f2233', { emis: 0x3f9be0, emisI: 0.7, sombra: false }); for (let i = 0; i < 12; i++) B(0.712 + (i % 3) * 0.045, 0.862, 1.345 - Math.floor(i / 3) * 0.046, 0.036, 0.008, 0.034, i === 9 ? '#e84a5f' : i === 11 ? '#2fb36d' : '#eef1f5', sem);
+      B(0.72, 0.862, 1.06, 0.11, 0.014, 0.085, '#3a414d', { quina: 0.005 }); B(0.735, 0.877, 1.115, 0.08, 0.002, 0.01, '#5be07d', { emis: 0x3ad060, emisI: 1, sombra: false }); B(0.74, 0.863, 0.95, 0.07, 0.006, 0.012, '#dfe3e8', mt); B(0.735, 0.863, 0.78, 0.08, 0.005, 0.08, '#0d1015', sem);
+      B(0.17, 0.849, 0.15, 0.45, 0.01, 0.23, '#dfe3e8', mt); B(0.185, 0.856, 0.165, 0.42, 0.006, 0.2, '#15171b', sem); const pt = B(0.195, 0.86, 0.25, 0.4, 0.008, 0.11, '#4b525d', { rough: 0.3, sombra: false }); pt.rotation.x = 0.12;
+      quadroVivo('bebidasLado', 128, 300, g => { g.fillStyle = '#2f6fd1'; g.fillRect(0, 0, 128, 300); [['#ff9f1c', 0], ['#fbfaf5', 26], ['#1fb5c9', 42]].forEach(([c, d]) => { g.strokeStyle = c; g.lineWidth = d === 26 ? 8 : 18; g.beginPath(); g.moveTo(-10, 250 - d); g.bezierCurveTo(60, 230 - d, 50, 90 - d, 140, 70 - d); g.stroke(); }); [[30, 60, 9], [56, 36, 5], [88, 214, 10], [104, 184, 5]].forEach(([x, y, r]) => { g.fillStyle = 'rgba(255,255,255,.75)'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }); })(B(0.9005, 0.16, 0.1, 0.002, 0.52, 1.74, '#ffffff', { arred: false, rough: 0.4, sombra: false }));
     },
-    espresso({ B, C, S }) {   // v2.21: máquina de dois grupos com moedor ao lado, num armário de madeira (antes parecia um robô)
-      const cromo = { metal: 0.6, rough: 0.28 }, cor = '#8f2a27', escuro = '#2b2f36';
-      B(0.14, 0.2, 0, 0.72, 0.6, 0.07, escuro);
-      B(0.1, 0.15, 0.07, 0.8, 0.68, 0.68, '#7a5236', { map: texMadeira(), rough: 0.7 });
-      [0.13, 0.51].forEach((u, i) => { B(u, 0.825, 0.12, 0.36, 0.02, 0.58, '#8f6243', { map: texMadeira(), rough: 0.7 }); S(i ? 0.555 : 0.445, 0.86, 0.45, 0.018, '#d8b25a', { ...cromo, geo: GEO.esferaLow }); });
-      B(0.07, 0.12, 0.75, 0.86, 0.76, 0.05, '#efe9dd', { rough: 0.3 });                       // tampo claro
-      B(0.12, 0.26, 0.82, 0.52, 0.54, 0.07, '#c9ced6', cromo);                                // base com bandeja
-      B(0.15, 0.56, 0.89, 0.46, 0.21, 0.008, escuro, { sombra: false });
-      B(0.12, 0.26, 0.88, 0.52, 0.26, 0.34, cor, { rough: 0.35 });                            // corpo
-      B(0.12, 0.26, 1.16, 0.52, 0.44, 0.18, cor, { rough: 0.35 });                            // cabeça que avança sobre as xícaras
-      B(0.13, 0.7, 1.17, 0.5, 0.012, 0.035, '#e6e9ee', { ...cromo, sombra: false });
-      B(0.14, 0.28, 1.34, 0.48, 0.4, 0.02, '#c9ced6', cromo);                                 // aquecedor de xícaras
-      [[0.21, 0.38], [0.33, 0.38], [0.45, 0.38], [0.56, 0.38], [0.27, 0.54], [0.39, 0.54], [0.51, 0.54]].forEach(([u, v]) => C(u, v, 1.36, 0.045, 0.06, '#fbf8f2', { geo: GEO.xicara, rough: 0.3 }));
-      [0.26, 0.5].forEach(u => {
-        C(u, 0.6, 1.1, 0.05, 0.07, '#d5d9df', cromo); C(u, 0.6, 1.065, 0.042, 0.035, '#aab0b9', cromo);
-        tubo(S, [[u, 0.63, 1.08], [u, 0.74, 1.07], [u, 0.84, 1.05]], 0.012, '#4a2f1f', {}, 0.019);   // cabo do porta-filtro
-        C(u, 0.62, 0.898, 0.045, 0.06, '#fbf8f2', { geo: GEO.xicara, rough: 0.3 }); C(u, 0.62, 0.95, 0.036, 0.004, '#6b3f22', { sombra: false });
-      });
-      C(0.38, 0.71, 1.27, 0.042, 0.02, '#e6e9ee', { ...cromo, deitadoV: true, sombra: false }); C(0.38, 0.722, 1.27, 0.033, 0.01, '#fffdf6', { deitadoV: true, sombra: false });   // manômetro
-      const ponteiro = B(0.376, 0.728, 1.268, 0.007, 0.004, 0.026, '#c0392b', { sombra: false }); ponteiro.rotation.z = -0.5;
-      [0.19, 0.57].forEach(u => C(u, 0.715, 1.27, 0.024, 0.04, escuro, { deitadoV: true }));
-      tubo(S, [[0.62, 0.66, 1.18], [0.655, 0.7, 1.1], [0.65, 0.74, 0.96]], 0.009, '#d5d9df', cromo);   // vaporizador
-      B(0.7, 0.34, 0.8, 0.18, 0.32, 0.04, escuro); B(0.72, 0.36, 0.84, 0.14, 0.17, 0.32, escuro, { rough: 0.4 });   // moedor
-      B(0.75, 0.52, 1.02, 0.08, 0.08, 0.07, '#c9ced6', cromo);
-      C(0.79, 0.445, 1.16, 0.062, 0.1, '#5a3520', { geo: GEO.funil, rough: 0.8 });
-      C(0.79, 0.445, 1.16, 0.085, 0.2, '#dfe9ee', { geo: GEO.funil, opac: 0.35, rough: 0.05, depthWrite: false });
-      C(0.79, 0.445, 1.36, 0.092, 0.025, escuro);
-      vaporXicara(S, 0.26, 0.62, 0.98);
+    espresso({ B, C, S }) {   // v2.72: armário com portas de moldura, tampo claro, máquina de dois grupos vinho, moedor e jarra de leite
+      const m = { map: texMadeira(), rough: 0.6 }, cromo = { metal: 0.7, rough: 0.28 }, sem = { sombra: false };
+      B(0.13, 0.2, 0, 0.74, 0.58, 0.08, '#2b2f36'); B(0.08, 0.13, 0.07, 0.84, 0.72, 0.7, '#6b4630', { ...m, quina: 0.014 });
+      [0.1, 0.505].forEach((u, i) => { B(u, 0.845, 0.1, 0.395, 0.022, 0.64, '#7d553b', { ...m, quina: 0.008 }); B(u + 0.05, 0.865, 0.15, 0.295, 0.006, 0.54, '#68452f', { ...m, sombra: false }); B(u + (i ? 0.025 : 0.35), 0.868, 0.46, 0.018, 0.016, 0.15, '#d8b25a', cromo); });
+      B(0.04, 0.09, 0.765, 0.92, 0.82, 0.045, '#efe9dd', { rough: 0.3, quina: 0.014 });
+      maquinaEspresso(B, C, S, 0.09, 0.17, 0.81, 0.6, '#8f2a27', 2);
+      B(0.735, 0.24, 0.81, 0.18, 0.26, 0.03, '#23262c'); B(0.75, 0.25, 0.84, 0.15, 0.19, 0.26, '#23262c', { rough: 0.4, quina: 0.03 }); B(0.79, 0.44, 0.96, 0.07, 0.05, 0.03, '#c9ced6', cromo);
+      torno(S, 0.825, 0.345, 1.1, [[0.03, 0], [0.045, 0.015], [0.088, 0.14], [0.088, 0.16]], '#d9ecf2', { opac: 0.42, rough: 0.05, sombra: false }); torno(S, 0.825, 0.345, 1.105, [[0, 0], [0.038, 0.01], [0.07, 0.095], [0, 0.11]], '#5a3722', { rough: 0.8 }); C(0.825, 0.345, 1.258, 0.092, 0.02, '#23262c');
+      torno(S, 0.82, 0.7, 0.81, [[0, 0], [0.042, 0], [0.05, 0.03], [0.04, 0.09], [0.046, 0.11], [0.04, 0.11], [0, 0.08]], '#d9dde3', cromo, 22); C(0.82, 0.7, 0.9, 0.037, 0.004, '#fffdf8', sem); tubo(S, [[0.865, 0.7, 0.905], [0.9, 0.7, 0.89], [0.895, 0.7, 0.845], [0.865, 0.7, 0.835]], 0.006, '#d9dde3', cromo);
+      vaporXicara(S, 0.24, 0.62, 1.0);
     },
     // ---- v1.87 · exclusivos com cara de negócio ----
     cofreAntigo({ B, C, S }) {   // v2.35: cofre de ferro com pés de garra, almofada emoldurada, rebites, dobradiças, disco com marcas e volante
@@ -3633,8 +4042,8 @@ const Iso3D = (() => {
       [0.1, L / 2 + 0.05].forEach((u, i) => { const w = (L - 0.3) / 2; if (nobre) B(u - 0.012, 0.839, 0.088, w + 0.024, 0.01, 0.324, '#d4a93a', ouro); B(u, 0.84, 0.1, w, 0.014, 0.3, nobre ? '#2c3f75' : '#5a3a24', nobre ? { rough: 0.45 } : { map: m }); C(i ? u + 0.05 : u + w - 0.05, 0.862, 0.27, 0.016, 0.02, '#d4a93a', { ...ouro, deitadoV: true }); });
       B(0.08, 0.18, 0.48, L - 0.16, 0.64, 0.025, borda, opB);
       B(0.1, 0.2, 0.505, L - 0.2, 0.6, 0.05, '#e8d6a0', { sombra: false });                  // areia
-      B(0.1, 0.2, 0.555, L - 0.2, 0.6, 0.5, '#2f9fd6', { opac: 0.24, rough: 0.05, emis: 0x1a7fb0, emisI: 0.3, sombra: false, depthWrite: false });   // água
-      B(0.08, 0.18, 0.5, L - 0.16, 0.64, 0.6, '#d9f1ff', { opac: 0.1, rough: 0.02, sombra: false, depthWrite: false }); // vidro
+      B(0.1, 0.2, 0.555, L - 0.2, 0.6, 0.5, '#000000', { opac: 0.2, rough: 1, emis: 0x2f9fe0, emisI: 0.85, sombra: false, depthWrite: false });   // água
+      B(0.08, 0.18, 0.5, L - 0.16, 0.64, 0.6, '#000000', { opac: 0.05, rough: 0.25, emis: 0xbfe4f5, emisI: 0.7, sombra: false, depthWrite: false }); // vidro
       [[0.06, 0.16, L - 0.12, 0.08], [0.06, 0.76, L - 0.12, 0.08], [0.06, 0.16, 0.08, 0.68], [L - 0.14, 0.16, 0.08, 0.68], [0.06, 0.46, L - 0.12, 0.08]].forEach(([u, v, w, d]) => B(u, v, 1.1, w, d, 0.035, borda, opB));   // v2.57: tampa em moldura, para ver os peixes por cima
       if (nobre) {
         [0.34, 0.5].forEach((u, i) => { C(u, 0.42 + i * 0.05, 0.55, 0.055, 0.2 + i * 0.09, '#e0d6c4', { rough: 0.9, sombra: false }); C(u, 0.42 + i * 0.05, 0.75 + i * 0.09, 0.07, 0.09, '#c9503f', { geo: GEO.pico, sombra: false }).position.y = 0.795 + i * 0.09; }); B(0.34, 0.45, 0.55, 0.16, 0.05, 0.13, '#e0d6c4', { rough: 0.9, sombra: false }); B(0.4, 0.5, 0.55, 0.045, 0.004, 0.08, '#4a3b30', { sombra: false });
@@ -3642,21 +4051,28 @@ const Iso3D = (() => {
         B(L / 2 - 0.2, 0.822, 0.395, 0.4, 0.038, 0.075, '#d4a93a', ouro); quadroVivo('placaFundador', 256, 44, g => { g.fillStyle = '#f0cf6a'; g.fillRect(0, 0, 256, 44); g.fillStyle = '#5a3f08'; g.font = '800 27px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('★ FUNDADOR ★', 128, 32); })(B(L / 2 - 0.185, 0.8605, 0.405, 0.37, 0.002, 0.056, '#ffffff', { rough: 0.4, sombra: false }));
         [[0.07, 0.17], [L - 0.07, 0.17], [0.07, 0.83], [L - 0.07, 0.83]].forEach(([u, v]) => { C(u, v, 0.5, 0.014, 0.6, '#d4a93a', ouro); S(u, v, 1.15, 0.03, '#d4a93a', ouro); });
       }
+      quadroVivo('fundoAquario', 256, 72, g => { const d = g.createLinearGradient(0, 0, 0, 72); d.addColorStop(0, '#5cc8ee'); d.addColorStop(0.6, '#2b86c6'); d.addColorStop(1, '#1d5f9c'); g.fillStyle = d; g.fillRect(0, 0, 256, 72); g.fillStyle = 'rgba(255,255,255,.13)'; [20, 84, 150, 214].forEach((x, i) => { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 18, 0); g.lineTo(x + 2 - i * 4, 72); g.lineTo(x - 30 - i * 4, 72); g.fill(); }); g.fillStyle = 'rgba(16,70,110,.55)'; [[0, 30], [58, 20], [120, 34], [190, 24]].forEach(([x, h]) => { g.beginPath(); g.ellipse(x + 30, 74, 44, h, 0, 0, 7); g.fill(); }); })(B(0.1, 0.2, 0.55, L - 0.2, 0.004, 0.52, '#ffffff', { arred: false, sombra: false }));   // v2.72: fundo do mar, para a água ter cor
       B(0.2, 0.2, 1.085, L - 0.4, 0.04, 0.015, '#fff6d6', { emis: 0xfff1c0, emisI: 0.8, sombra: false });
       [[0.35, 0.3], [0.6, 0.6], [1.45, 0.35], [1.7, 0.62]].forEach(([u, v], i) => [0, 2.1, 4.2].forEach((a, k) => {   // v2.23: tufos de folhas compridas (eram cones)
         const h = 0.24 + ((i + k) % 3) * 0.07, du = Math.cos(a + i) * 0.05, dv = Math.sin(a + i) * 0.05;
         tubo(S, [[u, v, 0.55], [u + du, v + dv, 0.55 + h * 0.5], [u + du * 0.4, v + dv * 0.4, 0.55 + h]], 0.022, i % 2 ? '#3f9a4b' : '#2f7f3c', { sombra: false }, 0.006, 6);
       }));
-      S(1.05, 0.45, 0.58, 0.07, '#9a8f80', { sombra: false });                                // pedra
-      const peixes = (nobre ? [['#ffb020', 0.78, 0.0], ['#ffffff', 0.93, 1.3], ['#ffb020', 0.68, 2.6], ['#7b61ff', 0.88, 3.9], ['#e84a5f', 0.73, 5.1]] : [['#f28c28', 0.75, 0.0], ['#ffd166', 0.9, 2.1], ['#e84a5f', 0.68, 4.2]]).map(([cor, z, fase]) => {
+      // v2.72: pedrinhas coloridas, rochas, tronco, corais e bolhas subindo
+      for (let i = 0; i < 46; i++) S(0.16 + rnd(i + 3) * (L - 0.32), 0.25 + rnd(i * 2 + 9) * 0.5, 0.556, 0.016 + rnd(i) * 0.012, ['#d8b878', '#f3e6c4', '#8fb8c9', '#c98a5a', '#e9a98f'][i % 5], { sombra: false, geo: GEO.esferaLow, sz: 0.7 });
+      [[1.02, 0.42, 0.075, '#8b8274'], [1.11, 0.47, 0.05, '#a39a8a'], [0.95, 0.5, 0.045, '#756d61']].forEach(([u, v, r, c]) => S(u, v, 0.57, r, c, { sombra: false, geo: GEO.esferaMed, sz: 0.95, sx: 1.2 }));
+      if (!nobre) { tubo(S, [[0.72, 0.42, 0.56], [0.86, 0.44, 0.66], [0.98, 0.4, 0.74], [1.12, 0.44, 0.8]], 0.034, '#7a5334', { sombra: false }, 0.014, 12); tubo(S, [[0.9, 0.43, 0.69], [0.93, 0.5, 0.8], [0.91, 0.52, 0.87]], 0.02, '#8a6040', { sombra: false }, 0.008, 8);
+        [[1.3, 0.58, '#ff7f6a'], [0.47, 0.44, '#f7a8c4']].forEach(([u, v, c]) => [-0.9, -0.3, 0.3, 0.9].forEach((a, i) => tubo(S, [[u, v, 0.55], [u + a * 0.045, v + (i % 2) * 0.03, 0.62], [u + a * 0.1, v, 0.68 + (i % 2) * 0.05]], 0.016, c, { sombra: false }, 0.011, 6))); }
+      const bolhas = [0, 1, 2].map(i => S(1.2, 0.36, 0.6, 0.012 + (i % 3) * 0.004, '#eaf8ff', { sombra: false, opac: 0.7, rough: 0.1, geo: GEO.esferaLow })), by = bolhas[0].position.clone(); animar.push(() => bolhas.forEach((p, i) => { const k = (t * 0.28 + i / 3) % 1; p.position.set(by.x + Math.sin(k * 9 + i) * 0.014, by.y + k * 0.42, by.z); }));
+      const peixes = (nobre ? [['#ffb020', 0.78, 0.0], ['#ffffff', 0.93, 1.3], ['#ffb020', 0.68, 2.6], ['#7b61ff', 0.88, 3.9], ['#e84a5f', 0.73, 5.1]] : [['#ff8a1c', 0.75, 0.0], ['#ffd02e', 0.92, 2.1], ['#e84a5f', 0.7, 4.2], ['#3d8bff', 0.84, 5.4]]).map(([cor, z, fase]) => {
         const p = S(L / 2, 0.5, z, 0.06, cor, { sombra: false, emis: new T3.Color(cor).getHex(), emisI: 0.35, sx: 1.5, sz: 0.9, sy: 0.6 });
         const cauda = new T3.Mesh(GEO.pico, p.material); cauda.scale.set(0.75, 0.8, 0.5); cauda.rotation.z = -Math.PI / 2; cauda.position.x = -1.1; p.add(cauda);   // v2.23
+        const ol = new T3.Mesh(GEO.esferaLow, material('#1a1a1a', { rough: 0.3 })); ol.scale.set(0.13, 0.17, 1.02); ol.position.set(0.55, 0.2, 0); p.add(ol);   // v2.72: olhos
         return { p, z, fase };
       });
-      animar.push(() => peixes.forEach(({ p, z, fase }) => {
+      const nadar = () => peixes.forEach(({ p, z, fase }) => {
         const a = t * 0.6 + fase; p.position.x = L / 2 + Math.sin(a) * (L / 2 - 0.3); p.position.y = z + Math.sin(a * 2.3) * 0.04;
         p.position.z = 0.5 + Math.cos(a * 1.4) * 0.15; p.rotation.y = Math.cos(a) > 0 ? 0 : Math.PI;
-      }));
+      }); nadar(); animar.push(nadar);
     },
     luminariaArco({ B, C, S }) {   // v2.59: luminária de leitura dourada com cúpula de tecido pregueado, mesinha na haste e corrente
       const ouro = { metal: 0.5, rough: 0.3 }, sem = { sombra: false }, L2 = (p, n = 24) => new T3.LatheGeometry(p.map(q => new T3.Vector2(...q)), n);
@@ -3683,15 +4099,16 @@ const Iso3D = (() => {
       })(tap);
       [0.035, L - 0.08].forEach(u => { for (let j = 0.11; j < P - 0.1; j += 0.06) B(u, j, 0, 0.045, 0.014, 0.008, '#f2e6d0', { sombra: false }); });   // franjas
     },
-    poltronaChefe({ B, C, S }) {   // poltrona de veludo verde com tachas douradas e encosto alto
-      const tx = texTecido(), vel = '#2f6b4f', vel2 = '#3c7f5f', ouro = { metal: 0.85, rough: 0.3 };
-      [[0.2, 0.22], [0.8, 0.22], [0.2, 0.78], [0.8, 0.78]].forEach(([u, v]) => C(u, v, 0, 0.04, 0.12, '#c9a24a', ouro));
-      B(0.12, 0.14, 0.12, 0.76, 0.72, 0.24, vel, { map: tx, rough: 0.9 });
-      B(0.2, 0.26, 0.36, 0.6, 0.56, 0.1, vel2, { map: tx, rough: 0.9 });                     // assento
-      B(0.12, 0.08, 0.12, 0.76, 0.16, 0.95, vel, { map: tx, rough: 0.9 });                   // encosto alto
-      [0.08, 0.78].forEach(u => B(u, 0.14, 0.12, 0.16, 0.72, 0.42, vel, { map: tx, rough: 0.9 }));   // braços
-      [0.3, 0.5, 0.7].forEach(u => [0.62, 0.8, 0.98].forEach(z => S(u, 0.245, z, 0.016, '#e6c36a', { ...ouro, sombra: false })));
-      [0.08, 0.78].forEach(u => { for (let v = 0.2; v < 0.86; v += 0.1) S(u + 0.08, v, 0.545, 0.012, '#e6c36a', { ...ouro, sombra: false }); });
+    poltronaChefe({ B, C, S }) {   // v2.72: poltrona de veludo com orelhas, capitonê fundo, braços enrolados, tachas e pés dourados
+      const o = { map: texTecido(), rough: 0.85 }, vel = '#2f6b4f', vel2 = '#3c7f5f', ouro = { metal: 0.75, rough: 0.3 }, sem = { sombra: false };
+      [[0.2, 0.22], [0.8, 0.22], [0.2, 0.8], [0.8, 0.8]].forEach(([u, v]) => torno(S, u, v, 0, [[0, 0], [0.022, 0], [0.028, 0.02], [0.016, 0.04], [0.036, 0.1], [0.036, 0.14]], '#c9a24a', ouro, 16));
+      B(0.12, 0.14, 0.13, 0.76, 0.72, 0.17, vel, { ...o, quina: 0.05 }); B(0.13, 0.07, 0.16, 0.74, 0.17, 0.98, vel, { ...o, quina: 0.08 });
+      [0.1, 0.77].forEach(u => B(u, 0.1, 0.5, 0.13, 0.33, 0.58, vel, { ...o, quina: 0.062 }));                        // orelhas
+      [0.06, 0.77].forEach((u, i) => { B(u, 0.14, 0.13, 0.17, 0.72, 0.34, vel, { ...o, quina: 0.05 }); C(u + 0.085, 0.5, 0.48, 0.092, 0.72, vel, { ...o, deitadoV: true }); C(u + 0.085, 0.862, 0.48, 0.05, 0.008, vel2, { deitadoV: true, ...sem }); for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; S(u + 0.085 + Math.cos(a) * 0.074, 0.864, 0.48 + Math.sin(a) * 0.074, 0.0085, '#e6c36a', { ...ouro, ...sem, geo: GEO.esferaLow }); } });
+      almofada(S, 0.225, 0.24, 0.27, 0.55, 0.64, 0.19, vel2, { ...o, n: 6 });
+      const pontos = []; [0.58, 0.72, 0.86, 1.0].forEach((z, j) => (j % 2 ? [0.315, 0.438, 0.562, 0.685] : [0.377, 0.5, 0.623]).forEach(u => pontos.push([u, z])));
+      for (let j = 0; j < 5; j++) for (let k = 0; k < (j % 2 ? 3 : 4); k++) { const u = (j % 2 ? 0.377 : 0.315) + k * 0.123, z = 0.51 + j * 0.14; S(u, 0.242, z, 0.078, vel2, { ...o, sy: 0.42, sz: 1.05, geo: GEO.esferaMed, ...sem }); }   // gomos do capitonê
+      pontos.forEach(([u, z]) => S(u, 0.263, z, 0.013, '#e6c36a', { ...ouro, ...sem, geo: GEO.esferaLow })); for (let k = 0; k < 12; k++) S(0.2 + k * 0.0545, 0.862, 0.17, 0.0085, '#e6c36a', { ...ouro, ...sem, geo: GEO.esferaLow });
     },
     trofeuEstrela({ B, C }) {   // troféu de ouro: estrela na frente de uma engrenagem
       const ouro = { metal: 0.9, rough: 0.22, emis: 0x6b4a00, emisI: 0.25 };
@@ -3969,15 +4386,9 @@ const Iso3D = (() => {
     cafeBarista({ B, C, S, L }) {   // v2.31: balcão de barista com máquina de dois grupos, manômetros, vaporizador, moedor de cone, jarra de leite e xícaras
       const cromo = { metal: 0.85, rough: 0.2 }, preto = '#1c1f24';
       B(0.05, 0.1, 0, L - 0.1, 0.8, 0.08, '#1d1b19'); B(0.05, 0.1, 0.08, L - 0.1, 0.8, 0.82, '#3a2a1f', { map: texMadeira(), rough: 0.55 });
-      B(0.05, 0.895, 0.6, L - 0.1, 0.01, 0.02, '#c9a24a', { metal: 0.7, rough: 0.3, sombra: false });
+      { const n = Math.round(L / 0.5), w = (L - 0.16) / n; for (let k = 0; k < n; k++) { B(0.08 + k * w + 0.012, 0.893, 0.13, w - 0.024, 0.016, 0.7, '#46342a', { map: texMadeira(), rough: 0.5, quina: 0.006 }); B(0.08 + k * w + w / 2 - 0.07, 0.91, 0.74, 0.14, 0.014, 0.018, '#c9a24a', { metal: 0.7, rough: 0.3, sombra: false }); } }
       B(0.02, 0.07, 0.9, L - 0.04, 0.86, 0.04, '#e3ddd3', { rough: 0.25 });
-      B(0.3, 0.22, 0.94, 0.9, 0.44, 0.44, '#d0d4dc', cromo); B(0.3, 0.663, 1.06, 0.9, 0.006, 0.24, '#b8322f', { rough: 0.35, sombra: false });   // corpo e frente vermelha
-      B(0.3, 0.22, 1.38, 0.9, 0.44, 0.03, '#9aa1ad', cromo); [0.36, 0.48, 0.6, 0.72].forEach(u => C(u, 0.4, 1.41, 0.03, 0.05, '#f6f3ee', { rough: 0.3 }));   // xícaras aquecendo
-      [0.62, 0.98].forEach(u => { C(u, 0.67, 1.06, 0.045, 0.04, '#d0d4dc', { ...cromo, deitadoV: true }); C(u, 0.66, 1.0, 0.05, 0.035, '#d0d4dc', cromo);
-        tubo(S, [[u, 0.7, 1.015], [u, 0.8, 1.01], [u, 0.88, 1.0]], 0.014, preto, { rough: 0.4 }); C(u, 0.66, 0.945, 0.032, 0.05, '#f6f3ee', { rough: 0.3 }); });
-      B(0.34, 0.6, 0.94, 0.82, 0.12, 0.012, '#7d848f', cromo);                                                          // bandeja de gotas
-      [0.74, 0.86].forEach(u => { C(u, 0.665, 1.24, 0.038, 0.008, '#f6f3ee', { deitadoV: true, sombra: false }); B(u - 0.003, 0.674, 1.24, 0.006, 0.002, 0.03, '#c0392b', { sombra: false }); });   // manômetros
-      tubo(S, [[0.38, 0.6, 1.2], [0.35, 0.72, 1.12], [0.34, 0.76, 1.0]], 0.008, '#d0d4dc', cromo); tubo(S, [[1.16, 0.6, 1.2], [1.19, 0.72, 1.12], [1.2, 0.76, 1.02]], 0.008, '#d0d4dc', cromo);   // vaporizadores
+      maquinaEspresso(B, C, S, 0.3, 0.2, 0.94, 0.96, '#c8452f');   // v2.72
       vasoTorno(S, [[0, 0], [0.045, 0], [0.05, 0.07], [0.042, 0.11], [0, 0.11]], '#d0d4dc', cromo).position.set(1.28, 0.94, 0.78);   // jarra de leite
       B(1.38, 0.28, 0.94, 0.17, 0.22, 0.32, preto, { rough: 0.4 }); B(1.4, 0.5, 1.04, 0.13, 0.004, 0.08, '#2b2d31', { sombra: false });
       vasoTorno(S, [[0, 0], [0.035, 0], [0.1, 0.17], [0.1, 0.18], [0, 0.18]], '#6b4a2e', { opac: 0.8, rough: 0.2 }).position.set(1.465, 1.26, 0.39);   // cone de grãos
@@ -4047,30 +4458,26 @@ const Iso3D = (() => {
       const cx = 1.0, cv = 0.96;
       for (let i = 0; i < 5; i++) { const a = i * Math.PI * 2 / 5; tubo(S, [[cx, cv, 0.07], [cx + Math.cos(a) * 0.2, cv + Math.sin(a) * 0.2, 0.045]], 0.016, '#2b2d31', metal); S(cx + Math.cos(a) * 0.2, cv + Math.sin(a) * 0.2, 0.025, 0.024, '#111'); }
       C(cx, cv, 0.06, 0.028, 0.34, '#666a72', metal);
-      B(0.8, 0.79, 0.4, 0.4, 0.34, 0.08, '#c0392b', { map: texTecido(), rough: 0.8 });
-      [0.77, 1.19].forEach(u => B(u, 0.79, 0.43, 0.04, 0.34, 0.07, preto, { rough: 0.6 }));
-      B(0.81, 1.08, 0.46, 0.38, 0.08, 0.7, '#c0392b', { map: texTecido(), rough: 0.8 });
-      [0.78, 1.18].forEach(u => B(u, 1.08, 0.5, 0.04, 0.1, 0.62, preto, { rough: 0.6 }));
-      B(0.93, 1.074, 0.62, 0.14, 0.006, 0.36, preto, { sombra: false });                                                    // faixa preta no encosto
-      S(1.0, 1.06, 1.08, 0.08, preto, { sx: 1.5, sz: 0.55, sy: 0.45 });                                                    // almofada de cabeça
+      B(0.82, 0.8, 0.385, 0.36, 0.32, 0.03, preto, { quina: 0.012 }); const ct = { rough: 0.45, map: null };   // v2.72: assento e encosto de concha com abas, cintos e almofadas
+      almofada(S, 0.83, 0.76, 0.405, 0.34, 0.37, 0.095, '#c0392b', { ...ct, n: 5 }); [0.765, 1.155].forEach(u => almofada(S, u, 0.77, 0.41, 0.08, 0.36, 0.115, preto, { ...ct, n: 4 }));
+      fixo(pivo([almofada(S, -0.17, -0.05, 0, 0.34, 0.1, 0.72, '#c0392b', { ...ct, n: 5 }), ...[-1, 1].flatMap(q => [almofada(S, q * 0.19 - 0.045, -0.085, 0.06, 0.09, 0.14, 0.26, preto, { ...ct, n: 4 }), almofada(S, q * 0.185 - 0.05, -0.085, 0.38, 0.1, 0.14, 0.24, preto, { ...ct, n: 4 }), B(q * 0.075 - 0.02, -0.058, 0.58, 0.04, 0.118, 0.07, '#15161a', { quina: 0.01, sombra: false })]), almofada(S, -0.08, -0.1, 0.5, 0.16, 0.07, 0.1, preto, { ...ct, n: 3.4 }), almofada(S, -0.11, -0.1, 0.1, 0.22, 0.07, 0.12, preto, { ...ct, n: 3.4 }), B(-0.06, 0.05, 0.2, 0.12, 0.006, 0.3, '#15161a', { sombra: false })], 1.0, 0.45, 1.1, 0.1, 0));
       [0.79, 1.21].forEach(u => { C(u, 0.95, 0.44, 0.012, 0.15, '#333', metal); B(u - 0.03, 0.85, 0.58, 0.06, 0.2, 0.03, preto); });
     },
-    arcade({ B, C, S }) {   // fliperama (v2.23: jogo na tela, faixa lateral, painel com alavanca e botões)
-      B(0.15, 0.2, 0, 0.7, 0.58, 0.85, '#3b2a86'); B(0.15, 0.2, 0.8, 0.7, 0.44, 0.88, '#3b2a86');
-      B(0.12, 0.18, 1.62, 0.76, 0.64, 0.2, '#e0308b', { emis: 0xe0308b, emisI: 0.35 });      // letreiro
-      [0.24, 0.38, 0.52, 0.66].forEach((u, i) => B(u, 0.821, 1.67, 0.1, 0.008, 0.1, i % 2 ? '#1fd6c3' : '#ffd23f', { emis: i % 2 ? 0x1fd6c3 : 0xffd23f, emisI: 0.5, sombra: false }));
-      B(0.19, 0.64, 0.99, 0.62, 0.02, 0.6, '#17142b', { sombra: false });                    // moldura e tela
-      B(0.23, 0.661, 1.03, 0.54, 0.006, 0.52, '#101a3c', { emis: 0x18306e, emisI: 0.6, sombra: false });
-      const px = (u, z, w, h, cor) => B(u, 0.668, z, w, 0.006, h, cor, { emis: new T3.Color(cor).getHex(), emisI: 0.7, sombra: false });
-      const naves = []; for (let l = 0; l < 2; l++) for (let c = 0; c < 4; c++) { const u = 0.29 + c * 0.115, z = 1.41 - l * 0.11, cor = l ? '#ff5da8' : '#7ee2a0'; naves.push(px(u, z, 0.07, 0.035, cor), px(u + 0.018, z + 0.035, 0.034, 0.02, cor)); }
-      const nave = px(0.46, 1.07, 0.08, 0.03, '#ffd23f'), tiro = px(0.495, 1.16, 0.012, 0.045, '#ffffff');
-      const x0 = nave.position.x, y0 = tiro.position.y;
-      animar.push(() => { nave.position.x = x0 + Math.sin(t * 0.9) * 0.16; tiro.position.x = nave.position.x; tiro.position.y = y0 + (t * 0.5 % 1) * 0.2; });
-      const pn = B(0.13, 0.58, 0.85, 0.74, 0.3, 0.07, '#1d1a33'); pn.rotation.x = 0.16;                                             // painel
-      C(0.32, 0.74, 0.88, 0.012, 0.13, '#c9ced6', { metal: 0.8 }); S(0.32, 0.74, 1.02, 0.038, '#ff4d5e', { rough: 0.3 });
-      [[0.52, '#ffd23f'], [0.62, '#1fd6c3'], [0.72, '#ff5da8']].forEach(([u, cor], i) => C(u, 0.74 - (i % 2) * 0.05, 0.905, 0.032, 0.03, cor, { rough: 0.3, sombra: false }));
-      B(0.36, 0.781, 0.2, 0.28, 0.02, 0.36, '#241a54'); [0.43, 0.54].forEach(u => B(u, 0.803, 0.42, 0.03, 0.008, 0.07, '#ffd23f', { emis: 0xffd23f, emisI: 0.5, sombra: false }));   // moedeiro
-      [[0.24, '#1fd6c3'], [0.36, '#ffd23f'], [0.48, '#ff5da8']].forEach(([z, cor]) => B(0.846, 0.24, z, 0.01, 0.48, 0.07, cor, { sombra: false }));   // faixas laterais
+    arcade({ B, C, S }) {   // v2.72: fliperama com laterais recortadas e friso, letreiro aceso, tela com jogo, controles para dois e moedeiro
+      const sem = { sombra: false }, ac = (c, i = 0.7) => ({ emis: new T3.Color(c).getHex(), emisI: i, sombra: false }), roxo = '#3b2a86';
+      const perfil = [[0.18, 0.05], [0.79, 0.05], [0.79, 0.78], [0.93, 0.85], [0.92, 0.94], [0.74, 1.0], [0.72, 1.56], [0.86, 1.64], [0.86, 1.86], [0.78, 1.9], [0.18, 1.9]];
+      B(0.16, 0.22, 0, 0.68, 0.53, 0.07, '#17142b'); [0.11, 0.83].forEach(u => perfilU(S, perfil, u, 0.06, roxo, { rough: 0.45 }, 0.006)); [0.108, 0.892].forEach(u => tubo(S, perfil.slice(1, 10).map(([v, z]) => [u, v + 0.006, z]), 0.011, '#ffd23f', { ...sem, rough: 0.4 }, 0.011, 46));
+      B(0.165, 0.22, 0.06, 0.67, 0.55, 0.8, '#2c1f68', { rough: 0.5 }); B(0.165, 0.2, 0.8, 0.67, 0.44, 1.08, '#2c1f68', { rough: 0.5 }); B(0.165, 0.2, 1.85, 0.67, 0.58, 0.035, roxo, sem); B(0.165, 0.6, 1.6, 0.67, 0.2, 0.05, '#17142b', sem);
+      quadroVivo('fliperama', 320, 104, g => { const d = g.createLinearGradient(0, 0, 0, 104); d.addColorStop(0, '#ff4fa3'); d.addColorStop(1, '#7b3ff2'); g.fillStyle = d; g.fillRect(0, 0, 320, 104); g.fillStyle = 'rgba(255,255,255,.55)'; [[24, 22], [290, 80], [60, 86], [262, 18], [160, 12]].forEach(([x, y]) => g.fillRect(x, y, 5, 5)); g.font = '900 50px Nunito, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 9; g.lineJoin = 'round'; g.strokeStyle = '#2a1466'; g.strokeText('FLIPERAMA', 160, 56, 290); g.fillStyle = '#ffe45c'; g.fillText('FLIPERAMA', 160, 56, 290); })(B(0.17, 0.845, 1.65, 0.66, 0.01, 0.205, '#ffffff', { emis: 0xffffff, emisI: 0.85, sombra: false }));
+      B(0.17, 0.64, 0.99, 0.66, 0.02, 0.61, '#100e1f', sem); quadroVivo('jogoFliper', 216, 208, g => { g.fillStyle = '#12205a'; g.fillRect(0, 0, 216, 208); g.fillStyle = 'rgba(255,255,255,.5)'; for (let i = 0; i < 26; i++) g.fillRect((i * 83) % 214, (i * 47) % 206, 2, 2); const R = (u, z, w, h, c) => { g.fillStyle = c; g.fillRect((u - 0.23) * 400, 208 - (z - 1.03 + h) * 400, w * 400, h * 400); }; for (let l = 0; l < 2; l++) for (let c = 0; c < 4; c++) { const u = 0.29 + c * 0.115, z = 1.41 - l * 0.11, k = l ? '#ff5da8' : '#7ee2a0'; R(u, z, 0.07, 0.03, k); R(u + 0.018, z + 0.03, 0.034, 0.02, k); [0.004, 0.052].forEach(d => R(u + d, z - 0.016, 0.014, 0.016, k)); [0.018, 0.042].forEach(d => R(u + d, z + 0.01, 0.01, 0.01, '#12205a')); } [0.28, 0.45, 0.62].forEach(u => R(u, 1.15, 0.09, 0.02, '#5ec3e6')); R(0.27, 1.505, 0.12, 0.014, '#ffd23f'); R(0.62, 1.505, 0.1, 0.014, '#ffffff'); })(B(0.23, 0.661, 1.03, 0.54, 0.006, 0.52, '#ffffff', { emis: 0xffffff, emisI: 0.8, sombra: false, arred: false }));   // o que não se mexe fica pintado na tela (menos peças para desenhar)
+      const px = (u, z, w, h, cor) => B(u, 0.668, z, w, 0.006, h, cor, { ...ac(cor), arred: false });
+      const nave = px(0.46, 1.06, 0.08, 0.03, '#ffd23f'), tiro = px(0.495, 1.19, 0.012, 0.04, '#ffffff'), x0 = nave.position.x, y0 = tiro.position.y;
+      animar.push(() => { nave.position.x = x0 + Math.sin(t * 0.9) * 0.16; tiro.position.x = nave.position.x; tiro.position.y = y0 + (t * 0.5 % 1) * 0.16; });
+      B(0.17, 0.62, 0.77, 0.66, 0.24, 0.1, '#17142b', { rough: 0.5 }); const pn = B(0.17, 0.66, 0.885, 0.66, 0.26, 0.022, '#241a54', { rough: 0.4, quina: 0.006 }); pn.rotation.x = 0.17; const zp = v => 0.909 - (v - 0.79) * 0.172;
+      [[0.26, '#ff4d5e'], [0.57, '#2ea8e6']].forEach(([u, c], k) => { C(u, 0.8, zp(0.8), 0.03, 0.006, '#aeb5bf', { metal: 0.6, rough: 0.3, ...sem }); tubo(S, [[u, 0.8, zp(0.8)], [u + 0.008, 0.806, zp(0.8) + 0.085]], 0.008, '#dfe3e8', { metal: 0.7, rough: 0.3 }, 0.008, 2); S(u + 0.009, 0.807, zp(0.8) + 0.1, 0.027, c, { rough: 0.25, geo: GEO.esferaMed }); [[0.075, 0.77], [0.125, 0.765], [0.085, 0.83], [0.135, 0.825]].forEach(([d, v], i) => { C(u + d, v, zp(v), 0.02, 0.006, '#100e1f', sem); C(u + d, v, zp(v) + 0.003, 0.015, 0.014, ['#ffd23f', '#1fd6c3', '#ff5da8', '#ffffff'][i], { rough: 0.3, ...sem }); }); });
+      B(0.34, 0.77, 0.16, 0.32, 0.016, 0.42, '#17142b', { quina: 0.006 }); [0.37, 0.52].forEach(u => { B(u, 0.786, 0.36, 0.11, 0.008, 0.18, '#3a3f4e', { ...sem, quina: 0.003 }); B(u + 0.04, 0.795, 0.43, 0.03, 0.004, 0.07, '#ffd23f', ac('#ffd23f', 0.6)); }); B(0.4, 0.786, 0.2, 0.2, 0.006, 0.09, '#3a3f4e', { ...sem, arred: false }); [0.24, 0.76].forEach(u => { C(u, 0.772, 0.62, 0.055, 0.008, '#100e1f', { deitadoV: true, ...sem }); [0.02, 0.04].forEach(r => S(u, 0.777, 0.62, 1, '#4a4f66', { ...sem, geo: forma('aroSom' + r, () => compartilhar(new T3.TorusGeometry(r, 0.003, 5, 20))) })); });
+      const arte = quadroVivo('arteFliper', 160, 230, g => { const d = g.createLinearGradient(0, 0, 0, 230); d.addColorStop(0, '#4a35a8'); d.addColorStop(1, '#241a54'); g.fillStyle = d; g.fillRect(0, 0, 160, 230); [['#1fd6c3', 0], ['#ffd23f', 20], ['#ff5da8', 40]].forEach(([c, k]) => { g.strokeStyle = c; g.lineWidth = 12; g.beginPath(); g.moveTo(-10, 210 - k); g.lineTo(60, 160 - k); g.lineTo(170, 120 - k); g.stroke(); }); g.fillStyle = '#ffe45c'; g.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 15 : 34, a = i * Math.PI / 5 - Math.PI / 2; g.lineTo(80 + Math.cos(a) * r, 52 + Math.sin(a) * r); } g.closePath(); g.fill(); });
+      arte(B(0.8965, 0.23, 0.1, 0.002, 0.5, 0.68, '#ffffff', { arred: false, rough: 0.5, sombra: false })); arte(B(0.1015, 0.23, 0.1, 0.002, 0.5, 0.68, '#ffffff', { arred: false, rough: 0.5, sombra: false }));
     },
     robo({ B, C, S }) {   // v2.35: robô de saia redonda com faixa de luz, tronco torneado, tela no peito, braços com mãos, visor, orelhas e antena
       const branco = '#f4f6f8', cinza = '#c9ced6', esc = '#1d2026', lisa = { rough: 0.28 };
@@ -4096,18 +4503,18 @@ const Iso3D = (() => {
       tubo(S, [[0.27, 0.5, 0.62], [0.24, 0.53, 0.5], [0.25, 0.58, 0.38]], 0.035, branco, lisa); S(0.25, 0.6, 0.35, 0.045, cinza, lisa);   // braço parado
       tubo(S, [[0.73, 0.5, 0.62], [0.81, 0.53, 0.72], [0.83, 0.56, 0.86]], 0.035, branco, lisa); S(0.83, 0.57, 0.9, 0.045, cinza, lisa);   // braço acenando
     },
-    adega({ B, C }) {   // adega climatizada (v2.23: prateleiras iluminadas com o fundo das garrafas à mostra)
-      B(0.12, 0.15, 0, 0.76, 0.66, 1.75, '#1d1a18', { rough: 0.4 });
-      B(0.17, 0.805, 0.1, 0.66, 0.012, 1.42, '#5a3416', { emis: 0xffa34d, emisI: 0.28, sombra: false });
-      const cores = ['#6d1a26', '#3f5a2a', '#8a2333', '#2f3d1c'];
-      for (let k = 0; k < 6; k++) {
-        B(0.17, 0.81, 0.1 + k * 0.236, 0.66, 0.045, 0.022, '#a9713d', { sombra: false });
-        [0.265, 0.422, 0.578, 0.735].forEach((u, i) => { if ((k * 3 + i) % 7 === 5) return; C(u, 0.83, 0.198 + k * 0.236, 0.062, 0.05, cores[(k + i * 3) % 4], { deitadoV: true, rough: 0.25, sombra: false }); C(u, 0.857, 0.198 + k * 0.236, 0.028, 0.006, '#e2c48a', { deitadoV: true, sombra: false }); });
-      }
-      [[0.12, 0.05], [0.83, 0.05]].forEach(([u, w]) => B(u, 0.81, 0.04, w, 0.06, 1.67, '#2b2724', { rough: 0.35 }));
-      B(0.12, 0.81, 1.54, 0.76, 0.06, 0.17, '#2b2724', { rough: 0.35 }); B(0.12, 0.81, 0.04, 0.76, 0.06, 0.06, '#2b2724', { rough: 0.35 });
-      B(0.4, 0.872, 1.59, 0.2, 0.006, 0.07, '#ffb35c', { emis: 0xffa34d, emisI: 0.7, sombra: false });   // visor da temperatura
-      B(0.77, 0.875, 0.6, 0.03, 0.03, 0.5, '#c9ced6', { metal: 0.8, rough: 0.25 });          // puxador
+    adega({ B, C, S }) {   // v2.72: adega com porta de vidro e moldura de madeira, prateleiras onduladas, garrafas deitadas, luz quente e visor
+      const pt = '#25211f', sem = { sombra: false }, mad = { map: texMadeira(), rough: 0.5 }, mt = { metal: 0.65, rough: 0.3 };
+      B(0.16, 0.2, 0, 0.68, 0.56, 0.05, '#121110'); B(0.12, 0.14, 0.04, 0.76, 0.6, 1.72, pt, { rough: 0.35, quina: 0.03 });
+      B(0.12, 0.72, 0.04, 0.05, 0.11, 1.72, pt, { rough: 0.35 }); B(0.83, 0.72, 0.04, 0.05, 0.11, 1.72, pt, { rough: 0.35 }); B(0.12, 0.72, 0.04, 0.76, 0.11, 0.09, pt, { rough: 0.35 }); B(0.12, 0.72, 1.58, 0.76, 0.11, 0.18, pt, { rough: 0.35 });
+      B(0.17, 0.732, 0.13, 0.66, 0.008, 1.45, '#6b3f1c', { emis: 0xffa34d, emisI: 0.4, sombra: false }); B(0.2, 0.75, 1.565, 0.6, 0.03, 0.012, '#fff0c8', { emis: 0xffdf9a, emisI: 1, sombra: false });
+      const cores = ['#7a2230', '#3f5a2a', '#98303f', '#c9a24a', '#2f3d1c'];
+      for (let k = 0; k < 6; k++) { const z = 0.145 + k * 0.236; B(0.17, 0.742, z, 0.66, 0.095, 0.02, '#a9713d', { ...mad, ...sem }); B(0.17, 0.832, z - 0.006, 0.66, 0.01, 0.04, '#c08a50', { ...mad, ...sem });
+        [0.255, 0.418, 0.582, 0.745].forEach((u, i) => { if ((k * 3 + i) % 7 === 5) return; const c = cores[(k + i * 3) % 5]; C(u, 0.775, z + 0.088, 0.064, 0.06, '#24331f', { deitadoV: true, rough: 0.15, ...sem }); C(u, 0.818, z + 0.088, 0.03, 0.034, c, { deitadoV: true, rough: 0.35, ...sem }); C(u, 0.837, z + 0.088, 0.024, 0.005, '#e8d3a0', { deitadoV: true, ...sem }); S(u - 0.024, 0.806, z + 0.115, 0.012, '#9fc08a', { ...sem, sy: 0.3, geo: GEO.esferaLow }); }); }
+      B(0.17, 0.85, 0.13, 0.66, 0.005, 1.45, '#ffe6c0', { opac: 0.1, rough: 0.05, depthWrite: false, sombra: false }); { const b = B(0.27, 0.857, 0.5, 0.05, 0.001, 0.8, '#ffffff', { opac: 0.14, depthWrite: false, sombra: false }); b.rotation.z = -0.16; }
+      [0.125, 0.83].forEach(u => B(u, 0.835, 0.09, 0.045, 0.03, 1.53, '#8a5a34', { ...mad, quina: 0.008 })); [0.09, 1.575].forEach(z => B(0.125, 0.835, z, 0.75, 0.03, 0.045, '#8a5a34', { ...mad, quina: 0.008 })); tubo(S, [[0.85, 0.862, 0.66], [0.85, 0.9, 0.69], [0.85, 0.9, 1.07], [0.85, 0.862, 1.1]], 0.013, '#d8b45e', mt);
+      B(0.38, 0.832, 1.65, 0.24, 0.006, 0.075, '#120f0e', sem); B(0.4, 0.8385, 1.665, 0.11, 0.002, 0.045, '#ffb35c', { emis: 0xffa34d, emisI: 0.9, sombra: false }); [0.545, 0.585].forEach(u => C(u, 0.84, 1.687, 0.011, 0.006, '#d8b45e', { deitadoV: true, ...sem }));
+      torno(S, 0.33, 0.44, 1.76, [[0, 0], [0.045, 0], [0.048, 0.17], [0.02, 0.24], [0.018, 0.31], [0.022, 0.315], [0, 0.32]], '#24331f', { rough: 0.15 }, 20); C(0.33, 0.44, 1.82, 0.0492, 0.075, '#f1e4c8', sem); C(0.33, 0.44, 2.03, 0.021, 0.05, '#7a2230', sem); [[0.55, 0.4], [0.66, 0.5]].forEach(([u, v]) => torno(S, u, v, 1.76, [[0, 0], [0.04, 0], [0.006, 0.01], [0.006, 0.09], [0.04, 0.13], [0.036, 0.2]], '#e2f1f6', { opac: 0.5, rough: 0.05, ...sem }, 18));
     },
     chesterfield({ C, B, S, L }) {   // v2.25: couro capitonê, braços e encosto enrolados, tachas e almofadas soltas
       const cor = '#6e3322', claro = '#7d3f2b', escuro = '#552618', couro = { rough: 0.42 }, ouro = { metal: 0.85, rough: 0.3, sombra: false };
@@ -4141,14 +4548,16 @@ const Iso3D = (() => {
       const vaso = (c, z) => S(L - 0.62, 0.5, z, 1, c, { rough: 0.3, geo: new T3.LatheGeometry([[0, 0], [0.05, 0], [0.09, 0.05], [0.085, 0.11], [0.04, 0.16], [0.045, 0.19]].map(([r, y]) => new T3.Vector2(r, y)), 20) }); vaso('#3f8a78', 0.446);
       [[-0.1, 0.02, 0.3], [0.07, -0.06, 0.34], [0.1, 0.07, 0.26], [-0.02, 0.09, 0.22]].forEach(([du, dv, h]) => { tubo(S, [[L - 0.62, 0.5, 0.6], [L - 0.62 + du * 0.6, 0.5 + dv * 0.6, 0.55 + h * 0.7], [L - 0.62 + du, 0.5 + dv, 0.55 + h]], 0.006, '#7a5a3a', {}, 0.004, 4); [0.65, 0.85, 1].forEach(k => S(L - 0.62 + du * k, 0.5 + dv * k, 0.55 + h * k, 0.022, k === 1 ? '#fff6ea' : '#ffd9d0', { geo: GEO.tacha })); });
     },
-    fruteira({ C, S }) {   // mesinha com fruteira cheia
-      const mad = { map: texMadeira() };
-      C(0.5, 0.5, 0, 0.18, 0.03, '#3d2b1e'); C(0.5, 0.5, 0.03, 0.035, 0.62, '#6b4a2e', mad);
-      C(0.5, 0.5, 0.65, 0.32, 0.04, '#c99c64', mad);
-      C(0.5, 0.5, 0.69, 0.2, 0.08, '#efe3cc', { rough: 0.6 });                           // fruteira
-      [[0.42, 0.44, '#d9342b'], [0.58, 0.45, '#f29a1f'], [0.5, 0.58, '#d9342b'], [0.4, 0.58, '#9cc93a'], [0.6, 0.58, '#f29a1f'], [0.5, 0.48, '#9cc93a']]
-        .forEach(([u, v, c], i) => S(u, v, 0.8 + (i > 4 ? 0.07 : 0), 0.065, c, { rough: 0.45 }));
-      S(0.5, 0.5, 0.92, 0.045, '#f2d04e', { sx: 2.6, rough: 0.5 });                     // banana
+    fruteira({ B, C, S }) {   // v2.72: mesinha torneada com toalha de renda e fruteira de dois andares: maçãs, laranjas, uvas, abacaxi e bananas
+      const mad = { map: texMadeira(), rough: 0.5 }, sem = { sombra: false }, lat = { metal: 0.6, rough: 0.28 };
+      torno(S, 0.5, 0.5, 0.1, [[0, 0], [0.045, 0], [0.06, 0.05], [0.035, 0.12], [0.03, 0.24], [0.055, 0.34], [0.035, 0.42], [0.05, 0.5], [0, 0.5]], '#8a5a34', mad, 22); for (let k = 0; k < 3; k++) { const a = k * 2.094 + 0.6; tubo(S, [[0.5, 0.5, 0.2], [0.5 + Math.sin(a) * 0.14, 0.5 + Math.cos(a) * 0.14, 0.13], [0.5 + Math.sin(a) * 0.27, 0.5 + Math.cos(a) * 0.27, 0.025]], 0.028, '#8a5a34', mad, 0.02, 12); }
+      torno(S, 0.5, 0.5, 0.6, [[0, 0], [0.34, 0], [0.36, 0.015], [0.355, 0.035], [0.33, 0.045], [0, 0.045]], '#a5713f', mad, 40); C(0.5, 0.5, 0.645, 0.25, 0.004, '#fdfaf3', { ...sem, rough: 1 }); for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; S(0.5 + Math.sin(a) * 0.25, 0.5 + Math.cos(a) * 0.25, 0.648, 0.03, '#fdfaf3', { ...sem, geo: GEO.esferaLow, sz: 0.1, rough: 1 }); }
+      torno(S, 0.5, 0.5, 0.65, [[0, 0], [0.09, 0], [0.095, 0.01], [0.035, 0.03], [0.03, 0.06], [0.16, 0.085], [0.235, 0.13], [0.245, 0.14], [0.225, 0.14], [0.15, 0.1], [0, 0.09]], '#4a90a8', { rough: 0.2 }, 36); S(0.5, 0.5, 0.79, 1, '#fdfaf3', { ...sem, geo: aroDeitado(0.24, 0.007, 5, 38) }); C(0.5, 0.5, 0.74, 0.012, 0.42, '#e0b64a', lat); torno(S, 0.5, 0.5, 1.08, [[0, 0], [0.09, 0.01], [0.14, 0.045], [0.148, 0.055], [0.13, 0.055], [0.08, 0.025], [0, 0.02]], '#4a90a8', { rough: 0.2 }, 30); S(0.5, 0.5, 1.135, 1, '#fdfaf3', { ...sem, geo: aroDeitado(0.143, 0.006, 5, 30) });
+      const fruta = (u, v, z, r, c, talo) => { S(u, v, z, r, c, { geo: GEO.esferaMed, rough: 0.35, sz: 0.94 }); if (talo) { tubo(S, [[u, v, z + r * 0.8], [u + 0.006, v, z + r * 1.25]], 0.004, '#6b4a2e', sem, 0.004, 1); const f = S(u + 0.02, v, z + r * 1.12, 1, '#5aa345', { ...sem, geo: GEO.folha }); f.scale.set(0.018, 0.005, 0.01); } else S(u, v + r * 0.3, z + r * 0.9, 0.007, '#6b8f3a', { ...sem, geo: GEO.tacha }); };
+      [[0, '#d9342b', 1], [1.05, '#f2932a', 0], [2.1, '#8fbf3f', 1], [3.15, '#d9342b', 1], [4.2, '#f2932a', 0], [5.25, '#e8c53a', 1]].forEach(([a, c, k]) => fruta(0.5 + Math.sin(a) * 0.145, 0.5 + Math.cos(a) * 0.145, 0.825, 0.062, c, k)); [[0.55, '#f2932a', 0], [2.65, '#d9342b', 1], [4.7, '#8fbf3f', 1]].forEach(([a, c, k]) => fruta(0.5 + Math.sin(a) * 0.085, 0.5 + Math.cos(a) * 0.085, 0.92, 0.056, c, k));
+      [0, 1, 2].forEach(i => tubo(S, [[0.335, 0.5 + i * 0.03, 0.97], [0.31 + i * 0.008, 0.57 + i * 0.026, 0.925], [0.345 + i * 0.014, 0.65 + i * 0.016, 0.885], [0.425 + i * 0.012, 0.69 + i * 0.01, 0.885]], 0.021, ['#f2cf3f', '#f7dc5c', '#e8c030'][i], { rough: 0.5 }, 0.011, 16)); S(0.335, 0.53, 0.975, 0.02, '#7a5a20', { ...sem, geo: GEO.esferaLow });
+      for (let i = 0; i < 19; i++) { const q = Math.floor(i / 5); S(0.62 + Math.sin(i * 2.4) * (0.042 - q * 0.007), 0.57 + Math.cos(i * 2.4) * (0.042 - q * 0.007), 1.13 - q * 0.038, 0.021, i % 3 ? '#6b3fa0' : '#8558bd', { ...sem, geo: GEO.esferaLow, rough: 0.25 }); } tubo(S, [[0.62, 0.57, 1.14], [0.6, 0.55, 1.18]], 0.005, '#6b8f3a', sem, 0.005, 1);
+      S(0.47, 0.47, 1.205, 0.072, '#d99a2b', { rough: 0.7, sz: 1.4 }); for (let r = 0; r < 5; r++) for (let k = 0; k < 9; k++) { const y = -0.075 + r * 0.036, w = 0.072 * Math.sqrt(Math.max(0, 1 - (y / 0.1) ** 2)), a = (k + (r % 2) / 2) / 9 * Math.PI * 2; S(0.47 + Math.sin(a) * w, 0.47 + Math.cos(a) * w, 1.205 + y, 0.011, r % 2 ? '#b5741c' : '#f0c04a', { ...sem, geo: GEO.tacha }); } for (let i = 0; i < 13; i++) { const a = i * 2.4, r = 0.012 + (12 - i) * 0.004, f = S(0.47 + Math.sin(a) * r, 0.47 + Math.cos(a) * r, 1.34 + i * 0.006, 1, i % 2 ? '#4f9447' : '#6fb35a', { ...sem, geo: GEO.folha }); f.scale.set(0.012, 0.062, 0.006); f.rotation.order = 'YXZ'; f.rotation.set(0.75 - i * 0.05, a, 0); } C(0.56, 0.44, 1.14, 0.03, 0.03, '#d9342b', { ...sem, geo: GEO.esferaMed });
     },
     rede({ B, S, L }) {   // rede de descanso num suporte de madeira (v2.24: presa aos postes por cordas)
       const mad = { map: texMadeira(), rough: 0.6 }, cor = '#8a5a34', corda = '#e8dcc0';
@@ -4168,21 +4577,28 @@ const Iso3D = (() => {
       });
       S(u0 + 0.2, 0.5, 0.93, 0.1, '#f6f3ee', { sz: 1.7, sy: 0.6, rough: 0.9 });           // travesseiro
     },
-    pebolim({ B, C, L }) {   // mesa de pebolim com os dois times
-      const mad = { map: texMadeira(), rough: 0.5 };
-      [[0.15, 0.2], [L - 0.25, 0.2], [0.15, 0.7], [L - 0.25, 0.7]].forEach(([u, v]) => B(u, v, 0, 0.1, 0.1, 0.62, '#3d2b1e', mad));
-      B(0.1, 0.15, 0.62, L - 0.2, 0.7, 0.28, '#1f5fa8', { rough: 0.45 });                // caixa
-      B(0.16, 0.21, 0.86, L - 0.32, 0.58, 0.02, '#3fa34d', { rough: 0.9, sombra: false });   // campo
-      B(L / 2 - 0.005, 0.21, 0.882, 0.01, 0.58, 0.003, '#ffffff', { sombra: false });
+    pebolim({ B, C, S, L }) {   // v2.72: caixa de madeira com campo rebaixado, bonecos com cabeça e pé, marcador de gols, manoplas e pés com sapata
+      const mad = { map: texMadeira(), rough: 0.45 }, cr = { metal: 0.75, rough: 0.25 };
+      [[0.2, 0.25], [L - 0.2, 0.25], [0.2, 0.75], [L - 0.2, 0.75]].forEach(([u, v]) => { B(u - 0.055, v - 0.055, 0.04, 0.11, 0.11, 0.58, '#5b3b26', { ...mad, quina: 0.012 }); C(u, v, 0, 0.045, 0.045, '#23262c'); });
+      B(0.2, 0.235, 0.3, L - 0.4, 0.035, 0.07, '#5b3b26', mad); B(0.2, 0.73, 0.3, L - 0.4, 0.035, 0.07, '#5b3b26', mad);
+      B(0.1, 0.15, 0.6, L - 0.2, 0.7, 0.2, '#245a8f', { rough: 0.4, quina: 0.02 }); B(0.095, 0.845, 0.64, L - 0.19, 0.012, 0.03, '#f6efe2', { sombra: false }); B(0.095, 0.845, 0.685, L - 0.19, 0.012, 0.014, '#f2c14e', { sombra: false });
+      B(0.1, 0.15, 0.8, L - 0.2, 0.055, 0.13, '#8a5a36', { ...mad, quina: 0.016 }); B(0.1, 0.795, 0.8, L - 0.2, 0.055, 0.13, '#8a5a36', { ...mad, quina: 0.016 });
+      [0.1, L - 0.155].forEach((u, i) => { B(u, 0.2, 0.8, 0.055, 0.17, 0.13, '#8a5a36', mad); B(u, 0.63, 0.8, 0.055, 0.17, 0.13, '#8a5a36', mad); B(u, 0.37, 0.89, 0.055, 0.26, 0.04, '#8a5a36', mad); B(i ? L - 0.16 : 0.105, 0.37, 0.8, 0.055, 0.26, 0.09, '#1a1d22', { sombra: false }); });
+      quadroVivo('pebolimCampo', 512, 210, c => {
+        for (let i = 0; i < 10; i++) { c.fillStyle = i % 2 ? '#3f9d4c' : '#48ab56'; c.fillRect(i * 51.2, 0, 52, 210); }
+        c.strokeStyle = '#f7fbf2'; c.lineWidth = 4; c.strokeRect(8, 8, 496, 194); c.beginPath(); c.moveTo(256, 8); c.lineTo(256, 202); c.stroke(); c.beginPath(); c.arc(256, 105, 34, 0, 7); c.stroke(); [[8, 1], [504, -1]].forEach(([x, s]) => { c.strokeRect(Math.min(x, x + s * 66), 44, 66, 122); c.strokeRect(Math.min(x, x + s * 28), 74, 28, 62); }); c.fillStyle = '#f7fbf2'; c.beginPath(); c.arc(256, 105, 5, 0, 7); c.fill();
+      })(B(0.155, 0.205, 0.795, L - 0.31, 0.59, 0.008, '#ffffff', { sombra: false, rough: 0.8 }));
       const n = 8, timeA = [0, 1, 3, 5];
       for (let i = 0; i < n; i++) {
-        const u = 0.28 + i * (L - 0.56) / (n - 1), cor = timeA.includes(i) ? '#e84a5f' : '#f2c14e';
-        C(u, 0.5, 0.97, 0.012, 1.0, '#c3cad1', { deitadoV: true, metal: 0.8, rough: 0.25 });
-        C(u, 1.02, 0.97, 0.03, 0.08, '#2b2d31', { deitadoV: true });                    // pegador
-        const bonecos = i === 0 || i === n - 1 ? 1 : i % 2 ? 3 : 2;
-        for (let k = 0; k < bonecos; k++) B(u - 0.025, 0.5 + (k - (bonecos - 1) / 2) * 0.18 - 0.025, 0.86, 0.05, 0.05, 0.14, cor, { rough: 0.5 });
+        const u = 0.25 + i * (L - 0.5) / (n - 1), A = timeA.includes(i), cor = A ? '#d8402f' : '#f2c14e', lado = A ? 1 : -1, desl = (rnd(i + 3) - 0.5) * 0.07;
+        C(u, 0.5 + desl, 0.915, 0.009, 1.0, '#c3cad1', { ...cr, deitadoV: true, geo: GEO.cil12 });
+        const pv = (A ? 1.0 : 0.0) + desl; C(u, pv, 0.915, 0.022, 0.1, '#23262c', { deitadoV: true, geo: GEO.cil12 }); C(u, pv + (A ? 0.055 : -0.055), 0.915, 0.024, 0.014, cor, { deitadoV: true, geo: GEO.cil12 });
+        [0.145, 0.855].forEach(v => C(u, v, 0.915, 0.02, 0.014, '#23262c', { deitadoV: true, sombra: false, geo: GEO.cil12 }));
+        const q = i === 0 || i === n - 1 ? 1 : i % 2 ? 3 : 2;
+        for (let k = 0; k < q; k++) { const v = 0.5 + desl + (k - (q - 1) / 2) * 0.17; B(u - 0.018, v - 0.026, 0.868, 0.036, 0.052, 0.07, cor, { rough: 0.45, quina: 0.01 }); B(u - 0.013, v - 0.018, 0.82, 0.026, 0.036, 0.05, A ? '#f6efe2' : '#245a8f', { rough: 0.5, sombra: false }); B(u - 0.013 + lado * 0.008, v - 0.019, 0.808, 0.032, 0.038, 0.016, '#23262c', { sombra: false }); S(u, v, 0.962, 0.023, '#f0c39a', { rough: 0.5, geo: GEO.esferaMed }); S(u - lado * 0.005, v, 0.971, 0.022, '#4a2f1e', { geo: GEO.esferaLow, sombra: false }); }
       }
-      C(L / 2 + 0.12, 0.42, 0.88, 0.03, 0.03, '#ffffff');                                 // bolinha
+      [[0.13, '#d8402f'], [L - 0.13, '#f2c14e']].forEach(([u, c]) => { [0.24, 0.76].forEach(v => C(u, v, 0.94, 0.005, 0.05, '#c3cad1', { ...cr, geo: GEO.cil12 })); tubo(S, [[u, 0.24, 0.985], [u, 0.76, 0.985]], 0.005, '#c3cad1', cr); for (let k = 0; k < 8; k++) S(u, 0.3 + k * 0.034 + (k > 2 ? 0.15 : 0), 0.985, 0.015, c, { geo: GEO.esferaLow }); });
+      S(L / 2 + 0.09, 0.43, 0.822, 0.019, '#ffffff', { rough: 0.35, geo: GEO.esferaMed });
     },
     dardos({ B, C, S }) {   // v2.57: armário de dardos aberto, com alvo numerado, quadro de pontos nas portas e dardos com aletas
       const mad = { map: texMadeira(), rough: 0.5 };
@@ -4377,18 +4793,19 @@ const Iso3D = (() => {
       [0.55, 1.1].forEach(u => [1.8, 1.93].forEach(v => B(u, v, 0, 0.05, 0.05, 0.42, preto, laca)));
       B(0.53, 1.78, 0.42, 0.64, 0.22, 0.08, '#7a1f2b', { map: texTecido() });                // banqueta
     },
-    sofaL({ B, C, L, D }) {   // sofá de canto em L com almofadas
-      const o = { map: texTecido(), rough: 0.95 }, cor = '#5b7fa8', claro = '#7d9cc2';
-      [[0.14, 0.14], [L - 0.2, 0.14], [0.14, D - 0.2], [0.94, 0.94]].forEach(([u, v]) => C(u, v, 0, 0.03, 0.07, '#3d2b1e'));
-      B(0.08, 0.08, 0.07, L - 0.16, 0.82, 0.28, cor, o);                                   // assento do fundo
-      B(0.08, 0.9, 0.07, 0.82, D - 0.98, 0.28, cor, o);                                    // assento do lado
-      B(0.08, 0.08, 0.35, L - 0.16, 0.2, 0.48, cor, o);                                    // encosto do fundo
-      B(0.08, 0.28, 0.35, 0.2, D - 0.36, 0.48, cor, o);                                    // encosto do lado
-      B(L - 0.24, 0.28, 0.35, 0.16, 0.62, 0.18, cor, o);                                   // braço direito
-      B(0.28, D - 0.24, 0.35, 0.62, 0.16, 0.18, cor, o);                                   // braço da frente
-      [[0.3, 0.3, 0.6, 0.6], [0.92, 0.3, 0.8, 0.6], [0.3, 0.92, 0.6, 0.8]].forEach(([u, v, lu, lv]) => B(u, v, 0.35, lu, lv, 0.07, claro, o));   // almofadas do assento
-      B(0.32, 0.3, 0.42, 0.3, 0.12, 0.3, '#f2c14e', o); B(1.3, 0.3, 0.42, 0.3, 0.12, 0.3, '#e84a5f', o);   // almofadas de encosto
-      B(0.3, 1.3, 0.42, 0.12, 0.3, 0.3, '#f6f3ee', o);
+    sofaL({ B, C, S, L, D }) {   // v2.72: sofá de canto com almofadas cheias, chaise, braços baixos e mantinha
+      const o = { map: texTecido(), rough: 0.95 }, cor = '#5b7fa8', claro = '#7d9cc2', m = { map: texMadeira(), rough: 0.5 };
+      [[0.14, 0.14], [L - 0.14, 0.14], [0.14, D - 0.14], [L - 0.14, 0.86], [0.86, D - 0.14], [0.86, 0.86]].forEach(([u, v]) => torno(S, u, v, 0, [[0, 0], [0.018, 0], [0.032, 0.09]], '#3d2b1e', m, 12));
+      B(0.06, 0.06, 0.08, L - 0.12, 0.86, 0.2, cor, { ...o, quina: 0.05 }); B(0.06, 0.8, 0.08, 0.86, D - 0.86, 0.2, cor, { ...o, quina: 0.05 });
+      B(0.05, 0.05, 0.12, L - 0.1, 0.18, 0.66, cor, { ...o, quina: 0.075 }); B(0.05, 0.05, 0.12, 0.18, D - 0.1, 0.66, cor, { ...o, quina: 0.075 });
+      B(L - 0.24, 0.08, 0.1, 0.19, 0.85, 0.42, cor, { ...o, quina: 0.075 }); B(0.08, D - 0.24, 0.1, 0.85, 0.19, 0.42, cor, { ...o, quina: 0.075 });
+      almofada(S, 0.22, 0.22, 0.25, 0.7, 0.7, 0.19, claro, { n: 6 }); almofada(S, 0.92, 0.22, 0.25, L - 1.15, 0.7, 0.19, claro, { n: 6 }); almofada(S, 0.22, 0.92, 0.25, 0.7, D - 1.15, 0.19, claro, { n: 6 });
+      [[0.34, 0.66], [1.01, L - 1.25]].forEach(([u, w]) => { almofada(S, u, 0.16, 0.38, w, 0.2, 0.46, claro).rotation.x = -0.13; }); [[0.36, 0.64], [1.01, D - 1.25]].forEach(([v, w]) => { almofada(S, 0.16, v, 0.38, 0.2, w, 0.46, claro).rotation.z = 0.13; });
+      const p1 = almofada(S, 0.3, 0.32, 0.43, 0.34, 0.13, 0.33, '#f2c14e', { n: 3.4 }); p1.rotation.set(-0.22, 0.78, 0);
+      const p2 = almofada(S, L - 0.62, 0.35, 0.43, 0.32, 0.13, 0.32, '#e84a5f', { n: 3.4 }); p2.rotation.set(-0.24, -0.2, -0.1);
+      const p3 = almofada(S, 0.35, D - 0.6, 0.43, 0.13, 0.32, 0.31, '#f6f3ee', { n: 3.4 }); p3.rotation.set(0.1, 0.15, 0.24);
+      B(0.38, D - 0.255, 0.515, 0.34, 0.22, 0.02, '#f2e6d0', { ...o, quina: 0.008 }); B(0.38, D - 0.05, 0.25, 0.34, 0.02, 0.275, '#f2e6d0', { ...o, quina: 0.008 }); [0.43, 0.62].forEach(u => { B(u, D - 0.257, 0.5355, 0.035, 0.226, 0.002, '#e0a04a', { sombra: false }); B(u, D - 0.0295, 0.255, 0.035, 0.002, 0.27, '#e0a04a', { sombra: false }); });
+      for (let k = 0; k < 9; k++) B(0.39 + k * 0.037, D - 0.044, 0.215, 0.012, 0.008, 0.04, '#e0a04a', { sombra: false });
     },
     lareira({ B, C, S, L }) {   // v2.25: lareira elétrica com moldura trabalhada, lenha empilhada e chamas pontudas que dançam
       const cl = '#f3efe7', op = { rough: 0.45 }, u0 = 0.38, u1 = L - 0.38;
@@ -4603,17 +5020,18 @@ const Iso3D = (() => {
         S(u, v, z, 0.11, '#fff2cc', { emis: 0xffe2a0, emisI: 0.9, rough: 0.2, opac: 0.92 });
       });
     },
-    aparadorAbajur({ B, C, S, L }) {   // aparador de madeira com abajur, livros e um vasinho
-      const mad = { map: texMadeira(), rough: 0.5 };
-      [[0.15, 0.25], [L - 0.21, 0.25], [0.15, 0.69], [L - 0.21, 0.69]].forEach(([u, v]) => B(u, v, 0, 0.06, 0.06, 0.62, '#3a2a1f'));
-      B(0.1, 0.2, 0.62, L - 0.2, 0.6, 0.06, '#8a5a3a', mad);
-      B(0.14, 0.24, 0.28, L - 0.28, 0.52, 0.04, '#8a5a3a', mad);                                // prateleira de baixo
-      C(0.45, 0.5, 0.68, 0.09, 0.06, '#c9a24a', { metal: 0.8, rough: 0.3 });
-      C(0.45, 0.5, 0.74, 0.02, 0.42, '#c9a24a', { metal: 0.8, rough: 0.3 });
-      C(0.45, 0.5, 1.08, 0.2, 0.26, '#f3e7c9', { geo: GEO.cone, emis: 0xffd98a, emisI: 0.7, rough: 0.9 });
-      [['#2b5fa8', 0], ['#e84a5f', 0.05], ['#f2c14e', 0.1]].forEach(([c, d], i) => B(1.0 + i * 0.09, 0.35, 0.68, 0.07, 0.3, 0.26 - d, c, { rough: 0.7 }));
-      C(1.55, 0.5, 0.68, 0.08, 0.16, '#f2efe8', { rough: 0.4 }); S(1.55, 0.5, 0.9, 0.1, '#4f9d55', { geo: GEO.esferaLow, flat: true });
-      [['#7b61ff', 0.4], ['#2fb36d', 0.9], ['#d9b382', 1.4]].forEach(([c, u]) => B(u, 0.3, 0.32, 0.3, 0.4, 0.2, c, { map: texTecido(), rough: 0.9 }));   // cestos
+    aparadorAbajur({ B, C, S, L }) {   // v2.72: aparador com gavetas, pés afinados, cestos trançados, abajur de cerâmica, livros com aparador, porta-retrato e jiboia
+      const mad = { map: texMadeira(), rough: 0.5 }, lat = { metal: 0.6, rough: 0.35 }, sem = { sombra: false }, cor = '#8a5a3a';
+      [[0.16, 0.27], [L - 0.16, 0.27], [0.16, 0.73], [L - 0.16, 0.73]].forEach(([u, v]) => { torno(S, u, v, 0, [[0, 0], [0.02, 0], [0.034, 0.5]], '#4a2f20', mad, 14); torno(S, u, v, 0, [[0, 0], [0.022, 0], [0.0245, 0.05]], '#c9a24a', lat, 14); });
+      B(0.1, 0.22, 0.48, L - 0.2, 0.56, 0.155, cor, { ...mad, quina: 0.012 }); B(0.07, 0.19, 0.63, L - 0.14, 0.62, 0.045, '#9a6843', { ...mad, quina: 0.016 }); const n = 3, w = (L - 0.26) / n;
+      for (let k = 0; k < n; k++) { B(0.13 + k * w + 0.008, 0.775, 0.5, w - 0.016, 0.018, 0.115, '#a5734b', { ...mad, quina: 0.006 }); S(0.13 + (k + 0.5) * w, 0.803, 0.557, 0.016, '#c9a24a', { ...lat, geo: GEO.esferaMed }); }
+      B(0.13, 0.25, 0.17, L - 0.26, 0.5, 0.03, cor, { ...mad, quina: 0.01 });
+      [[0.24, '#d3a15c'], [0.77, '#c48f4b'], [1.3, '#d3a15c']].forEach(([u, c], i) => { for (let k = 0; k < 5; k++) B(u - (k % 2) * 0.004, 0.31 - (k % 2) * 0.004, 0.2 + k * 0.034, 0.42 + (k % 2) * 0.008, 0.36 + (k % 2) * 0.008, 0.036, k % 2 ? c : '#b9813f', { rough: 0.95, quina: 0.016 }); almofada(S, u + 0.02, 0.33, 0.33, 0.38, 0.32, 0.1, ['#6f8fc4', '#7fb389', '#e6c98a'][i], { n: 4 }); tubo(S, [[u + 0.15, 0.68, 0.31], [u + 0.17, 0.705, 0.27], [u + 0.25, 0.705, 0.27], [u + 0.27, 0.68, 0.31]], 0.008, '#7a5233'); });
+      const z = 0.675; torno(S, 0.42, 0.5, z, [[0, 0], [0.07, 0], [0.07, 0.015], [0.05, 0.025], [0.1, 0.1], [0.095, 0.17], [0.035, 0.25], [0.025, 0.29], [0, 0.29]], '#3f8a9a', { rough: 0.25 }, 30); C(0.42, 0.5, z + 0.28, 0.012, 0.08, '#c9a24a', lat); torno(S, 0.42, 0.5, z + 0.3, [[0.2, 0], [0.13, 0.24], [0.126, 0.24], [0.194, 0.004]], '#f7ecd2', { emis: 0xffd98a, emisI: 0.55, rough: 0.9 }, 34); [[0.2, 0.3], [0.131, 0.537]].forEach(([r, h]) => S(0.42, 0.5, z + h, 1, '#c9a24a', { ...lat, ...sem, geo: forma('aroAbajur' + r, () => compartilhar(aroDeitado(r, 0.005, 6, 34))) }));
+      const livro = (u, w, h, c, inc = 0) => { const p = pivo([B(0, 0, 0, w, 0.24, h, c, { rough: 0.7, quina: 0.008 }), B(0.006, 0.006, h - 0.004, w - 0.012, 0.22, 0.006, '#fbf3df', sem), B(-0.0005, 0.236, h * 0.72, w + 0.001, 0.006, 0.014, '#f6e7b5', sem)], u, z, 0.36); p.rotation.z = inc; fixo(p); };
+      livro(0.86, 0.06, 0.25, '#2b5fa8'); livro(0.924, 0.05, 0.22, '#e84a5f'); livro(0.978, 0.065, 0.27, '#f2c14e'); livro(1.09, 0.05, 0.23, '#2f8f6a', 0.2); B(0.835, 0.38, z, 0.02, 0.2, 0.17, '#c9a24a', lat);
+      fixo(pivo([B(-0.09, 0, 0, 0.18, 0.018, 0.21, '#3a2a20', { quina: 0.006 }), B(-0.075, 0.0185, 0.015, 0.15, 0.002, 0.18, '#cfe9f2', sem), B(-0.075, 0.0195, 0.015, 0.15, 0.002, 0.06, '#7cc07a', sem), C(0.03, 0.0205, 0.145, 0.018, 0.002, '#ffd166', { deitadoV: true, sombra: false })], 1.33, z, 0.42, -0.16, 0.1));
+      vasoTorno(S, [[0, 0], [0.05, 0], [0.072, 0.09], [0.064, 0.095], [0, 0.08]], '#f1e9da').position.set(1.64, z, 0.52); copaFolhas(S, [[1.64, 0.52, z + 0.17, 0.1], [1.72, 0.6, z + 0.1, 0.06]], { miolo: '#2f6b38', cores: ['#4f9d55', '#6fbf68', '#8acb7a'], n: 26, comp: 0.07, larg: 0.036, seed: 31 });
     },
     lanternaPedra({ S }) {   // v2.25: lanterna japonesa sextavada, com beiral de pontas viradas e janelas acesas
       const pedra = { rough: 0.95 }, a = '#a3a097', b = '#8f8c83';
@@ -4671,10 +5089,12 @@ const Iso3D = (() => {
       vidroEspelho(peca(arco(0.302, 0.048, 1.58), 0.006, 0.022, '#ffffff', { rough: 0.12, sombra: false }));
       [0.3, 0.7].forEach(u => tubo(S, [[u, 0.2, 0.012], [u, 0.5, 1.25]], 0.016, '#a9832f', ouro, 0.016, 1)); tubo(S, [[0.3, 0.3, 0.42], [0.7, 0.3, 0.42]], 0.012, '#a9832f', ouro, 0.012, 1);
     },
-    tapeteRedondo({ S, L, D }) {   // v2.65: tapete de cordão enrolado: cada volta é um gomo, com faixas de cor e borda de alças
-      const faixas = [['#2b7a78', 0, 3], ['#f3e7c9', 3, 5], ['#e0a54a', 5, 8], ['#f3e7c9', 8, 10], ['#c9744a', 10, 14], ['#e8d6b4', 14, 17]], p = 0.054;
-      faixas.forEach(([c, a, b]) => { const pts = []; for (let k = b - 1; k >= a; k--) { if (k === b - 1) pts.push([(k + 1) * p, 0.004]); pts.push([(k + 0.82) * p, 0.02], [(k + 0.5) * p, 0.027], [(k + 0.18) * p, 0.02], [k * p, 0.011]); } S(L / 2, D / 2, 0, 1, c, { rough: 1, sombra: false, geo: new T3.LatheGeometry(pts.map(([r, y]) => new T3.Vector2(r, y)), 44) }); });
-      const n = 30; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, m = S(L / 2 + Math.sin(a) * 0.925, D / 2 + Math.cos(a) * 0.925, 0.012, 1, i % 2 ? '#c9744a' : '#e8d6b4', { rough: 1, sombra: false, geo: GEO.tacha }); m.scale.set(0.05, 0.012, 0.042); m.rotation.y = a; }
+    tapeteRedondo({ S, L, D }) {   // v2.72: tapete redondo de crochê com mandala de pétalas e barra de conchinhas
+      const cx = L / 2, cy = D / 2, R = 0.88; S(cx, cy, 0.002, 1, '#c9744a', { rough: 1, sombra: false, geo: forma('tapRedBase', () => compartilhar(new T3.LatheGeometry([[0, 0], [0.88, 0], [0.89, 0.01], [0.875, 0.02], [0, 0.02]].map(([r, y]) => new T3.Vector2(Math.max(r, 0.0005), y)), 64))) });
+      const topo = S(cx, cy, 0.0235, 1, '#ffffff', { rough: 1, sombra: false, geo: forma('tapRedTopo', () => { const g = new T3.CircleGeometry(0.875, 64); g.rotateX(-Math.PI / 2); return compartilhar(g); }) });
+      quadroVivo('mandalaTex', 512, 512, c => { c.fillStyle = '#f3e7c9'; c.fillRect(0, 0, 512, 512); c.translate(256, 256); const disco = (r, k) => { c.fillStyle = k; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); }; const petalas = (n, r, w, h, k, f = 0) => { c.fillStyle = k; for (let i = 0; i < n; i++) { c.save(); c.rotate((i + f) * Math.PI * 2 / n); c.beginPath(); c.moveTo(0, -r + h / 2); c.bezierCurveTo(w, -r + h * 0.1, w * 0.7, -r - h * 0.5, 0, -r - h / 2); c.bezierCurveTo(-w * 0.7, -r - h * 0.5, -w, -r + h * 0.1, 0, -r + h / 2); c.fill(); c.restore(); } };
+        disco(256, '#c9744a'); disco(238, '#f3e7c9'); petalas(24, 212, 17, 46, '#2b7a78'); petalas(24, 210, 8, 26, '#f3e7c9'); disco(182, '#e0a54a'); disco(174, '#f8efd8'); petalas(16, 140, 24, 66, '#c9744a'); petalas(16, 138, 13, 42, '#f2c98a'); petalas(16, 156, 9, 26, '#2b7a78', 0.5); disco(102, '#2b7a78'); disco(94, '#f3e7c9'); petalas(10, 62, 20, 56, '#e0a54a'); petalas(10, 62, 9, 32, '#fff6e2'); disco(34, '#c9744a'); disco(23, '#f8efd8'); disco(11, '#2b7a78'); c.strokeStyle = 'rgba(90,55,25,.13)'; c.lineWidth = 1.6; for (let r = 8; r < 252; r += 7) { c.beginPath(); c.arc(0, 0, r, 0, 7); c.stroke(); } })(topo);
+      for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, m = S(cx + Math.sin(a) * R * 1.035, cy + Math.cos(a) * R * 1.035, 0.012, 1, i % 2 ? '#c9744a' : '#f3e7c9', { rough: 1, sombra: false, geo: GEO.esferaLow }); m.scale.set(0.072, 0.012, 0.05); m.rotation.y = a; }
     },
     // ---------- v2.39: itens de parede (a parede fica em v = 0; não ocupam o chão) ----------
     quadroAbstrato({ B }) {   // tela grande com moldura de madeira clara, manchas de cor e luz de galeria em cima
@@ -4843,13 +5263,20 @@ const Iso3D = (() => {
       S(0, 0.045, 0, 1, '#c9a24a', { ...ouro, geo: deita(new T3.TorusGeometry(0.265, 0.024, 8, 44)) }); S(0, 0.05, 0, 1, '#ecd08a', { ...ouro, geo: deita(new T3.TorusGeometry(0.24, 0.009, 6, 44)) });
       vidroEspelho(S(0, 0.052, 0, 1, '#ffffff', { rough: 0.12, sombra: false, geo: deita(new T3.CircleGeometry(0.245, 40)) })); S(0, 0.03, 0, 1, '#6b4a2f', { geo: deita(new T3.CircleGeometry(0.265, 24)) });
     },
-    jardimParede({ B, S, L }) {   // quadro vivo de musgo e folhagens com moldura de madeira
-      const mad = { map: texMadeira(), rough: 0.55 }, z0 = 1.08, z1 = 2.12; let sem = 77; const ac = () => (sem = sem * 16807 % 2147483647) / 2147483647;
-      B(0.12, 0.004, z0, L - 0.24, 0.05, z1 - z0, '#3f7a3f', { rough: 1 }); [[0.08, z0 - 0.04, L - 0.16, 0.06], [0.08, z1 - 0.02, L - 0.16, 0.06]].forEach(([u, z, w, h]) => B(u, 0.002, z, w, 0.11, h, '#a5713f', mad)); [0.08, L - 0.14].forEach(u => B(u, 0.002, z0, 0.06, 0.11, z1 - z0, '#b5804c', mad));
-      for (let i = 0; i < 90; i++) { const m = S(0.18 + ac() * (L - 0.36), 0.045, z0 + 0.08 + ac() * (z1 - z0 - 0.16), 0.032 + ac() * 0.045, ['#4f8f3e', '#5f9f48', '#3f7f3a', '#6fae50', '#356f35'][i % 5], { geo: GEO.esferaLow, sy: 0.9, rough: 1 }); m.rotation.z = ac() * 3; }
-      for (let i = 0; i < 84; i++) { const f = S(0.2 + ac() * (L - 0.4), 0.09, z0 + 0.12 + ac() * (z1 - z0 - 0.24), 1, ['#57b35a', '#3f9a4a', '#8fd07a', '#2f7d42'][i % 4], { geo: GEO.folha, rough: 0.6 }); f.scale.set(0.036, 0.07 + ac() * 0.035, 0.012); f.rotation.order = 'YXZ'; f.rotation.set(0.7 + ac() * 0.3, (ac() - 0.5) * 1.6, (ac() - 0.5) * 2.4); }
-      [[0.45, 1.8], [1.5, 1.38], [1.12, 1.9], [0.62, 1.3], [1.62, 1.86], [0.95, 1.52]].forEach(([u, z], i) => { const c = ['#f58ab0', '#fff3e0', '#f7c948'][i % 3]; for (let k = 0; k < 5; k++) S(u + Math.cos(k * 1.257) * 0.034, 0.13, z + Math.sin(k * 1.257) * 0.034, 0.027, c, { geo: GEO.esferaLow, sy: 0.5, sombra: false }); S(u, 0.145, z, 0.018, '#e0902f', { geo: GEO.tacha, sombra: false }); });
-      for (let i = 0; i < 7; i++) { const u = 0.3 + i * (L - 0.6) / 6, l = 0.14 + ac() * 0.2; tubo(S, [[u, 0.09, z0 + 0.06], [u + 0.02, 0.135, z0 - 0.02], [u + (ac() - 0.5) * 0.08, 0.12, z0 - l]], 0.006, '#4f9447', {}, 0.004, 6); for (let k = 1; k < 5; k++) S(u + (k % 2 ? 0.022 : -0.018), 0.13, z0 - l * k / 4.4, 0.024, '#7cc46a', { geo: GEO.esferaLow, sy: 0.4, sz: 1.3, sombra: false }); }
+    jardimParede({ B, S, L }) {   // v2.72: jardim vertical em canteiros: samambaias, folhagens claras e roxas, flores e jiboia pendente, com moldura e luz
+      const mad = { map: texMadeira(), rough: 0.55 }, z0 = 1.1, z1 = 2.1, sem = { sombra: false };
+      B(0.1, 0.004, z0, L - 0.2, 0.05, z1 - z0, '#2c4a2e', { rough: 1 });
+      [z0 - 0.05, z1].forEach(z => B(0.06, 0.002, z, L - 0.12, 0.13, 0.06, '#a5713f', { ...mad, quina: 0.01 })); [0.06, L - 0.12].forEach(u => B(u, 0.002, z0, 0.06, 0.13, z1 - z0, '#a5713f', { ...mad, quina: 0.01 }));
+      B(0.14, 0.1, z1 - 0.012, L - 0.28, 0.02, 0.01, '#fff3cf', { emis: 0xffe9b0, emisI: 0.9, sombra: false });
+      const grupos = { a: [], b: [], c: [], d: [] }, mapa = ['abcad', 'dabcb', 'cbdab'];
+      mapa.forEach((l, j) => [...l].forEach((k, i) => grupos[k].push([0.33 + i * (L - 0.66) / 4 + (j % 2 ? 0.025 : -0.025), 0.06, z1 - 0.19 - j * 0.3 + (i % 2) * 0.03, 0.13 + rnd(i * 3 + j) * 0.025])));
+      const T = (u, v, z, r, c, op) => S(Math.min(L - 0.17, Math.max(0.17, u)), Math.max(0.06, v), Math.min(z1 - 0.03, Math.max(z0 + 0.03, z)), r, c, op.geo === GEO.esferaLow ? { ...op, sy: 0.4 } : op);   // nada atravessa a parede nem a moldura
+      copaFolhas(T, grupos.a, { miolo: '#2f6b38', cores: ['#3f9a4a', '#57b35a', '#6fc46a'], n: 20, comp: 0.1, larg: 0.05, achata: 0.5, seed: 5 });
+      copaFolhas(T, grupos.b, { miolo: '#4a8a3a', cores: ['#8acb5a', '#a5dc70', '#74b84c'], n: 26, comp: 0.08, larg: 0.03, achata: 0.5, seed: 11 });
+      copaFolhas(T, grupos.c, { miolo: '#22553a', cores: ['#2c7a52', '#38946a', '#256848'], n: 18, comp: 0.11, larg: 0.06, achata: 0.5, seed: 17 });
+      copaFolhas(T, grupos.d, { miolo: '#5b3358', cores: ['#8a4a80', '#a85f98', '#6f3a6c'], n: 22, comp: 0.085, larg: 0.04, achata: 0.5, seed: 23 });
+      [[0.42, 1.86, 0], [1.02, 1.58, 1], [1.6, 1.86, 2], [0.5, 1.3, 2], [1.48, 1.3, 0], [1.1, 1.93, 1]].forEach(([u, z, i]) => { const c = ['#f58ab0', '#fff3e0', '#f7c948'][i]; for (let k = 0; k < 5; k++) S(u + Math.cos(k * 1.257) * 0.036, 0.165, z + Math.sin(k * 1.257) * 0.036, 0.029, c, { geo: GEO.esferaMed, sy: 0.45, ...sem }); S(u, 0.18, z, 0.018, '#e0902f', { geo: GEO.esferaLow, ...sem }); });
+      for (let i = 0; i < 6; i++) { const u = 0.3 + i * (L - 0.6) / 5, l = 0.12 + rnd(i * 7 + 2) * 0.16; tubo(S, [[u, 0.1, z0 + 0.08], [u + 0.01, 0.15, z0 - 0.02], [u + 0.02, 0.145, z0 - l]], 0.006, '#4f9447', {}, 0.004, 6); for (let k = 0; k < 5; k++) S(u + (k % 2 ? 0.035 : -0.018), 0.155, z0 - l * k / 4, 0.027, k % 2 ? '#7cc46a' : '#5fae54', { geo: GEO.esferaLow, sy: 0.35, sz: 1.25, ...sem }); }
     },
     relogioParede({ S }) {   // relógio grande de estação, com numeração e aro de madeira
       const z = 1.72, no = g => { g.translate(0.5, z, 0); return g; };
@@ -5051,19 +5478,17 @@ const Iso3D = (() => {
       queda(6, 0.3, 0.24, 0.67, 0.235, 0.06); queda(5, 0, 0.13, 0.985, 0.665, 0.04);
       [[0.2, 0.25], [0.78, 0.3], [0.3, 0.8], [0.75, 0.78]].forEach(([u, v]) => S(u, v, 0.23, 0.05, '#e9e2d4', { sz: 0.5 }));   // seixos
     },
-    cristaleira({ B, C, S }) {   // cristaleira de madeira com portas de vidro e a coleção dentro
-      const mad = { map: texMadeira(), rough: 0.5 };
-      B(0.1, 0.25, 0, 0.8, 0.55, 0.1, '#5b3a24', mad);
-      B(0.1, 0.25, 0.1, 0.06, 0.55, 1.75, '#5b3a24', mad); B(0.84, 0.25, 0.1, 0.06, 0.55, 1.75, '#5b3a24', mad);
-      B(0.1, 0.25, 1.85, 0.8, 0.55, 0.08, '#5b3a24', mad); B(0.16, 0.25, 0.1, 0.68, 0.04, 1.75, '#5b3a24', mad);
-      [0.55, 1.0, 1.42].forEach(z => B(0.16, 0.29, z, 0.68, 0.46, 0.02, '#dfe9ee', { opac: 0.5, rough: 0.05 }));
-      C(0.3, 0.5, 0.12, 0.05, 0.2, '#c9a24a', { metal: 0.85, rough: 0.25 }); S(0.3, 0.5, 0.38, 0.07, '#c9a24a', { metal: 0.85, rough: 0.25, sz: 0.8 });   // taça
-      C(0.6, 0.5, 0.12, 0.06, 0.28, '#2b5fa8', { rough: 0.3 });                                // vaso azul
-      [[0.3, '#e84a5f'], [0.5, '#f2c14e'], [0.7, '#2fb36d']].forEach(([u, c]) => S(u, 0.5, 0.64, 0.06, c, { rough: 0.2 }));   // bolas de vidro
-      C(0.5, 0.5, 1.02, 0.12, 0.02, '#f2efe8', { deitadoV: true }); C(0.5, 0.5, 1.15, 0.1, 0.012, '#2b5fa8', { deitadoV: true });   // prato de coleção
-      [0.3, 0.45, 0.6].forEach((u, i) => B(u, 0.42, 1.44, 0.1, 0.1, 0.12 + i * 0.04, '#c9a24a', { metal: 0.85, rough: 0.25 }));   // medalhas e troféus
-      B(0.12, 0.79, 0.12, 0.38, 0.02, 1.7, '#dfe9ee', { opac: 0.25, rough: 0.05, sombra: false, depthWrite: false });   // portas de vidro
-      B(0.5, 0.79, 0.12, 0.38, 0.02, 1.7, '#dfe9ee', { opac: 0.25, rough: 0.05, sombra: false, depthWrite: false });
+    cristaleira({ B, C, S }) {   // v2.72: cristaleira clássica com cornija, portas de vidro com moldura, luz interna, louça, taças e troféus
+      const mad = { map: texMadeira(), rough: 0.45 }, cor = '#7a4a2c', sem = { sombra: false }, ouro = { metal: 0.65, rough: 0.25 };
+      B(0.08, 0.22, 0.05, 0.84, 0.6, 0.06, '#5b3a24', mad); [[0.14, 0.28], [0.86, 0.28], [0.14, 0.76], [0.86, 0.76]].forEach(([u, v]) => S(u, v, 0.03, 0.045, '#5b3a24', { geo: GEO.esferaMed, sz: 0.8 })); B(0.1, 0.24, 0.11, 0.8, 0.56, 0.44, cor, mad); [0.12, 0.505].forEach(u => { B(u, 0.8, 0.14, 0.375, 0.016, 0.38, '#8a5a36', { ...mad, quina: 0.01 }); B(u + 0.05, 0.814, 0.19, 0.275, 0.01, 0.28, cor, { ...mad, ...sem }); }); [0.47, 0.53].forEach(u => S(u, 0.828, 0.33, 0.016, '#e0b64a', { ...ouro, geo: GEO.esferaLow })); B(0.07, 0.21, 0.55, 0.86, 0.63, 0.04, '#5b3a24', mad);
+      [0.1, 0.85].forEach(u => B(u, 0.24, 0.59, 0.05, 0.06, 1.22, cor, mad)); [0.1, 0.85].forEach(u => B(u, 0.75, 0.59, 0.05, 0.05, 1.22, cor, mad)); B(0.15, 0.24, 0.59, 0.7, 0.025, 1.22, '#f3e3c6', { rough: 0.9 }); B(0.15, 0.228, 0.59, 0.7, 0.012, 1.22, '#8a5a36', mad); B(0.08, 0.22, 1.8, 0.84, 0.6, 0.07, cor, mad); B(0.05, 0.19, 1.87, 0.9, 0.66, 0.05, '#5b3a24', mad); S(0.5, 0.83, 1.915, 1, '#5b3a24', { ...mad, geo: forma('frontaoCris', () => { const s = new T3.Shape(); s.moveTo(-0.36, 0); s.lineTo(0.36, 0); s.bezierCurveTo(0.24, 0.02, 0.16, 0.13, 0, 0.13); s.bezierCurveTo(-0.16, 0.13, -0.24, 0.02, -0.36, 0); const g = new T3.ExtrudeGeometry(s, { depth: 0.04, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 2, curveSegments: 12 }); g.translate(0, 0, -0.04); return compartilhar(g); }) }); S(0.5, 0.842, 1.97, 0.03, '#e0b64a', { ...ouro, geo: GEO.estrela, sy: 0.3 });
+      B(0.17, 0.5, 1.785, 0.66, 0.04, 0.012, '#fff0c9', { ...sem, emis: 0xffdf9a, emisI: 1 }); [0.99, 1.39].forEach(z => B(0.15, 0.27, z, 0.7, 0.48, 0.016, '#d8ecf2', { opac: 0.55, rough: 0.05 }));
+      // louça e coleção, perto do vidro para aparecer
+      [[0.28, '#2b5fa8'], [0.5, '#c0493a'], [0.72, '#2b5fa8']].forEach(([u, c]) => { const ps = [C(0, 0, 0, 0.105, 0.012, '#fdfaf3', { deitadoV: true, rough: 0.2 }), S(0, 0.008, 0, 1, c, { ...sem, geo: forma('aroPrato', () => compartilhar(new T3.TorusGeometry(0.086, 0.007, 5, 28))) }), S(0, 0.008, 0, 0.03, c, { ...sem, geo: GEO.estrela, sy: 0.15 })]; fixo(pivo(ps, u, 1.515, 0.36, -0.14)); }); [0.24, 0.38, 0.62, 0.76].forEach(u => torno(S, u, 0.62, 1.406, [[0, 0], [0.036, 0], [0.008, 0.012], [0.007, 0.07], [0.036, 0.1], [0.04, 0.16], [0.034, 0.16], [0, 0.085]], '#e6f5fa', { opac: 0.65, rough: 0.05 }, 16)); torno(S, 0.5, 0.6, 1.406, [[0, 0], [0.05, 0], [0.075, 0.05], [0.055, 0.11], [0.03, 0.13], [0, 0.14]], '#fdfaf3', { rough: 0.2 }, 22); tubo(S, [[0.56, 0.6, 1.45], [0.6, 0.6, 1.5], [0.61, 0.6, 1.53]], 0.01, '#fdfaf3', sem, 0.007, 6); S(0.5, 0.6, 1.55, 0.014, '#e0b64a', { ...sem, geo: GEO.esferaLow });
+      torno(S, 0.27, 0.58, 1.006, [[0, 0], [0.05, 0], [0.075, 0.08], [0.06, 0.17], [0.03, 0.21], [0.045, 0.25], [0.03, 0.25], [0, 0.2]], '#2b5fa8', { rough: 0.15 }, 24); [0.06, 0.15].forEach(z => S(0.27, 0.58, 1.006 + z, 1, '#fdfaf3', { ...sem, geo: aroDeitado(z < 0.1 ? 0.072 : 0.066, 0.005, 5, 26) })); [[0.46, '#e84a5f'], [0.57, '#f2b53a'], [0.515, '#2fa36d']].forEach(([u, c], i) => S(u, 0.6 - (i === 2) * 0.1, 1.056, 0.05, c, { rough: 0.08, geo: GEO.esferaMed })); torno(S, 0.74, 0.58, 1.006, [[0, 0], [0.055, 0], [0.055, 0.03], [0.015, 0.05], [0.012, 0.09], [0.055, 0.14], [0.065, 0.22], [0.055, 0.22], [0, 0.12]], '#e0b64a', ouro, 22); [-1, 1].forEach(s => S(0.74 + s * 0.066, 0.58, 1.18, 1, '#e0b64a', { ...sem, ...ouro, geo: forma('alcaTaca', () => compartilhar(new T3.TorusGeometry(0.026, 0.006, 5, 14))) }));
+      B(0.2, 0.42, 0.59, 0.06, 0.26, 0.25, '#8e3045', { quina: 0.006 }); B(0.265, 0.42, 0.59, 0.05, 0.26, 0.28, '#2f5f5a', { quina: 0.006 }); B(0.32, 0.42, 0.59, 0.045, 0.26, 0.23, '#d9a13b', { quina: 0.006 }); [0.2, 0.265, 0.32].forEach((u, i) => B(u + 0.006, 0.681, 0.75, 0.034, 0.002, 0.02, '#f3e0a8', sem)); B(0.45, 0.46, 0.59, 0.34, 0.2, 0.05, '#5b3a24', mad); torno(S, 0.55, 0.56, 0.64, [[0, 0], [0.045, 0], [0.06, 0.05], [0.04, 0.09], [0, 0.1]], '#fdfaf3', { rough: 0.2 }, 20); torno(S, 0.69, 0.56, 0.64, [[0, 0], [0.025, 0], [0.045, 0.06], [0.04, 0.06], [0, 0.045]], '#fdfaf3', { rough: 0.2 }, 18); S(0.55, 0.56, 0.69, 1, '#c0493a', { ...sem, geo: aroDeitado(0.06, 0.005, 5, 24) });
+      [0.13, 0.5].forEach(u => { B(u, 0.8, 0.6, 0.37, 0.02, 0.05, cor, mad); B(u, 0.8, 1.74, 0.37, 0.02, 0.05, cor, mad); [u, u + 0.33].forEach(a => B(a, 0.8, 0.64, 0.04, 0.02, 1.11, cor, mad)); B(u + 0.04, 0.808, 0.65, 0.29, 0.004, 1.09, '#e4f3f8', { ...sem, opac: 0.13, rough: 0.04, depthWrite: false }); B(u + 0.183, 0.806, 0.65, 0.012, 0.012, 1.09, '#8a5a36', sem); B(u + 0.04, 0.806, 1.38, 0.29, 0.012, 0.012, '#8a5a36', sem); }); [0.475, 0.525].forEach(u => C(u, 0.834, 1.16, 0.008, 0.11, '#e0b64a', { ...ouro, ...sem }));
+      B(0.858, 0.3, 0.6, 0.012, 0.45, 1.2, '#e4f3f8', { ...sem, opac: 0.16, rough: 0.04, depthWrite: false });
     },
     mastroBandeira({ B, C, S }) {   // v2.60: base redonda de mármore com aro e plaquinha, mastro de latão em dois trechos, ponteira de lança, corda com presilhas e bandeira com franja
       const ouro = { metal: 0.6, rough: 0.28 }, sem = { sombra: false }, L2 = (p, n = 26) => new T3.LatheGeometry(p.map(q => new T3.Vector2(...q)), n);
@@ -5217,26 +5642,34 @@ const Iso3D = (() => {
       const seed = Math.random() * 10;
       animar.push(() => { const k = Math.sin(t * 6 + seed) > 0.985 ? 0.3 : 1.1; tubos.forEach(m => { m.material.emissiveIntensity = k; }); });
     },
-    cozinhaEquipe({ B, C, L }) {   // cozinha da equipe: armários, cooktop, coifa, pia e geladeira pequena
-      const mad = { map: texMadeira(), rough: 0.5 }, inox = { metal: 0.75, rough: 0.25 };
-      B(0.04, 0.1, 0, L - 0.7, 0.78, 0.88, '#e9e4da', { rough: 0.5 });                     // armários de baixo
-      for (let u = 0.5; u < L - 0.7; u += 0.6) B(u - 0.01, 0.875, 0.08, 0.02, 0.02, 0.72, '#cfc8ba');
-      for (let u = 0.25; u < L - 0.7; u += 0.6) B(u, 0.89, 0.66, 0.12, 0.02, 0.025, '#8a8f98', inox);
-      B(0.02, 0.06, 0.88, L - 0.66, 0.86, 0.05, '#4b4f57', { rough: 0.35 });               // tampo
-      B(0.02, 0.03, 0.93, L - 0.66, 0.03, 1.47, '#dfeaf0', { rough: 0.3 });                 // azulejo até o alto: a coifa e o armário ficam presos nele
-      for (let z = 1.05; z < 2.4; z += 0.15) B(0.02, 0.058, z, L - 0.66, 0.004, 0.006, '#b9cad3', { sombra: false });
-      B(0.25, 0.25, 0.93, 0.7, 0.5, 0.02, '#15171b', { rough: 0.2 });                       // cooktop
-      [[0.42, 0.38], [0.78, 0.38], [0.42, 0.62], [0.78, 0.62]].forEach(([u, v]) => C(u, v, 0.95, 0.09, 0.005, '#3d4047'));
-      B(0.2, 0.05, 1.75, 0.8, 0.45, 0.18, '#c3cad1', inox);                                  // coifa
-      B(0.5, 0.06, 1.93, 0.2, 0.2, 0.47, '#c3cad1', inox);
-      B(1.3, 0.24, 0.93, 0.6, 0.44, 0.02, '#c3cad1', inox);                                  // pia
-      B(1.35, 0.29, 0.935, 0.5, 0.34, 0.02, '#6f7882', inox);
-      C(1.6, 0.14, 0.93, 0.025, 0.3, '#c3cad1', inox);
-      B(L - 0.62, 0.1, 0, 0.58, 0.8, 1.7, '#e9ecef', { ...inox, metal: 0.4 });               // geladeira
-      B(L - 0.6, 0.895, 1.05, 0.54, 0.01, 0.01, '#9aa1ad');
-      B(L - 0.12, 0.91, 1.15, 0.03, 0.03, 0.4, '#8a8f98', inox);
-      B(L - 0.12, 0.91, 0.45, 0.03, 0.03, 0.4, '#8a8f98', inox);
-      B(1.15, 0.1, 1.5, L - 1.9, 0.35, 0.6, "#c99c64", mad);                                // armário de cima, ao lado da coifa
+    cozinhaEquipe({ B, C, S, L }) {   // v2.72: armários com portas emolduradas, azulejo, cooktop com chaleira, coifa, pia com louça, prateleira com canecas e geladeira retrô
+      const mad = { map: texMadeira(), rough: 0.5 }, inox = { metal: 0.7, rough: 0.28 }, lat = { metal: 0.6, rough: 0.35 }, w = L - 0.7, n = Math.round(w / 0.58), p = (w - 0.06) / n, verde = '#5f8f7d';
+      B(0.08, 0.16, 0, w - 0.08, 0.66, 0.09, '#2f333a'); B(0.04, 0.1, 0.09, w, 0.76, 0.79, '#4f7c6b', { rough: 0.55 });
+      for (let k = 0; k < n; k++) { const u = 0.07 + k * p; if (k === 1) [0.12, 0.38, 0.63].forEach((z, i) => { const h = i === 2 ? 0.2 : 0.235; B(u + 0.012, 0.858, z, p - 0.024, 0.018, h, verde, { quina: 0.006 }); B(u + p / 2 - 0.07, 0.876, z + h - 0.07, 0.14, 0.016, 0.016, '#d8b45e', lat); });
+        else { B(u + 0.012, 0.858, 0.12, p - 0.024, 0.018, 0.71, verde, { quina: 0.006 }); B(u + 0.055, 0.874, 0.17, p - 0.11, 0.005, 0.61, '#557f70', { sombra: false }); B(u + (k ? 0.04 : p - 0.056), 0.876, 0.6, 0.016, 0.016, 0.16, '#d8b45e', lat); } }
+      B(0.02, 0.06, 0.88, w + 0.04, 0.86, 0.045, '#b9824f', { ...mad, quina: 0.012 });
+      quadroVivo('azulejoCozinha', 512, 320, c => { c.fillStyle = '#cfd8d4'; c.fillRect(0, 0, 512, 320); for (let y = 0; y < 10; y++) for (let x = -1; x < 9; x++) { const v = 238 + Math.round(rnd(x * 7 + y * 13 + 20) * 14); c.fillStyle = `rgb(${v},${v},${v - 6})`; c.fillRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 28); c.fillStyle = 'rgba(255,255,255,.7)'; c.fillRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 2, 60, 3); c.fillStyle = 'rgba(70,90,84,.12)'; c.fillRect(x * 64 + (y % 2) * 32 + 2, y * 32 + 27, 60, 3); } })(B(0.02, 0.03, 0.925, w + 0.04, 0.03, 1.47, '#ffffff', { rough: 0.3 }));
+      // cooktop, chaleira e frigideira
+      B(0.25, 0.26, 0.925, 0.7, 0.5, 0.014, '#1a1d22', { rough: 0.2, quina: 0.006 }); [[0.43, 0.39], [0.77, 0.39], [0.43, 0.62], [0.77, 0.62]].forEach(([u, v]) => { C(u, v, 0.939, 0.085, 0.004, '#4a4f59', { sombra: false }); C(u, v, 0.941, 0.06, 0.004, '#2b2e35', { sombra: false }); });
+      torno(S, 0.43, 0.39, 0.944, [[0, 0], [0.085, 0], [0.095, 0.03], [0.08, 0.09], [0.045, 0.12], [0, 0.125]], '#e0564c', { rough: 0.3 }); S(0.43, 0.39, 1.075, 0.014, '#23262c'); tubo(S, [[0.5, 0.39, 0.99], [0.545, 0.39, 1.02], [0.565, 0.39, 1.055]], 0.016, '#e0564c', { rough: 0.3 }, 0.01); tubo(S, [[0.36, 0.39, 1.03], [0.38, 0.39, 1.12], [0.48, 0.39, 1.12], [0.5, 0.39, 1.03]], 0.008, '#23262c'); vaporXicara(S, 0.57, 0.39, 1.08);
+      torno(S, 0.77, 0.62, 0.944, [[0, 0], [0.075, 0], [0.098, 0.035], [0.092, 0.035], [0.072, 0.008], [0, 0.008]], '#2b2e35', { rough: 0.5 }); tubo(S, [[0.77, 0.71, 0.97], [0.77, 0.83, 0.98], [0.77, 0.9, 0.985]], 0.012, '#8a5a36'); S(0.76, 0.61, 0.956, 0.042, '#fffaf0', { sz: 0.15, sombra: false }); S(0.765, 0.615, 0.962, 0.018, '#ffb52e', { sz: 0.55, sombra: false });
+      S(0.6, 0.27, 1.7, 1, '#c8cdd5', { ...inox, geo: forma('coifaEquipe', () => { const g = new T3.CylinderGeometry(0.17, 0.56, 0.2, 4, 1); g.rotateY(Math.PI / 4); g.scale(1, 1, 0.6); return compartilhar(g.toNonIndexed()); }) }); B(0.2, 0.06, 1.56, 0.8, 0.47, 0.045, '#c8cdd5', { ...inox, quina: 0.01 }); B(0.48, 0.1, 1.79, 0.24, 0.17, 0.61, '#c8cdd5', { ...inox, quina: 0.01 }); B(0.3, 0.531, 1.575, 0.12, 0.004, 0.014, '#fff3c8', { emis: 0xffe2a0, emisI: 0.8, sombra: false });
+      // pia, torneira, louça e sabão
+      const pu = 1.58; B(pu - 0.29, 0.25, 0.922, 0.58, 0.44, 0.012, '#c8cdd5', { ...inox, quina: 0.005 }); B(pu - 0.25, 0.29, 0.926, 0.33, 0.36, 0.0095, '#666e79', { ...inox, sombra: false }); C(pu - 0.085, 0.47, 0.936, 0.024, 0.003, '#3a3f48', { sombra: false }); for (let k = 0; k < 5; k++) B(pu + 0.11 + k * 0.034, 0.3, 0.934, 0.008, 0.34, 0.004, '#8d949f', { sombra: false });
+      C(pu - 0.085, 0.2, 0.925, 0.03, 0.02, '#c8cdd5', inox); tubo(S, [[pu - 0.085, 0.2, 0.94], [pu - 0.085, 0.2, 1.17], [pu - 0.085, 0.26, 1.245], [pu - 0.085, 0.34, 1.21], [pu - 0.085, 0.36, 1.13]], 0.014, '#c8cdd5', inox, 0.014, 20); tubo(S, [[pu - 0.06, 0.2, 0.98], [pu + 0.0, 0.2, 1.01]], 0.009, '#c8cdd5', inox);
+      [0, 1, 2].forEach(k => { const q = S(pu + 0.15 + k * 0.05, 0.47, 1.005, 1, ['#fbf8f1', '#9fd0dc', '#f3c6a0'][k], { rough: 0.3, geo: forma('pratoPia', () => { const g = new T3.CylinderGeometry(0.075, 0.05, 0.012, 22); g.rotateZ(Math.PI / 2); return compartilhar(g); }) }); q.rotation.z = -0.22; });
+      C(pu + 0.24, 0.2, 0.925, 0.025, 0.09, '#7cc96a', { rough: 0.25 }); C(pu + 0.24, 0.2, 1.015, 0.009, 0.04, '#fbf8f1'); B(pu + 0.215, 0.2, 1.05, 0.04, 0.018, 0.012, '#fbf8f1');
+      // prateleira com canecas e plantinha
+      const a0 = 1.14, a1 = w - 0.02; B(a0, 0.06, 1.62, a1 - a0, 0.24, 0.035, '#b9824f', { ...mad, quina: 0.008 }); [a0 + 0.1, a1 - 0.13].forEach(u => { B(u, 0.06, 1.5, 0.025, 0.02, 0.13, '#33363d'); B(u, 0.06, 1.6, 0.025, 0.19, 0.02, '#33363d'); });
+      for (let k = 0; k < Math.floor((a1 - a0 - 0.3) / 0.13); k++) { const u = a0 + 0.1 + k * 0.13, c = ['#e0564c', '#fbf8f1', '#3f8a9a', '#f2c14e'][k % 4]; torno(S, u, 0.19, 1.655, [[0, 0], [0.034, 0], [0.038, 0.01], [0.038, 0.085], [0.032, 0.085], [0.032, 0.02], [0, 0.02]], c, { rough: 0.35 }, 18); tubo(S, [[u + 0.036, 0.19, 1.725], [u + 0.062, 0.19, 1.71], [u + 0.036, 0.19, 1.675]], 0.006, c, { rough: 0.35 }); }
+      vasoTorno(S, [[0, 0], [0.045, 0], [0.058, 0.08], [0.05, 0.085], [0, 0.07]], '#c9744a').position.set(a1 - 0.1, 1.655, 0.18); copaFolhas(S, [[a1 - 0.1, 0.19, 1.79, 0.085], [a1 - 0.05, 0.25, 1.72, 0.05]], { miolo: '#2f6b38', cores: ['#4f9d55', '#6fbf68', '#8acb7a'], n: 20, comp: 0.06, larg: 0.028, seed: 12 });
+      B(a0, 0.06, 2.0, a1 - a0, 0.34, 0.4, '#5f8f7d', { quina: 0.012 }); { const q = Math.max(2, Math.round((a1 - a0) / 0.42)), e = (a1 - a0) / q; for (let k = 0; k < q; k++) { B(a0 + k * e + 0.01, 0.398, 2.015, e - 0.02, 0.016, 0.37, verde, { quina: 0.005 }); B(a0 + k * e + 0.05, 0.412, 2.055, e - 0.1, 0.004, 0.29, '#557f70', { sombra: false }); B(a0 + k * e + e / 2 - 0.04, 0.414, 2.032, 0.08, 0.012, 0.012, '#d8b45e', lat); } }
+      // geladeira
+      const g0 = L - 0.63; [[0.06, 0.18], [0.54, 0.18], [0.06, 0.8], [0.54, 0.8]].forEach(([u, v]) => C(g0 + u, v, 0, 0.028, 0.06, '#23262c')); B(g0, 0.1, 0.05, 0.6, 0.72, 1.68, '#efe3cb', { rough: 0.35, quina: 0.06 }); B(g0 + 0.01, 0.816, 0.09, 0.58, 0.012, 1.6, '#6b6256', { sombra: false });
+      B(g0, 0.826, 0.07, 0.6, 0.07, 1.08, '#f6ecd8', { rough: 0.32, quina: 0.032 }); B(g0, 0.826, 1.17, 0.6, 0.07, 0.55, '#f6ecd8', { rough: 0.32, quina: 0.032 });
+      [[0.75, 1.02], [1.25, 1.42]].forEach(([a, b]) => tubo(S, [[g0 + 0.07, 0.894, a], [g0 + 0.07, 0.94, a + 0.02], [g0 + 0.07, 0.94, b - 0.02], [g0 + 0.07, 0.894, b]], 0.012, '#c8cdd5', inox, 0.012, 14)); B(g0 + 0.36, 0.897, 1.6, 0.16, 0.006, 0.035, '#c8cdd5', { ...inox, sombra: false });
+      B(g0 + 0.24, 0.898, 0.72, 0.15, 0.004, 0.19, '#fff3c8', { sombra: false }); C(g0 + 0.315, 0.902, 0.895, 0.016, 0.01, '#e0564c', { deitadoV: true, sombra: false }); [0.86, 0.83, 0.8, 0.77].forEach((z, i) => B(g0 + 0.262, 0.9025, z, i === 3 ? 0.06 : 0.105, 0.001, 0.007, '#b9a06a', { sombra: false })); C(g0 + 0.47, 0.9, 1.0, 0.022, 0.01, '#3f8a9a', { deitadoV: true, sombra: false }); C(g0 + 0.5, 0.9, 0.78, 0.02, 0.01, '#f2a03c', { deitadoV: true, sombra: false });
+      B(g0 + 0.1, 0.25, 1.73, 0.4, 0.34, 0.16, '#d9b382', { rough: 0.9, quina: 0.03 }); for (let k = 0; k < 5; k++) S(g0 + 0.17 + k * 0.065, 0.42 + (k % 2 ? 0.05 : -0.04), 1.9, 0.055, ['#e0564c', '#f2a03c', '#8acb5a'][k % 3], { rough: 0.45, geo: GEO.esferaMed });
     },
     trofeu({ B, S }) {   // v2.24: taça torneada com alças e placa virada para a frente
       const ouro = { metal: 0.85, rough: 0.22, emis: 0x6b4a00, emisI: 0.35 }, mad = { map: texMadeira(), rough: 0.5 };
@@ -5387,16 +5820,14 @@ const Iso3D = (() => {
       const deriva = chapa([[-0.52, 0.06], [-0.74, 0.04], [-0.86, 0.32], [-0.74, 0.32]], 0.014); p.push(S(0, -0.007, 0, 1, '#f08a2c', { ...br, geo: deriva }));
       const jato = new T3.Group(); p[0].parent.add(jato); p.forEach(m => jato.add(m)); jato.position.set(1.0, 1.0, 0.5); jato.rotation.set(0.08, 0, 0.2); jato.scale.setScalar(0.98); fundir(jato);
     },
-    placa({ B, C, S }) {   // placa de honra no pedestal (v2.23: a face dourada agora olha para a frente)
-      const ouro = { metal: 0.85, rough: 0.25, emis: 0x6b4a00, emisI: 0.2 };
-      C(0.5, 0.5, 0, 0.24, 0.05, '#3e271b'); C(0.5, 0.5, 0.05, 0.04, 0.75, '#5b3a29'); C(0.5, 0.5, 0.42, 0.055, 0.04, '#c9a24a', ouro);
-      B(0.16, 0.44, 0.78, 0.68, 0.1, 0.64, '#5b3a29', { map: texMadeira() });
-      B(0.22, 0.535, 0.84, 0.56, 0.02, 0.52, '#e8b730', ouro);
-      B(0.32, 0.553, 1.08, 0.36, 0.008, 0.045, '#7a5a10', { sombra: false });
-      [0.93, 1.0].forEach((z, i) => B(0.35 - i * 0.02, 0.553, z, 0.3 + i * 0.04, 0.008, 0.022, '#9c7414', { sombra: false }));
-      const estrela = S(0.5, 0.553, 1.24, 0.075, '#fff3b0', { geo: GEO.estrela, emis: 0xfff3b0, emisI: 0.8 });
-      [-1, 1].forEach(s => [0, 1, 2].forEach(k => S(0.5 + s * (0.1 + k * 0.012), 0.558, 1.19 + k * 0.045, 0.026, '#7a5a10', { sx: 0.5, sy: 0.3, geo: GEO.esferaLow, sombra: false })));   // louros
-      animar.push(() => { estrela.material.emissiveIntensity = 0.5 + Math.sin(t * 2.5) * 0.4; });
+    placa({ B, C, S }) {   // v2.72: placa de honra com brasão: escudo de madeira, chapa gravada, louros, medalha com fita e coluna torneada
+      const ouro = { metal: 0.65, rough: 0.24 }, mad = { map: texMadeira(), rough: 0.42 }, sem = { sombra: false };
+      torno(S, 0.5, 0.5, 0, [[0, 0], [0.26, 0], [0.27, 0.02], [0.25, 0.05], [0.14, 0.075], [0.07, 0.12], [0.05, 0.16], [0.04, 0.4], [0.062, 0.45], [0.04, 0.5], [0.045, 0.72], [0.075, 0.77], [0, 0.78]], '#5b3a29', mad, 34); [[0.052, 0.252], [0.45, 0.064], [0.765, 0.076]].forEach(([z, r]) => S(0.5, 0.5, z, 1, '#e0b64a', { ...sem, ...ouro, geo: aroDeitado(r, 0.008, 6, 34) }));
+      const esc = (w, h, e, b) => { const s = new T3.Shape(); s.moveTo(0, 0); s.bezierCurveTo(w * 0.62, h * 0.1, w, h * 0.3, w, h * 0.62); s.lineTo(w, h * 0.92); s.quadraticCurveTo(w * 0.6, h * 0.9, w * 0.46, h); s.quadraticCurveTo(w * 0.2, h * 0.95, 0, h * 1.03); s.quadraticCurveTo(-w * 0.2, h * 0.95, -w * 0.46, h); s.quadraticCurveTo(-w * 0.6, h * 0.9, -w, h * 0.92); s.lineTo(-w, h * 0.62); s.bezierCurveTo(-w, h * 0.3, -w * 0.62, h * 0.1, 0, 0); return compartilhar(new T3.ExtrudeGeometry(s, { depth: e, bevelEnabled: true, bevelSize: b, bevelThickness: b, bevelSegments: 3, curveSegments: 14 })); };
+      const ps = [S(0, 0, 0, 1, '#6b3f26', { ...mad, geo: forma('escudoA', () => esc(0.33, 0.8, 0.05, 0.018)) }), S(0, 0.058, 0.055, 1, '#e0b64a', { ...ouro, geo: forma('escudoB', () => esc(0.275, 0.685, 0.01, 0.008)) }), S(0, 0.068, 0.075, 1, '#26365f', { ...sem, rough: 0.4, geo: forma('escudoC', () => esc(0.25, 0.64, 0.012, 0.004)) })];
+      const est = S(0, 0.088, 0.515, 0.085, '#ffe08a', { ...sem, geo: GEO.estrela, sy: 0.25, emis: 0xffd45a, emisI: 0.5 }); ps.push(est); [-1, 1].forEach(s => { for (let k = 0; k < 7; k++) { const a = 0.35 + k * 0.36, f = S(s * Math.sin(a) * 0.15, 0.09, 0.505 - Math.cos(a) * 0.15, 1, k % 2 ? '#f0cb62' : '#d9a93c', { ...sem, ...ouro, geo: GEO.esferaLow }); f.scale.set(0.014, 0.036, 0.008); f.rotation.z = s * (a + 0.6 - Math.PI / 2) * 1; ps.push(f); } });
+      const ch = B(-0.185, 0.084, 0.21, 0.37, 0.012, 0.125, '#ffffff', { ...sem, metal: 0.3, rough: 0.35 }); quadroVivo('honraTex', 256, 88, c => { const d = c.createLinearGradient(0, 0, 256, 88); d.addColorStop(0, '#f5d98a'); d.addColorStop(0.5, '#e0b64a'); d.addColorStop(1, '#f0cf78'); c.fillStyle = d; c.fillRect(0, 0, 256, 88); c.fillStyle = '#5a3f0c'; c.textAlign = 'center'; c.font = '400 31px "Lilita One", sans-serif'; c.fillText('PLACA DE HONRA', 128, 41, 232); c.font = '800 19px Nunito, sans-serif'; c.fillText('por mérito nos negócios', 128, 69, 220); })(ch); ps.push(ch); [-0.172, 0.172].forEach(x => ps.push(S(x, 0.098, 0.272, 0.008, '#8a6414', { ...sem, geo: GEO.tacha }))); pivo(ps, 0.5, 0.75, 0.47, -0.08);
+      animar.push(() => { est.material.emissiveIntensity = 0.4 + Math.sin(t * 2.5) * 0.3; });
     },
     estatua({ B, C, S }) {   // v2.21: magnata de casaca e cartola, com uma moeda erguida e a bengala na outra mão
       const o1 = '#d19a2c', o2 = '#a8741f', ouro = { metal: 0.45, rough: 0.35 };
@@ -5562,24 +5993,48 @@ const Iso3D = (() => {
     GEO_TIRA.set(chave, compartilhar(geo));
     return geo;
   }
+  // v2.72: várias bolinhas esticadas numa malha só: [x, y, z, rx, ry, rz, giroX, giroZ]; gira tudo em volta do eixo vertical
+  function juntaGeo(pecas, giroY = 0) {
+    const base = new T3.SphereGeometry(1, 9, 7), o = new T3.Object3D(), pai = new T3.Object3D(), pos = [], nor = [], uv = [], idx = [], v = new T3.Vector3(), mn = new T3.Matrix3();
+    pai.rotation.y = giroY; pai.add(o);
+    pecas.forEach(([x, y, z, a, b, c, gx, gz]) => {
+      o.position.set(x, y, z); o.scale.set(a, b, c); o.rotation.set(gx, 0, gz); pai.updateMatrixWorld(true); mn.getNormalMatrix(o.matrixWorld);
+      const n0 = pos.length / 3, P = base.attributes.position, N = base.attributes.normal;
+      for (let i = 0; i < P.count; i++) { v.fromBufferAttribute(P, i).applyMatrix4(o.matrixWorld); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(N, i).applyMatrix3(mn).normalize(); nor.push(v.x, v.y, v.z); uv.push(0, 0); }
+      for (const i of base.index.array) idx.push(i + n0);
+    });
+    const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new T3.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new T3.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
+    return g;
+  }
+  // v2.72: pregas suaves no pano da saia, mais fundas perto da barra
+  const pregas = g => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.max(0, Math.min(1, (0.02 - p.getY(i)) / 0.39)), e = 1 + 0.045 * k * k * Math.cos(Math.atan2(p.getZ(i), p.getX(i)) * 12); p.setX(i, p.getX(i) * e); p.setZ(i, p.getZ(i) * e * (0.83 + 0.17 * Math.min(1, k * 1.8))); }   // na cintura, a saia tem a mesma profundidade do tronco
+   g.computeVertexNormals(); return g; };
   const GEO_P = {
     tronco: compartilhar(new T3.LatheGeometry(PERFIL_TRONCO, 28)),
     // v2.19: avental em duas partes: a de baixo gira na cintura para acompanhar a perna e deitar no colo de quem senta
     aventalPeito: compartilhar(new T3.LatheGeometry(perfil([[0.172, -0.24], [0.17, -0.2], [0.174, -0.1], [0.181, 0.02], [0.192, 0.13], [0.19, 0.19]]), 14, -0.95, 1.9)),
     aventalSaia: compartilhar(new T3.LatheGeometry(perfil([[0.17, -0.46], [0.177, -0.3], [0.172, -0.2], [0.175, -0.125]]), 14, -0.95, 1.9)),
+    aventalBolso: compartilhar(new T3.LatheGeometry(perfil([[0.179, -0.345], [0.1815, -0.34], [0.1785, -0.25], [0.175, -0.247]]), 10, -0.52, 1.04)),
+    aventalBarra: compartilhar(new T3.LatheGeometry(perfil([[0.1735, -0.463], [0.1745, -0.44]]), 14, -0.95, 1.9)),
     // perfil de baixo para cima (como o tronco): de cima para baixo as faces ficavam do avesso e a saia "sumia" de um lado
-    saia: compartilhar(new T3.LatheGeometry(perfil([[0, -0.37], [0.25, -0.37], [0.245, -0.34], [0.205, -0.2], [0.17, -0.06], [0.15, 0.02], [0, 0.02]]), 24)),
-    saiaBarra: compartilhar(new T3.LatheGeometry(perfil([[0.247, -0.373], [0.254, -0.37], [0.25, -0.336], [0.244, -0.333]]), 24)),
-    saiaCos: compartilhar(new T3.LatheGeometry(perfil([[0.166, -0.036], [0.174, -0.03], [0.173, 0.026], [0.164, 0.034]]), 28)),
+    saia: compartilhar(pregas(new T3.LatheGeometry(perfil([[0, -0.36], [0.2, -0.362], [0.25, -0.37], [0.245, -0.34], [0.226, -0.27], [0.205, -0.2], [0.187, -0.13], [0.17, -0.06], [0.15, 0.02], [0, 0.02]]), 60))),
+    saiaBarra: compartilhar(pregas(new T3.LatheGeometry(perfil([[0.247, -0.373], [0.254, -0.37], [0.25, -0.336], [0.244, -0.333]]), 60))),
+    saiaCos: compartilhar(pregas(new T3.LatheGeometry(perfil([[0.166, -0.036], [0.172, -0.03], [0.167, 0.026], [0.157, 0.034]]), 28))),
     saiaColo: compartilhar(new T3.LatheGeometry(perfil([[0.15, -0.31], [0.176, -0.325], [0.182, -0.31], [0.18, -0.18], [0.176, 0], [0.14, 0.08], [0, 0.1]]), 24)),
     camiseta: compartilhar(new T3.LatheGeometry(perfil([[0.16, -0.22], [0.165, -0.1], [0.173, 0.02], [0.186, 0.13], [0.184, 0.2], [0.166, 0.26], [0.124, 0.305]]), 6, -0.26, 0.52)),
-    quadril: compartilhar(new T3.LatheGeometry(perfil([[0, -0.1], [0.1, -0.1], [0.155, -0.06], [0.168, 0.0], [0.162, 0.06], [0.15, 0.09], [0, 0.09]]), 24)),
+    // v2.72: o quadril afina para a grossura das pernas embaixo (antes era um barril por cima delas, parecia fralda)
+    quadril: compartilhar((() => { const g = new T3.LatheGeometry(perfil([[0, -0.115], [0.09, -0.112], [0.15, -0.095], [0.1665, -0.06], [0.1685, -0.01], [0.163, 0.05], [0.15, 0.09], [0, 0.09]]), 28), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = Math.max(0, Math.min(1, (0.05 - p.getY(i)) / 0.13)); p.setZ(i, p.getZ(i) * (1 - 0.26 * k * k * (3 - 2 * k))); } g.computeVertexNormals(); return g; })()),
+    maos: [-1, 1].map(s => compartilhar(juntaGeo([   // palma, quatro dedos levemente fechados e polegar
+      [0, -0.466, 0, 0.0325, 0.066, 0.0425, 0, 0],
+      ...[-0.0315, -0.0105, 0.0105, 0.0315].map((z, i) => [-s * 0.008, -0.523 + [0.01, 0, 0.001, 0.007][i], z, 0.0142, 0.034, 0.0128, 0, -s * 0.28]),
+      [-s * 0.01, -0.475, 0.047, 0.0155, 0.038, 0.0155, -0.45, -s * 0.1]], -s * 0.75))),
     // v2.18: perna afinada (coxa mais cheia, joelho, tornozelo fino) no lugar do cilindro reto; mesma altura de antes
     perna: compartilhar(new T3.LatheGeometry(perfil([[0, -0.292], [0.05, -0.29], [0.057, -0.27], [0.06, -0.2], [0.0615, -0.15], [0.063, -0.1], [0.0645, -0.06], [0.066, -0.02], [0.07, 0.03], [0.074, 0.08], [0.083, 0.18], [0.088, 0.25], [0.08, 0.282], [0.045, 0.292], [0, 0.294]]), 16)),
     // braço afinado até o punho (antes era um palito da mesma grossura)
     braco: compartilhar(new T3.LatheGeometry(perfil([[0, -0.195], [0.03, -0.19], [0.036, -0.17], [0.038, -0.1], [0.04, -0.06], [0.042, -0.02], [0.0445, 0.025], [0.047, 0.07], [0.05, 0.14], [0.046, 0.18], [0, 0.196]]), 14)),
     // manga que nasce do ombro: cobre o alto do braço e se abre um pouco na barra (antes era uma cápsula solta, parecia ombreira)
-    manga: compartilhar(new T3.LatheGeometry(perfil([[0.058, -0.085], [0.064, -0.075], [0.066, -0.04], [0.066, 0.01], [0.0635, 0.04], [0.056, 0.066], [0.04, 0.084], [0.02, 0.093], [0, 0.095]]), 16)),
+    // v2.72: ombro mais estreito no alto (parecia manga bufante)
+    manga: compartilhar(new T3.LatheGeometry(perfil([[0.058, -0.085], [0.064, -0.075], [0.0635, -0.04], [0.061, -0.005], [0.057, 0.025], [0.05, 0.05], [0.038, 0.07], [0.02, 0.082], [0, 0.085]]), 16)),
     // v2.65: ombros: peça que desce do pescoço até a manga e fecha o vão que deixava a manga solta do corpo
     ombros: compartilhar((() => { const g = new T3.SphereGeometry(1, 16, 8), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); p.setY(i, y * (1 - 0.18 * x * x)); p.setZ(i, p.getZ(i) * (1 - 0.2 * Math.abs(x))); } g.computeVertexNormals(); return g; })()),
     mangaBarra: compartilhar(new T3.LatheGeometry(perfil([[0.057, -0.088], [0.066, -0.078], [0.0685, -0.058], [0.064, -0.054]]), 16)),
@@ -5725,7 +6180,7 @@ const Iso3D = (() => {
       const pano = malha(GEO_P.saiaColo, vestido ? roupa : tecidoBaixo, colo); pano.scale.set(corpo * 1.13, 1, 0.61 * Math.max(1, corpo)); saia.userData.larg = [saia.scale.x, saia.scale.z];
     }
     const tronco = malha(GEO_P.tronco, roupa, g); tronco.scale.set(corpo, 1, prof); tronco.position.y = TRONCO_Y;
-    const cinto = vestido || o.baixo === 'saia' ? null : malha(GEO.cil, material('#2b2522', { rough: 0.5 }), g); if (cinto) { cinto.scale.set(0.16 * corpo, 0.035, 0.16 * prof); cinto.position.y = 0.72; }
+    const cinto = vestido || o.baixo === 'saia' ? null : malha(GEO.cil, material('#2b2522', { rough: 0.5 }), g); if (cinto) { const rc = casacoMat || tipoRoupa === 'terno' ? 0.161 : 0.17; cinto.scale.set(rc * corpo, 0.032, rc * prof); cinto.position.y = 0.72; }
     const pescoco = malha(GEO.cil, pele, g); pescoco.scale.set(0.055, 0.12, 0.055); pescoco.position.y = PESCOCO_Y;
     const gola = malha(GEO_P.gola, roupa, g); gola.rotation.x = Math.PI / 2; gola.scale.set(1, prof / 0.74, 1); gola.position.y = 1.25;
     const frente = 0.182 * prof;   // superfície da frente do peito
@@ -5743,7 +6198,7 @@ const Iso3D = (() => {
     const lado = (s, pts) => pts.map(([y, a, b]) => s > 0 ? [y, a, b] : [y, -b, -a]);   // espelha a tira para o outro lado
     const peito = (y, folga = 0) => (raioTronco(y - TRONCO_Y) + folga) * prof;   // onde fica a frente do corpo nessa altura
     if (tipoRoupa === 'social' || tipoRoupa === 'terno') {   // colarinho em V e botões
-      const corGola = tipoRoupa === 'terno' ? '#f7f4ee' : (estampa ? '#f7f4ee' : corDe(o.camisa, 0.85));
+      const corGola = tipoRoupa === 'terno' ? '#f7f4ee' : (estampa ? '#f7f4ee' : corDe(o.camisa, 0.76));
       if (tipoRoupa === 'terno') {   // camisa branca por baixo do paletó aberto + gravata
         // v2.18: paletó de verdade: camisa só no V, lapelas, dois botões e a aba do paletó cobrindo o quadril
         tira([[0.3, -0.42, 0.42], [0.15, -0.28, 0.28], [0, -0.08, 0.08], [-0.03, -0.01, 0.01]], material('#f7f4ee', fosco), 0.005, 8);
@@ -5758,8 +6213,7 @@ const Iso3D = (() => {
         const aba = malha(GEO_P.paleto, roupa, g); aba.scale.set(corpo * 0.97, 1, prof * 1.02); aba.position.y = TRONCO_Y;
       }
       [-1, 1].forEach(s => {
-        const c = malha(geoArredondada(0.075, 0.05, 0.016), material(corGola, fosco), g);
-        c.position.set(s * 0.045, 1.235, frente * 0.62 + 0.05); c.rotation.set(-0.5, s * 0.5, s * 0.75);
+        tira(lado(s, tipoRoupa === 'terno' ? [[0.314, 0.1, 0.95], [0.295, 0.13, 0.66], [0.235, 0.27, 0.33]] : [[0.312, 0.1, 1.7], [0.3, 0.13, 1.45], [0.262, 0.24, 0.8], [0.226, 0.36, 0.42]]), material(corGola, fosco), tipoRoupa === 'terno' ? 0.022 : 0.015, 10);   // v2.72: gola deitada na camisa (de lado, eram duas plaquinhas soltas)
       });
       if (tipoRoupa === 'social') for (let i = 0; i < 4; i++) {
         const b = malha(GEO_P.esf, material('#f2efe9', { rough: 0.4 }), g, false); b.scale.setScalar(0.011); b.position.set(0, 1.14 - i * 0.1, frente + 0.012 - i * 0.004);
@@ -5767,16 +6221,16 @@ const Iso3D = (() => {
     }
     if (tipoRoupa === 'moletom') {   // capuz caído nas costas, bolso canguru e cordões
       const capuz = malha(GEO_P.esf, roupa, g); capuz.scale.set(0.135 * corpo, 0.075, 0.085); capuz.rotation.x = -0.35; capuz.position.set(0, 1.225, -0.1 * prof - 0.02);   // v2.19: volume cheio (antes sobrava um vão atrás do pescoço)
-      const bolso = malha(geoArredondada(0.2, 0.1, 0.02), estampa ? material(corDe(o.camisa, 1), fosco) : material(corDe(o.camisa, 0.88), fosco), g); bolso.scale.x = corpo; bolso.position.set(0, 0.8, frente - 0.004);
-      [-1, 1].forEach(s => { const c = malha(GEO.cil, material('#f2efe9', fosco), g, false); c.scale.set(0.007, 0.07, 0.007); c.position.set(s * 0.03, 1.17, frente + 0.012); });
+      tira([[-0.155, -0.72, 0.72], [-0.1, -0.72, 0.72], [-0.035, -0.45, 0.45]], estampa ? material(corDe(o.camisa, 1), fosco) : material(corDe(o.camisa, 0.8), fosco), 0.011, 10);
+      [-1, 1].forEach(s => { tira(lado(s, [[0.29, 0.2, 0.3], [0.16, 0.15, 0.2]]), material('#f2efe9', fosco), 0.01, 2); });
     }
     // v2.57: acabamentos: barra da camiseta e do moletom, punho, tira dos botões, fecho e bolsos da jaqueta, fivela, bolsos de trás e barra da saia
     const corBarra = material(corDe(o.camisa, 0.8), fosco), PI_2 = Math.PI * 2;
     if (o.baixo !== 'saia' && !casacoMat && !vestido && ['camiseta', 'regata', 'moletom', 'social'].includes(tipoRoupa)) tira(tipoRoupa === 'moletom' ? [[-0.2, 0, PI_2], [-0.155, 0, PI_2]] : temJaqueta ? [[-0.2, 0.27, PI_2 - 0.27], [-0.165, 0.27, PI_2 - 0.27]] : [[-0.2, 0, PI_2], [-0.183, 0, PI_2]], corBarra, 0.005, 20);
     if (temJaqueta) [-1, 1].forEach(s => { tira(lado(s, [[-0.2, 0.25, 0.32], [0.27, 0.25, 0.34]]), corBarra, 0.007, 2); tira(lado(s, [[-0.13, 0.62, 0.68], [-0.02, 0.78, 0.84]]), corBarra, 0.005, 2); });
     if (tipoRoupa === 'social' && !casacoMat) { tira([[-0.2, -0.09, 0.09], [0.25, -0.09, 0.09]], material(corDe(o.camisa, 0.93), fosco), 0.004, 3); if (!o.logo && !o.avental) tira([[0.03, 0.34, 0.68], [0.115, 0.34, 0.66]], material(corDe(o.camisa, 0.9), fosco), 0.005, 3); tira([[0.17, Math.PI - 1.15, Math.PI + 1.15], [0.18, Math.PI - 1.15, Math.PI + 1.15]], corBarra, 0.005, 12); }
-    if (cinto) { const fv = malha(GEO.box, material('#d4af37', { rough: 0.5 }), g, false); fv.scale.set(0.046, 0.034, 0.01); fv.position.set(0, 0.72, 0.163 * prof); }
-    if (!pernaDeFora && !o.casaco && tipoRoupa !== 'terno') [-1, 1].forEach(s => { const b = malha(GEO.box, material(corDe(o.calca || '#2f3b52', 0.8), fosco), g, false); b.scale.set(0.066, 0.056, 0.01); b.position.set(s * 0.072 * corpo, 0.655, -0.157 * prof); b.rotation.y = -s * 0.42; b.rotation.x = 0.08; });
+    if (cinto && !o.avental) { const fv = malha(GEO.box, material('#d4af37', { rough: 0.5 }), g, false); fv.scale.set(0.046, 0.034, 0.01); fv.position.set(0, 0.72, cinto.scale.z + 0.001); }
+    if (!pernaDeFora && !o.casaco && tipoRoupa !== 'terno') [-1, 1].forEach(s => { const b = malha(GEO.box, material(corDe(o.calca || '#2f3b52', 0.8), fosco), g, false); b.scale.set(0.066, 0.056, 0.01); b.position.set(s * 0.074 * corpo, 0.652, -0.13 * prof); b.rotation.y = -s * 0.42; b.rotation.x = 0.08; });
     if (saia) malha(GEO_P.saiaBarra, material(corDe(vestido ? o.camisa : o.calca || '#2f3b52', 0.8), fosco), saia, false);
     if (saia && !vestido) malha(GEO_P.saiaCos, material(corDe(o.calca || '#2f3b52', 0.8), fosco), saia, false);
     let saiaAv = null;
@@ -5786,6 +6240,7 @@ const Iso3D = (() => {
       const branco = material(corAv, fosco);
       const avS = malha(GEO_P.aventalSaia, branco, saiaAv); avS.scale.set(corpo * 1.01, 1, prof * 1.01); avS.position.set(0, TRONCO_Y - 0.77, -0.1);
       const corLaco = material('#' + new T3.Color(corAv).multiplyScalar(0.82).getHexString(), fosco);
+      { const ba = malha(GEO_P.aventalBarra, corLaco, saiaAv, false); ba.scale.copy(avS.scale); ba.position.copy(avS.position); }
       if (!o.avCintura) {   // o de cintura (cozinha) só tem a parte de baixo
         const av = malha(GEO_P.aventalPeito, branco, g); av.scale.set(corpo, 1, prof); av.position.y = TRONCO_Y;
         // v2.19: alça que sai do peito, passa pelos ombros e fecha atrás do pescoço
@@ -5798,7 +6253,7 @@ const Iso3D = (() => {
         [-1, 1].forEach(s => { const al = malha(GEO_P.esf, corLaco, g, false); al.scale.set(0.042, 0.024, 0.013); al.position.set(s * 0.042, 0.824, zl - 0.006); al.rotation.z = s * 0.3; const pt = malha(geoArredondada(0.02, 0.12, 0.008, 0.004), corLaco, g, false); pt.position.set(s * 0.024, 0.756, zl - 0.003); pt.rotation.z = s * 0.2; });
         const no = malha(GEO_P.esf, corLaco, g, false); no.scale.set(0.016, 0.018, 0.015); no.position.set(0, 0.818, zl - 0.01);
       }
-      const bolso = malha(GEO.box, material('#' + new T3.Color(corAv).multiplyScalar(0.9).getHexString(), fosco), saiaAv); bolso.scale.set(0.16 * corpo, 0.07, 0.01); bolso.position.set(0, -0.15, 0.172 * prof + 0.01 - 0.1);
+      const bolso = malha(GEO_P.aventalBolso, material('#' + new T3.Color(corAv).multiplyScalar(0.84).getHexString(), fosco), saiaAv); bolso.scale.copy(avS.scale); bolso.position.copy(avS.position);
       if (o.crachaCor) { const c = malha(GEO.box, material(o.crachaCor), g); c.scale.set(0.05, 0.034, 0.01); c.position.set(0.075 * corpo, 1.09, frente + 0.012); c.rotation.x = -0.12; }
     }
     { const om = malha(GEO_P.ombros, casacoMat || (regata ? pele : roupa), g); om.scale.set(0.222 * corpo + 0.012, 0.088, 0.112 * Math.min(1.25, corpo) * (casacoMat ? 1.1 : 1)); om.position.y = OMBRO - 0.028; if (regata) om.visible = false; }   // v2.65
@@ -5810,8 +6265,7 @@ const Iso3D = (() => {
       if (!regata && !casacoMat && !mangaLonga) { const pu = malha(GEO_P.mangaBarra, material(corDe(o.camisa, 0.8), fosco), piv, false); pu.position.y = -0.07; pu.scale.set(Math.min(1.2, corpo), 1, Math.min(1.2, corpo)); }   // v2.57
       const b = malha(GEO_P.braco, casacoMat || (mangaLonga ? roupa : pele), piv); b.position.y = -0.25; if (casacoMat) b.scale.set(gordo * 1.08, 1, gordo * 1.08);   // v1.77: terno e moletom têm manga comprida
       if (mangaLonga || casacoMat) { const punho = malha(GEO.cil, material(casacoMat ? corDe(o.corCasaco || '#5b4a3a', 0.8) : tipoRoupa === 'terno' ? '#f7f4ee' : corDe(o.camisa, 0.85), fosco), piv); punho.scale.set(0.041, 0.03, 0.041); punho.position.y = -0.425; }
-      const mao = malha(GEO_P.esf, pele, piv); mao.scale.set(0.046, 0.066, 0.038); mao.position.set(0, -0.475, 0.004);
-      const ded = malha(GEO_P.esf, pele, piv); ded.scale.set(0.017, 0.034, 0.018); ded.position.set(-s * 0.036, -0.455, 0.02); ded.rotation.z = s * 0.45;   // polegar
+      malha(GEO_P.maos[s > 0 ? 1 : 0], pele, piv);   // v2.72: mão com dedos
       piv.rotation.z = s * 0.06;
       return piv;
     });
@@ -5819,7 +6273,7 @@ const Iso3D = (() => {
     // ---- cabeça (modelada no raio 0,21) ----
     const cabeca = new T3.Group(); cabeca.position.y = CABECA_Y; cabeca.scale.setScalar(CABECA_ESC); g.add(cabeca);
     const cranio = malha(GEO.esfera, pele, cabeca); cranio.scale.set(0.21, 0.205, 0.2);
-    if (!['longo', 'meioPreso', 'chanel', 'cachosLongos'].includes(o.estilo)) [-1, 1].forEach(s => { const or = malha(GEO_P.esf, pele, cabeca, false); or.scale.set(0.022, 0.04, 0.03); or.position.set(s * 0.205, -0.015, 0.0); });
+    if (!['longo', 'meioPreso', 'chanel', 'cachosLongos'].includes(o.estilo)) [-1, 1].forEach(s => { const or = malha(GEO_P.esf, pele, cabeca, false); or.scale.set(0.022, 0.04, 0.03); or.position.set(s * 0.205, -0.015, 0.0); const mi = malha(GEO_P.esf, material(corDeTom(tomPele(o.pele), 0.86), { rough: 0.55 }), cabeca, false); mi.scale.set(0.009, 0.024, 0.017); mi.position.set(s * 0.222, -0.016, 0.008); });
     // v2.24: tudo do rosto encosta na pele e acompanha a curva dela (de lado, olhos e sobrancelhas ficavam no ar)
     const naPele = (m, x, y, fora = 0) => {
       const z = CR[2] * Math.sqrt(Math.max(0.02, 1 - (x / CR[0]) ** 2 - (y / CR[1]) ** 2)), n = new T3.Vector3(x / CR[0] ** 2, y / CR[1] ** 2, z / CR[2] ** 2).normalize();
@@ -5834,9 +6288,11 @@ const Iso3D = (() => {
     nariz.material = material(corDeTom(tomPele(o.pele), 0.9), { rough: 0.55 });
     nariz.layers.set(CAMADA_DETALHE);   // v2.02: detalhes do rosto só são desenhados quando a pessoa aparece grande o bastante
     // olhos brilhantes com dois reflexos (grupo: piscar achata o olho e o reflexo juntos)
+    const corIris = ['#8a5228', '#6b3f20', '#7a4a24', '#8a5228', '#6a6a44', '#6b3f20', '#4f6f8a'][semRosto % 7];
     const olhos = [-1, 1].map(s => {
       const e = new T3.Group(); naPele(e, s * (0.07 + varR(4) * 0.012), 0.005, -0.003); cabeca.add(e);
       const pupila = malha(GEO_P.esf, escuro, e, false); pupila.scale.set(0.029, 0.04 + varR(3) * 0.006, 0.011);
+      const iris = malha(GEO_P.esf, material(corIris, { rough: 0.15 }), e, false); iris.scale.set(0.017, 0.0135, 0.0085); iris.position.set(0, -0.0195, 0.0032); fundir(e);   // v2.72: meia-lua colorida embaixo: o olho deixa de ser um botão preto
       const r1 = malha(GEO_P.esf, brilho, e, false); r1.scale.set(0.011, 0.011, 0.004); r1.position.set(0.01, 0.015, 0.0095);
       const r2 = malha(GEO_P.esf, brilho, e, false); r2.scale.set(0.0055, 0.0055, 0.003); r2.position.set(-0.009, -0.013, 0.0098);
       r1.layers.set(CAMADA_DETALHE); r2.layers.set(CAMADA_DETALHE);
@@ -6225,6 +6681,18 @@ const Iso3D = (() => {
     // de contato nos pés. Com a sala lotada, nem isso (ver ajustarSombrasMultidao).
     const projetam = [];
     g.traverse(c => { if (c.isMesh && c.castShadow) { c.castShadow = false; if (c === tronco || c.parent === cabeca) projetam.push(c); } });
+    // v2.72: as pernas também projetam sombra (dobrando junto com o joelho); sem elas, a sombra nascia longe do pé
+    if (qualidade === 'alta') pernas.forEach(p => {
+      const maior = p.children.filter(c => c.isMesh && !c.userData.casca).sort((a, b) => b.geometry.boundingSphere.radius - a.geometry.boundingSphere.radius)[0]; if (!maior) return;
+      const md = maior.customDepthMaterial = new T3.MeshDepthMaterial({ depthPacking: T3.RGBADepthPacking }), dobra = p.userData.dobra;
+      md.onBeforeCompile = sh => {
+        sh.uniforms.uDobra = dobra;
+        sh.vertexShader = 'uniform vec3 uDobra;\n' + sh.vertexShader.replace('#include <begin_vertex>', `float dbA = uDobra.x * (1.0 - smoothstep(uDobra.y - uDobra.z, uDobra.y + uDobra.z, position.y)), dbC = cos(dbA), dbS = sin(dbA);
+          vec3 transformed = vec3(position.x, uDobra.y + dbC * (position.y - uDobra.y) - dbS * position.z, dbS * (position.y - uDobra.y) + dbC * position.z);`);
+      };
+      md.customProgramCacheKey = () => 'sombraDobra';
+      projetam.push(maior);
+    });
     projetam.forEach(c => { c.castShadow = !multidao; });
     g.userData.projetam = projetam;
     // v2.20: quem está com pressa anda inclinado para a frente; quem tem mais idade, um pouco curvado
@@ -6551,7 +7019,8 @@ const Iso3D = (() => {
   const GEO_GOTA = suave(new T3.OctahedronGeometry(1, 0)), GEO_BOLINHA = suave(new T3.IcosahedronGeometry(1, 0)), GEO_HASTE = compartilhar(new T3.ConeGeometry(1, 1, 3, 1, true));
   // v2.65: folha solta (losango dobrado, 4 faces), copa com ondulações e pedra irregular
   const GEO_FOLHINHA = (() => { const g = new T3.BufferGeometry(); g.setAttribute('position', new T3.Float32BufferAttribute([0, 0, 0, 0.36, 0.1, 0.5, 0, 0, 1, -0.36, 0.1, 0.5], 3)); g.setAttribute('uv', new T3.Float32BufferAttribute([0.5, 0, 1, 0.5, 0.5, 1, 0, 0.5], 2)); g.setIndex([0, 2, 1, 0, 3, 2, 0, 1, 2, 0, 2, 3]); g.setAttribute('normal', new T3.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); return compartilhar(g); })();
-  const GEO_COPA = (() => { const g = new T3.SphereGeometry(1, 13, 9), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.055 * Math.sin(x * 7 + 1) * Math.sin(y * 6 + 2) + 0.05 * Math.sin(z * 8) * Math.cos(x * 5 + y * 4); p.setXYZ(i, x * k, y * k, z * k); uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 1.6); } g.computeVertexNormals(); const n = g.attributes.normal; for (let j = 0; j <= 9; j++) { const a = j * 14, b = a + 13; n.setXYZ(b, n.getX(a), n.getY(a), n.getZ(a)); } return compartilhar(g); })();
+  const GEO_TRONCO = (() => { const g = new T3.LatheGeometry([[1.75, 0], [1.3, 0.035], [1.05, 0.09], [0.94, 0.2], [0.84, 0.42], [0.76, 0.68], [0.72, 1]].map(([r, y]) => new T3.Vector2(r, y)), 20), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), b = Math.max(0, 1 - p.getY(i) / 0.14), k = 1 + 0.2 * b * Math.cos(a * 5) + 0.045 * Math.cos(a * 7 + p.getY(i) * 3); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return compartilhar(g); })();
+  const GEO_COPA = (() => { const g = new T3.SphereGeometry(1, 19, 13), p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + 0.07 * Math.sin(x * 7 + 1) * Math.sin(y * 6 + 2) + 0.06 * Math.sin(z * 8) * Math.cos(x * 5 + y * 4) + 0.03 * Math.sin(x * 15 + z * 11) * Math.sin(y * 14); p.setXYZ(i, x * k, y * k, z * k); uv.setXY(i, uv.getX(i) * 3, uv.getY(i) * 1.6); } g.computeVertexNormals(); const n = g.attributes.normal; for (let j = 0; j <= 13; j++) { const a = j * 20, b = a + 19; n.setXYZ(b, n.getX(a), n.getY(a), n.getZ(a)); } return compartilhar(g); })();
   const GEO_PEDRA = (() => { const g = new T3.CylinderGeometry(1, 1.06, 1, 11), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getZ(i), p.getX(i)), k = 1 + 0.13 * Math.sin(a * 2 + 0.6) + 0.07 * Math.sin(a * 5); p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return compartilhar(g); })();
   // v2.58: texturas do lado de fora, desenhadas uma vez e repetidas por metro
   function texRua(tipo) {
@@ -6651,7 +7120,7 @@ const Iso3D = (() => {
       const pai = alvo ? alvo[sombra ? 0 : 1] : sombra ? verde : verdeSem;
       const m = malha(GEO_COPA, material(cor, { rough: 0.9, map: texRua('ruaFolha') }), pai, sombra);
       m.scale.set(r, r * achata, r); m.position.set(x, y, z); m.rotation.set((acaso() - 0.5) * 0.7, acaso() * 6, (acaso() - 0.5) * 0.7);
-      folhasSoltas(x, y, z, r, r * achata, r, cor, Math.round(6 + r * 34), alvo ? alvo[1] : verdeSem);
+      folhasSoltas(x, y, z, r, r * achata, r, cor, Math.round(6 + r * (alvo ? 52 : 34)), alvo ? alvo[1] : verdeSem);
       return m;
     };
     caixa(g, ix0, iz0, -0.8, ix1 - ix0, iz1 - iz0, 0.74, '#8a6646', sem);                     // terra (miolo)
@@ -6737,8 +7206,9 @@ const Iso3D = (() => {
       // v2.42: cada árvore no seu grupo; some quando fica entre a câmera e a sala (como as paredes da frente)
       const tg = new T3.Group(), tgSem = new T3.Group(), alvo = [tg, tgSem], verde = tg; tg.add(tgSem); g.add(tg);
       arvoresCena.push({ g: tg, x, z, r: 0.66 * s, h: 1.25 * s });
-      const mt = material('#7a5236', { rough: 0.6 });
-      const tr = malha(GEO.cone, mt, verde, true); tr.scale.set(0.085 * s, 0.95 * s, 0.085 * s); tr.position.set(x, 0.42 * s - 0.05, z);
+      const mt = material('#8a6040', { rough: 0.9, map: texMadeiraEmPe() });
+      // v2.72: tronco que se abre em raízes no pé, com casca
+      const tr = malha(GEO_TRONCO, mt, verde, true); tr.scale.set(0.085 * s, 0.95 * s, 0.085 * s); tr.position.set(x, -0.05, z); tr.rotation.y = acaso() * 6;
       [[0.11, -0.75], [-0.1, 0.7]].forEach(([dx, ang]) => {
         const b = malha(GEO.cil, mt, verde, false); b.scale.set(0.032 * s, 0.34 * s, 0.032 * s); b.position.set(x + dx * s, 0.86 * s, z); b.rotation.z = ang;
       });
@@ -6819,41 +7289,44 @@ const Iso3D = (() => {
     const matPoste = material('#34403f', { rough: 0.45, metal: 0.45 });
     const matLuz = material('#fff2cf', { emis: 0xffd98a, emisI: 0.5 });
     const poste = (x) => {
-      caixa(g, x - 0.1, zc + 0.95, -0.065, 0.2, 0.2, 0.14, '#34403f', { rough: 0.45, metal: 0.45 });
-      const HP = 3.4;   // v2.41: poste em escala de rua (antes 2,2 m, pouco mais alto que uma pessoa)
-      const p = malha(GEO.cil, matPoste, g, true); p.scale.set(0.055, HP, 0.055); p.position.set(x, HP / 2 - 0.05, zc + 1.05);
-      const anel = malha(GEO.cil, matPoste, g, false); anel.scale.set(0.08, 0.08, 0.08); anel.position.set(x, 0.4, zc + 1.05);
-      const topo = malha(GEO.esferaLow, matPoste, g, false); topo.scale.setScalar(0.07); topo.position.set(x, HP, zc + 1.05);
-      caixa(g, x - 0.03, zc + 1.05, HP - 0.15, 0.06, 0.55, 0.06, '#34403f', { rough: 0.45, metal: 0.45, sombra: false });
-      const mao = malha(GEO.box, matPoste, g, false); mao.scale.set(0.04, 0.04, 0.38); mao.position.set(x, HP - 0.42, zc + 1.2); mao.rotation.x = -0.75;
-      caixa(g, x - 0.2, zc + 1.42, HP - 0.26, 0.4, 0.4, 0.12, '#2a3332', { rough: 0.45, metal: 0.45 });
-      const vidro = malha(GEO.box, matLuz, g, false); vidro.scale.set(0.34, 0.035, 0.32); vidro.position.set(x, HP - 0.275, zc + 1.62);
+      const HP = 3.4, z = zc + 1.05, pecaP = (geo, px, py, pz, sombra = false) => { const m = malha(geo, matPoste, g, sombra); m.position.set(px, py, pz); return m; };   // v2.41: poste em escala de rua (antes 2,2 m, pouco mais alto que uma pessoa)
+      // v2.72: poste torneado com base trabalhada, braço em curva com voluta, cúpula e ponteira
+      pecaP(forma('posteRua', () => compartilhar(new T3.LatheGeometry([[0, 0], [0.15, 0], [0.15, 0.06], [0.125, 0.09], [0.115, 0.3], [0.085, 0.36], [0.095, 0.4], [0.06, 0.46], [0.052, 0.8], [0.066, 0.83], [0.052, 0.87], [0.04, 2.6], [0.06, 2.63], [0.06, 2.68], [0.038, 2.72], [0.034, 3.34], [0.055, 3.37], [0.05, 3.42], [0.02, 3.47], [0.036, 3.52], [0.022, 3.57], [0, 3.62]].map(([r, y]) => new T3.Vector2(r, y)), 14))), x, -0.065, z, true);
+      const curva = (nome, pts, r) => forma(nome, () => compartilhar(new T3.TubeGeometry(new T3.CatmullRomCurve3(pts.map(p => new T3.Vector3(...p))), 18, r, 7)));
+      pecaP(curva('bracoRua', [[0, 2.98, 0], [0, 3.3, 0.14], [0, 3.42, 0.36], [0, 3.36, 0.54], [0, 3.27, 0.57]], 0.024), x, 0, z, true);
+      pecaP(curva('volutaRua', [[0, 2.78, 0.02], [0, 2.95, 0.2], [0, 3.14, 0.28], [0, 3.24, 0.2], [0, 3.17, 0.12], [0, 3.11, 0.17]], 0.014), x, 0, z);
+      pecaP(forma('cupulaRua', () => compartilhar(new T3.LatheGeometry([[0.23, 0], [0.235, 0.02], [0.17, 0.09], [0.075, 0.13], [0.05, 0.19], [0, 0.2]].map(([r, y]) => new T3.Vector2(r, y)), 20))), x, HP - 0.27, zc + 1.62, true);
+      const vidro = malha(GEO.esferaMed, matLuz, g, false); vidro.scale.set(0.185, 0.11, 0.185); vidro.position.set(x, HP - 0.275, zc + 1.62);
       const brilho = new T3.Mesh(GEO.plano, new T3.MeshBasicMaterial({ color: 0xffc77a, alphaMap: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneFactor, blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor }));   // v2.42: não escreve alfa (fora da maquete virava mancha branca)
       brilho.rotation.x = -Math.PI / 2; brilho.scale.set(3.6, 3.6, 1); brilho.position.set(x, 0.012, zc + 1.6); brilho.renderOrder = 1; brilho.raycast = () => {};
       g.add(brilho); luminarias.push({ brilho, cone: vidro });
       // halo em volta da lâmpada: de cima a lente fica escondida, então o brilho mostra que o poste está aceso
       const halo = new T3.Sprite(new T3.SpriteMaterial({ color: 0xffd98a, map: texBlob(), transparent: true, opacity: 0, depthWrite: false, blending: T3.CustomBlending, blendSrc: T3.SrcAlphaFactor, blendDst: T3.OneFactor, blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor }));
-      halo.scale.set(1.1, 1.1, 1); halo.position.set(x, HP - 0.29, zc + 1.62); halo.renderOrder = 2; halo.raycast = () => {};
+      halo.scale.set(1.1, 1.1, 1); halo.position.set(x, HP - 0.33, zc + 1.62); halo.renderOrder = 2; halo.raycast = () => {};
       g.add(halo); luminarias.push({ brilho: halo, halo: true });
     };
     // mobiliário da calçada
     const banco = (x) => {   // de costas para a loja, olhando a rua
-      const z = zc + 0.16, mad = { rough: 0.7 };
-      [0, 0.13, 0.26].forEach(dz => caixa(g, x, z + 0.1 + dz, 0.42, 1.5, 0.11, 0.045, '#b07a45', mad));   // v2.41: assento a 45 cm, banco de 1,5 m
-      [0.58, 0.74].forEach(h => caixa(g, x, z + 0.06, h, 1.5, 0.04, 0.1, '#b07a45', mad));
-      [0.1, 1.34].forEach(dx => { caixa(g, x + dx, z + 0.1, -0.065, 0.06, 0.36, 0.49, '#2f3638', { rough: 0.5, metal: 0.4 }); caixa(g, x + dx, z + 0.04, 0.36, 0.06, 0.06, 0.5, '#2f3638', { rough: 0.5, metal: 0.4 }); });
+      const z = zc + 0.16, mad = { rough: 0.6, map: texMadeira(), quina: 0.014 }, fe = { rough: 0.5, metal: 0.35 };   // v2.72: ripas de madeira com veio sobre laterais de ferro em curva, com braços
+      [0, 0.105, 0.21, 0.315].forEach((dz, i) => caixa(g, x, z + 0.1 + dz, 0.42 + (i === 3 ? -0.006 : 0), 1.5, 0.09, 0.035, '#bd8450', mad));   // v2.41: assento a 45 cm, banco de 1,5 m
+      [0.53, 0.645, 0.76].forEach((h, i) => { const r = caixa(g, x, z + 0.055 - i * 0.028, h, 1.5, 0.032, 0.092, '#bd8450', mad); r.rotation.x = -0.22; });
+      const lado = forma('ladoBanco', () => { const c = pts => new T3.TubeGeometry(new T3.CatmullRomCurve3(pts.map(p => new T3.Vector3(...p))), 16, 0.022, 7); return [c([[0, -0.06, 0.02], [0, 0.2, 0.1], [0, 0.4, 0.07], [0, 0.62, 0.01], [0, 0.86, -0.05]]), c([[0, -0.06, 0.5], [0, 0.16, 0.42], [0, 0.34, 0.44], [0, 0.4, 0.3], [0, 0.4, 0.07]]), c([[0, 0.38, 0.45], [0, 0.56, 0.5], [0, 0.63, 0.42], [0, 0.62, 0.2], [0, 0.66, 0.02]])].map(compartilhar); });
+      [0.14, 1.36].forEach(dx => { lado.forEach(q => malha(q, matPoste, g, true).position.set(x + dx, 0, z)); [0.02, 0.5].forEach(d => caixa(g, x + dx - 0.045, z + d - 0.045, -0.065, 0.09, 0.09, 0.025, '#2f3638', fe)); });
     };
     const lixeira = (x) => {
       const z = zc + 0.3;
-      cilindro(g, x, z, -0.065, 0.19, 0.8, '#3f7656', { rough: 0.55 });   // v2.41: ~85 cm
-      cilindro(g, x, z, 0.12, 0.192, 0.035, '#2f5a42', { rough: 0.55, sombra: false }); cilindro(g, x, z, 0.52, 0.192, 0.035, '#2f5a42', { rough: 0.55, sombra: false });
-      cilindro(g, x, z, 0.72, 0.205, 0.06, '#2b3436', { rough: 0.5, metal: 0.3 });
-      esfera(g, x, z, 0.78, 0.175, '#2b3436', { rough: 0.5, metal: 0.3, sz: 0.35 });
+      const fe = { rough: 0.5, metal: 0.3 }, sem = { rough: 0.55, sombra: false };   // v2.72: cesto de ripas com aros, tampa em cúpula e boca
+      cilindro(g, x, z, -0.065, 0.15, 0.05, '#2b3436', fe); cilindro(g, x, z, -0.02, 0.165, 0.68, '#24402f', { rough: 0.8 });   // v2.41: ~85 cm
+      for (let k = 0; k < 14; k++) { const a = k * Math.PI / 7, r = caixa(g, -0.03, -0.011, 0, 0.06, 0.022, 0.64, '#3f7f5c', { rough: 0.5, sombra: false }); r.position.set(x + Math.sin(a) * 0.18, 0.325, z + Math.cos(a) * 0.18); r.rotation.y = a; }
+      [0.04, 0.58].forEach(h => cilindro(g, x, z, h, 0.196, 0.035, '#2b3436', { ...fe, sombra: false }));
+      [0, 1, 2, 3].forEach(k => { const a = k * Math.PI / 2 + 0.785; cilindro(g, x + Math.sin(a) * 0.165, z + Math.cos(a) * 0.165, 0.64, 0.013, 0.13, '#2b3436', sem); });
+      cilindro(g, x, z, 0.645, 0.15, 0.012, '#121715', sem);
+      const tampa = malha(forma('tampaLixeira', () => compartilhar(new T3.LatheGeometry([[0, 0], [0.205, 0], [0.21, 0.025], [0.17, 0.075], [0.08, 0.11], [0.03, 0.115], [0.035, 0.145], [0, 0.155]].map(([r, y]) => new T3.Vector2(r, y)), 22))), matPoste, g, true); tampa.position.set(x, 0.765, z);
     };
     const hidrante = (x) => {
       const z = zc + 1.1, cor = '#d8432f', o = { rough: 0.45 };
       cilindro(g, x, z, -0.065, 0.15, 0.1, cor, o); cilindro(g, x, z, 0.0, 0.105, 0.48, cor, o);   // v2.41: ~70 cm
-      cilindro(g, x, z, 0.42, 0.13, 0.07, cor, o); esfera(g, x, z, 0.5, 0.11, cor, o);
+      cilindro(g, x, z, 0.42, 0.13, 0.05, cor, o); esfera(g, x, z, 0.5, 0.115, cor, o); for (let k = 0; k < 6; k++) cilindro(g, x + Math.sin(k * 1.047) * 0.125, z + Math.cos(k * 1.047) * 0.125, 0.03, 0.014, 0.022, '#b8b8b0', { rough: 0.4, metal: 0.5, sombra: false }); { const b = cilindro(g, x, z + 0.13, 0.25, 0.06, 0.07, '#b8b8b0', { rough: 0.4, metal: 0.5, sombra: false }); b.rotation.x = Math.PI / 2; b.position.y = 0.28; }
       cilindro(g, x, z, 0.6, 0.035, 0.06, '#b8b8b0', { rough: 0.4, metal: 0.5, sombra: false });
       [-1, 1].forEach(s2 => { const b = cilindro(g, x + s2 * 0.14, z, 0.31, 0.045, 0.08, '#b8b8b0', { rough: 0.4, metal: 0.5, sombra: false }); b.rotation.z = Math.PI / 2; b.position.y = 0.31; });
     };
@@ -6890,6 +7363,17 @@ const Iso3D = (() => {
         [0.0, -0.31].forEach(z => caixa(c, s * 0.366 - 0.006, z, 0.292, 0.012, 0.06, 0.012, '#c9ced6', { ...cromo, sombra: false }));   // maçanetas
         caixa(c, s * 0.362 - 0.004, -0.31, 0.125, 0.008, 0.62, 0.028, '#2a2e35', { ...preto, sombra: false });                 // friso de baixo
         caixa(c, s * 0.375 - 0.035, 0.27, 0.352, 0.07, 0.04, 0.045, cor, lat);                                                  // retrovisor
+      });
+      // v2.72: friso cromado das janelas, vincos do capô e da tampa, limpadores, aba das rodas, e pisca
+      const fio = (pts, r, cr, op) => tubo((u, v, z, rr, cc, oo) => esfera(c, u, v, z, rr, cc, oo), pts, r, cr, { sombra: false, ...op });
+      [-1, 1].forEach(s => {
+        const X = s * 0.319;
+        fio([[X, 0.385, 0.347], [X, -0.48, 0.347]], 0.0045, '#d3d8df', cromo); fio([[X, 0.385, 0.347], [X, 0.3, 0.44], [X, 0.17, 0.515], [X, -0.06, 0.533], [X, -0.28, 0.517], [X, -0.4, 0.44], [X, -0.485, 0.347]], 0.0045, '#d3d8df', cromo);
+        fio([[s * 0.25, 0.47, 0.333], [s * 0.235, 0.62, 0.322], [s * 0.21, 0.765, 0.288]], 0.004, corDeTom(cor, 0.72), lat);
+        fio([[s * 0.24, -0.6, 0.346], [s * 0.235, -0.77, 0.335]], 0.004, corDeTom(cor, 0.6), lat);
+        fio([[s * 0.03, 0.45, 0.362], [s * 0.2, 0.395, 0.408]], 0.005, '#1b1e23', preto);
+        [-0.51, 0.51].forEach(z => fio(Array.from({ length: 9 }, (_, k) => { const a = Math.PI * k / 8; return [s * 0.361, z + Math.cos(a) * 0.19, 0.12 + Math.sin(a) * 0.19]; }), 0.011, corDeTom(cor, 0.84), lat));
+        caixa(c, s * 0.363 - 0.004, 0.69, 0.235, 0.008, 0.05, 0.022, '#f0913a', { sombra: false });
       });
       caixa(c, -0.355, 0.775, 0.1, 0.71, 0.05, 0.085, '#2d3138', preto); caixa(c, -0.355, -0.825, 0.1, 0.71, 0.05, 0.085, '#2d3138', preto);   // para-choques
       caixa(c, -0.13, 0.8, 0.205, 0.26, 0.024, 0.05, '#20242a', { ...preto, sombra: false }); [0.218, 0.236].forEach(z => caixa(c, -0.125, 0.815, z, 0.25, 0.012, 0.005, '#aeb4bd', { ...cromo, sombra: false }));   // grade
@@ -8715,7 +9199,7 @@ const Iso3D = (() => {
       const caixaB = new T3.Box3().setFromObject(g), centro = caixaB.getCenter(new T3.Vector3()), tam = caixaB.getSize(new T3.Vector3());
       const dir = new T3.Vector3(1, 0.85, 1).normalize();   // mesmo jeito de olhar da câmera do jogo
       MINI.cam.position.copy(centro).addScaledVector(dir, 20); MINI.cam.lookAt(centro);
-      const meio = Math.max(tam.x, tam.y, tam.z) * 0.62 + 0.05;
+      const meio = Math.max(Math.max(tam.x, tam.y, tam.z) * 0.62 + 0.05, (tam.y * 0.857 + (tam.x + tam.z) * 0.365) / 2 + 0.02);   // v2.72: item largo e alto ao mesmo tempo não encosta na borda
       Object.assign(MINI.cam, { left: -meio, right: meio, top: meio, bottom: -meio }); MINI.cam.updateProjectionMatrix();
       MINI.r.render(MINI.cena, MINI.cam);
       // v2.04: segura os programas gráficos (são poucos); sem isso eles sumiam no descarte e cada móvel recompilava tudo

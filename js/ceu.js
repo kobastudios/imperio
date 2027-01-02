@@ -98,8 +98,14 @@ function desenharCeu(c, w, h, hora, semSol = false) {
     const larg = Math.max(w, 90 * u) + 40 * u, x = ((n.x * u + mx + 29 * u) % larg + larg) % larg - 20 * u, y = n.y * h / 100 + (w < h * 0.8 ? 0.14 * h : 0), k = n.k * u;
     const f = c.createLinearGradient(0, y - 4 * k, 0, y + 3 * k); f.addColorStop(0, nuvem); f.addColorStop(1, misturarCor(nuvem, base, 0.75));
     c.fillStyle = f; c.globalAlpha = 0.88 - noite * 0.5; c.beginPath();
-    n.b.forEach(([bx, by, r]) => { c.moveTo(x + (bx + r) * k, y + by * k); c.arc(x + bx * k, y + by * k, r * k, 0, 7); });
-    c.save(); const cl = new Path2D(); cl.rect(x - 16 * k, y - 8 * k, 32 * k, 9.4 * k); c.clip(cl); c.fill(); c.restore(); c.globalAlpha = 1;
+    n.b.forEach(([bx, by, r], i) => { if (i === 0 || i === 5) return; c.moveTo(x + (bx + r) * k, y + by * k); c.arc(x + bx * k, y + by * k, r * k, 0, 7); });
+    c.save(); const cl = new Path2D(); cl.rect(x - 16 * k, y - 8 * k, 32 * k, 9.4 * k); c.clip(cl);
+    // v2.72: a base é uma faixa de pontas redondas (o corte reto deixava quinas), com gomos mais claros no alto
+    const a0 = x + (n.b[0][0] - n.b[0][2] * 0.55) * k, a1 = x + (n.b[5][0] + n.b[5][2] * 0.55) * k, e = 1.25 * k, yb = y + 1.4 * k - e;
+    c.moveTo(a0, yb + e); c.arc(a0, yb, e, Math.PI / 2, Math.PI * 1.5); c.lineTo(a1, yb - e); c.arc(a1, yb, e, -Math.PI / 2, Math.PI / 2); c.closePath(); c.fill();
+    c.globalAlpha = 0.42 - noite * 0.3; c.fillStyle = nuvem; c.beginPath();
+    n.b.forEach(([bx, by, r], i) => { if (i && i < 5) { const s = r * 0.72; c.moveTo(x + (bx - 0.5 + s) * k, y + (by - r * 0.24) * k); c.arc(x + (bx - 0.5) * k, y + (by - r * 0.24) * k, s * k, 0, 7); } });
+    c.fill(); c.restore(); c.globalAlpha = 1;
   });
   // prédios: cada fileira some na neblina embaixo
   [[CIDADE.longe, longe, 0.8], [CIDADE.meio, meio, 0.835], [CIDADE.perto, perto, 0.875]].forEach(([fila, cor, chao], i) => {

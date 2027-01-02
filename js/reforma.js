@@ -327,6 +327,7 @@ function htmlReparos() {
 const CATS_MOVEIS = [
   { id: 'tudo', icone: '📦', nome: 'Tudo' },
   { id: 'rec', icone: '⭐', nome: 'Recomendados' },
+  { id: 'epoca', icone: '🗓️', nome: 'Da época' },
   { id: 'trabalho', icone: '💼', nome: 'Trabalho' },
   { id: 'atendimento', icone: '🏪', nome: 'Atendimento' },
   { id: 'copa', icone: '☕', nome: 'Copa e cozinha' },
@@ -339,6 +340,7 @@ const CATS_MOVEIS = [
 const MOVEIS_TRABALHO = new Set(['mesa', 'cadeira', 'estacao', 'reuniao', 'estante', 'quadroBranco', 'arquivo', 'cabineFoco', 'mesaEmPe', 'rack', 'telao', 'impressora', 'kitLive', 'podcast', 'recepcao']);
 let catObra = 'tudo', buscaObra = '';
 function catMovel(m) {
+  if (m.epoca) return 'epoca';   // v2.72
   if (m.divisoria || m.naParede) return 'paredes';   // v2.39: itens de parede junto das paredes
   if (m.fundador || m.nivel || m.evento) return 'especiais';
   if (MOVEIS_TRABALHO.has(m.id)) return 'trabalho';
@@ -387,8 +389,9 @@ function htmlMoveis() {
   const seg = estado.segmento;
   let servico = {}; try { if (seg && typeof op === 'function') servico = op().servico || {}; } catch (e) {}   // item de trabalho do ramo não conta no ambiente
   if (catObra === 'rec' && !seg) catObra = 'tudo';
-  const todos = MOVEIS.filter(m => !(m.retirado && !movelLiberado(m)) && !m.fixa && (!m.exclusivo || m.exclusivo === seg) && (!m.evento || movelLiberado(m) || (typeof eventoAtivo === 'function' && eventoAtivo() && eventoAtivo().tema === m.evento)));   // v1.74: de evento só se ganhou ou se o evento está no ar   // v1.51: exclusivo só no catálogo do ramo
+  const todos = MOVEIS.filter(m => !(m.retirado && !movelLiberado(m)) && !m.fixa && (!m.epoca || (estado.negocio && estado.negocio.aberto && epocaLiberada(m))) && (!m.exclusivo || m.exclusivo === seg) && (!m.evento || movelLiberado(m) || (typeof eventoAtivo === 'function' && eventoAtivo() && eventoAtivo().tema === m.evento)));   // v1.74: de evento só se ganhou ou se o evento está no ar   // v1.51: exclusivo só no catálogo do ramo
   const cats = CATS_MOVEIS.filter(c => c.id !== 'rec' || seg).map(c => ({ ...c, n: todos.filter(m => noFiltro(m, c.id, seg)).length })).filter(c => c.n);
+  if (!cats.some(c => c.id === catObra)) catObra = 'tudo';   // v2.72: a coleção pode ter saído de cartaz
   const chips = `<div class="obra-cats" role="tablist"><button class="obra-cat obra-lupa ${buscaAberta || buscaObra ? 'ativa' : ''}" id="obra-lupa" aria-label="Procurar móvel" title="Procurar móvel">🔎</button>${cats.map(c => `<button class="obra-cat ${c.id === catObra ? 'ativa' : ''}" data-cat="${c.id}" title="${c.nome}">${c.icone} ${c.nome} <small>${c.n}</small></button>`).join('')}</div>
     <input type="search" class="campo obra-busca ${buscaAberta || buscaObra ? 'aberta' : ''}" id="obra-busca" placeholder="🔎 Procurar móvel" value="${esc(buscaObra)}" autocomplete="off">`;
   const kitFalta = paraAbrir() ? kitQueFalta() : [];   // v2.05: o que falta para abrir vem primeiro (a estação da Agência era a 8ª da lista)
@@ -403,7 +406,7 @@ function htmlMoveis() {
       const semGente = !bloqueado && !travaNivel && semGenteParaMovel(m.id);
       const rec = recomendado(m, seg), nv = !servico[m.id] && nivelDecor(m.id);
       return `<button data-nome="${esc(semAcento(m.nome))}" class="item-movel ${nv ? 'tier-' + nv.id : ''} ${m.fundador ? 'item-fundador' : ''} ${m.nivel ? 'item-nivel' : ''} ${colocando && colocando.tipo === m.id && !colocando.original ? 'sel' : ''}" data-movel="${m.id}" ${semCaixa || semGente ? 'disabled' : ''} ${semGente ? 'title="Contrate mais alguém para operar este móvel"' : ''}>
-        ${kitFalta.includes(m.id) ? '<span class="rec rec-abrir">Para abrir</span>' : m.diamante ? `<span class="rec rec-diamante">${travaNivel ? "🔒 " : ""}💎 Exclusivo</span>` : m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}${rotuloTemaEvento(m.evento)}</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
+        ${kitFalta.includes(m.id) ? '<span class="rec rec-abrir">Para abrir</span>' : m.diamante ? `<span class="rec rec-diamante">${travaNivel ? "🔒 " : ""}💎 Exclusivo</span>` : m.epoca ? `<span class="rec rec-epoca">${colecaoDe(m).icone} ${colecaoNoAr(colecaoDe(m)) ? 'Até ' + diaCurto(colecaoDe(m).ate) : colecaoDe(m).nome}</span>` : m.evento ? `<span class="rec rec-evento">${travaNivel ? "🔒 " : ""}${rotuloTemaEvento(m.evento)}</span>` : m.fundador ? `<span class="rec rec-fundador">${bloqueado ? '🔒 ' : ''}👑 Fundador</span>` : m.nivel ? `<span class="rec rec-nivel">${travaNivel ? '🔒 ' : ''}Nível ${m.nivel}</span>` : m.exclusivo ? '<span class="rec rec-exclusivo">⭐ Exclusivo</span>' : rec ? '<span class="rec">Recomendado</span>' : ''}
         ${(() => { const tem = typeof Iso.miniatura === "function", u = tem && Iso.miniatura(m.id); return u ? `<img class="item-mini" src="${u}" alt="">` : `<span class="item-icone" ${tem ? `data-mini="${m.id}"` : ""}>${m.icone}</span>`; })()}
         <span class="item-nome">${m.nome}</span>
         ${(() => { const cj = catObra !== 'conjuntos' && conjuntoDoMovel(m.id); return cj ? `<span class="item-conj" title="Faz parte do conjunto ${cj.nome}">${cj.icone} ${cj.nome} · ${pecasConjunto(cj)}/${cj.itens.length}</span>` : ''; })()}
@@ -413,7 +416,7 @@ function htmlMoveis() {
       </button>`;
   };
   return `<p class="obra-dica">${dicaObra}</p>${chips}
-    ${catObra === 'conjuntos' ? htmlConjuntos(cartao) : `<div class="catalogo">${ordenados.map(cartao).join('')}</div>`}`;
+    ${catObra === 'conjuntos' ? htmlConjuntos(cartao) : catObra === 'epoca' ? htmlEpoca(ordenados, cartao) : `<div class="catalogo">${ordenados.map(cartao).join('')}</div>`}`;
 }
 
 // v2.44: aba Conjuntos — cada estilo com o progresso e as cinco peças
@@ -425,6 +428,17 @@ function htmlConjuntos(cartao) {
       <h4 class="conj-titulo"><span>${c.icone} ${c.nome}</span><small>${c.desc}</small><span class="conj-prog">${ok ? '✔ Completo' : `${n} de ${c.itens.length}`}</span></h4>
       <div class="conj-barra"><i style="width:${n / c.itens.length * 100}%"></i></div>
       <div class="catalogo">${c.itens.map(id => MOVEIS.find(m => m.id === id)).filter(Boolean).map(cartao).join('')}</div>
+    </section>`;
+  }).join('');
+}
+
+// v2.72: aba Da época — uma coleção por vez, com a data em que ela sai da loja
+function htmlEpoca(lista, cartao) {
+  return `<p class="conj-topo">Cada coleção fica na loja só nas datas dela. O que você comprar é seu e continua no catálogo depois.</p>` + COLECOES_EPOCA.map(c => {
+    const itens = lista.filter(m => m.epoca === c.id), tem = itens.filter(m => temMovel(m.id)).length;
+    return !itens.length ? '' : `<section class="conjunto">
+      <h4 class="conj-titulo"><span>${c.icone} ${c.nome}</span><small>${c.desc}${colecaoNoAr(c) ? ` · até ${diaCurto(c.ate)}` : ' · já saiu da loja, continua para você'}</small><span class="conj-prog">${tem} de ${itens.length}</span></h4>
+      <div class="catalogo">${itens.map(cartao).join('')}</div>
     </section>`;
   }).join('');
 }
@@ -500,6 +514,7 @@ function iniciarColocacao(tipo, original = null) {
   if (!original && def.fundador && !Fundador.ativo()) { abrirFundador(); return; }
   if (!original && def.diamante && !movelLiberado(def)) { abrirLojaDiamantes('decoracao'); return; }   // v1.86: exclusivo de diamante
   if (!original && def.evento && !movelLiberado(def)) { if (typeof abrirEvento === 'function') abrirEvento(); else toast('Prêmio de evento', '🔒'); return; }
+  if (!original && !epocaLiberada(def)) { toast('Esta coleção já saiu da loja', '🗓️'); renderObra(); return; }   // v2.72
   if (!original && !movelLiberado(def)) { toast(`Prêmio do nível ${def.nivel}: ${NIVEIS[def.nivel].nome}`, '🔒'); return; }
   if (!original && semGenteParaMovel(tipo)) { avisoSemGente(def); return; }
   if (!original && precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
@@ -607,6 +622,7 @@ function colocarMovel(tx, ty) {
     if (precoMovel(def) > estado.dinheiro) { toast('Caixa insuficiente', '💸'); return; }
     if (semGenteParaMovel(def.id)) { avisoSemGente(def); return; }
     estado.dinheiro -= precoMovel(def);
+    if (def.epoca && estado.conta) darItemConta(def.id);   // v2.72: quem comprou continua com ele no catálogo
   }
   // cadeira no seu lugar ao lado da mesa do tio: já vira de frente para a mesa (e você senta nela)
   const mt = estado.moveis.find(m => m.tipo === 'mesaTio');

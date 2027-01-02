@@ -17,7 +17,7 @@
 })();
 
 // versão mostrada no jogo — suba junto com a VERSAO do sw.js
-const VERSAO_APP = '2.71';
+const VERSAO_APP = '2.72';
 const ESTUDIO = 'Studio Krona';
 // Para onde vai o "Enviar feedback" da tela Sobre. Vazio = o botão só copia/compartilha o resumo.
 // email: 'contato@exemplo.com'  ·  whatsapp: só números com DDI, ex.: '5511999999999'
@@ -108,8 +108,9 @@ function abrirConfiguracoes(voltar) {
       <div class="acoes"><button class="btn btn-primario" id="cfg-ok">Pronto</button></div>
     </div>`, voltar ? '' : 'fechavel');
   const ligar = (id, campo) => {
-    const el = $(id);
+    const el = $(id), trilho = () => el.style.setProperty('--v', el.value + '%'); trilho();
     el.oninput = () => {
+      trilho();
       cfg[campo] = el.value / 100; $('out-' + campo).textContent = el.value + '%';
       if (typeof aplicarVolumes === 'function') aplicarVolumes();
       salvarCfg();

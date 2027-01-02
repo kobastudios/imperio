@@ -133,6 +133,11 @@ const TROFEUS_EVENTO = [
 
 const agoraEvento = () => Date.now() + (window.__eventoOffset || 0);   // __eventoOffset: só para testes
 const eventoAtivo = () => EVENTOS_SAZONAIS.find(e => agoraEvento() >= e.inicio && agoraEvento() < e.fim) || null;
+// v2.72: coleções de época (COLECOES_EPOCA): à venda nas datas da coleção; quem comprou uma vez continua podendo comprar
+const colecaoNoAr = c => { const h = diaEvento(); return h >= c.de && h <= c.ate; };
+const colecaoDe = m => COLECOES_EPOCA.find(c => c.id === m.epoca);
+const epocaLiberada = m => !m.epoca || colecaoNoAr(colecaoDe(m)) || temItemConta(m.id);
+const diaCurto = d => d.slice(8) + '/' + d.slice(5, 7);
 const diaEvento = () => { const d = new Date(agoraEvento() - 3 * 3600e3); return d.toISOString().slice(0, 10); };   // dia no horário de Brasília
 const multEventoSazonal = () => { const e = eventoAtivo(); return e && emJogo() ? 1 + e.procura : 1; };
 const temItemConta = id => !!(estado && estado.conta && estado.conta.itens.includes(id));

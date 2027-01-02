@@ -1291,6 +1291,7 @@ button { touch-action: manipulation; }
 .sz-premios-podio { display: grid; gap: .25rem; font-size: var(--fs-peq); }
 .sz-podio-1 { border-color: #e2b12f !important; } .sz-podio-2 { border-color: #9fb0c4 !important; } .sz-podio-3 { border-color: #c98a4b !important; }
 .rec-evento { background: #d62828; color: #fff; }
+.rec-epoca { background: #0f7f86; color: #fff; }
 @media (max-width: 520px) { .sz-trilha { grid-template-columns: 1fr 1fr; } .sz-topo strong { font-size:.9rem; } }
 
 /* v1.75: ranking social (liga, amigos, curtidas) */

@@ -56,7 +56,12 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   tecladoSintetizador: 0.05, recepcao: 0.05, tapeteListrado: 0.05, tapeteGrande: 0.06, passadeira: 0.04,
   quadroAbstrato: 0.04, prateleiraParede: 0.03, tvParede: 0.04, diplomaParede: 0.03,
   // v2.65
-  jardineira: 0.05, ficusLira: 0.04, suportePlantas: 0.05, carrinhoFlores: 0.06, cadeiraSuspensa: 0.05, namoradeira: 0.06, abajurLateral: 0.04, luminariaTripe: 0.04, tapetePelo: 0.05, espelhoRedondo: 0.03, jardimParede: 0.05, relogioParede: 0.03 };
+  jardineira: 0.05, ficusLira: 0.04, suportePlantas: 0.05, carrinhoFlores: 0.06, cadeiraSuspensa: 0.05, namoradeira: 0.06, abajurLateral: 0.04, luminariaTripe: 0.04, tapetePelo: 0.05, espelhoRedondo: 0.03, jardimParede: 0.05, relogioParede: 0.03,
+  // v2.72
+  arranhadorGato: 0.05, estantePaes: 0.05, estufaMarmitas: 0.05, bicicletario: 0.05, aparadorBoasVindas: 0.05, carregadorEletrico: 0.06, megafoneGigante: 0.05, impressora3d: 0.06, esteiraPacotes: 0.06, carteiras: 0.04,
+  ventilador: 0.03, jukebox: 0.06, basquete: 0.03, arCondicionado: 0.04, mapaParede: 0.04, trioQuadros: 0.04,
+  guardaSolPraia: 0.05, carrinhoPicole: 0.05, pranchas: 0.04, boiaFlamingo: 0.03, expositorEscolar: 0.05, lapisGigantes: 0.03, bancoMochilas: 0.04, estandarteBloco: 0.04, bateriaBloco: 0.05, mascaraCarnaval: 0.05, sombrinhasFrevo: 0.03,
+  cestoOfertas: 0.03, letreiroDesconto: 0.05, parreiraOvos: 0.06, coelhoChocolate: 0.05, cestaPascoa: 0.04, arvoreOvinhos: 0.04 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };

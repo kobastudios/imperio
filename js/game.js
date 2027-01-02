@@ -109,7 +109,7 @@ let naTitulo = true;
 let filtros = { ordem: 'padrao', cabeNoCaixa: false };
 
 // ---------- Utilidades ----------
-const fmt = n => `${CONFIG.moeda}\u00A0${Math.round(n).toLocaleString('pt-BR')}`;   // v2.13: espaço que não quebra
+const fmt = n => `${Math.round(n) < 0 ? '−' : ''}${CONFIG.moeda}\u00A0${Math.abs(Math.round(n)).toLocaleString('pt-BR')}`;   // v2.72: negativo vira −US$ 495 (antes US$ -495); v2.13: espaço que não quebra
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const GRAUS = ['muito baixo', 'baixo', 'médio', 'alto', 'muito alto'];
 const barra = (n, tipo) => `<span class="nota nota-${tipo}" title="${n} de 5"><span class="nota-pts">${'<i class="on"></i>'.repeat(n)}${'<i></i>'.repeat(5 - n)}</span><em>${GRAUS[n - 1] || ''}</em></span>`;
@@ -117,6 +117,12 @@ const segAtual = () => SEGMENTOS.find(s => s.id === estado.segmento);
 let visitaAtual = null;   // v1.39: escritório de outro jogador aberto (visita.js)
 const emJogo = () => !naTitulo && !visitaAtual && estado.etapa === 'jogo';
 // v2.08: o convite da conta (e os avisos de termos/nuvem) também param o relógio; antes o mês fechava por baixo deles
+// v2.72: a caixa de fala fica acima da barra de botões (antes cobria os ícones dela)
+function subirDialogo() {
+  const b = $('barra'), d = ui.dialogo, p = d.offsetParent;
+  d.style.bottom = p && b && !b.classList.contains('oculto') && b.offsetHeight ? Math.round(p.getBoundingClientRect().bottom - b.getBoundingClientRect().top + 12) + 'px' : '';
+}
+addEventListener('resize', () => { if (!ui.dialogo.classList.contains('oculto')) subirDialogo(); });
 const ocupado = () => !ui.overlay.classList.contains('oculto') || !ui.dialogo.classList.contains('oculto') || !!document.querySelector('.overlay-estat');
 
 function registrar(texto) { estado.diario.unshift({ dia: estado.dia, texto }); }
@@ -468,7 +474,7 @@ function falar(linhas, fim, opcoes = {}) {
   fila = [...linhas];
   fimDialogo = fim || null;
   podePular = !!opcoes.pular;
-  ui.dialogo.classList.remove('oculto');
+  ui.dialogo.classList.remove('oculto'); subirDialogo();
   proximaFala();
 }
 
@@ -970,7 +976,7 @@ function abrirCelular() {
     ${m.volta && m !== tioPensando ? `<div class="msg">${esc(m.volta)}</div>` : ''}`).join('');
   abrirOverlay(`
     <div class="celular-ui">
-      <div class="cel-topo"><span>9:41</span><span>📶 🔋</span></div>
+      <div class="cel-topo"><span>${new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}</span><span class="cel-sinais"><svg viewBox="0 0 44 12" width="44" height="12" aria-hidden="true"><path d="M0 8h3v4H0zM5 5.5h3V12H5zM10 3h3v9h-3zM15 0h3v12h-3z"/><rect x="23.5" y="1" width="17" height="10" rx="2.5" fill="none" stroke="currentColor"/><rect x="25.5" y="3" width="11" height="6" rx="1"/><path d="M42 4.2h1.6v3.6H42z"/></svg></span></div>
       <div class="cel-contato">
         <span class="cel-avatar">👴</span>
         <div><strong>Tio Ernesto</strong><small>${tioDigitando ? 'digitando…' : 'online'}</small></div>
@@ -1058,7 +1064,7 @@ function abrirMenu() {
 
 // ---------- Controles de câmera na tela (além de roda, arrasto e pinça) ----------
 // v2.33: a coluna da câmera usa a altura real da barra de baixo (em alguns Galaxy a barra é mais alta e as duas se encostavam)
-function medirBarra() { const r = ui.barra.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--barra-alto', Math.round(innerHeight - r.top) + 'px'); }
+function medirBarra() { const r = ui.barra.getBoundingClientRect(); if (r.height) document.documentElement.style.setProperty('--barra-alto', Math.round(innerHeight - r.top) + 'px'); if (!ui.dialogo.classList.contains('oculto')) subirDialogo(); }
 if (window.ResizeObserver) new ResizeObserver(medirBarra).observe(ui.barra);
 addEventListener('resize', medirBarra);
 const ctlCamera = (() => {

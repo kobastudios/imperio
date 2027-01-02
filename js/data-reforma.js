@@ -345,6 +345,42 @@ const MOVEIS = [
   { id: 'espelhoRedondo', nome: 'Espelho de sol', icone: '🪞', preco: 290, w: 1, d: 1, piso: true, naParede: true, segs: [] },
   { id: 'jardimParede', nome: 'Jardim de parede', icone: '🌿', preco: 680, w: 2, d: 1, piso: true, naParede: true, segs: [] },
   { id: 'relogioParede', nome: 'Relógio de estação', icone: '🕛', preco: 240, w: 1, d: 1, piso: true, naParede: true, segs: [] },
+  // v2.72: um quarto exclusivo para os ramos que só tinham três
+  { id: 'arranhadorGato', nome: 'Torre de arranhar para gatos', icone: '🐈', preco: 1100, w: 1, d: 1, segs: ['petshop'], exclusivo: 'petshop' },
+  { id: 'estantePaes', nome: 'Estante de pães', icone: '🥖', preco: 1000, w: 1, d: 1, segs: ['cafeteria'], exclusivo: 'cafeteria' },
+  { id: 'estufaMarmitas', nome: 'Estufa de retirada', icone: '🍱', preco: 1400, w: 1, d: 1, segs: ['marmitas'], exclusivo: 'marmitas' },
+  { id: 'bicicletario', nome: 'Bicicletário', icone: '🚲', preco: 1200, w: 2, d: 1, segs: ['coworking'], exclusivo: 'coworking' },
+  { id: 'aparadorBoasVindas', nome: 'Aparador de boas-vindas', icone: '☕', preco: 1300, w: 2, d: 1, segs: ['consultoria'], exclusivo: 'consultoria' },
+  { id: 'carregadorEletrico', nome: 'Carregador de carro elétrico', icone: '🔌', preco: 1900, w: 1, d: 1, segs: ['solar'], exclusivo: 'solar' },
+  { id: 'megafoneGigante', nome: 'Megafone gigante', icone: '📣', preco: 1100, w: 1, d: 1, segs: ['marketing'], exclusivo: 'marketing' },
+  { id: 'impressora3d', nome: 'Impressora 3D', icone: '🖨️', preco: 1800, w: 1, d: 1, segs: ['software'], exclusivo: 'software' },
+  { id: 'esteiraPacotes', nome: 'Esteira de pacotes', icone: '📦', preco: 1700, w: 2, d: 1, segs: ['ecommerce'], exclusivo: 'ecommerce' },
+  { id: 'carteiras', nome: 'Carteiras escolares', icone: '🎒', preco: 800, w: 2, d: 1, segs: ['educacao'], exclusivo: 'educacao' },
+  // v2.72: seis itens novos para todos os ramos
+  { id: 'ventilador', nome: 'Ventilador retrô', icone: '🌀', preco: 280, w: 1, d: 1, segs: [] },
+  { id: 'jukebox', nome: 'Jukebox', icone: '🎶', preco: 2200, w: 1, d: 1, segs: [] },
+  { id: 'basquete', nome: 'Tabela de basquete', icone: '🏀', preco: 580, w: 1, d: 1, segs: [] },
+  { id: 'arCondicionado', nome: 'Ar-condicionado', icone: '❄️', preco: 900, w: 1, d: 1, piso: true, naParede: true, segs: [] },
+  { id: 'mapaParede', nome: 'Mapa-múndi com alfinetes', icone: '🗺️', preco: 460, w: 2, d: 1, piso: true, naParede: true, segs: [] },
+  { id: 'trioQuadros', nome: 'Trio de quadros', icone: '🖼️', preco: 520, w: 2, d: 1, piso: true, naParede: true, segs: [] },
+  // v2.72: itens de época. Cada um fica à venda só nas datas da coleção (COLECOES_EPOCA); quem comprou continua com ele no catálogo
+  { id: 'guardaSolPraia', nome: 'Cadeira de praia com guarda-sol', icone: '🏖️', preco: 780, w: 2, d: 1, segs: [], epoca: 'verao' },
+  { id: 'carrinhoPicole', nome: 'Carrinho de picolé', icone: '🍦', preco: 950, w: 1, d: 1, segs: [], epoca: 'verao' },
+  { id: 'pranchas', nome: 'Suporte com pranchas', icone: '🏄', preco: 620, w: 1, d: 1, segs: [], epoca: 'verao' },
+  { id: 'boiaFlamingo', nome: 'Boia de flamingo', icone: '🦩', preco: 340, w: 1, d: 1, segs: [], epoca: 'verao' },
+  { id: 'expositorEscolar', nome: 'Expositor de material escolar', icone: '✏️', preco: 720, w: 1, d: 1, segs: [], epoca: 'aulas' },
+  { id: 'lapisGigantes', nome: 'Lápis gigantes', icone: '🖍️', preco: 380, w: 1, d: 1, segs: [], epoca: 'aulas' },
+  { id: 'bancoMochilas', nome: 'Banco das mochilas', icone: '🎒', preco: 560, w: 2, d: 1, segs: [], epoca: 'aulas' },
+  { id: 'estandarteBloco', nome: 'Estandarte do bloco', icone: '🎊', preco: 480, w: 1, d: 1, segs: [], epoca: 'carnaval' },
+  { id: 'bateriaBloco', nome: 'Bateria do bloco', icone: '🥁', preco: 980, w: 2, d: 1, segs: [], epoca: 'carnaval' },
+  { id: 'mascaraCarnaval', nome: 'Máscara de baile', icone: '🎭', preco: 760, w: 1, d: 1, segs: [], epoca: 'carnaval' },
+  { id: 'sombrinhasFrevo', nome: 'Sombrinhas de frevo', icone: '☂️', preco: 360, w: 1, d: 1, segs: [], epoca: 'carnaval' },
+  { id: 'cestoOfertas', nome: 'Cesto de ofertas', icone: '🏷️', preco: 350, w: 1, d: 1, segs: [], epoca: 'consumidor' },
+  { id: 'letreiroDesconto', nome: 'Letreiro de desconto', icone: '💯', preco: 880, w: 1, d: 1, segs: [], epoca: 'consumidor' },
+  { id: 'parreiraOvos', nome: 'Parreira de ovos de Páscoa', icone: '🥚', preco: 1150, w: 2, d: 1, segs: [], epoca: 'pascoa' },
+  { id: 'coelhoChocolate', nome: 'Coelho de chocolate', icone: '🐰', preco: 690, w: 1, d: 1, segs: [], epoca: 'pascoa' },
+  { id: 'cestaPascoa', nome: 'Cesta gigante de Páscoa', icone: '🧺', preco: 450, w: 1, d: 1, segs: [], epoca: 'pascoa' },
+  { id: 'arvoreOvinhos', nome: 'Árvore de ovinhos', icone: '🌸', preco: 390, w: 1, d: 1, segs: [], epoca: 'pascoa' },
   // exclusivos do Pacote Fundador (decoração comum, sem vantagem extra)
   { id: 'trofeu', nome: 'Troféu dourado', icone: '🏆', preco: 300, w: 1, d: 1, segs: [], fundador: true },
   { id: 'neon', nome: 'Letreiro neon', icone: '🌈', preco: 450, w: 2, d: 1, segs: [], fundador: true },
@@ -362,6 +398,15 @@ const MOVEIS = [
   { id: 'coroa', nome: 'Coroa do império', icone: '👑', preco: 800, w: 1, d: 1, segs: [], nivel: 50 },
 ];
 
+// v2.72: coleções de época, compradas com o dinheiro do jogo. Datas no horário de Brasília (o dia 'ate' vale inteiro)
+const COLECOES_EPOCA = [
+  { id: 'verao', icone: '🏖️', nome: 'Verão', desc: 'Sol, picolé e pé na areia', de: '2027-01-01', ate: '2027-02-28' },
+  { id: 'aulas', icone: '✏️', nome: 'Volta às aulas', desc: 'Caderno novo e mochila pronta', de: '2027-01-18', ate: '2027-02-14' },
+  { id: 'carnaval', icone: '🎭', nome: 'Carnaval', desc: 'O bloco passa pela sua porta', de: '2027-01-30', ate: '2027-02-14' },
+  { id: 'consumidor', icone: '🏷️', nome: 'Semana do Consumidor', desc: 'Oferta boa se anuncia', de: '2027-03-08', ate: '2027-03-21' },
+  { id: 'pascoa', icone: '🐰', nome: 'Páscoa', desc: 'Chocolate, ovos e coelho', de: '2027-03-15', ate: '2027-04-04' },
+];
+
 // v2.44: conjuntos de decoração — montar as cinco peças de um estilo dá um bônus de ambiente (até dois conjuntos contam)
 const BONUS_CONJUNTO = 0.03, MAX_CONJUNTOS = 2;
 const CONJUNTOS = [
@@ -371,6 +416,7 @@ const CONJUNTOS = [
   { id: 'jardim', nome: 'Jardim interno', icone: '🌿', desc: 'Muito verde dentro da sala', itens: ['jardim', 'oliveira', 'orquidea', 'vasosCeramica', 'monstera'] },
   { id: 'varanda', nome: 'Varanda florida', icone: '🌸', desc: 'Lavanda, vime e flores', itens: ['cadeiraSuspensa', 'jardineira', 'carrinhoFlores', 'suportePlantas', 'tapetePelo'] },
   { id: 'zen', nome: 'Zen', icone: '🎍', desc: 'Calma, água e pedra', itens: ['bonsai', 'lanternaPedra', 'biombo', 'cerejeira', 'fonteZen'] },
+  { id: 'clube', nome: 'Clube da equipe', icone: '🏀', desc: 'Som, jogo e pausa boa', itens: ['jukebox', 'basquete', 'arcade', 'pebolim', 'ventilador'] },
 ];
 const conjuntoDoMovel = id => CONJUNTOS.find(c => c.itens.includes(id)) || null;
 

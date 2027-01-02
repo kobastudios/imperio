@@ -359,6 +359,7 @@ body { background: linear-gradient(180deg, var(--ceu-topo) 0%, var(--ceu-base) 7
 
 /* v1.97: nível dos itens de decoração no catálogo (Comum, Bom, Luxo) */
 .item-tier { display: inline-block; margin: .05rem auto .1rem; padding: .08rem .5rem; border-radius: 999px; font: 900 .68rem/1.35 'Nunito', sans-serif; letter-spacing: .01em; white-space: nowrap; }
+@media (max-width: 380px) { .conjunto .item-movel { padding-left: .3rem; padding-right: .3rem; } .conjunto .item-tier { padding: .08rem .35rem; font-size: .62rem; letter-spacing: 0; } }   /* v2.72: celular estreito */
 .item-tier.tier-comum { background: #ece6da; color: #5b5346; }
 .item-tier.tier-bom { background: #d5f2e1; color: #17613a; }
 .item-tier.tier-luxo { background: linear-gradient(135deg, #ffe08a, #f2b632 55%, #ffd666); color: #5a3a00; box-shadow: 0 1px 0 #c98f12; }
@@ -602,7 +603,7 @@ h3 { font-size: 1rem; }
 }
 .selo-titulo, .evento-selo, .rec { letter-spacing: .06em; }
 .objetivos summary { font-family: var(--fonte); font-weight: 800; letter-spacing: 0; }
-@media (max-width: 380px) { .atalhos-eq { gap: .3rem; } .atalhos-eq .atalho { padding: 0 .2rem; flex: 1 1 auto; min-width: 0; } .atalhos-eq .atalho .ic { display: none; } }   /* v2.67: a terceira aba saía da janela */
+@media (max-width: 430px) { .atalhos-eq { gap: .3rem; } .atalhos-eq .atalho { padding: 0 .2rem; flex: 1 1 auto; min-width: 0; } .atalhos-eq .atalho .ic { display: none; } }   /* v2.67: a terceira aba saía da janela */
 .dm-mais { display: inline-grid; place-items: center; line-height: 1; }
 /* diálogo: "Pular introdução" e "toque para continuar" não cabem lado a lado no celular estreito; a dica desce de linha */
 .fala-rodape { flex-wrap: wrap; gap: .15rem .6rem; }
@@ -985,3 +986,17 @@ h1, h2, h3, h4, button, .btn, .btn-mini, .sem-corpo strong { text-wrap: balance;
 /* v2.70: no notebook, a janela da Reforma cobria o fim do relógio; e o "próximo passo" ficava espremido numa coluna */
 @media (min-width: 840px) and (max-width: 1290px) and (min-height: 501px) { #palco:has(.obra:not(.oculto):not(.recolhida)) .relogio { left: calc((100% - 386px) / 2); } }
 .detalhe-numeros > div:has(> .gargalo) { grid-column: 1 / -1; }
+
+/* v2.72: controles com a cara do jogo (o trilho preto e a caixinha do navegador destoavam) */
+.cfg-linha input[type=range] { -webkit-appearance: none; appearance: none; height: 36px; background: none; cursor: pointer; }
+.cfg-linha input[type=range]::-webkit-slider-runnable-track { height: 12px; border: 2px solid var(--traco); border-radius: 99px; background: linear-gradient(90deg, var(--laranja) var(--v, 50%), #fff var(--v, 50%)); }
+.cfg-linha input[type=range]::-moz-range-track { height: 8px; border: 2px solid var(--traco); border-radius: 99px; background: linear-gradient(90deg, var(--laranja) var(--v, 50%), #fff var(--v, 50%)); }
+.cfg-linha input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; margin-top: -8px; border: 2px solid var(--traco); border-radius: 50%; background: var(--ouro); box-shadow: inset 0 -3px 0 var(--ouro-escuro); }
+.cfg-linha input[type=range]::-moz-range-thumb { width: 20px; height: 20px; border: 2px solid var(--traco); border-radius: 50%; background: var(--ouro); }
+#overlay input[type=checkbox] { -webkit-appearance: none; appearance: none; position: relative; width: 26px; height: 26px; flex: none; margin: 0; border: 2px solid var(--traco); border-radius: 8px; background: #fff; cursor: pointer; }
+#overlay input[type=checkbox]:checked { background: var(--verde, #2fb36d); }
+#overlay input[type=checkbox]:checked::after { content: ''; position: absolute; left: 7px; top: 2px; width: 6px; height: 12px; border: solid #fff; border-width: 0 3px 3px 0; transform: rotate(42deg); }
+.cfg-linha input[type=range]:focus-visible, #overlay input[type=checkbox]:focus-visible { outline: 3px solid #2f7cf0; outline-offset: 2px; }
+.cel-sinais svg { fill: currentColor; display: block; margin-top: .2rem; }
+.ferramenta em .ic-txt { font-size: inherit; color: inherit; line-height: 1.2; }   /* o contador do evento herdava o tamanho do ícone e deixava a barra alta */
+.ferramenta em .ic { width: 1.1em; height: 1.1em; }
