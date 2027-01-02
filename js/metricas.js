@@ -27,8 +27,13 @@ const EVENTOS_PAINEL = [
   { id: 'lancamento2027', icone: '🎉', inicio: Date.UTC(2027, 1, 25, 21), nome: 'Grande Inauguração', fim: '14/03', moeda: '🎈', marcos: [[200, '✂️ Troféu de inauguração'], [300, '🎉 Fita cortada'], [500, '🚀 Presente na estreia']] },
 ];
 const EVENTO_ATUAL = EVENTOS_PAINEL.filter(e => Date.now() >= e.inicio).pop();
-const PASSOS = ['notebook', 'celular', 'reforma', 'movel', 'empresa', 'abertura', 'tempo', 'camera', 'personagem', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
-const NOMES_PASSO = { personagem: '🪪 Personagem', camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', movel: '🛋️ Equipamento', empresa: '📝 Nome e CNPJ', abertura: '🚀 Inauguração', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
+const PASSOS = ['notebook', 'reforma', 'movel', 'empresa', 'abertura', 'tempo', 'celular', 'camera', 'personagem', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
+// só estes acontecem em ordem e com todo mundo; as outras dicas só aparecem quando a situação acontece
+const PASSOS_EM_ORDEM = ['notebook', 'reforma', 'movel', 'empresa', 'abertura'];
+const PASSO_DESDE = { movel: '20261221', empresa: '20261221' };   // primeiro dia inteiro com a dica no jogo
+const BONUS_DESDE = '20261221', FLUXO_NOVO = '20261227';   // v2.17 (bônus contado) e v2.63 (início novo)
+const META_LANCAMENTO = { total: 500, dia: '2027-02-25', nome: '25/02' };
+const NOMES_PASSO = { personagem: '🪪 Personagem (opcional)', camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', movel: '🛋️ Equipamento', empresa: '📝 Nome e CNPJ', abertura: '🚀 Inauguração', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
 // metas do lançamento em degraus (a última de cada lista é a meta final)
 const METAS_ATIVOS = [100, 500, 1000, 5000, 10000, 25000, 50000, 100000];
 const METAS_RECEITA = [1000, 5000, 10000, 25000, 50000, 100000];
@@ -231,7 +236,8 @@ function barras(lista, { cor = 'var(--s2)', rotulo = k => esc(k), pct = false, v
   return lista.map(([k, v]) => `<div class="mt-linha${valor ? ' larga' : ''}"><span title="${esc(String(k))}">${rotulo(k)}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / mx * 100)}%;background:${cor}"></div></div><span>${valor ? valor(v) : pct ? Math.round(v / tot * 100) + '%' : fmtN(v)}</span></div>`).join('');
 }
 const nomeRamo = id => { const s = (typeof SEGMENTOS !== 'undefined' ? SEGMENTOS : []).find(x => x.id === id); return s ? `${s.icone} ${esc(s.nome)}` : esc(id); };
-const nomeEstado = s => esc(String(s).replace(/^State of /, '').replace(/^Federal District$/, 'Distrito Federal'));
+const ACENTOS = { 'Sao Paulo': 'São Paulo', Parana: 'Paraná', Ceara: 'Ceará', Para: 'Pará', Goias: 'Goiás', Maranhao: 'Maranhão', Paraiba: 'Paraíba', Piaui: 'Piauí', 'Espirito Santo': 'Espírito Santo', Amapa: 'Amapá', Rondonia: 'Rondônia' };
+const nomeEstado = s => { const n = String(s).replace(/^State of /, '').replace(/^Federal District$/, 'Distrito Federal'); return esc(ACENTOS[n] || n); };
 // o Analytics guarda a versão como número e perde os zeros do fim: 2.60 chega como "2.6" e 2.00 como "2"
 const nomeVersao = v => /^\d+$/.test(v) ? v + '.00' : /^\d+\.\d$/.test(v) ? v + '0' : v;
 // "Script error." sem arquivo: o navegador esconde os detalhes porque o código é de outro endereço (script do Google, extensão, navegador de app).
@@ -292,6 +298,14 @@ function comDica(el, dias, geo) {
 }
 
 // ---------- painel ----------
+// quantos jogadores novos por dia faltam para chegar à meta até o lançamento, contra o ritmo dos 7 últimos dias completos
+function ritmoLancamento(D) {
+  const M = META_LANCAMENTO, falta = M.total - D.total, dias = Math.ceil((new Date(M.dia + 'T00:00:00') - new Date(new Date().toDateString())) / 864e5);
+  if (D.plat || dias <= 0) return '';
+  if (falta <= 0) return `<p class="mt-letra">🎉 A meta de ${fmtN(M.total)} jogadores antes do lançamento foi batida.</p>`;
+  const ult = D.dias.filter(d => d.d !== diaGA(0)).slice(-7), ritmo = ult.length ? ult.reduce((s, d) => s + d.novos, 0) / ult.length : 0, dec = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  return `<p class="mt-letra">🎯 Para ter ${fmtN(M.total)} jogadores no total até ${M.nome}: <b>${dec(falta / dias)}</b> novos por dia. Ritmo dos últimos ${ult.length} dias: <b>${dec(ritmo)}</b>.</p>`;
+}
 function desenharPainel() {
   const D = dados, P = periodo;
   const fb = D.fb;
@@ -307,6 +321,7 @@ function desenharPainel() {
   $m('mt-metas').innerHTML = `<div class="mt-ret"><div class="mt-ret-topo"><span>Ativos no mês · próxima meta</span><b>${fmtN(D.mau)} de ${fmtN(am.prox)}</b></div><div class="mt-trilho"><div style="width:${am.pct}%;background:var(--s1)"></div></div></div>
     <p class="mt-letra">${am.tudo ? '🎉 Meta final batida!' : `Faltam <b>${fmtN(am.falta)}</b> jogadores ativos para o próximo degrau.`}</p>
     <div class="mt-degraus">${am.chips}</div>
+    ${ritmoLancamento(D)}
     <div class="mt-ret" style="margin-top:1rem"><div class="mt-ret-topo"><span>Receita · primeira meta</span><b>R$ ${fmtN(METAS_RECEITA[0])}</b></div></div>
     <div class="mt-degraus">${rc.chips.replace(' agora', '')}</div>
     <p class="mt-letra">A receita vem do Play Console e do AdSense (o painel ainda não lê esses valores). Pacotes Fundador no período: <b>${fmtN(ev(D, 'purchase').n)}</b>.</p>`;
@@ -330,11 +345,11 @@ function desenharPainel() {
     ? barras([...D.tempoNivel].sort((a, b) => +a[0] - +b[0]).slice(0, 14), { cor: 'var(--s2)', rotulo: k => `Nível ${esc(k)}`, valor: v => `${Math.round(v)} min` }) + '<p class="mt-letra">Média de minutos reais de jogo até chegar em cada nível (só conta a partir da v1.44).</p>'
     : vazio('Ainda sem níveis com tempo medido (começa na v1.44).');
   $m('mt-ramos').innerHTML = D.ramos ? barras(D.ramos, { cor: 'var(--s2)', rotulo: nomeRamo }) : semCampo('ramo');
-  $m('mt-niveis').innerHTML = D.niveis ? barras([...D.niveis].sort((a, b) => +a[0] - +b[0]).slice(-12), { cor: 'var(--s2)', rotulo: k => `Nível ${esc(k)}` }) : semCampo('level');
+  $m('mt-niveis').innerHTML = D.niveis ? barras([2, 3, 5, 8, 10, 15, 20, 30, 40, 50].map(k => [k, Math.max(0, ...D.niveis.filter(l => +l[0] >= k).map(l => l[1]))]).filter(l => l[1]), { cor: 'var(--s2)', rotulo: k => `Nível ${k}` }) + (D.niveis.length ? `<p class="mt-letra">Quantos jogadores chegaram a cada nível no período. O maior foi o <b>${Math.max(...D.niveis.map(l => +l[0]))}</b>.</p>` : '') : semCampo('level');
   $m('mt-dif').innerHTML = D.dif ? barras(D.dif, { cor: 'var(--s2)', rotulo: k => NOMES_DIF[k] || esc(k), pct: true }) : semCampo('dificuldade');
   desenharCalor(D);
   desenharRamos(D);
-  $m('mt-estados').innerHTML = D.estados && D.estados.length ? barras(D.estados, { cor: 'var(--s2)', rotulo: nomeEstado }) : vazio('Ainda sem dados de região no período.');
+  $m('mt-estados').innerHTML = D.estados && D.estados.length ? barras(D.estados, { cor: 'var(--s2)', rotulo: nomeEstado }) + '<p class="mt-letra">Local aproximado, pela internet de cada um. Quem usou redes de dois estados conta nos dois.</p>' : vazio('Ainda sem dados de região no período.');
   desenharOfertas(D);
   const fal = ev(D, 'falencia'), rec = ev(D, 'recomecar'), troca = ev(D, 'trocar_ramo');
   $m('mt-falencias').innerHTML = `<div class="mt-duo"><div><small>Falências</small><p class="mt-num">${fmtN(fal.n)}</p></div><div><small>Recomeços</small><p class="mt-num">${fmtN(rec.n)}</p></div><div><small>Trocas de ramo</small><p class="mt-num">${fmtN(troca.n)}</p></div></div>`
@@ -378,7 +393,7 @@ function desenharRetencao(D) {
   $m('mt-ret').innerHTML = itens.map(([N, nome]) => {
     const r = D.ret[N], p = r && r.base ? pct(r.volta, r.base) : null;
     return `<div class="mt-ret"><div class="mt-ret-topo"><span>${nome}</span><b${p === null ? ' style="color:var(--tinta-2)"' : ''}>${p === null ? '–' : `${p}% <small class="mt-taxa">${fmtN(r.volta)} de ${fmtN(r.base)}</small>`}</b></div><div class="mt-trilho"><div style="width:${p || 0}%"></div></div></div>`;
-  }).join('') + (D.ret[1] && D.ret[1].base ? `<p class="mt-letra">De cada 100 que começam, ${pct(D.ret[1].volta, D.ret[1].base)} voltam no outro dia.</p>` : `<p class="mt-letra">Aparece quando houver jogadores novos há pelo menos 1, 7 e 30 dias.</p>`);
+  }).join('') + (D.ret[1] && D.ret[1].base ? `<p class="mt-letra">De cada 100 que começam, ${pct(D.ret[1].volta, D.ret[1].base)} voltam no outro dia. Mede quem entrou nos ${Math.min(periodo, 14)} dias mais recentes que já dá para medir.</p>` : `<p class="mt-letra">Aparece quando houver jogadores novos há pelo menos 1, 7 e 30 dias.</p>`);
 }
 function desenharFunil(D) {
   const u = e => ev(D, e).u, nv = k => { const a = (D.niveis || []).find(l => l[0] === k); return a ? a[1] : 0; };
@@ -404,15 +419,13 @@ function desenharTutorial(D) {
   const por = Object.fromEntries(D.tutorial), pulos = Object.fromEntries(D.pulos || []);
   const comeco = ev(D, 'tutorial_begin').u || Math.max(0, ...Object.values(por));
   if (!comeco || !D.tutorial.length) { $m('mt-tutorial').innerHTML = vazio('Ainda sem dicas concluídas no período (começa na v1.44).'); return; }
-  let pior = null, ant = comeco;
-  const html = PASSOS.map(p => {
-    const v = por[p] || 0, q = ant ? (ant - v) / ant : 0;
-    const conta = v && p !== 'personagem';   // personagem é opcional: não entra na conta da maior perda
-    if (conta && (!pior || q > pior.q)) pior = { q, p };
-    if (conta) ant = v;
-    return `<div class="mt-linha"><span>${NOMES_PASSO[p]}</span><div><div class="mt-barra fina" style="width:${Math.max(2, v / comeco * 100)}%;background:var(--s2)"></div></div><span>${pct(v, comeco)}%${pulos[p] ? ` <small title="pularam as dicas aqui">⏭${pulos[p]}</small>` : ''}</span></div>`;
-  }).join('');
-  $m('mt-tutorial').innerHTML = html + `<p class="mt-letra">% de quem começou um jogo e concluiu cada dica. ${pior && pior.q > 0.05 ? `Maior perda antes de <b>${NOMES_PASSO[pior.p]}</b> (−${Math.round(pior.q * 100)}%).` : ''} ⏭ = pularam as dicas ali. Terminaram tudo: <b>${fmtN(ev(D, 'tutorial_complete').u)}</b>.</p>`;
+  // dica que entrou no jogo depois: a base é só quem chegou desde então
+  const baseDe = p => { const d = PASSO_DESDE[p]; if (!d || !D.entrada || !D.dias.length || D.dias[0].d >= d) return comeco; return Object.entries(D.entrada).reduce((t, [g, x]) => t + (g >= d ? x.tutorial_begin || 0 : 0), 0) || comeco; };
+  const parte = p => Math.min(1, (por[p] || 0) / baseDe(p));
+  let pior = null, ant = 1;
+  PASSOS_EM_ORDEM.forEach(p => { const v = parte(p); if (!v) return; const q = 1 - v / ant; if (!pior || q > pior.q) pior = { q, p }; ant = v; });
+  const html = PASSOS.map(p => `<div class="mt-linha"><span>${NOMES_PASSO[p]}</span><div><div class="mt-barra fina" style="width:${Math.max(2, parte(p) * 100)}%;background:var(--s2)"></div></div><span>${Math.round(parte(p) * 100)}%${pulos[p] ? ` <small title="pularam as dicas aqui">⏭${pulos[p]}</small>` : ''}</span></div>`).join('');
+  $m('mt-tutorial').innerHTML = html + `<p class="mt-letra">% de quem começou um jogo e concluiu cada dica. ${pior && pior.q > 0.05 ? `Maior perda até a inauguração: antes de <b>${NOMES_PASSO[pior.p]}</b> (−${Math.round(pior.q * 100)}%).` : ''} Da Limpeza em diante, a dica só aparece quando a situação acontece, então número baixo não é desistência. ⏭ = pularam as dicas ali. Terminaram tudo: <b>${fmtN(ev(D, 'tutorial_complete').u)}</b>.</p>`;
 }
 function desenharCalor(D) {
   if (!D.calor.length) { $m('mt-calor').innerHTML = vazio('Ainda sem dados no período.'); return; }
@@ -473,7 +486,7 @@ function desenharFirebase(D) {
     return [n, g.length ? g.reduce((s, l) => s + l.pontos, 0) / g.length : 0, g.length];
   }).filter(f => f[2]);
   $m('mt-ranking').innerHTML = `<div class="mt-duo"><div><small>Contas no ranking</small><p class="mt-num">${fmtN(fb.ranking)}</p></div><div><small>Na temporada do mês</small><p class="mt-num">${fmtN(fb.temp)}</p></div><div><small>Ativos em 7 dias</small><p class="mt-num">${fmtN(semana)}</p></div></div>`
-    + (faixas.length ? `<p class="mt-letra">Patrimônio médio por nível${fb.top.length >= 500 ? ' (entre os 500 maiores)' : ''}:</p>${barras(faixas.map(f => [f[0], f[1]]), { cor: 'var(--s2)', rotulo: k => `Nível ${k}`, valor: v => 'R$ ' + (v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : fmtN(v / 1e3) + ' mil') })}` : '')
+    + (faixas.length ? `<p class="mt-letra">Patrimônio médio por nível${fb.top.length >= 500 ? ' (entre os 500 maiores)' : ''}:</p>${barras(faixas.map(f => [f[0], f[1]]), { cor: 'var(--s2)', rotulo: k => `Nível ${k}`, valor: v => 'US$ ' + (v >= 1e9 ? (v / 1e9).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' bi' : v >= 1e6 ? (v / 1e6).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mi' : fmtN(v / 1e3) + ' mil') })}` : '')
     + `<p class="mt-letra">Só entra no ranking quem chega ao nível 10 e cria conta.</p>`;
   const ok = D.inv ? (D.inv.find(l => l[0] === 'roubou') || [0, 0])[1] : 0, pego = D.inv ? (D.inv.find(l => l[0] === 'pego') || [0, 0])[1] : 0, tot = ok + pego;
   $m('mt-pvp').innerHTML = `<div class="mt-duo"><div><small>Nas invasões</small><p class="mt-num">${fmtN(fb.pvp)}</p></div><div><small>Escritórios abertos a visita</small><p class="mt-num">${fmtN(fb.escritorios)}</p></div></div>
@@ -558,21 +571,21 @@ function desenharEntrada(D, P) {
   const cel = (v, b) => `<td>${b ? pct(v, b) + '%' : '–'}</td>`;
   // [evento, coluna, primeiro dia em que o jogo passou a contar]
   const COLUNAS = [['tutorial_begin', 'Começou', ''], ['inicio_tocou', 'Tocou num ramo', '20261227'], ['escolher_ramo', 'Escolheu', ''], ['inicio_reforma', 'Limpou a sala', '20261227'], ['inicio_movel', 'Equipou', '20261227'], ['inicio_empresa', 'Abriu CNPJ', '20261227'], ['inaugurar', 'Inaugurou', '']];
-  const tot = { b: 0, r: 0, i: 0 };
+  const tot = { b: 0, r: 0, i: 0 }, nv = { b: 0, r: 0, i: 0 };   // nv: só quem já entrou pelo início novo
   const linhas = dias.map(([g, x]) => {
-    const b = base(x); tot.b += b; tot.r += x.escolher_ramo || 0; tot.i += x.inaugurar || 0;
+    const b = base(x); tot.b += b; tot.r += x.escolher_ramo || 0; tot.i += x.inaugurar || 0; if (g >= FLUXO_NOVO) { nv.b += b; nv.r += x.escolher_ramo || 0; nv.i += x.inaugurar || 0; }
     return `<tr><td>${rotuloDia(g)}${g === diaGA(0) ? ' <small>(hoje)</small>' : ''}</td><td>${fmtN(b)}</td>${COLUNAS.map(c => g < c[2] ? '<td>–</td>' : cel(x[c[0]] || 0, b)).join('')}</tr>`;
   }).reverse().join('');
-  el.innerHTML = `<p class="mt-letra" style="margin-top:0">No período: <b>${pct(tot.r, tot.b)}%</b> escolheram o ramo e <b>${pct(tot.i, tot.b)}%</b> inauguraram. Antes das correções (v2.05, 20/12) eram 50% e 27%.</p>
+  el.innerHTML = `<p class="mt-letra" style="margin-top:0">No período: <b>${pct(tot.r, tot.b)}%</b> escolheram o ramo e <b>${pct(tot.i, tot.b)}%</b> inauguraram. Antes das correções (v2.05, 20/12) eram 50% e 27%.${nv.b && nv.b < tot.b ? `<br>Só quem entrou pelo início novo (v2.63, desde 27/12): <b>${pct(nv.r, nv.b)}%</b> e <b>${pct(nv.i, nv.b)}%</b>, com ${fmtN(nv.b)} jogadores.` : ''}</p>
     <div class="mt-rolar"><table class="mt-tabela mt-num-tab"><tr><th>Entrou em</th><th>Novos</th>${COLUNAS.map(c => `<th>${c[1]}</th>`).join('')}</tr>${linhas}</table></div>
-    <p class="mt-letra">Cada linha é quem entrou no jogo (aceitou os Termos) pela primeira vez naquele dia. Os dias mais recentes ainda podem subir: tem gente que inaugura no dia seguinte. Os passos com traço (–) começaram a ser contados em 27/12 (v2.63).</p>`;
+    <p class="mt-letra">Cada linha é quem entrou no jogo (aceitou os Termos) pela primeira vez naquele dia. Os dias mais recentes ainda podem subir: tem gente que inaugura no dia seguinte. Os passos com traço (–) começaram a ser contados em 27/12 (v2.63). Quem escolhe pela lista com todos os ramos não passa por “Tocou num ramo”.</p>`;
 }
 function desenharBonus(D) {
   const el = $m('mt-bonus');
   const porDia = Array.from({ length: 7 }, (_, i) => [i + 1, ev(D, `bonus_dia_${i + 1}`)]);
   const pegos = porDia.reduce((s, [, e]) => s + e.n, 0);
   if (!pegos) { el.innerHTML = vazio('O bônus começa a ser contado na v2.17. Os números aparecem quando os jogadores pegarem o bônus.'); return; }
-  const ativos = somaDias(D, 'ativos');
+  const ativos = somaDias({ dias: (D.dias || []).filter(d => d.d >= BONUS_DESDE) }, 'ativos');   // antes disso o bônus não era contado
   el.innerHTML = `<div class="mt-duo"><div><small>Bônus pegos</small><p class="mt-num">${fmtN(pegos)}</p></div>
       <div><small>Pegam num dia típico</small><p class="mt-num">${ativos ? Math.min(100, pct(pegos, ativos)) + '%' : '–'}</p></div>
       <div><small>Chegaram ao 7º dia</small><p class="mt-num">${fmtN(porDia[6][1].u)}</p></div></div>

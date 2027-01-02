@@ -85,7 +85,7 @@ main { max-width: 2000px; margin: 0 auto; padding: 1.2rem 1.5rem 2rem; }
 .mt-dica { position: absolute; top: 0; pointer-events: none; z-index: 2; background: var(--tinta); color: var(--fundo); font-size: .77rem; border-radius: 8px; padding: .3rem .55rem; white-space: nowrap; transform: translateX(-50%); }
 
 .mt-linha { display: grid; grid-template-columns: minmax(0, min(9.5rem, 44%)) minmax(0, 1fr) 3.2rem; align-items: center; gap: .5rem; font-size: .85rem; margin: .35rem 0; }
-.mt-linha > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mt-linha > span:first-child { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.25; overflow-wrap: anywhere; }
 .mt-linha.larga { grid-template-columns: 6rem minmax(0, 1fr) 6.2rem; }
 .mt-linha > span:last-child { white-space: nowrap; text-align: right; color: var(--tinta-2); font-size: .8rem; }
 .mt-barra { height: 22px; border-radius: 0 4px 4px 0; background: var(--s2-cheia); color: #fff; font-size: .78rem; font-weight: 700; transition: width .5s; display: flex; align-items: center; padding: 0 .5rem; min-width: 1.8rem; white-space: nowrap; }
