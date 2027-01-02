@@ -95,6 +95,13 @@ async function buscar(P, plat) {
   ];
   // v2.17: primeiros minutos por dia de entrada (pedido separado: se a API recusar, o resto do painel não cai junto)
   const pedEntrada = R(['firstSessionDate', 'eventName'], ['totalUsers'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['first_visit', 'tutorial_begin', 'inicio_tocou', 'escolher_ramo', 'inicio_reforma', 'inicio_movel', 'inicio_empresa', 'inaugurar'] } } }), limit: 500 });
+  // v2.69: por onde chegaram e em que aparelho jogam. Campos que o Google já tem prontos (não precisa registrar nada).
+  // Dois pedidos por grupo: quem fez cada passo, e quem estava ativo em cada dia (daí sai a volta no dia seguinte)
+  const grupos = dim => GA.lote([
+    R([dim, 'eventName'], ['totalUsers'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['first_visit', 'escolher_ramo', 'inaugurar'] } } }), limit: 1000 }),
+    R([dim, 'firstSessionDate', 'date'], ['activeUsers'], { dimensionFilter: F(), limit: 20000 }),
+    R([dim], ['activeUsers', 'averageSessionDuration'], { dimensionFilter: F() }),
+  ]).then(juntarGrupos).catch(() => null);
   // retenção: começa um dia antes, para o dia da volta já estar completo (hoje pela metade puxava a conta para baixo)
   // coortes de 1 dia (exigência da API para granularidade diária)
   const coortes = (inicio, qtd, fim) => {
@@ -103,7 +110,7 @@ async function buscar(P, plat) {
     return { dimensions: [{ name: 'cohort' }, { name: 'cohortNthDay' }], metrics: [{ name: 'cohortActiveUsers' }], cohortSpec: { cohorts: cs, cohortsRange: { granularity: 'DAILY', startOffset: 0, endOffset: fim } } };
   };
   const q = Math.min(P, 14);
-  const [rep, ret, agora, fb, cont, natal, entrada] = await Promise.all([
+  const [rep, ret, agora, fb, cont, natal, entrada, origens, aparelhos] = await Promise.all([
     GA.lote(pedidos),
     GA.lote([coortes(2, q, 1), coortes(8, q, 7), coortes(31, q, 30), coortes(0, 8, 7)]).catch(() => null),
     GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }).catch(() => null),
@@ -111,6 +118,7 @@ async function buscar(P, plat) {
     GA.contagem().catch(() => null),
     GA.placarEvento(EVENTO_ATUAL.id).catch(() => null),
     GA.lote([pedEntrada]).then(r => r[0]).catch(() => null),
+    grupos('firstUserSource'), grupos('deviceCategory'),
   ]);
   const L = GA.linhas;
   const comparar = (r, mi) => {
@@ -119,7 +127,7 @@ async function buscar(P, plat) {
     L(r).forEach((l, k) => { const qual = hd >= 0 ? l.d[hd] : (k === 0 ? 'atual' : 'anterior'); if (qual === 'atual') out.v = l.m[mi]; else out.ant = l.m[mi]; });
     return out;
   };
-  const D = { faltando, plat };
+  const D = { faltando, plat, origens, aparelhos };
   D.ativos = comparar(rep[0], 0); D.novos = comparar(rep[0], 1); D.tempo = comparar(rep[0], 2); D.sessoes = comparar(rep[0], 3);
   D.comp = [0, 1, 2, 3].map(i => comparar(rep[25], i));   // ativos, novos, tempo, sessões, sem o dia de hoje
   const meta = rep.filter(Boolean).map(r => r.metadata || {});
@@ -164,6 +172,20 @@ async function buscar(P, plat) {
   return D;
 }
 
+// [{ id, novos, escolheu, inaugurou, ativos, tempo, base, volta }] — base: quem entrou num dia cujo dia seguinte já acabou
+function juntarGrupos([passos, dias, geral]) {
+  const g = {}, de = k => g[k] = g[k] || { id: k, novos: 0, escolheu: 0, inaugurou: 0, ativos: 0, tempo: 0, base: 0, volta: 0 };
+  GA.linhas(passos).forEach(l => { de(l.d[0])[{ first_visit: 'novos', escolher_ramo: 'escolheu', inaugurar: 'inaugurou' }[l.d[1]]] = l.m[0]; });
+  GA.linhas(geral).forEach(l => { Object.assign(de(l.d[0]), { ativos: l.m[0], tempo: l.m[1] }); });
+  const num = s => Date.UTC(+s.slice(0, 4), +s.slice(4, 6) - 1, +s.slice(6, 8)) / 864e5, hoje = num(diaGA(0)), inicio = num(GA.INICIO.replace(/-/g, ''));
+  GA.linhas(dias).forEach(l => {
+    if (!/^\d{8}$/.test(l.d[1]) || !/^\d{8}$/.test(l.d[2])) return;
+    const entrou = num(l.d[1]), dia = num(l.d[2]); if (entrou < inicio || entrou > hoje - 2) return;
+    if (dia === entrou) de(l.d[0]).base += l.m[0]; else if (dia === entrou + 1) de(l.d[0]).volta += l.m[0];
+  });
+  return Object.values(g).sort((a, b) => b.novos - a.novos || b.ativos - a.ativos);
+}
+
 // ---------- dados de exemplo (só para ver o layout) ----------
 function exemplo(P) {
   const r = (a, b) => Math.round(a + Math.random() * (b - a));
@@ -188,6 +210,8 @@ function exemplo(P) {
     erroVersoes: { 'Cannot read properties of undefined (reading \'x\') @iso3d.js:2210': [['1.42', 3], ['1.41', 2]], 'Failed to fetch @visita.js:88': [[VERSAO_APP, 1], ['1.42', 1]], 'NetworkError @ranking.js:140': [['(not set)', 1]], 'Script error. @': [[VERSAO_APP, 1], ['1.42', 2]] },
     ret: { 1: { base: 100, volta: 46 }, 7: { base: 100, volta: 22 }, 30: { base: 100, volta: 9 } },
     versoes: [['1.43', 64, 1], ['1.42', 51, 4], ['1.41', 12, 3], ['1.40.1', 6, 2]],
+    origens: [['instagram', 31, 24, 17, 52, 610, 28, 9], ['(direct)', 22, 15, 9, 40, 820, 20, 5], ['tiktok', 14, 8, 4, 15, 300, 12, 2], ['amigo', 6, 6, 5, 9, 1100, 5, 3]].map(([id, novos, escolheu, inaugurou, ativos, tempo, base, volta]) => ({ id, novos, escolheu, inaugurou, ativos, tempo, base, volta })),
+    aparelhos: [['mobile', 55, 40, 27, 88, 700, 49, 14], ['desktop', 18, 13, 8, 28, 1100, 16, 5]].map(([id, novos, escolheu, inaugurou, ativos, tempo, base, volta]) => ({ id, novos, escolheu, inaugurou, ativos, tempo, base, volta })),
     estados: [['State of São Paulo', 48], ['State of Minas Gerais', 17], ['State of Rio de Janeiro', 14], ['State of Paraná', 9], ['State of Bahia', 6], ['State of Rio Grande do Sul', 5]],
     tutorial: [['camera', 112], ['notebook', 106], ['celular', 101], ['reforma', 95], ['abertura', 88], ['tempo', 80], ['limpeza', 66], ['energia', 58], ['equipe', 51], ['organizacao', 30], ['metas', 47], ['marketing', 41]],
     pulos: [['reforma', 6], ['abertura', 4], ['limpeza', 3]],
@@ -356,7 +380,7 @@ function desenharPainel() {
     + (D.falencias && D.falencias.length ? `<p class="mt-letra">Níveis em que mais quebram:</p>${barras(D.falencias.slice(0, 5), { cor: 'var(--critico)', rotulo: k => `Nível ${esc(k)}` })}` : !D.falencias ? semCampo('nivel') : '')
     + (D.motivos && D.motivos.length ? `<p class="mt-letra">Recomeços: ${D.motivos.map(([k, v]) => `${k === 'apagou' ? 'apagou o progresso' : k === 'novo_jogo' ? 'começou outro jogo' : esc(k)} ${fmtN(v)}`).join(' · ')}</p>` : '');
   $m('mt-plat-bloco').innerHTML = D.platLista ? barras(D.platLista, { cor: 'var(--s2)', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semCampo('plataforma');
-  desenharVersoes(D); desenharNotas(D);
+  desenharGrupos(D); desenharVersoes(D); desenharNotas(D);
   const errosTela = (D.erros || []).map(([t, n]) => [t, n, ondeErro(D, t)]).sort((a, b) => b[2].nova - a[2].nova || !!a[2].fora - !!b[2].fora || b[1] - a[1]);   // os da versão no ar vêm primeiro; os de fora do jogo, por último
   $m('mt-erros').innerHTML = !D.erros ? semCampo('description') : D.erros.length
     ? `<ul class="mt-erros">${errosTela.slice(0, 6).map(([t, n, o]) => `<li class="${o.nova ? '' : 'antigo'}"><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span><small>${o.texto}</small></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
@@ -468,6 +492,15 @@ function desenharNotas(D) {
   $m('mt-notas').innerHTML = `<div class="mt-nota-topo"><strong>${media.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</strong><span class="mt-nota-estrelas" style="--p:${media / 5 * 100}%">★★★★★</span><small>${fmtN(tot)} nota${tot > 1 ? 's' : ''}</small></div>`
     + q.map(([n, u]) => `<div class="mt-linha"><span>${n} ★</span><div><div class="mt-barra fina" style="width:${Math.max(2, u / tot * 100)}%;background:${cor(n)}"></div></div><span>${fmtN(u)}</span></div>`).join('')
     + `<p class="mt-letra">${pct(q[0][1] + q[1][1], tot)}% deram 4 ou 5 estrelas. Os comentários chegam pelo feedback.</p>`;
+}
+// v2.69: por onde chegaram e em que aparelho jogam
+const NOMES_ORIGEM = { instagram: '📸 Instagram', tiktok: '🎵 TikTok', youtube: '▶️ YouTube', facebook: '👍 Facebook', linkedin: '💼 LinkedIn', x: '🐦 X', whatsapp: '💬 WhatsApp', google: '🔎 Busca do Google', site: '🌐 Site do estúdio', amigo: '🤝 Código de amigo', convite: '🤝 Convite de jogador', '(direct)': '🔗 Sem origem conhecida' };
+const NOMES_APARELHO = { mobile: '📱 Celular', desktop: '💻 Computador', tablet: '📲 Tablet', 'smart tv': '📺 TV' };
+function desenharGrupos(D) {
+  const quadro = (lista, titulo, nomes, tempo) => !lista ? vazio('Não deu para ler esses números agora.') : !lista.length ? vazio('Ainda sem dados no período.')
+    : `<div class="mt-rolar"><table class="mt-tabela"><tr><th>${titulo}</th><th>Novos</th><th>Inauguraram</th><th>Voltaram no dia seguinte</th>${tempo ? '<th>Por sessão</th>' : ''}</tr>${lista.slice(0, 10).map(g => `<tr><td>${nomes[g.id] || (g.id === '(not set)' ? 'Sem registro' : esc(g.id))}</td><td>${fmtN(g.novos)}</td><td>${g.novos ? `${Math.min(100, pct(g.inaugurou, g.novos))}% <small>${fmtN(g.inaugurou)}</small>` : '–'}</td><td>${g.base ? `${Math.min(100, pct(g.volta, g.base))}% <small>${fmtN(g.volta)} de ${fmtN(g.base)}</small>` : '–'}</td>${tempo ? `<td>${fmtTempo(g.tempo)}</td>` : ''}</tr>`).join('')}</table></div>`;
+  $m('mt-origem').innerHTML = quadro(D.origens, 'Origem', NOMES_ORIGEM) + '<p class="mt-letra">A origem começou a ser registrada na v2.69. Quem entrou antes, digitou o endereço ou abriu um link sem marcação aparece como “Sem origem conhecida”.</p>';
+  $m('mt-aparelho').innerHTML = quadro(D.aparelhos, 'Aparelho', NOMES_APARELHO, true) + '<p class="mt-letra">“Inauguraram” compara com os novos do período; quem entrou antes também pode inaugurar nele. Com poucos jogadores, uma pessoa muda bastante a porcentagem.</p>';
 }
 function desenharVersoes(D) {
   if (!D.versoes) { $m('mt-versoes').innerHTML = semCampo('versao'); return; }

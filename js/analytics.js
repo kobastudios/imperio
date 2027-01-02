@@ -36,20 +36,46 @@ const Estatisticas = (() => {
     return matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'app' : 'web';
   })();
 
+  // v2.69: por onde a pessoa chegou (?de=instagram no link, convite de amigo ou o site que trouxe). Só o nome da rede sai
+  // daqui, nunca o endereço da página anterior. A primeira origem fica guardada até o Google contar a primeira visita.
+  const REDES = { instagram: 'social', tiktok: 'social', youtube: 'social', facebook: 'social', linkedin: 'social', x: 'social', whatsapp: 'social', google: 'busca', site: 'site', amigo: 'convite', convite: 'convite' };
+  const DE = 'dzi_origem';
+  const origemAgora = (() => {
+    try {
+      const p = new URLSearchParams(location.search), de = (p.get('de') || '').toLowerCase();
+      if (p.has('de')) { p.delete('de'); history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : '') + location.hash); }   // não fica no endereço: quem copiar o link não leva a origem junto
+      if (Object.hasOwn(REDES, de)) return de;
+      if (p.has('amigo')) return 'amigo';
+      const r = document.referrer ? new URL(document.referrer) : null; if (!r) return '';
+      if (r.origin === location.origin) return r.pathname.includes('/site/') ? 'site' : '';
+      if (/^accounts\.google\./.test(r.hostname)) return '';   // volta do login, não é busca
+      const h = [[/(^|\.)instagram\.com$/, 'instagram'], [/(^|\.)tiktok\.com$/, 'tiktok'], [/(^|\.)(youtube\.com|youtu\.be)$/, 'youtube'], [/(^|\.)facebook\.com$/, 'facebook'], [/(^|\.)(linkedin\.com|lnkd\.in)$/, 'linkedin'], [/^t\.co$|(^|\.)(twitter|x)\.com$/, 'x'], [/(^|\.)whatsapp\.com$/, 'whatsapp'], [/(^|\.)google\.[a-z.]+$/, 'google']].find(([re]) => re.test(r.hostname));
+      return h ? h[1] : '';
+    } catch (e) { return ''; }
+  })();
+  const aparelhoNovo = !termosAceitos() && !(() => { try { return localStorage.getItem('dzi_contador'); } catch (e) { return null; } })();
+  if (origemAgora && aparelhoNovo) { try { if (!localStorage.getItem(DE)) localStorage.setItem(DE, origemAgora); } catch (e) {} }
+  function campanha() {   // a origem guardada vale na primeira visita contada; depois, só a de cada abertura
+    let o = origemAgora;
+    try { const g = localStorage.getItem(DE); if (g) { o = g; localStorage.removeItem(DE); } } catch (e) {}
+    return Object.hasOwn(REDES, o) ? { campaign_source: o, campaign_medium: REDES[o] } : {};
+  }
+
   function carregar() {
     if (carregado || !ligado()) return;
     carregado = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = function () { window.dataLayer.push(arguments); };
     gtag('js', new Date());
+    gtag('set', 'user_properties', { plataforma, versao: VERSAO_APP });   // v2.69: antes do config, senão a primeira visita chega sem versão nem plataforma
     gtag('config', FIREBASE.measurementId, {
+      plataforma, ...campanha(),
       app_version: VERSAO_APP,
       page_location: location.origin + location.pathname,   // nunca manda ?oobCode= nem #id_token= do login
       page_referrer: '',
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
     });
-    gtag('set', 'user_properties', { plataforma, versao: VERSAO_APP });
     const s = document.createElement('script');
     s.async = true;
     s.onerror = () => contarUmaVezNoDia('bloq', ['bloqueado']);   // bloqueador de anúncios/rastreamento barrou o Analytics

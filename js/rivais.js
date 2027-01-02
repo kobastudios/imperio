@@ -278,7 +278,7 @@ function mostrarVitoriaRival(rv) {
       </div>
     </div>`);
   $('rv-ok').onclick = fecharOverlay;
-  if ($('rv-share')) $('rv-share').onclick = () => navigator.share({ title: 'Do Zero ao Império', text: texto, url: location.origin + location.pathname }).catch(() => {});
+  if ($('rv-share')) $('rv-share').onclick = () => navigator.share({ title: 'Do Zero ao Império', text: texto, url: location.origin + location.pathname + '?de=convite' }).catch(() => {});
 }
 
 // ---------- painel ----------
