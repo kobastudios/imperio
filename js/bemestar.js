@@ -27,6 +27,8 @@ BEM_ESTAR.find(c => c.id === 'arte').tipos.push('tapeteListrado', 'tapeteGrande'
   .forEach(([id, tipos]) => BEM_ESTAR.find(c => c.id === id).tipos.push(...tipos));
 // v2.72
 [['lazer', ['jukebox', 'basquete']], ['arte', ['mapaParede', 'trioQuadros']]].forEach(([id, tipos]) => BEM_ESTAR.find(c => c.id === id).tipos.push(...tipos));
+// v2.73
+[['descanso', ['poltronaPalhinha', 'cadeiraFio', 'diva']], ['copa', ['filtroBarro', 'sorveteira', 'barSucos', 'carrinhoPipoca']], ['verde', ['samambaia', 'bananeira']], ['lazer', ['airHockey', 'karaoke', 'garraPelucia']], ['luz', ['neonParede']], ['arte', ['ferrorama', 'discosParede', 'divisoria_cobogo', 'divisoria_estante']]].forEach(([id, tipos]) => BEM_ESTAR.find(c => c.id === id).tipos.push(...tipos));
 const categoriaBem = tipo => BEM_ESTAR.find(c => c.tipos.includes(tipo));
 
 // 0 a 100. Móvel que já é posto de atendimento do segmento (ex.: a geladeira da cafeteria) não conta:

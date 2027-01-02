@@ -61,7 +61,11 @@ const DECORACAO = { planta: 0.04, luminaria: 0.03, tapete: 0.05, sofa: 0.06, est
   arranhadorGato: 0.05, estantePaes: 0.05, estufaMarmitas: 0.05, bicicletario: 0.05, aparadorBoasVindas: 0.05, carregadorEletrico: 0.06, megafoneGigante: 0.05, impressora3d: 0.06, esteiraPacotes: 0.06, carteiras: 0.04,
   ventilador: 0.03, jukebox: 0.06, basquete: 0.03, arCondicionado: 0.04, mapaParede: 0.04, trioQuadros: 0.04,
   guardaSolPraia: 0.05, carrinhoPicole: 0.05, pranchas: 0.04, boiaFlamingo: 0.03, expositorEscolar: 0.05, lapisGigantes: 0.03, bancoMochilas: 0.04, estandarteBloco: 0.04, bateriaBloco: 0.05, mascaraCarnaval: 0.05, sombrinhasFrevo: 0.03,
-  cestoOfertas: 0.03, letreiroDesconto: 0.05, parreiraOvos: 0.06, coelhoChocolate: 0.05, cestaPascoa: 0.04, arvoreOvinhos: 0.04 };
+  cestoOfertas: 0.03, letreiroDesconto: 0.05, parreiraOvos: 0.06, coelhoChocolate: 0.05, cestaPascoa: 0.04, arvoreOvinhos: 0.04,
+  // v2.73
+  filtroBarro: 0.03, samambaia: 0.04, poltronaPalhinha: 0.05, cadeiraFio: 0.03, diva: 0.06, sorveteira: 0.05, barSucos: 0.05, carrinhoPipoca: 0.05, airHockey: 0.05, karaoke: 0.05, garraPelucia: 0.06, ferrorama: 0.06, bananeira: 0.04, neonParede: 0.05, discosParede: 0.04,
+  dispenserRacao: 0.05, barCoado: 0.06, bolasPilates: 0.05, torreEsmaltes: 0.05, expositorCapinhas: 0.05, carrinhoRoupas: 0.05, freezerMarmitas: 0.05, cabineConversa: 0.06, galeriaPremios: 0.06, turbinaEolica: 0.05, letreiroCinema: 0.06, bracoRobotico: 0.06, empilhadeira: 0.06, bancadaCiencias: 0.05,
+  divisoria_cobogo: 0.04, divisoria_cobogo_curta: 0.02, divisoria_canelado: 0.03, divisoria_arco: 0.03, divisoria_estante: 0.05 };
 
 const CNPJ = { custo: 150, dias: 2 };
 const BANCO = { juros: 0.025, meses: 12, opcoes: [3000, 6000, 12000, 20000] };
