@@ -111,10 +111,11 @@ const GA = (() => {
   // v2.62: testes automáticos em endereços *.localhost entraram no Analytics (23 a 26/12): ficam fora de todo relatório.
   // Se o Google recusar o filtro em algum relatório, pede de novo sem ele, para o painel nunca ficar vazio.
   const SEM_TESTES = { notExpression: { filter: { fieldName: 'hostName', stringFilter: { value: 'localhost', matchType: 'ENDS_WITH' } } } };
+  let semFiltro = false;   // o Google recusou o filtro em algum relatório: o painel avisa
   const semTestes = q => ({ ...q, dimensionFilter: e(SEM_TESTES, q.dimensionFilter) });
   async function chamarLote(qs) {
     try { return await chamar(`${PROPRIEDADE}:batchRunReports`, { requests: qs.map(semTestes) }); }
-    catch (erro) { if (erro.status !== 400) throw erro; return chamar(`${PROPRIEDADE}:batchRunReports`, { requests: qs }); }
+    catch (erro) { if (erro.status !== 400) throw erro; semFiltro = true; return chamar(`${PROPRIEDADE}:batchRunReports`, { requests: qs }); }
   }
   async function lote(pedidos) {   // até 5 relatórios por chamada; pedidos nulos voltam nulos
     const validos = pedidos.map((p, i) => [p, i]).filter(([p]) => p);
@@ -202,5 +203,5 @@ const GA = (() => {
   const diaGA = n => diaISO(n).replace(/-/g, '');
   const rotuloDia = ga => `${+ga.slice(6, 8)}/${+ga.slice(4, 6)}`;
 
-  return { PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, contagem, contagemDoDia, placarEvento, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
+  return { filtroRecusado: () => semFiltro, PROPRIEDADE, INICIO, INDO, passo, passos, token, entrar, sair, lerVolta, renovarSePreciso, jaEntrou, chamar, relatorio, tempoReal, lote, linhas, filtroEvento, e, campos, firebase, contagem, contagemDoDia, placarEvento, fmtN, esc, fmtTempo, diaISO, diaGA, rotuloDia };
 })();

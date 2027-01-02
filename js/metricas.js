@@ -30,7 +30,7 @@ const EVENTO_ATUAL = EVENTOS_PAINEL.filter(e => Date.now() >= e.inicio).pop();
 const PASSOS = ['notebook', 'celular', 'reforma', 'movel', 'empresa', 'abertura', 'tempo', 'camera', 'personagem', 'limpeza', 'energia', 'equipe', 'organizacao', 'metas', 'marketing'];
 const NOMES_PASSO = { personagem: '🪪 Personagem', camera: '🎥 Mexer a câmera', notebook: '💻 Notebook', celular: '📱 Celular', reforma: '🔨 Reforma', movel: '🛋️ Equipamento', empresa: '📝 Nome e CNPJ', abertura: '🚀 Inauguração', tempo: '⏱️ Relógio', limpeza: '🧹 Limpeza', energia: '⚡ Energia', equipe: '👥 Equipe', organizacao: '📋 Organização', metas: '🏆 Metas', marketing: '📣 Marketing' };
 // metas do lançamento em degraus (a última de cada lista é a meta final)
-const METAS_ATIVOS = [100, 1000, 5000, 10000, 25000, 50000, 100000];
+const METAS_ATIVOS = [100, 500, 1000, 5000, 10000, 25000, 50000, 100000];
 const METAS_RECEITA = [1000, 5000, 10000, 25000, 50000, 100000];
 const NOMES_DIF = { tranquilo: '😌 Tranquilo', normal: '💼 Normal', desafiador: '🔥 Desafiador' };
 const NOMES_PLAT = { play: '📱 App da Play Store', app: '🏠 App instalado', web: '🌐 Navegador' };
@@ -72,7 +72,7 @@ async function buscar(P, plat) {
     /* 8 */ porDim(d.description, 'exception', 'eventCount', 8),
     /* 9 */ d.plataforma ? R([d.plataforma], ['totalUsers'], { orderBys: [{ metric: { metricName: 'totalUsers' }, desc: true }] }) : null,
     /* 10 */ { dateRanges: [{ startDate: GA.INICIO, endDate: 'today' }], metrics: [{ name: 'totalUsers' }], dimensionFilter: F() },
-    /* 11 */ { dateRanges: [{ startDate: '29daysAgo', endDate: 'today' }], metrics: [{ name: 'activeUsers' }] },
+    /* 11 */ { dateRanges: [{ startDate: '29daysAgo', endDate: 'today' }], metrics: [{ name: 'activeUsers' }], dimensionFilter: F() },
     /* 12 */ d.versao ? R([d.versao], ['totalUsers'], { dimensionFilter: F(), orderBys: [{ dimension: { dimensionName: d.versao }, desc: true }], limit: 8 }) : null,
     /* 13 */ d.versao ? R([d.versao], ['eventCount'], { dimensionFilter: F(ev('exception')), limit: 20 }) : null,
     /* 14 */ R(['dayOfWeek', 'hour'], ['activeUsers'], { dimensionFilter: F(), limit: 200 }),
@@ -86,10 +86,12 @@ async function buscar(P, plat) {
     /* 22 */ porDim(d.ramo, 'inaugurar'),
     /* 23 */ porDim(d.ramo, 'falencia'),
     /* 24 */ d.description && d.versao ? R([d.description, d.versao], ['eventCount'], { dimensionFilter: F(ev('exception')), limit: 200 }) : null,   // em que versão cada erro aconteceu
+    /* 25 */ { dateRanges: [{ startDate: `${P}daysAgo`, endDate: 'yesterday', name: 'atual' }, { startDate: `${2 * P}daysAgo`, endDate: `${P + 1}daysAgo`, name: 'anterior' }], metrics: M4.map(name => ({ name })), dimensionFilter: F() },   // só dias completos: é daqui que saem as setas de comparação
   ];
   // v2.17: primeiros minutos por dia de entrada (pedido separado: se a API recusar, o resto do painel não cai junto)
   const pedEntrada = R(['firstSessionDate', 'eventName'], ['totalUsers'], { dimensionFilter: F({ filter: { fieldName: 'eventName', inListFilter: { values: ['first_visit', 'tutorial_begin', 'inicio_tocou', 'escolher_ramo', 'inicio_reforma', 'inicio_movel', 'inicio_empresa', 'inaugurar'] } } }), limit: 500 });
-  // retenção: coortes de 1 dia (exigência da API para granularidade diária)
+  // retenção: começa um dia antes, para o dia da volta já estar completo (hoje pela metade puxava a conta para baixo)
+  // coortes de 1 dia (exigência da API para granularidade diária)
   const coortes = (inicio, qtd, fim) => {
     const cs = [];
     for (let i = 0; i < qtd; i++) cs.push({ name: `c${String(i).padStart(2, '0')}`, dimension: 'firstSessionDate', dateRange: { startDate: diaISO(inicio + i), endDate: diaISO(inicio + i) } });
@@ -98,7 +100,7 @@ async function buscar(P, plat) {
   const q = Math.min(P, 14);
   const [rep, ret, agora, fb, cont, natal, entrada] = await Promise.all([
     GA.lote(pedidos),
-    GA.lote([coortes(1, q, 1), coortes(7, q, 7), coortes(30, q, 30), coortes(0, 8, 7)]).catch(() => null),
+    GA.lote([coortes(2, q, 1), coortes(8, q, 7), coortes(31, q, 30), coortes(0, 8, 7)]).catch(() => null),
     GA.tempoReal({ metrics: [{ name: 'activeUsers' }] }).catch(() => null),
     GA.firebase().catch(() => null),
     GA.contagem().catch(() => null),
@@ -114,6 +116,11 @@ async function buscar(P, plat) {
   };
   const D = { faltando, plat };
   D.ativos = comparar(rep[0], 0); D.novos = comparar(rep[0], 1); D.tempo = comparar(rep[0], 2); D.sessoes = comparar(rep[0], 3);
+  D.comp = [0, 1, 2, 3].map(i => comparar(rep[25], i));   // ativos, novos, tempo, sessões, sem o dia de hoje
+  const meta = rep.filter(Boolean).map(r => r.metadata || {});
+  D.fuso = (meta.find(m => m.timeZone) || {}).timeZone || '';
+  D.escondeu = meta.some(m => m.subjectToThresholding);
+  D.semFiltro = GA.filtroRecusado();
   D.hoje = comparar(rep[1], 0); D.novosHoje = comparar(rep[1], 1);
   const porData = Object.fromEntries(L(rep[2]).map(l => [l.d[0], l.m]));
   D.dias = [];
@@ -122,12 +129,12 @@ async function buscar(P, plat) {
   const pares = i => rep[i] ? L(rep[i]).filter(l => l.d[0] && l.d[0] !== '(not set)').map(l => [l.d[0], l.m[0]]) : null;
   D.niveis = pares(4); D.ramos = pares(5); D.dif = pares(6); D.inv = pares(7); D.erros = pares(8); D.platLista = pares(9);
   D.erroVersoes = Object.create(null);   // texto do erro -> [[versão, vezes]]
-  if (rep[24]) L(rep[24]).forEach(l => (D.erroVersoes[l.d[0]] = D.erroVersoes[l.d[0]] || []).push([l.d[1], l.m[0]]));
+  if (rep[24]) L(rep[24]).forEach(l => (D.erroVersoes[l.d[0]] = D.erroVersoes[l.d[0]] || []).push([nomeVersao(l.d[1]), l.m[0]]));
   D.total = L(rep[10])[0] ? L(rep[10])[0].m[0] : 0;
   D.mau = L(rep[11])[0] ? L(rep[11])[0].m[0] : 0;
   if (rep[12]) {
-    const erros = Object.fromEntries(pares(13) || []);
-    D.versoes = pares(12).map(([v, u]) => [v, u, erros[v] || 0]);
+    const erros = Object.fromEntries((pares(13) || []).map(([v, n]) => [nomeVersao(v), n])), deFora = errosDeFora(D.erroVersoes);
+    D.versoes = pares(12).map(([v, u]) => { const nv = nomeVersao(v); return [nv, u, Math.max(0, (erros[nv] || 0) - (deFora[nv] || 0))]; });
   }
   D.calor = L(rep[14]).map(l => [+l.d[0], +l.d[1], l.m[0]]);
   D.estados = pares(15);
@@ -161,6 +168,7 @@ function exemplo(P) {
   return {
     exemplo: true, faltando: [], plat: plataforma, agora: 3, total: 1287, mau: 412,
     hoje: { v: 31, ant: 25 }, novosHoje: { v: 9, ant: 7 }, ativos: { v: 84 * P / 7, ant: 64 * P / 7 }, novos: { v: 41 * P / 7, ant: 45 * P / 7 }, tempo: { v: 842, ant: 760 }, sessoes: { v: 230 * P / 7, ant: 180 * P / 7 },
+    comp: [{ v: 80 * P / 7, ant: 64 * P / 7 }, { v: 39 * P / 7, ant: 45 * P / 7 }, { v: 842, ant: 760 }, { v: 215 * P / 7, ant: 180 * P / 7 }],
     dias, calor, coorte,
     eventos: { denuncia_apelido: { n: 4, u: 4 }, denuncia_trapaca: { n: 2, u: 2 }, denuncia_escritorio: { n: 1, u: 1 }, jogador_bloqueado: { n: 5, u: 5 }, apelido_recusado: { n: 3, u: 3 }, bonus_dia_1: { n: 120, u: 70 }, bonus_dia_2: { n: 70, u: 44 }, bonus_dia_3: { n: 46, u: 31 }, bonus_dia_4: { n: 30, u: 22 }, bonus_dia_5: { n: 21, u: 16 }, bonus_dia_6: { n: 15, u: 12 }, bonus_dia_7: { n: 11, u: 9 },
       login: { n: 40, u: 31 }, convite_login: { n: 77, u: 70 }, nuvem_escolha: { n: 6, u: 5 }, first_visit: { n: 142, u: 142 }, avaliacao_5: { n: 9, u: 9 }, avaliacao_4: { n: 6, u: 6 }, avaliacao_3: { n: 2, u: 2 }, avaliacao_2: { n: 1, u: 1 }, avaliacao_1: { n: 0, u: 0 }, tutorial_begin: { n: 130, u: 118 }, escolher_ramo: { n: 125, u: 109 }, inaugurar: { n: 99, u: 97 }, tutorial_complete: { n: 41, u: 41 }, ad_reward: { n: 146, u: 38 }, ad_oferta: { n: 410, u: 80 }, fundador_oferta: { n: 64, u: 51 }, begin_checkout: { n: 9, u: 8 }, purchase: { n: 2, u: 2 }, visita: { n: 57, u: 19 }, forca: { n: 33, u: 14 }, invasao: { n: 41, u: 12 }, falencia: { n: 14, u: 13 }, recomecar: { n: 22, u: 19 }, trocar_ramo: { n: 6, u: 5 } },
@@ -171,8 +179,8 @@ function exemplo(P) {
     dif: [['normal', 71], ['tranquilo', 29], ['desafiador', 9]],
     platLista: [['play', 61], ['web', 34], ['app', 14]],
     inv: [['roubou', 25], ['pego', 16]],
-    erros: [['Cannot read properties of undefined (reading \'x\') @iso3d.js:2210', 5], ['Failed to fetch @visita.js:88', 2], ['NetworkError @ranking.js:140', 1]],
-    erroVersoes: { 'Cannot read properties of undefined (reading \'x\') @iso3d.js:2210': [['1.42', 3], ['1.41', 2]], 'Failed to fetch @visita.js:88': [[VERSAO_APP, 1], ['1.42', 1]], 'NetworkError @ranking.js:140': [['(not set)', 1]] },
+    erros: [['Cannot read properties of undefined (reading \'x\') @iso3d.js:2210', 5], ['Failed to fetch @visita.js:88', 2], ['NetworkError @ranking.js:140', 1], ['Script error. @', 3]],
+    erroVersoes: { 'Cannot read properties of undefined (reading \'x\') @iso3d.js:2210': [['1.42', 3], ['1.41', 2]], 'Failed to fetch @visita.js:88': [[VERSAO_APP, 1], ['1.42', 1]], 'NetworkError @ranking.js:140': [['(not set)', 1]], 'Script error. @': [[VERSAO_APP, 1], ['1.42', 2]] },
     ret: { 1: { base: 100, volta: 46 }, 7: { base: 100, volta: 22 }, 30: { base: 100, volta: 9 } },
     versoes: [['1.43', 64, 1], ['1.42', 51, 4], ['1.41', 12, 3], ['1.40.1', 6, 2]],
     estados: [['State of São Paulo', 48], ['State of Minas Gerais', 17], ['State of Rio de Janeiro', 14], ['State of Paraná', 9], ['State of Bahia', 6], ['State of Rio Grande do Sul', 5]],
@@ -204,7 +212,7 @@ function aparar(D) {
   const antes = D.dias.slice(0, -1);
   D.semOntem = antes.length > 0 && antes.every(d => !d.ativos);
   let k = 0; while (k < D.dias.length - 2 && !D.dias[k].ativos) k++;
-  D.semAnterior = k > 0;
+  D.semAnterior = k > 0 || (!D.exemplo && diaISO(2 * periodo) < GA.INICIO);   // o período anterior precisa ter dados inteiros
   if (k) D.dias = D.dias.slice(k);
   return D;
 }
@@ -224,8 +232,19 @@ function barras(lista, { cor = 'var(--s2)', rotulo = k => esc(k), pct = false, v
 }
 const nomeRamo = id => { const s = (typeof SEGMENTOS !== 'undefined' ? SEGMENTOS : []).find(x => x.id === id); return s ? `${s.icone} ${esc(s.nome)}` : esc(id); };
 const nomeEstado = s => esc(String(s).replace(/^State of /, '').replace(/^Federal District$/, 'Distrito Federal'));
+// o Analytics guarda a versão como número e perde os zeros do fim: 2.60 chega como "2.6" e 2.00 como "2"
+const nomeVersao = v => /^\d+$/.test(v) ? v + '.00' : /^\d+\.\d$/.test(v) ? v + '0' : v;
+// "Script error." sem arquivo: o navegador esconde os detalhes porque o código é de outro endereço (script do Google, extensão, navegador de app).
+// Os arquivos do jogo são todos do mesmo endereço, então um erro deles sempre chega com nome e linha.
+const erroDeFora = texto => /^Script error\.?\s*@?\s*$/i.test(texto);
+function errosDeFora(erroVersoes) {
+  const soma = {};
+  Object.keys(erroVersoes || {}).filter(erroDeFora).forEach(t => erroVersoes[t].forEach(([v, n]) => { soma[v] = (soma[v] || 0) + n; }));
+  return soma;
+}
 // de qual versão veio o erro: separa o que ainda acontece do que já foi corrigido e só continua no período
 function ondeErro(D, texto) {
+  if (erroDeFora(texto)) return { nova: 0, fora: true, texto: 'Erro de fora do jogo: não conta nas versões' };
   const lista = ((D.erroVersoes || {})[texto] || []).filter(([v]) => v && v !== '(not set)').sort((a, b) => b[0].localeCompare(a[0], 'pt-BR', { numeric: true }));
   if (!lista.length) return { nova: 0, texto: 'Sem versão registrada' };
   const atual = typeof VERSAO_APP !== 'undefined' ? lista.find(([v]) => v === VERSAO_APP) : null, nomes = lista.slice(0, 3).map(([v]) => 'v' + esc(v)).join(', ') + (lista.length > 3 ? ' e outras' : '');
@@ -288,17 +307,17 @@ function desenharPainel() {
   $m('mt-metas').innerHTML = `<div class="mt-ret"><div class="mt-ret-topo"><span>Ativos no mês · próxima meta</span><b>${fmtN(D.mau)} de ${fmtN(am.prox)}</b></div><div class="mt-trilho"><div style="width:${am.pct}%;background:var(--s1)"></div></div></div>
     <p class="mt-letra">${am.tudo ? '🎉 Meta final batida!' : `Faltam <b>${fmtN(am.falta)}</b> jogadores ativos para o próximo degrau.`}</p>
     <div class="mt-degraus">${am.chips}</div>
-    <div class="mt-ret" style="margin-top:1rem"><div class="mt-ret-topo"><span>Receita · primeira meta</span><b>R$ ${fmtN(METAS_RECEITA[METAS_RECEITA.length - 1])}</b></div></div>
+    <div class="mt-ret" style="margin-top:1rem"><div class="mt-ret-topo"><span>Receita · primeira meta</span><b>R$ ${fmtN(METAS_RECEITA[0])}</b></div></div>
     <div class="mt-degraus">${rc.chips.replace(' agora', '')}</div>
     <p class="mt-letra">A receita vem do Play Console e do AdSense (o painel ainda não lê esses valores). Pacotes Fundador no período: <b>${fmtN(ev(D, 'purchase').n)}</b>.</p>`;
 
   const s = k => D.dias.map(d => d[k]);
   const K = [
-    ['Jogadores hoje', fmtN(D.hoje.v), D.semOntem ? semComparar : delta(D.hoje.v, D.hoje.ant), D.semOntem ? 'primeiro dia com dados' : 'vs. ontem', s('ativos')],
-    [`Jogadores em ${P} dias`, fmtN(D.ativos.v), D.semAnterior ? semComparar : delta(D.ativos.v, D.ativos.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('ativos')],
-    ['Novos jogadores', fmtN(D.novos.v), D.semAnterior ? semComparar : delta(D.novos.v, D.novos.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('novos')],
-    ['Tempo médio por sessão', fmtTempo(D.tempo.v), D.semAnterior ? semComparar : delta(D.tempo.v, D.tempo.ant, 'tempo'), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('tempo')],
-    ['Sessões', fmtN(D.sessoes.v), D.semAnterior ? semComparar : delta(D.sessoes.v, D.sessoes.ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior', s('sessoes')],
+    ['Jogadores hoje', fmtN(D.hoje.v), D.semOntem ? semComparar : D.hoje.v > D.hoje.ant ? delta(D.hoje.v, D.hoje.ant) : '<span class="mt-delta igual">até agora</span>', D.semOntem ? 'primeiro dia com dados' : `ontem, o dia todo: ${fmtN(D.hoje.ant)}`, s('ativos')],   // dia pela metade não é queda
+    [`Jogadores em ${P} dias`, fmtN(D.ativos.v), D.semAnterior ? semComparar : delta(D.comp[0].v, D.comp[0].ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior, sem contar hoje', s('ativos')],
+    ['Novos jogadores', D.plat ? '–' : fmtN(D.novos.v), D.semAnterior || D.plat ? semComparar : delta(D.comp[1].v, D.comp[1].ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior, sem contar hoje', s('novos')],
+    ['Tempo médio por sessão', D.plat ? '–' : fmtTempo(D.tempo.v), D.semAnterior || D.plat ? semComparar : delta(D.comp[2].v, D.comp[2].ant, 'tempo'), D.semAnterior ? desdeQuando(D) : 'vs. período anterior, sem contar hoje', s('tempo')],
+    ['Sessões', fmtN(D.sessoes.v), D.semAnterior ? semComparar : delta(D.comp[3].v, D.comp[3].ant), D.semAnterior ? desdeQuando(D) : 'vs. período anterior, sem contar hoje', s('sessoes')],
   ];
   $m('mt-kpis').innerHTML = K.map(k => `<div class="mt-cartao mt-kpi"><small>${k[0]}</small><div class="mt-valor"><strong>${k[1]}</strong>${k[2]}</div>${linhaTendencia(k[4], 'var(--s1)')}<small>${k[3]}</small></div>`).join('');
 
@@ -323,7 +342,7 @@ function desenharPainel() {
     + (D.motivos && D.motivos.length ? `<p class="mt-letra">Recomeços: ${D.motivos.map(([k, v]) => `${k === 'apagou' ? 'apagou o progresso' : k === 'novo_jogo' ? 'começou outro jogo' : esc(k)} ${fmtN(v)}`).join(' · ')}</p>` : '');
   $m('mt-plat-bloco').innerHTML = D.platLista ? barras(D.platLista, { cor: 'var(--s2)', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true }) : semCampo('plataforma');
   desenharVersoes(D); desenharNotas(D);
-  const errosTela = (D.erros || []).map(([t, n]) => [t, n, ondeErro(D, t)]).sort((a, b) => b[2].nova - a[2].nova || b[1] - a[1]);   // os da versão no ar vêm primeiro
+  const errosTela = (D.erros || []).map(([t, n]) => [t, n, ondeErro(D, t)]).sort((a, b) => b[2].nova - a[2].nova || !!a[2].fora - !!b[2].fora || b[1] - a[1]);   // os da versão no ar vêm primeiro; os de fora do jogo, por último
   $m('mt-erros').innerHTML = !D.erros ? semCampo('description') : D.erros.length
     ? `<ul class="mt-erros">${errosTela.slice(0, 6).map(([t, n, o]) => `<li class="${o.nova ? '' : 'antigo'}"><span title="${esc(t)}">${esc(t)}</span><span class="mt-selo">${fmtN(n)}</span><small>${o.texto}</small></li>`).join('')}</ul>` : `<p class="mt-vazio">🎉 Nenhum erro no período.</p>`;
   desenharFirebase(D);
@@ -339,7 +358,12 @@ function desenharPainel() {
   const novaV = typeof VERSAO_APP !== 'undefined' && (D.versoes || []).find(([v]) => v === VERSAO_APP), errosNova = novaV ? novaV[2] : 0;
   if (errosNova) avisos.push(`⚠️ <b>A versão mais nova (v${esc(VERSAO_APP)}) teve ${fmtN(errosNova)} erro${errosNova > 1 ? 's' : ''} no período.</b> <a href="#mt-erros">Ver os erros</a>`);
   $m('mt-erros').closest('.mt-cartao').classList.toggle('mt-alerta', errosNova > 0);
-  if (D.plat) avisos.push(`Mostrando só <b>${NOMES_PLAT[D.plat] || esc(D.plat)}</b>. Retenção, ranking e “jogando agora” contam todas as plataformas.`);
+  if (D.plat) avisos.push(`Mostrando só <b>${NOMES_PLAT[D.plat] || esc(D.plat)}</b>. Retenção, ranking e “jogando agora” contam todas as plataformas. Novos jogadores e tempo por sessão não dá para separar: o Google recebe a primeira abertura sem a plataforma.`);
+  const fusoAqui = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const hora = z => { try { return new Date().toLocaleString('sv-SE', { timeZone: z }).slice(0, 16); } catch (e) { return ''; } };
+  if (D.fuso && hora(D.fuso) !== hora(fusoAqui)) avisos.push(`⚠️ O Analytics está no fuso <b>${esc(D.fuso)}</b>, diferente deste computador: o dia vira em outra hora e “hoje” pode não bater. Dá para trocar em Administrador › Detalhes da propriedade.`);
+  if (D.escondeu) avisos.push('⚠️ O Google escondeu parte dos números deste período porque há poucos jogadores. O total real pode ser maior.');
+  if (D.semFiltro) avisos.push('⚠️ O Google recusou o filtro de testes em algum relatório: números de 23 a 26/12 podem incluir testes internos.');
   $m('mt-aviso').hidden = !avisos.length; $m('mt-aviso').innerHTML = avisos.join('<br>');
   const cfgEl = $m('mt-config');
   cfgEl.hidden = !D.faltando.length;
@@ -353,27 +377,27 @@ function desenharRetencao(D) {
   const itens = [[1, 'No dia seguinte (D1)'], [7, 'Depois de 7 dias (D7)'], [30, 'Depois de 30 dias (D30)']];
   $m('mt-ret').innerHTML = itens.map(([N, nome]) => {
     const r = D.ret[N], p = r && r.base ? pct(r.volta, r.base) : null;
-    return `<div class="mt-ret"><div class="mt-ret-topo"><span>${nome}</span><b${p === null ? ' style="color:var(--tinta-2)"' : ''}>${p === null ? '–' : p + '%'}</b></div><div class="mt-trilho"><div style="width:${p || 0}%"></div></div></div>`;
+    return `<div class="mt-ret"><div class="mt-ret-topo"><span>${nome}</span><b${p === null ? ' style="color:var(--tinta-2)"' : ''}>${p === null ? '–' : `${p}% <small class="mt-taxa">${fmtN(r.volta)} de ${fmtN(r.base)}</small>`}</b></div><div class="mt-trilho"><div style="width:${p || 0}%"></div></div></div>`;
   }).join('') + (D.ret[1] && D.ret[1].base ? `<p class="mt-letra">De cada 100 que começam, ${pct(D.ret[1].volta, D.ret[1].base)} voltam no outro dia.</p>` : `<p class="mt-letra">Aparece quando houver jogadores novos há pelo menos 1, 7 e 30 dias.</p>`);
 }
 function desenharFunil(D) {
   const u = e => ev(D, e).u, nv = k => { const a = (D.niveis || []).find(l => l[0] === k); return a ? a[1] : 0; };
-  const passos = [['Abriu o jogo (1ª vez)', u('first_visit')], ['Começou um jogo', u('tutorial_begin')], ['Escolheu o ramo', u('escolher_ramo')], ['Inaugurou', u('inaugurar')]];
+  const passos = [['Entrou no jogo (1ª vez)', u('first_visit')], ['Começou um jogo', u('tutorial_begin')], ['Escolheu o ramo', u('escolher_ramo')], ['Inaugurou', u('inaugurar')]];
   if (D.niveis) passos.push(['Chegou ao nível 5', nv('5')], ['Chegou ao nível 10', nv('10')]);
   const base = passos[0][1] || Math.max(...passos.map(p => p[1])) || 0;
   if (!base) { $m('mt-funil').innerHTML = vazio('Ainda sem jogadores novos no período.'); return; }
   let pior = null;
   for (let i = 1; i < passos.length; i++) { const a = passos[i - 1][1], b = passos[i][1]; if (a > 0) { const q = (a - b) / a; if (!pior || q > pior.q) pior = { q, de: passos[i - 1][0], para: passos[i][0] }; } }
   $m('mt-funil').innerHTML = passos.map(([n, v], i) => `<div class="mt-linha"><span>${n}</span><div><div class="mt-barra" style="width:${Math.max(4, Math.min(100, v / base * 100))}%;${i >= 4 ? 'background:var(--s1-cheia)' : ''}">${fmtN(v)}</div></div><span>${pct(v, base)}%</span></div>`).join('')
-    + (pior && pior.q > 0 ? `<p class="mt-letra">Maior queda: de “${pior.de}” para “${pior.para}” (−${Math.round(pior.q * 100)}%).</p>` : '');
+    + (pior && pior.q > 0 ? `<p class="mt-letra">Maior queda: de “${pior.de}” para “${pior.para}” (−${Math.round(pior.q * 100)}%).</p>` : '') + '<p class="mt-letra">O Google só conta quem aceitou os Termos. Quem abriu e saiu antes aparece no contador próprio.</p>';
 }
 function desenharCoorte(D) {
   const linhasC = D.coorte.filter(c => c.vals[0]);
   if (!linhasC.length) { $m('mt-coorte').innerHTML = vazio('Aparece quando houver jogadores novos nos últimos 8 dias.'); return; }
   const cab = `<tr><th>Entrou</th><th>Jogadores</th>${[1, 2, 3, 4, 5, 6, 7].map(k => `<th>D${k}</th>`).join('')}</tr>`;
   const cor = p => `background:rgba(57,135,229,${(0.08 + p / 100 * 0.85).toFixed(2)});color:${p > 55 ? '#fff' : 'var(--tinta)'}`;
-  $m('mt-coorte').innerHTML = `<div class="mt-rolar"><table class="mt-coorte">${cab}${linhasC.map(c => `<tr><td>${rotuloDia(c.dia)}</td><td>${fmtN(c.vals[0])}</td>${[1, 2, 3, 4, 5, 6, 7].map(k => k > c.dias ? '<td class="fut"></td>' : (() => { const p = pct(c.vals[k] || 0, c.vals[0]); return `<td style="${cor(p)}">${p}%</td>`; })()).join('')}</tr>`).join('')}</table></div>
-    <p class="mt-letra">Cada linha é um dia de entrada; cada coluna, quantos % ainda jogavam N dias depois.</p>`;
+  $m('mt-coorte').innerHTML = `<div class="mt-rolar"><table class="mt-coorte">${cab}${linhasC.map(c => `<tr><td>${rotuloDia(c.dia)}</td><td>${fmtN(c.vals[0])}</td>${[1, 2, 3, 4, 5, 6, 7].map(k => k > c.dias ? '<td class="fut"></td>' : (() => { const p = pct(c.vals[k] || 0, c.vals[0]); return `<td style="${cor(p)}"${k === c.dias ? ' title="Hoje ainda não acabou: pode subir"' : ''}>${p}%${k === c.dias ? '*' : ''}</td>`; })()).join('')}</tr>`).join('')}</table></div>
+    <p class="mt-letra">Cada linha é um dia de entrada; cada coluna, quantos % ainda jogavam N dias depois. * = é o dia de hoje, que ainda não acabou.</p>`;
 }
 function desenharTutorial(D) {
   if (!D.tutorial) { $m('mt-tutorial').innerHTML = semCampo('passo'); return; }
@@ -438,7 +462,7 @@ function desenharVersoes(D) {
   $m('mt-versoes').innerHTML = `<table class="mt-tabela"><tr><th>Versão</th><th>Jogadores</th><th>Erros</th><th>Erros a cada 100</th></tr>${D.versoes.map(([v, u, e]) => {
     const t = u ? e / u * 100 : 0;
     return `<tr><td><b>v${esc(v)}</b></td><td>${fmtN(u)}</td><td>${fmtN(e)}</td><td><span class="mt-selo ${t < 2 ? 'bom' : t < 8 ? 'medio' : ''}">${t.toLocaleString('pt-BR', { maximumFractionDigits: 1 })}</span></td></tr>`;
-  }).join('')}</table><p class="mt-letra">Compare uma versão nova com a anterior para ver se a atualização trouxe ou corrigiu erros.</p>`;
+  }).join('')}</table><p class="mt-letra">Compare uma versão nova com a anterior para ver se a atualização trouxe ou corrigiu erros. Quem atualizou conta em cada versão que usou, então a soma passa do total de jogadores.</p>`;
 }
 function desenharFirebase(D) {
   const fb = D.fb;
@@ -490,29 +514,37 @@ function desenharSeguranca(D) {
 
 // v2.15: contador próprio do jogo (Firebase), comparado com o Google Analytics nos mesmos dias
 // v2.62: de 23 a 26/12 os testes automáticos somaram neste contador, que não guarda de onde veio a abertura: dias descartados
-const DIAS_COM_TESTES = ['20261223', '20261224', '20261225', '20261226'];
+const DIAS_COM_TESTES = ['20261223', '20261224', '20261225', '20261226'], CONT_INICIO = '20261221';   // o contador entrou no ar na noite de 20/12: primeiro dia inteiro é 21
+const diaValido = (D, g) => !!D.cont[g] && (EXEMPLO || (g >= CONT_INICIO && !DIAS_COM_TESTES.includes(g)));
+// média de aparelhos por dia nos 7 últimos dias completos e nos 7 antes deles, só com dias válidos. Dia sem documento depois do início = ninguém abriu
+function tendenciaContagem(D, campo) {
+  const media = de => { const v = []; for (let n = de; n < de + 7; n++) { const g = diaGA(n); if (EXEMPLO ? D.cont[g] : g >= CONT_INICIO && !DIAS_COM_TESTES.includes(g)) v.push((D.cont[g] || {})[campo] || 0); } return { n: v.length, m: v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0 }; };
+  return [media(1), media(8)];
+}
 function desenharContagem(D, P) {
   const el = $m('mt-contagem'); if (!el) return;
   if (!D.cont) { el.innerHTML = vazio('Não deu para ler o contador agora.'); return; }
-  const dias = []; let fora = 0; for (let n = P - 1; n >= 0; n--) { const g = diaGA(n); if (!D.cont[g]) continue; if (!EXEMPLO && DIAS_COM_TESTES.includes(g)) fora++; else dias.push(g); }
+  const dias = []; let fora = 0; for (let n = P; n >= 1; n--) { const g = diaGA(n); if (!D.cont[g]) continue; if (!EXEMPLO && DIAS_COM_TESTES.includes(g)) fora++; else if (diaValido(D, g)) dias.push(g); }   // só dias completos: o Google demora a somar o de hoje
   if (!dias.length && fora) { el.innerHTML = vazio('Os dias 23 a 26/12 ficaram de fora porque testes internos somaram neles. Escolha um período maior.'); return; }
   if (!dias.length) { el.innerHTML = vazio('O contador começa a somar na v2.15. Os primeiros números aparecem quando alguém abrir o jogo.'); return; }
   const soma = k => dias.reduce((s, g) => s + (D.cont[g][k] || 0), 0);
-  const abriu = soma('abriu'), novo = soma('novo'), termos = soma('termos'), bloq = soma('bloqueado');
+  const abriu = soma(D.plat || 'abriu'), novo = soma('novo'), termos = soma('termos'), bloq = soma('bloqueado');
   const gaPorDia = Object.fromEntries((D.dias || []).map(d => [d.d, d.ativos]));
   const ga = dias.reduce((s, g) => s + (gaPorDia[g] || 0), 0);
   const viu = Math.min(100, pct(ga, abriu));
+  const [t7, t14] = tendenciaContagem(D, D.plat || 'abriu'), dec = v => v.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
   const plat = [['play', soma('play')], ['app', soma('app')], ['web', soma('web')]].filter(p => p[1]).sort((a, b) => b[1] - a[1]);
   el.innerHTML = `<div class="mt-cont"><div><div class="mt-duo">
-      <div><small>Aparelhos por dia (média)</small><p class="mt-num">${fmtN(abriu / dias.length)}</p></div>
+      <div><small>Aparelhos por dia (média)</small><p class="mt-num">${dec(abriu / dias.length)}</p></div>
       <div><small>Aparelhos novos</small><p class="mt-num">${fmtN(novo)}</p></div>
       <div><small>O Analytics viu</small><p class="mt-num">${abriu ? viu + '%' : '–'}</p></div>
     </div>
     <div class="mt-ret"><div class="mt-ret-topo"><span>Analytics × contador (soma dos dias)</span><b>${fmtN(ga)} de ${fmtN(abriu)}</b></div><div class="mt-trilho"><div style="width:${viu}%;background:var(--s2)"></div></div></div>
-    <p class="mt-letra">🛡️ Com bloqueador do Analytics: <b>${pct(bloq, abriu)}%</b> das aberturas (${fmtN(bloq)}).
+    ${t7.n && t14.n ? `<p class="mt-letra">📈 Últimos 7 dias completos: <b>${dec(t7.m)}</b> aparelhos por dia. Nos 7 anteriores: <b>${dec(t14.m)}</b>${t14.n < 7 ? ` (só ${t14.n} ${t14.n === 1 ? 'dia válido' : 'dias válidos'})` : ''}. ${t14.m && t14.n >= 5 ? delta(t7.m, t14.m) : ''}</p>` : ''}
+    <p class="mt-letra">🛡️ Com bloqueador do Analytics: <b>${pct(bloq, soma('abriu'))}%</b> das aberturas (${fmtN(bloq)}).
       ${novo ? `<br>📜 Passaram da tela dos Termos: <b>${Math.min(100, pct(termos, novo))}%</b> dos aparelhos novos (${fmtN(termos)} de ${fmtN(novo)}).` : ''}</p></div>
     <div>${plat.length ? `<p class="mt-letra" style="margin-top:0">Onde abriram (contador):</p>${barras(plat, { cor: 'var(--s2)', rotulo: k => NOMES_PLAT[k] || esc(k), pct: true })}` : ''}
-    <p class="mt-letra">Conta cada aparelho uma vez por dia, sem identificar ninguém, direto no nosso Firebase: bloqueador não barra. Quem desligou as estatísticas e os aparelhos da equipe não entram. Dados desde ${rotuloDia(dias[0])}.${fora ? ' Os dias 23 a 26/12 ficaram de fora: testes internos somaram neles.' : ''}</p></div></div>`;
+    <p class="mt-letra">Conta cada aparelho uma vez por dia, sem identificar ninguém, direto no nosso Firebase: bloqueador não barra. Quem desligou as estatísticas e os aparelhos da equipe não entram. Ele soma também quem fecha antes de aceitar os Termos, que o Google não vê. De ${rotuloDia(dias[0])} até ontem.${fora ? ' Os dias 23 a 26/12 ficaram de fora: testes internos somaram neles.' : ''}</p></div></div>`;
 }
 
 // ---------- v2.17: primeiros minutos, bônus, hábito, contas e evento ----------
@@ -533,7 +565,7 @@ function desenharEntrada(D, P) {
   }).reverse().join('');
   el.innerHTML = `<p class="mt-letra" style="margin-top:0">No período: <b>${pct(tot.r, tot.b)}%</b> escolheram o ramo e <b>${pct(tot.i, tot.b)}%</b> inauguraram. Antes das correções (v2.05, 20/12) eram 50% e 27%.</p>
     <div class="mt-rolar"><table class="mt-tabela mt-num-tab"><tr><th>Entrou em</th><th>Novos</th>${COLUNAS.map(c => `<th>${c[1]}</th>`).join('')}</tr>${linhas}</table></div>
-    <p class="mt-letra">Cada linha é quem abriu o jogo pela primeira vez naquele dia. Os dias mais recentes ainda podem subir: tem gente que inaugura no dia seguinte. Os passos com traço (–) começaram a ser contados em 27/12 (v2.63).</p>`;
+    <p class="mt-letra">Cada linha é quem entrou no jogo (aceitou os Termos) pela primeira vez naquele dia. Os dias mais recentes ainda podem subir: tem gente que inaugura no dia seguinte. Os passos com traço (–) começaram a ser contados em 27/12 (v2.63).</p>`;
 }
 function desenharBonus(D) {
   const el = $m('mt-bonus');
@@ -621,8 +653,8 @@ function pontosVivo() {
   if (vivo.m === 'agora') return vivo.minutos && { barras: true, pts: vivo.minutos.map((v, i) => { const h = 29 - i; return { v, r: h % 10 === 9 ? `há ${h + 1} min` : h === 0 ? 'agora' : '', d: h ? `há ${h} min` : 'agora' }; }) };
   if (vivo.m === 'hoje') {
     if (!dados || !dados.cont) return null;
-    const dias = []; for (let n = 13; n >= 0; n--) { const g = diaGA(n), c = dados.cont[g]; if (n === 0) dias.push([g, vivo.hoje ?? (c ? c.abriu || 0 : 0)]); else if (c || dias.length) dias.push([g, c ? c.abriu || 0 : 0]); }
-    return { barras: true, pts: dias.map(([g, v]) => ({ v, r: rotuloDia(g), d: g === diaGA(0) ? 'hoje' : rotuloDia(g) })) };
+    const dias = []; for (let n = 13; n >= 0; n--) { const g = diaGA(n), c = dados.cont[g]; if (n === 0) dias.push([g, vivo.hoje ?? (c ? c.abriu || 0 : 0)]); else if (!EXEMPLO && DIAS_COM_TESTES.includes(g)) { if (dias.length) dias.push([g, 0, 1]); } else if ((c && (EXEMPLO || g >= CONT_INICIO)) || dias.length) dias.push([g, c ? c.abriu || 0 : 0]); }
+    return { barras: true, pts: dias.map(([g, v, teste]) => ({ v, r: rotuloDia(g), d: g === diaGA(0) ? 'hoje, até agora' : rotuloDia(g), t: teste ? `${rotuloDia(g)}: fora da conta (testes internos)` : '' })) };
   }
   if (!vivo.novosDia || vivo.total === null) return null;
   let soma = vivo.total; const out = [];   // de hoje para trás: tira os novos de cada dia
@@ -649,7 +681,7 @@ function graficoVivo(el, serie) {
   el.onpointermove = e => {
     const px = e.clientX - el.getBoundingClientRect().left, i = Math.max(0, Math.min(n - 1, emBarras ? Math.floor(px / larg) : Math.round((px - 4) / ((W - pd - 8) / Math.max(1, n - 1)))));
     guia.setAttribute('x1', x(i)); guia.setAttribute('x2', x(i)); guia.setAttribute('visibility', emBarras ? 'hidden' : 'visible');
-    dica.hidden = false; dica.innerHTML = `<b>${fmtN(pts[i].v)}</b> · ${pts[i].d}`; dica.style.left = Math.max(50, Math.min(W - 50, x(i))) + 'px';
+    dica.hidden = false; dica.innerHTML = pts[i].t || `<b>${fmtN(pts[i].v)}</b> · ${pts[i].d}`; dica.style.left = Math.max(50, Math.min(W - 50, x(i))) + 'px';
   };
   el.onpointerleave = () => { dica.hidden = true; guia.setAttribute('visibility', 'hidden'); };
 }
@@ -658,7 +690,7 @@ function desenharVivo() {
   const M = MEDIDAS[vivo.m], v = vivo[vivo.m];
   document.querySelectorAll('#vivo-abas button').forEach(b => { const a = b.dataset.m === vivo.m; b.classList.toggle('ativo', a); b.setAttribute('aria-pressed', a); });
   $m('vivo-nome').textContent = v === 1 ? M.nome.replace('jogadores', 'jogador').replace('aparelhos abriram', 'aparelho abriu') : M.nome;
-  $m('vivo-graf-nome').textContent = M.graf; $m('vivo-graf-sub').textContent = M.sub;
+  $m('vivo-graf-nome').textContent = M.graf; $m('vivo-graf-sub').textContent = M.sub + (vivo.m === 'hoje' && !EXEMPLO && diaGA(13) <= '20261226' ? ' · 23 a 26/12 fora da conta (testes internos)' : '');
   $m('vivo-sub').innerHTML = vivo.m === 'total' ? (vivo.novosHoje === null ? '' : `<b>+${fmtN(vivo.novosHoje)}</b> hoje`)
     : vivo.m === 'agora' ? 'nos últimos 30 minutos' : 'sem contar aparelhos da equipe';
   if (v === null) { $m('vivo-num').textContent = '–'; }
@@ -792,8 +824,8 @@ function desenharTV(T) {
   desenharAgoraTV(T);
   $m('tv-hoje').textContent = fmtN(T.hoje.v);
   const dh = T.hoje.ant ? Math.round((T.hoje.v - T.hoje.ant) / T.hoje.ant * 100) : null;
-  $m('tv-hoje-d').textContent = dh === null ? '' : `${dh >= 0 ? '▲ +' : '▼ '}${dh}% vs. ontem`;
-  $m('tv-hoje-d').className = dh === null ? '' : dh >= 0 ? 'sobe' : 'desce';
+  $m('tv-hoje-d').textContent = dh === null ? '' : dh > 0 ? `▲ +${dh}% vs. ontem` : `ontem, o dia todo: ${fmtN(T.hoje.ant)}`;   // dia pela metade não é queda
+  $m('tv-hoje-d').className = dh > 0 ? 'sobe' : '';
   $m('tv-ranking').textContent = T.ranking === null ? '–' : fmtN(T.ranking);
   const meta = METAS_ATIVOS.find(d => T.mau < d) || METAS_ATIVOS[METAS_ATIVOS.length - 1], antes = METAS_ATIVOS[METAS_ATIVOS.indexOf(meta) - 1] || 0;   // próximo degrau
   $m('tv-mau').textContent = fmtN(T.mau);
