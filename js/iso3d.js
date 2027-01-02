@@ -75,6 +75,16 @@ const Iso3D = (() => {
   // v1.82: visual "traço de quadrinho" — sombra chapada em 3 tons + contorno escuro em personagens e móveis
   // (?estilo=antigo volta ao plástico liso)
   const TOON = false;   // v1.87: sem toon e sem contorno (fugir do visual "pixel art com contorno")
+  // v2.71: os números da luz num lugar só
+  const LUZ = { env: 0.8, envNoite: 0.42, hemi: 0.34, sol: 1.75, janela: 0.25, lampada: 0.55, expo: 1.0, reflexo: 0.5, brilho: 0.3, limiar: 0.8 };
+  // A luz refletida do ambiente (mapa de ambiente) era igual de dia e de noite, e a sala nunca escurecia de verdade.
+  // O three r149 não tem um controle geral: aqui todo material consulta o mesmo número, que só vale no desenho da sala.
+  const AMBIENTE = { k: 1 };
+  { const P = T3.MeshStandardMaterial.prototype, copia = P.copy;
+    Object.defineProperty(P, 'envMapIntensity', { configurable: true, get() { return (this._env ?? 1) * AMBIENTE.k; }, set(v) { this._env = v; } });
+    P.copy = function (o) { copia.call(this, o); this._env = o._env ?? 1; return this; }; }
+  // pele clara puxava para o amarelo-manteiga: o tom vai um pouco para o rosado
+  const tomPele = cor => { const c = new T3.Color(cor), h = {}; c.getHSL(h); if (h.h > 0.05 && h.h < 0.14) c.setHSL(h.h + (0.055 - h.h) * 0.5, h.s * (h.l > 0.6 ? 0.86 : 1), h.l); return '#' + c.getHexString(); };
   let GRAD_TOON = null;
   function gradToon() {
     if (GRAD_TOON) return GRAD_TOON;
@@ -1200,7 +1210,7 @@ const Iso3D = (() => {
       cilindro(gq, 0, 0.18, 2.515, 0.042, 0.022, '#c1964e', lat);
       const bulbo = new T3.Mesh(new T3.LatheGeometry([[0.001, 0], [0.045, 0.004], [0.078, 0.05], [0.088, 0.1], [0.112, 0.17], [0.104, 0.17], [0.08, 0.1], [0.001, 0.06]].map(p => new T3.Vector2(...p)), 24), material('#fff6dc', { emis: 0xffd27a, emisI: 1, rough: 0.4 })); bulbo.position.set(0, 2.535, 0.18); gq.add(bulbo);
       fundir(gq);
-      const luz = new T3.PointLight(0xffd9a0, 0.5, 6, 2);
+      const luz = new T3.PointLight(0xffc27a, 0.5, 9, 1.6);
       luz.position.copy(V(pos[0], pos[1] + 0.2, pos[2]));
       g.add(luz);
       luzesParede.push({ luz, bulbo });
@@ -5346,7 +5356,7 @@ const Iso3D = (() => {
       [-1, 1].forEach(s => tubo(S, [[0.5 + s * 0.085, 0.535, 1.105], [0.5 + s * 0.08, 0.63, 1.035], [0.5 + s * 0.045, 0.657, 0.96], [0.5 + s * 0.006, 0.635, 0.87]], 0.02, c2, bronze));   // gola do paletó
       const a0 = animar.length, p = criarPessoa({ ...JOGADOR_PADRAO, ...(st.jogador || {}), corpo: 1.05, jaqueta: true }); animar.length = a0; p.humor('feliz'); p.g.updateMatrixWorld(true);
       let cab = null; p.g.traverse(o => { if (!cab && o.isGroup && o.scale.x === CABECA_ESC) cab = o; });
-      const inv = cab.matrixWorld.clone().invert(), tom = (st.jogador || {}).pele || JOGADOR_PADRAO.pele, peles = [new T3.Color(corViva(tom)), new T3.Color(tom)], K = [c1, c2, c3, '#cdb080'].map(c => new T3.Color(corViva(c)));
+      const inv = cab.matrixWorld.clone().invert(), tom = tomPele((st.jogador || {}).pele || JOGADOR_PADRAO.pele), peles = [new T3.Color(corViva(tom)), new T3.Color(tom)], K = [c1, c2, c3, '#cdb080'].map(c => new T3.Color(corViva(c)));
       const troca = c => peles.some(q => Math.abs(c.r - q.r) + Math.abs(c.g - q.g) + Math.abs(c.b - q.b) < 0.16) ? K[0] : c.r + c.g + c.b < 0.2 ? K[2] : c.r + c.g + c.b > 2.6 ? K[3] : K[1];   // pele, olhos, brilho e cabelo viram tons de bronze
       cab.traverseVisible(o => {
         if (!o.isMesh || o.userData.casca || o.material.transparent) return;
@@ -5688,7 +5698,7 @@ const Iso3D = (() => {
     // v1.77: jaqueta só no visual padrão; camisa social, terno, moletom e regata têm a própria forma
     const temJaqueta = o.jaqueta && tipoRoupa === 'camiseta', regata = o.regata || tipoRoupa === 'regata', mangaLonga = tipoRoupa === 'terno' || tipoRoupa === 'moletom';
     const estampa = o.estampa && o.estampa !== 'liso' ? texturaEstampa(o.camisa, o.estampa) : null;
-    const pele = material(o.pele, { rough: 0.55 }), roupa = estampa ? material('#ffffff', { ...fosco, map: estampa }) : material(o.camisa, fosco), tecidoBaixo = material(o.calca || '#2f3b52', fosco), pernaDeFora = vestido || o.baixo === 'saia' || o.baixo === 'bermuda', calca = pernaDeFora ? pele : tecidoBaixo;
+    const pele = material(tomPele(o.pele), { rough: 0.55 }), roupa = estampa ? material('#ffffff', { ...fosco, map: estampa }) : material(o.camisa, fosco), tecidoBaixo = material(o.calca || '#2f3b52', fosco), pernaDeFora = vestido || o.baixo === 'saia' || o.baixo === 'bermuda', calca = pernaDeFora ? pele : tecidoBaixo;
     const casacoMat = o.casaco ? material(o.corCasaco || '#5b4a3a', fosco) : null;   // v2.20: casaco dos clientes (sobretudo, cardigan, jeans, puffer)
     const sapato = material(o.sapato || '#33302d', { rough: 0.55 }), sapatoFino = tipoRoupa === 'terno' || tipoRoupa === 'social' || vestido || o.baixo === 'saia', sola = material(sapatoFino ? '#2b2522' : '#f2efe9', { rough: 0.7 }), cadarco = material(new T3.Color(o.sapato || '#33302d').getHSL({}).l > 0.6 ? '#8a8f98' : '#f2efe9', { rough: 0.7 }), escuro = material('#17120f', { rough: 0.15 });
     const brilho = new T3.MeshBasicMaterial({ color: 0xffffff });
@@ -5821,7 +5831,7 @@ const Iso3D = (() => {
     const varR = k => ((semRosto >>> (k * 3)) % 9) / 8 - 0.5;   // -0,5 a 0,5
     // v1.92: nariz, olhos e sobrancelhas variam de pessoa para pessoa (sempre igual para a mesma pessoa)
     nariz.scale.set(0.024 + varR(0) * 0.01, 0.02 + varR(1) * 0.008, 0.02 + varR(2) * 0.008);
-    nariz.material = material(corDeTom(o.pele, 0.9), { rough: 0.55 });
+    nariz.material = material(corDeTom(tomPele(o.pele), 0.9), { rough: 0.55 });
     nariz.layers.set(CAMADA_DETALHE);   // v2.02: detalhes do rosto só são desenhados quando a pessoa aparece grande o bastante
     // olhos brilhantes com dois reflexos (grupo: piscar achata o olho e o reflexo juntos)
     const olhos = [-1, 1].map(s => {
@@ -5840,7 +5850,7 @@ const Iso3D = (() => {
       return b;
     });
     // olheiras (cansado) e boca em "O" (surpreso/comemorando)
-    const olheira = material(corDeTom(o.pele, 0.72), { opac: 0.5, depthWrite: false });
+    const olheira = material(corDeTom(tomPele(o.pele), 0.72), { opac: 0.5, depthWrite: false });
     const olheiras = [-1, 1].map(s => { const b = malha(GEO_P.esf, olheira, cabeca, false); b.scale.set(0.03, 0.01, 0.006); naPele(b, s * 0.072, -0.038, 0); b.visible = false; b.layers.set(CAMADA_DETALHE); return b; });
     const labio = material('#7a3e36', { rough: 0.5 });
     const bocaFeliz = malha(GEO.sorriso, labio, cabeca, false); naPele(bocaFeliz, 0, -0.068, 0.002); bocaFeliz.rotation.z = Math.PI; bocaFeliz.scale.set(0.5, 0.42, 0.6);
@@ -8022,7 +8032,8 @@ const Iso3D = (() => {
     { h: 0.45, sol: new T3.Color(0xfff1dc), ceu: new T3.Color(0xfff4e6), janela: new T3.Color(0xdcecff) },
     { h: 0.68, sol: new T3.Color(0xffc477), ceu: new T3.Color(0xffe2b8), janela: new T3.Color(0xffcf8a) },
     { h: 0.84, sol: new T3.Color(0xff9a52), ceu: new T3.Color(0xffc9a0), janela: new T3.Color(0xffa868) },
-    { h: 1, sol: new T3.Color(0xff7f4a), ceu: new T3.Color(0x9fa8d8), janela: new T3.Color(0x8f9fe0) },
+    { h: 0.93, sol: new T3.Color(0xe8846a), ceu: new T3.Color(0xb4aed6), janela: new T3.Color(0xa79ccc) },
+    { h: 1, sol: new T3.Color(0x7f9cff), ceu: new T3.Color(0x8b9be0), janela: new T3.Color(0x7f95f0) },   // v2.71: luar, para contrastar com as lâmpadas quentes
   ];
   const BRANCO_SOL = new T3.Color(0xfff6ea), solTmp = new T3.Color();
   const cicloTmp = { ceu: new T3.Color(), corSol: new T3.Color(), corJanela: new T3.Color() };
@@ -8078,8 +8089,9 @@ const Iso3D = (() => {
     if (Math.abs(h - ultimaHoraSol) < 0.004) return;
     ultimaHoraSol = h;
     // o sol "atravessa" a sala: entra baixo de um lado de manhã e sai baixo do outro no fim da tarde
-    const ang = (0.15 + h * 0.7) * Math.PI, alt = 4 + Math.sin(h * Math.PI) * 7;
-    sol.position.copy(V(tw() / 2 + Math.cos(ang) * 9 + 3, td() / 2 + Math.sin(ang) * 4 + 2, alt));
+    // v2.71: fica sempre de lado para a câmera (antes passava por trás dela ao meio-dia, e as sombras se escondiam atrás dos objetos)
+    const ang = (0.56 + h * 0.16) * Math.PI, alt = 7.5 + Math.sin(h * Math.PI) * 6;
+    sol.position.copy(V(tw() / 2 + Math.cos(ang) * 11, td() / 2 + Math.sin(ang) * 11, alt));
     sol.target.position.copy(V(tw() / 2, td() / 2, 0)); sol.target.updateMatrixWorld();
   }
 
@@ -8088,24 +8100,29 @@ const Iso3D = (() => {
   let multidao = false;
   function ajustarSombrasMultidao() {
     const n = modelosEquipe.length + modelosClientes.size + 1;   // só gente conta
-    if ((n > 16) === multidao) return;
-    multidao = n > 16;
+    const lim = QUALIDADES[qualidade].penumbra ? 34 : 16;   // v2.71: com o sol de lado a sombra das pessoas aparece; o computador em Alta aguenta mais gente
+    if ((n > lim) === multidao) return;
+    multidao = n > lim;
     [grupoEquipe, grupoClientes].forEach(gr => gr.traverse(o => { if (o.userData.projetam) o.userData.projetam.forEach(c => { c.castShadow = !multidao; }); }));
     if (voce && voce.g.userData.projetam) voce.g.userData.projetam.forEach(c => { c.castShadow = !multidao; });
   }
   function iluminar() {   // luz: arandelas piscando até a elétrica ser feita; sala mais viva quando conservada
     const n = Math.sin(t * 13) * Math.sin(t * 3.7) + Math.sin(t * 1.3), f = rep('eletrica') || n > -1.25 ? 1 : 0.12;
     const c = st.conservacao / 100, ciclo = cicloDoDia();
-    luzesParede.forEach(({ luz, bulbo }) => { luz.intensity = 0.9 * f * ciclo.lampadas; bulbo.material.emissiveIntensity = 1.6 * f * (0.5 + ciclo.lampadas * 0.5); });
+    luzesParede.forEach(({ luz, bulbo }) => { luz.intensity = (0.45 + ciclo.noite * LUZ.lampada) * f; bulbo.material.emissiveIntensity = 1.6 * f * (0.5 + ciclo.lampadas * 0.5); });
     luminarias.forEach(({ brilho, cone, halo }) => { brilho.material.opacity = halo ? 0.46 * ciclo.noite : 0.04 + 0.42 * ciclo.noite; if (halo) brilho.visible = ciclo.noite > 0.02; if (cone) cone.material.emissiveIntensity = 0.5 + ciclo.noite * 1.6; });
     paredeClara.forEach(m => { m.emissiveIntensity = 0.13 * Math.min(1, ciclo.ambiente); });
     atualizarVidro(ciclo); salaViva.forEach(f => f(ciclo));   // v2.38
     RIM.forca.value = Math.max(0.35, Math.min(1, ciclo.ambiente)) * (CLARO ? 1 : 0.7);   // v1.95: contorno mais fraco à noite
-    hemi.intensity = (CLARO ? 0.5 + c * 0.1 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
-    sol.intensity = (CLARO ? 0.95 + c * 0.3 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? solTmp.copy(ciclo.corSol).lerp(BRANCO_SOL, 0.5 - ciclo.dourado * 0.3) : ciclo.corSol);   // v2.44: no fim da tarde o branco dilui menos o dourado
-    janelaLuz.intensity = (rep('janelas') ? 0.55 : 0.18) * ciclo.janela; janelaLuz.color.copy(ciclo.corJanela);
+    hemi.intensity = (CLARO ? LUZ.hemi + c * 0.08 : 0.28 + c * 0.14) * ciclo.ambiente; hemi.color.copy(ciclo.ceu);
+    sol.intensity = (CLARO ? LUZ.sol + c * 0.25 : 1.1 + c * 0.5) * ciclo.sol; sol.color.copy(CLARO ? solTmp.copy(ciclo.corSol).lerp(BRANCO_SOL, 0.5 - ciclo.dourado * 0.3) : ciclo.corSol);   // v2.44: no fim da tarde o branco dilui menos o dourado
+    janelaLuz.intensity = (rep('janelas') ? LUZ.janela : 0.1) * ciclo.janela; janelaLuz.color.copy(ciclo.corJanela);
     posicionarSol(ciclo.h);
     animarPoeira(ciclo);
+  }
+  function desenharCena() {
+    AMBIENTE.k = LUZ.env + (LUZ.envNoite - LUZ.env) * Math.max(0, Math.min(1, (horaSuave - 0.72) / 0.28)); renderer.toneMappingExposure = LUZ.expo;
+    try { renderer.render(scene, camera); } finally { AMBIENTE.k = 1; }
   }
   let vezSombra = false;
   function quadro(ts) {
@@ -8165,7 +8182,7 @@ const Iso3D = (() => {
     if (alterna) { renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = (vezSombra = !vezSombra); }
     animarFesta();
 
-    renderer.render(scene, camera);
+    desenharCena();
     if (alterna) renderer.shadowMap.autoUpdate = true;
     if (QUALIDADES[qualidade].penumbra && !penumbraOff) try { desenharPenumbra(); } catch (e) { penumbraOff = true; renderer.setRenderTarget(null); console.error(e); }
     desenharCamada2D();
@@ -8515,7 +8532,73 @@ const Iso3D = (() => {
     pen.quad.material = pen.matMisturar; renderer.setRenderTarget(null);
     const auto = renderer.autoClear; renderer.autoClear = false;
     renderer.render(pen.cenaQuad, pen.camQuad);
-    renderer.autoClear = auto;
+    try { desenharReflexoEBrilho(w, h); } finally { renderer.autoClear = auto; }
+  }
+  // ---------- v2.71: reflexo no piso polido e brilho em volta das luzes (qualidade Alta, computador) ----------
+  // Usa a imagem que já está na tela e a profundidade da penumbra: não desenha a cena outra vez.
+  let pos = null;
+  const tamPos = new T3.Vector2();
+  function criarPos() {
+    const alvo = () => new T3.WebGLRenderTarget(1, 1, { minFilter: T3.LinearFilter, magFilter: T3.LinearFilter, depthBuffer: false });
+    const mat = (uniforms, fragmentShader, extra) => new T3.ShaderMaterial({ uniforms, vertexShader: QUAD_VS, depthTest: false, depthWrite: false, fragmentShader, ...extra });
+    const r = { refl: alvo(), b1: alvo(), b2: alvo(), cor: null, w: 0, h: 0 };
+    r.matRefl = mat({ tProf: { value: pen.rtProf.depthTexture }, uCam: { value: new T3.Vector4() }, uPerto: { value: new T3.Vector2() }, uTam: { value: new T3.Vector2() }, tCor: { value: null }, uMundo: { value: new T3.Matrix4() }, uRaio: { value: new T3.Vector3() }, uSala: { value: new T3.Vector4() } }, PEN_COMUM + `
+      uniform sampler2D tCor; uniform mat4 uMundo; uniform vec3 uRaio; uniform vec4 uSala; varying vec2 vUv;
+      const int N = 22;
+      void main() {
+        gl_FragColor = vec4(0.0);
+        float d = prof(vUv); if (d >= 0.9999) return;
+        vec3 p = posVista(vUv, d); vec3 m = (uMundo * vec4(p, 1.0)).xyz;
+        if (abs(m.y) > 0.012 || m.x < uSala.x || m.x > uSala.y || m.z < uSala.z || m.z > uSala.w) return;   // só o piso da sala
+        float giro = fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(0.06711056, 0.00583715))));
+        for (int i = 0; i < N; i++) {
+          float k = (float(i) + 0.3 + giro) / float(N), dist = k * k * 2.2 + 0.02;
+          vec3 q = p + uRaio * dist; vec2 uv = vec2((q.x - uCam.x) / (uCam.y - uCam.x), (q.y - uCam.z) / (uCam.w - uCam.z));
+          if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) return;
+          float atras = posVista(uv, prof(uv)).z - q.z;   // > 0: o raio passou para trás de alguma coisa
+          if (atras > 0.0 && atras < 0.12 + dist * 0.16) { float a = pow(1.0 - k, 1.1); gl_FragColor = vec4(texture2D(tCor, uv).rgb * a, a); return; }
+        }
+      }`);
+    r.matPorRefl = mat({ tR: { value: r.refl.texture }, uPx: { value: new T3.Vector2() }, uForca: { value: 0 } }, `
+      uniform sampler2D tR; uniform vec2 uPx; uniform float uForca; varying vec2 vUv;
+      void main() { vec4 c = vec4(0.0); for (int x = -2; x <= 2; x++) for (int y = -2; y <= 2; y++) c += texture2D(tR, vUv + vec2(float(x), float(y)) * uPx); gl_FragColor = c / 25.0 * uForca; }`,
+    { transparent: true, blending: T3.CustomBlending, blendSrc: T3.OneFactor, blendDst: T3.OneMinusSrcAlphaFactor, blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor });
+    r.matClaro = mat({ tCor: { value: null }, uPx: { value: new T3.Vector2() }, uLim: { value: 0.8 } }, `
+      uniform sampler2D tCor; uniform vec2 uPx; uniform float uLim; varying vec2 vUv;
+      void main() { vec3 c = vec3(0.0); for (int x = 0; x < 2; x++) for (int y = 0; y < 2; y++) c += texture2D(tCor, vUv + (vec2(float(x), float(y)) - 0.5) * 2.0 * uPx).rgb; c *= 0.25;
+        gl_FragColor = vec4(c * smoothstep(uLim, 1.0, max(c.r, max(c.g, c.b))), 1.0); }`);
+    r.matBorra = mat({ tR: { value: null }, uDir: { value: new T3.Vector2() } }, `
+      uniform sampler2D tR; uniform vec2 uDir; varying vec2 vUv;
+      void main() { vec3 c = vec3(0.0); float s = 0.0; for (int i = -7; i <= 7; i++) { float w = exp(-float(i * i) / 22.0); c += texture2D(tR, vUv + uDir * float(i)).rgb * w; s += w; } gl_FragColor = vec4(c / s, 1.0); }`);
+    r.matPorBrilho = mat({ tR: { value: r.b1.texture }, uForca: { value: 0 } }, 'uniform sampler2D tR; uniform float uForca; varying vec2 vUv; void main() { gl_FragColor = vec4(texture2D(tR, vUv).rgb * vec3(1.0, 0.86, 0.66) * uForca, 0.0); }',
+      { transparent: true, blending: T3.CustomBlending, blendSrc: T3.OneFactor, blendDst: T3.OneFactor, blendSrcAlpha: T3.ZeroFactor, blendDstAlpha: T3.OneFactor });
+    return r;
+  }
+  function desenharReflexoEBrilho(w, h) {
+    const polido = Math.max(0, Math.min(1, (0.78 - brilhoPiso(st.piso)) / 0.46)), reflexo = rep('piso') || st.piso ? polido * LUZ.reflexo : 0;
+    const noite = Math.max(0, Math.min(1, (horaSuave - 0.6) / 0.3)), brilho = noite * LUZ.brilho;
+    if (reflexo < 0.03 && brilho < 0.02) return;
+    if (!pos) pos = criarPos();
+    renderer.getDrawingBufferSize(tamPos);
+    if (!pos.cor || pos.cor.image.width !== tamPos.x || pos.cor.image.height !== tamPos.y) { if (pos.cor) pos.cor.dispose(); pos.cor = new T3.FramebufferTexture(tamPos.x, tamPos.y, T3.RGBAFormat); pos.cor.minFilter = pos.cor.magFilter = T3.LinearFilter; }
+    if (pos.w !== w || pos.h !== h) { pos.w = w; pos.h = h; pos.refl.setSize(w, h); [pos.b1, pos.b2].forEach(r => r.setSize(Math.ceil(w / 2), Math.ceil(h / 2))); }
+    renderer.setRenderTarget(null); renderer.copyFramebufferToTexture(new T3.Vector2(0, 0), pos.cor);
+    const passa = (m, alvo) => { pen.quad.material = m; renderer.setRenderTarget(alvo); renderer.render(pen.cenaQuad, pen.camQuad); };
+    if (reflexo >= 0.03) {
+      const u = pos.matRefl.uniforms, a = pen.matAO.uniforms;
+      u.tCor.value = pos.cor; u.uCam.value.copy(a.uCam.value); u.uPerto.value.copy(a.uPerto.value); u.uTam.value.copy(a.uTam.value); u.uMundo.value.copy(camera.matrixWorld);
+      camera.getWorldDirection(u.uRaio.value); u.uRaio.value.y *= -1; u.uRaio.value.transformDirection(camera.matrixWorldInverse);
+      const c0 = V(0, 0, 0), c1 = V(tw(), td(), 0); u.uSala.value.set(Math.min(c0.x, c1.x), Math.max(c0.x, c1.x), Math.min(c0.z, c1.z), Math.max(c0.z, c1.z));
+      passa(pos.matRefl, pos.refl);
+      pos.matPorRefl.uniforms.uPx.value.set(1 / w, 1 / h); pos.matPorRefl.uniforms.uForca.value = reflexo; passa(pos.matPorRefl, null);
+    }
+    if (brilho >= 0.02) {
+      const bw = pos.b1.width, bh = pos.b1.height;
+      pos.matClaro.uniforms.tCor.value = pos.cor; pos.matClaro.uniforms.uPx.value.set(1 / bw / 2, 1 / bh / 2); pos.matClaro.uniforms.uLim.value = LUZ.limiar; passa(pos.matClaro, pos.b1);
+      [1, 2.2].forEach(k => { const b = pos.matBorra.uniforms; b.tR.value = pos.b1.texture; b.uDir.value.set(k / bw, 0); passa(pos.matBorra, pos.b2); b.tR.value = pos.b2.texture; b.uDir.value.set(0, k / bh); passa(pos.matBorra, pos.b1); });
+      pos.matPorBrilho.uniforms.uForca.value = brilho; passa(pos.matPorBrilho, null);
+    }
+    renderer.setRenderTarget(null);
   }
   function calcularPenumbra(w, h) {
     // 1) profundidade, sem refazer o mapa de sombras e sem os objetos transparentes
@@ -8695,12 +8778,12 @@ const Iso3D = (() => {
       cw = larg / 2; ch = alt / 2;
       renderer.setPixelRatio(2); renderer.setSize(cw, ch, false); ajustarCamera(); posicionarSol(Math.max(0, Math.min(1, horaSuave)));
     }
-    renderer.render(scene, camera);
+    desenharCena();
     if (QUALIDADES[qualidade].penumbra && !penumbraOff) try { desenharPenumbra(); } catch (e) {}
     if (!muda) return renderer.domElement;
     const c = document.createElement('canvas'); c.width = larg; c.height = alt; c.getContext('2d').drawImage(renderer.domElement, 0, 0, larg, alt);
     ajustar(); posicionarSol(Math.max(0, Math.min(1, horaSuave)));
-    renderer.render(scene, camera);   // a troca de tamanho apaga a tela: redesenha já, sem piscar
+    desenharCena();   // a troca de tamanho apaga a tela: redesenha já, sem piscar
     return c;
   }
   // de frente e sem zoom, para o "antes" e o "depois" ficarem iguais; com "valores", monta a sala desse jeito só para a foto
